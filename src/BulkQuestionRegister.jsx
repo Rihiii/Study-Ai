@@ -428,7 +428,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
         </button>
 
         <p className="bulk-submit-note">
-          ※ここを押すまでは、問題一覧には登録されないよ。
+          ※ここを押すまでは、問題一覧には登録されません。
         </p>
 
       </section>
