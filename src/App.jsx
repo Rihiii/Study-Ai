@@ -57,7 +57,7 @@ function MyPage({ questions, onBack, user, onLogout }) {
 
       <section className="tip-card">
         <span className="tip-icon">☁️</span>
-        <div><strong>クラウド保存</strong><p>問題はあなたのアカウントに保存されているよ！</p></div>
+        <div><strong>クラウド保存</strong><p>問題はあなたのアカウントに保存されています！</p></div>
       </section>
 
       <button type="button" className="menu-card register" onClick={onBack}>
@@ -328,7 +328,7 @@ function App() {
       <main className="main-content">
         <section className="welcome-card">
           <div className="welcome-text">
-            <span className="welcome-label">WELCOME BACK!</span>
+            <span className="welcome-label">WELCOME STUDENT!!</span>
             <h2>今日も一歩ずつ、<br />学習を進めよう。</h2>
             <p>自分のペースで大丈夫！いや、甘えんな</p>
           </div>
