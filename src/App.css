@@ -31,7 +31,6 @@ button {
   margin: 0 auto;
   padding-bottom: 88px;
   background: #f3f7f2;
-  animation: pageFade 0.45s ease both;
 }
 
 @keyframes pageFade {
@@ -568,4 +567,20 @@ button {
     opacity: 1;
     transform: translateX(0);
   }
+}
+/* 下部ナビゲーションを画面に固定 */
+.bottom-nav {
+  position: fixed !important;
+  bottom: 0 !important;
+  left: 50% !important;
+  right: auto !important;
+  width: 100%;
+  max-width: 480px;
+  transform: translateX(-50%) !important;
+  z-index: 9999;
+}
+
+/* アニメーションによる固定位置への影響を防ぐ */
+.bottom-nav {
+  animation: none;
 }
