@@ -316,7 +316,7 @@ function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app home-page">
       <header className="header">
         <div className="logo">
           <div className="logo-icon">✦</div>

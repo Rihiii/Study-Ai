@@ -1,21 +1,30 @@
-<<<<<<< HEAD
-# React + Vite
+# Study AI
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+毎日の勉強をサポートする学習アプリです。
 
-Currently, two official plugins are available:
+## 主な機能
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- 問題の手動登録
+- 問題の一括登録
+- 登録した問題の一覧表示
+- 学習モード
+- Supabaseによるデータ管理
 
-## React Compiler
+## 使用技術
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React
+- JavaScript
+- Vite
+- Supabase
+- PWA
 
-## Expanding the ESLint configuration
+## 開発環境
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-=======
-# Study-Ai
-暗記アプリの作成
->>>>>>> 24f8a8811b235d0bb87e93c8f0558ebc8455980b
+- Visual Studio Code
+- Node.js
+- Git / GitHub
+
+## 起動方法
+
+npm install
+npm run dev
