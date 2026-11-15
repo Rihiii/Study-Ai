@@ -252,8 +252,9 @@ function ChatAI({
       role: 'ai',
       text:
         'こんにちは！StudyAIだよ！🌱\n' +
-        '勉強の質問や学習相談を気軽にしてね！',
-    },
+        '勉強の質問や学習相談を気軽にしてね！' +
+        '※私はまだデモ版です。知能機能はないので、一般的なチャットAIより不完全です。' 
+      },
   ])
 
   const [input, setInput] = useState('')
