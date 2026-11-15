@@ -245,6 +245,8 @@ function App() {
 
   // AI分析にも使用する学習履歴
   const [studyRecords, setStudyRecords] = useState([])
+  // 学習履歴が更新されたことを知らせる番号
+const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
 
   // 今日の学習データ
   const [todayStats, setTodayStats] = useState({
@@ -417,7 +419,7 @@ function App() {
     return () => {
       cancelled = true
     }
-  }, [session?.user?.id, page])
+  }, [session?.user?.id, page, studyRecordsVersion])
 
   // 苦手問題を集計し、AI用の学習履歴も保存する
   useEffect(() => {
@@ -501,7 +503,7 @@ function App() {
     return () => {
       cancelled = true
     }
-  }, [session?.user?.id, questions, page])
+  }, [session?.user?.id, questions, page, studyRecordsVersion])
 
   // 目標問題数を保存
   const handleSaveGoal = async (value) => {
@@ -693,11 +695,15 @@ function App() {
 
   if (page === 'ai') {
     pageContent = (
-      <ChatAI
-        questions={questions}
-        studyRecords={studyRecords}
-        onBack={() => navigateTo('home')}
-      />
+     <ChatAI
+  questions={questions}
+  studyRecords={studyRecords}
+  userId={session.user.id}
+  onStudyRecordSaved={() => {
+    setStudyRecordsVersion((prev) => prev + 1)
+  }}
+  onBack={() => navigateTo('home')}
+/>
     )
   } else if (page === 'register') {
     pageContent = (

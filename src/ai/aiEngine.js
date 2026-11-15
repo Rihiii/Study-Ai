@@ -112,8 +112,6 @@ export function analyzeIntent(message) {
       '弱点',
       'できない分野',
       '間違えやすい',
-      '正答率',
-      '成績',
       '苦手なところ',
       '弱いところ',
       '不得意',
@@ -124,18 +122,24 @@ export function analyzeIntent(message) {
 
   // 学習状況・データ分析
   if (
-    containsAny(text, [
-      '分析',
-      '登録状況',
-      '登録した問題',
-      '問題数',
-      '学習記録',
-      '勉強した回数',
-      '学習状況',
-      'データ',
-      '何問登録',
-      '登録数',
-    ])
+      containsAny(text, [
+    '分析',
+    '登録状況',
+    '登録した問題',
+    '問題数',
+    '学習記録',
+    '勉強した回数',
+    '学習状況',
+    'データ',
+    '何問登録',
+    '登録数',
+    '正答率',
+    '成績',
+    '教科別',
+    '学習結果',
+    '何問解いた',
+    '正解数',
+  ])
   ) {
     return 'analysis'
   }
@@ -341,6 +345,10 @@ export function detectDifficulty(message) {
 // ===================================
 // 意図ごとの回答を生成
 // ===================================
+
+// ===================================
+// 意図ごとの回答を生成（長期記憶対応版）
+// ===================================
 export function generateResponse(message, context = {}) {
   const intent = analyzeIntent(message)
 
@@ -349,6 +357,95 @@ export function generateResponse(message, context = {}) {
   const subjectText = subject
     ? `「${subject}」について、`
     : ''
+
+  // 長期記憶を取得
+  const memory = context.longTermMemory || {}
+
+  const totalAnswered = Number(memory.totalAnswered || 0)
+  const totalCorrect = Number(memory.totalCorrect || 0)
+
+  const overallRate = totalAnswered > 0
+    ? Math.round((totalCorrect / totalAnswered) * 100)
+    : 0
+
+  const subjectStats = memory.subjectStats || {}
+
+  // 教科別の成績を文章にする
+  const getSubjectReport = () => {
+    const entries = Object.entries(subjectStats)
+
+    if (entries.length === 0) {
+      return 'まだ教科別の学習記録がないよ！問題を解いて記録を増やしていこう！'
+    }
+
+    return entries.map(([name, stats]) => {
+      const total = Number(stats.total || 0)
+      const correct = Number(stats.correct || 0)
+
+      const rate = total > 0
+        ? Math.round((correct / total) * 100)
+        : 0
+
+      return `${name}：${total}問中${correct}問正解（正答率${rate}%）`
+    }).join('\n')
+  }
+
+  // 指定された教科の成績
+  const getSelectedSubjectReport = () => {
+    if (!subject) return null
+
+    const stats = subjectStats[subject]
+
+    if (!stats) {
+      return `「${subject}」の学習記録はまだないよ！`
+    }
+
+    const total = Number(stats.total || 0)
+    const correct = Number(stats.correct || 0)
+
+    const rate = total > 0
+      ? Math.round((correct / total) * 100)
+      : 0
+
+    return (
+      `「${subject}」の学習記録だよ！🌱\n` +
+      `解いた問題：${total}問\n` +
+      `正解数：${correct}問\n` +
+      `正答率：${rate}%`
+    )
+  }
+
+  // 苦手教科を分析
+  const getWeaknessReport = () => {
+    const entries = Object.entries(subjectStats)
+      .filter(([, stats]) => Number(stats.total || 0) >= 3)
+      .map(([name, stats]) => ({
+        name,
+        total: Number(stats.total || 0),
+        correct: Number(stats.correct || 0),
+        rate: Math.round(
+          (Number(stats.correct || 0) /
+            Number(stats.total || 1)) * 100
+        ),
+      }))
+      .sort((a, b) => a.rate - b.rate)
+
+    if (entries.length === 0) {
+      return (
+        'まだ十分な学習データがないよ！\n' +
+        '各教科で3問以上解くと、苦手教科を分析できるようになるよ！'
+      )
+    }
+
+    const weakest = entries[0]
+
+    return (
+      `学習記録から分析したよ！🌱\n\n` +
+      `現在、一番復習をおすすめする教科は「${weakest.name}」だよ。\n` +
+      `正答率：${weakest.rate}%（${weakest.correct}/${weakest.total}問）\n\n` +
+      `まずは${weakest.name}の問題を復習してみよう！`
+    )
+  }
 
   switch (intent) {
     case 'empty':
@@ -373,10 +470,7 @@ export function generateResponse(message, context = {}) {
       )
 
     case 'weakness':
-      return (
-        '苦手分野を分析しよう！\n' +
-        '学習記録をもとに、正答率や復習が必要な問題を確認していこう！'
-      )
+      return getWeaknessReport()
 
     case 'study_advice':
       return (
@@ -385,9 +479,23 @@ export function generateResponse(message, context = {}) {
       )
 
     case 'analysis':
+      if (subject) {
+        return getSelectedSubjectReport()
+      }
+
+      if (totalAnswered === 0) {
+        return (
+          'まだ学習記録がないみたい！\n' +
+          '問題を解いてみると、ここに学習状況が表示されるよ！'
+        )
+      }
+
       return (
-        '登録されている問題や学習データを確認しよう！\n' +
-        '問題数や正答率、教科ごとの学習状況を分析できるよ！'
+        `これまでの学習状況をまとめたよ！🌱\n\n` +
+        `解いた問題：${totalAnswered}問\n` +
+        `正解数：${totalCorrect}問\n` +
+        `全体の正答率：${overallRate}%\n\n` +
+        `【教科別の成績】\n${getSubjectReport()}`
       )
 
     default:
@@ -398,3 +506,4 @@ export function generateResponse(message, context = {}) {
       )
   }
 }
+

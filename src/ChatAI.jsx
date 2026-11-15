@@ -1,5 +1,6 @@
 
 import { useState, useRef, useEffect, useMemo } from 'react'
+import { supabase } from './supabase'
 import { generateResponse, analyzeIntent } from './ai/aiEngine'
 import {
   createKnowledgeBase,
@@ -48,10 +49,17 @@ const normalizeCategory = (value) => {
 // ===================================
 // 問題カード
 // ===================================
-function QuestionCard({ question, index }) {
+function QuestionCard({
+  question,
+  index,
+  userId,
+  onStudyRecordSaved,
+  onLearningResultSaved,
+}) {
   const [selected, setSelected] = useState([])
   const [writtenAnswer, setWrittenAnswer] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   const isWritten =
     question.type === 'written' ||
@@ -65,7 +73,7 @@ function QuestionCard({ question, index }) {
     : []
 
   const toggleOption = (optionIndex) => {
-    if (submitted) return
+    if (submitted || saving) return
 
     if (isMultiple) {
       setSelected((prev) =>
@@ -78,13 +86,9 @@ function QuestionCard({ question, index }) {
     }
   }
 
-  const checkAnswer = () => {
-    if (isWritten && !writtenAnswer.trim()) return
-    if (!isWritten && selected.length === 0) return
-
-    setSubmitted(true)
-  }
-
+  // ===================================
+  // 正誤判定
+  // ===================================
   const isCorrect = (() => {
     if (isWritten) {
       return (
@@ -102,6 +106,53 @@ function QuestionCard({ question, index }) {
 
     return question.options?.[selected[0]] === question.answer
   })()
+
+  // ===================================
+  // 回答・Supabaseへの学習記録保存
+  // ===================================
+  const checkAnswer = async () => {
+    if (submitted || saving) return
+
+    if (isWritten && !writtenAnswer.trim()) return
+    if (!isWritten && selected.length === 0) return
+
+    if (!userId) {
+      alert('ログイン情報を確認できませんでした。')
+      return
+    }
+
+    setSaving(true)
+
+    try {
+      const { error } = await supabase
+        .from('study_records')
+        .insert({
+          user_id: userId,
+          question_id: question.cloudId || null,
+          is_correct: isCorrect,
+        })
+
+      if (error) throw error
+
+      setSubmitted(true)
+
+      // 長期記憶に学習結果を保存
+      onLearningResultSaved?.(question, isCorrect)
+
+      // App.jsxに学習履歴の更新を通知
+      onStudyRecordSaved?.()
+
+    } catch (error) {
+      console.error('AI学習記録の保存に失敗:', error)
+
+      alert(
+        '学習記録を保存できませんでした。\n' +
+        error.message
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <div className="ai-question-card">
@@ -128,7 +179,7 @@ function QuestionCard({ question, index }) {
             value={writtenAnswer}
             onChange={(e) => setWrittenAnswer(e.target.value)}
             placeholder="ここに答えを入力..."
-            disabled={submitted}
+            disabled={submitted || saving}
           />
         </>
       ) : (
@@ -160,7 +211,7 @@ function QuestionCard({ question, index }) {
                   type="button"
                   className={className}
                   onClick={() => toggleOption(optionIndex)}
-                  disabled={submitted}
+                  disabled={submitted || saving}
                 >
                   <span>{optionIndex + 1}.</span>
                   {option}
@@ -177,12 +228,13 @@ function QuestionCard({ question, index }) {
           className="ai-answer-button"
           onClick={checkAnswer}
           disabled={
-            isWritten
+            saving ||
+            (isWritten
               ? !writtenAnswer.trim()
-              : selected.length === 0
+              : selected.length === 0)
           }
         >
-          回答する
+          {saving ? '記録中...' : '回答する'}
         </button>
       ) : (
         <div
@@ -246,21 +298,269 @@ function ChatAI({
   onBack,
   questions = [],
   studyRecords = [],
+  userId,
+  onStudyRecordSaved,
 }) {
-  const [messages, setMessages] = useState([
-    {
-      role: 'ai',
-      text:
-        'こんにちは！StudyAIだよ！🌱\n' +
-        '勉強の質問や学習相談を気軽にしてね！' +
-        '※私はまだデモ版です。知能機能はないので、一般的なチャットAIより不完全です。' 
-      },
-  ])
+  const initialMessage = {
+    role: 'ai',
+    text:
+      'こんにちは！StudyAIだよ！🌱\n' +
+      '勉強の質問や学習相談を気軽にしてね！' +
+      '※私はまだデモ版です。知能機能はないので、一般的なチャットAIより不完全です。',
+  }
 
+  const [messages, setMessages] = useState([initialMessage])
+  const [isLoadingMessages, setIsLoadingMessages] = useState(true)
+  const [isSending, setIsSending] = useState(false)
+  const [longTermMemory, setLongTermMemory] = useState(null)
+  const [isLoadingMemory, setIsLoadingMemory] = useState(true)
   const [input, setInput] = useState('')
+
   const bottomRef = useRef(null)
   const lastShownQuestionsRef = useRef([])
 
+  // ===================================
+  // Supabaseから過去の会話を読み込む
+  // ===================================
+  useEffect(() => {
+    let isMounted = true
+
+    const loadMessages = async () => {
+      if (!userId) {
+        setIsLoadingMessages(false)
+        return
+      }
+
+      setIsLoadingMessages(true)
+
+      try {
+        const { data, error } = await supabase
+          .from('chat_messages')
+          .select('id, role, content, metadata, created_at')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(100)
+
+        if (error) throw error
+
+        if (!isMounted) return
+
+        if (data && data.length > 0) {
+          const loadedMessages = data
+            .reverse()
+            .map((item) => {
+              const message = {
+                id: item.id,
+                role: item.role === 'assistant' ? 'ai' : 'user',
+                text: item.content,
+              }
+
+              if (
+                item.metadata?.type === 'questions' &&
+                Array.isArray(item.metadata.questions)
+              ) {
+                message.type = 'questions'
+                message.questions = item.metadata.questions
+              }
+
+              return message
+            })
+
+          const lastQuestionMessage = [...loadedMessages]
+            .reverse()
+            .find(
+              (message) =>
+                message.role === 'ai' &&
+                message.type === 'questions' &&
+                Array.isArray(message.questions)
+            )
+
+          lastShownQuestionsRef.current =
+            lastQuestionMessage?.questions || []
+
+          setMessages(loadedMessages)
+        } else {
+          setMessages([initialMessage])
+        }
+
+      } catch (error) {
+        console.error('会話履歴の読み込みに失敗:', error)
+        alert('過去の会話を読み込めませんでした。\n' + error.message)
+      } finally {
+        if (isMounted) {
+          setIsLoadingMessages(false)
+        }
+      }
+    }
+
+    loadMessages()
+
+    return () => {
+      isMounted = false
+    }
+  }, [userId])
+
+  // ===================================
+  // Supabaseから長期記憶を読み込む
+  // ===================================
+  useEffect(() => {
+    let isMounted = true
+
+    const loadLongTermMemory = async () => {
+      if (!userId) {
+        setIsLoadingMemory(false)
+        return
+      }
+
+      setIsLoadingMemory(true)
+
+      try {
+        const { data, error } = await supabase
+          .from('chat_memories')
+          .select('memory, updated_at')
+          .eq('user_id', userId)
+          .maybeSingle()
+
+        if (error) throw error
+
+        if (!isMounted) return
+
+        if (data?.memory) {
+          try {
+            setLongTermMemory(JSON.parse(data.memory))
+          } catch {
+            setLongTermMemory(data.memory)
+          }
+        } else {
+          setLongTermMemory(null)
+        }
+
+        console.log('長期記憶を読み込んだよ！', data)
+
+      } catch (error) {
+        console.error('長期記憶の読み込みに失敗:', error)
+      } finally {
+        if (isMounted) {
+          setIsLoadingMemory(false)
+        }
+      }
+    }
+
+    loadLongTermMemory()
+
+    return () => {
+      isMounted = false
+    }
+  }, [userId])
+
+  // ===================================
+  // 学習結果を長期記憶に保存
+  // ===================================
+  const saveLearningMemory = async (question, isCorrect) => {
+    if (!userId) return
+
+    try {
+      const { data, error } = await supabase
+        .from('chat_memories')
+        .select('memory')
+        .eq('user_id', userId)
+        .maybeSingle()
+
+      if (error) throw error
+
+      let previousMemory = {}
+
+      if (data?.memory) {
+        try {
+          const parsed = JSON.parse(data.memory)
+
+          if (
+            parsed &&
+            typeof parsed === 'object' &&
+            !Array.isArray(parsed)
+          ) {
+            previousMemory = parsed
+          }
+        } catch {
+          previousMemory = {}
+        }
+      }
+
+      const subject = String(
+        question.category || question.subject || '未分類'
+      )
+
+      const subjectStats = {
+        ...(previousMemory.subjectStats || {}),
+      }
+
+      const currentStats = subjectStats[subject] || {
+        total: 0,
+        correct: 0,
+      }
+
+      subjectStats[subject] = {
+        total: currentStats.total + 1,
+        correct: currentStats.correct + (isCorrect ? 1 : 0),
+      }
+
+      const recentResults = [
+        ...(Array.isArray(previousMemory.recentResults)
+          ? previousMemory.recentResults
+          : []),
+        {
+          question: String(question.question || '').slice(0, 200),
+          subject,
+          isCorrect,
+          answeredAt: new Date().toISOString(),
+        },
+      ].slice(-50)
+
+      const newMemory = {
+        totalAnswered: (previousMemory.totalAnswered || 0) + 1,
+        totalCorrect:
+          (previousMemory.totalCorrect || 0) + (isCorrect ? 1 : 0),
+        subjectStats,
+        recentResults,
+        updatedAt: new Date().toISOString(),
+      }
+
+      const memoryText = JSON.stringify(newMemory)
+
+      if (data) {
+        const { error: updateError } = await supabase
+          .from('chat_memories')
+          .update({
+            memory: memoryText,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('user_id', userId)
+
+        if (updateError) throw updateError
+      } else {
+        const { error: insertError } = await supabase
+          .from('chat_memories')
+          .insert({
+            user_id: userId,
+            memory: memoryText,
+            updated_at: new Date().toISOString(),
+          })
+
+        if (insertError) throw insertError
+      }
+
+      setLongTermMemory(newMemory)
+
+      console.log('🌱 学習記憶を保存したよ！', newMemory)
+
+    } catch (error) {
+      console.error('長期記憶の保存に失敗:', error)
+    }
+  }
+
+  // ===================================
+  // 知識データベース
+  // ===================================
   const knowledgeBase = useMemo(
     () => createKnowledgeBase(questions),
     [questions]
@@ -282,54 +582,18 @@ function ChatAI({
     const text = normalizeText(message)
 
     const categoryMap = [
-      {
-        words: ['数学', '数1', '数一', '数学1', '数Ⅰ'],
-        categories: ['数1'],
-      },
-      {
-        words: ['数a', '数学a'],
-        categories: ['数A'],
-      },
-      {
-        words: ['国語'],
-        categories: ['現代の国語', '言語文化'],
-      },
-      {
-        words: ['現代文'],
-        categories: ['現代の国語'],
-      },
-      {
-        words: ['漢文', '古文'],
-        categories: ['言語文化'],
-      },
-      {
-        words: ['英語', '英文法'],
-        categories: ['英語'],
-      },
-      {
-        words: ['生物', '生物基礎'],
-        categories: ['生物'],
-      },
-      {
-        words: ['物理', '物理基礎'],
-        categories: ['物理'],
-      },
-      {
-        words: ['化学', '化学基礎'],
-        categories: ['化学'],
-      },
-      {
-        words: ['地理'],
-        categories: ['地理'],
-      },
-      {
-        words: ['歴史', '日本史', '世界史'],
-        categories: ['歴史'],
-      },
-      {
-        words: ['情報', '情報1'],
-        categories: ['情報'],
-      },
+      { words: ['数学', '数1', '数一', '数学1', '数Ⅰ'], categories: ['数1'] },
+      { words: ['数a', '数学a'], categories: ['数A'] },
+      { words: ['国語'], categories: ['現代の国語', '言語文化'] },
+      { words: ['現代文'], categories: ['現代の国語'] },
+      { words: ['漢文', '古文'], categories: ['言語文化'] },
+      { words: ['英語', '英文法'], categories: ['英語'] },
+      { words: ['生物', '生物基礎'], categories: ['生物'] },
+      { words: ['物理', '物理基礎'], categories: ['物理'] },
+      { words: ['化学', '化学基礎'], categories: ['化学'] },
+      { words: ['地理'], categories: ['地理'] },
+      { words: ['歴史', '日本史', '世界史'], categories: ['歴史'] },
+      { words: ['情報', '情報1'], categories: ['情報'] },
     ]
 
     const matched = categoryMap.find((item) =>
@@ -505,25 +769,23 @@ function ChatAI({
   const findRelevantQuestions = (message, limit = 3) => {
     const categories = detectCategories(message)
     const query = createSearchQuery(message)
-    console.log(
-  '登録問題の詳細:',
-  questions.map((q, index) => ({
-    番号: index + 1,
-    category: q.category,
-    subject: q.subject,
-    question: q.question,
-  }))
-)
 
-    let candidates = questions.filter((question) =>
+    console.log(
+      '登録問題の詳細:',
+      questions.map((q, index) => ({
+        番号: index + 1,
+        category: q.category,
+        subject: q.subject,
+        question: q.question,
+      }))
+    )
+
+    const candidates = questions.filter((question) =>
       matchesCategories(question, categories)
     )
 
-    if (candidates.length === 0) {
-      return []
-    }
+    if (candidates.length === 0) return []
 
-    // 教科だけの指定なら、その教科から出題
     if (!query) {
       return candidates.slice(0, limit)
     }
@@ -845,13 +1107,31 @@ function ChatAI({
   }
 
   // ===================================
+  // クイックメニューから送信
+  // ===================================
+  const sendQuickMessage = (message) => {
+    if (isSending || isLoadingMessages || !userId) return
+
+    setInput(message)
+    handleSend(null, message)
+  }
+
+  // ===================================
   // メッセージ送信
   // ===================================
-  const handleSend = (event) => {
+  const handleSend = async (event, presetMessage = null) => {
     event?.preventDefault()
 
-    const message = input.trim()
-    if (!message) return
+    const message = (presetMessage ?? input).trim()
+
+    if (!message || isSending || isLoadingMessages) return
+
+    if (!userId) {
+      alert('ログイン情報を確認できませんでした。')
+      return
+    }
+
+    setIsSending(true)
 
     const userMessage = {
       role: 'user',
@@ -860,8 +1140,6 @@ function ChatAI({
 
     const intent = analyzeIntent(message)
     const lowerMessage = normalizeText(message)
-
-    // aiEngine の判定に加えて、ここでも出題を判定
     const questionCommand = isQuestionCommand(message)
 
     let responseMessage
@@ -938,30 +1216,43 @@ function ChatAI({
       lowerMessage.includes('正答率') ||
       lowerMessage.includes('成績')
     ) {
-      const knowledgeAnalysis = analyzeKnowledge(knowledgeBase)
+      // 教科別の成績なら長期記憶を使う
+      if (
+        lowerMessage.includes('教科別') ||
+        lowerMessage.includes('学習結果')
+      ) {
+        responseMessage = {
+          role: 'ai',
+          text: generateResponse(message, {
+            longTermMemory: longTermMemory,
+          }),
+        }
+      } else {
+        const knowledgeAnalysis = analyzeKnowledge(knowledgeBase)
 
-      const subjectText = Object.entries(
-        knowledgeAnalysis.subjects || {}
-      )
-        .map(([subject, count]) =>
-          `・${subject}：${count}問`
+        const subjectText = Object.entries(
+          knowledgeAnalysis.subjects || {}
         )
-        .join('\n')
+          .map(([subject, count]) =>
+            `・${subject}：${count}問`
+          )
+          .join('\n')
 
-      responseMessage = {
-        role: 'ai',
-        text:
-          `📚 【登録問題の分析】\n\n` +
-          `・総問題数：${knowledgeAnalysis.totalQuestions}問\n` +
-          `・記述式：${knowledgeAnalysis.writtenQuestions}問\n` +
-          `・選択式：${knowledgeAnalysis.choiceQuestions}問\n` +
-          `・解説の登録率：${knowledgeAnalysis.explanationCoverage}%\n` +
-          `・解説がない問題：${knowledgeAnalysis.missingExplanations}問\n` +
-          `・正解が未登録の問題：${knowledgeAnalysis.missingAnswers}問\n\n` +
-          `【教科別の登録数】\n` +
-          `${subjectText || 'まだ問題が登録されていないよ'}\n\n` +
-          `━━━━━━━━━━━━━━\n\n` +
-          createLearningResponse(message),
+        responseMessage = {
+          role: 'ai',
+          text:
+            `📚 【登録問題の分析】\n\n` +
+            `・総問題数：${knowledgeAnalysis.totalQuestions}問\n` +
+            `・記述式：${knowledgeAnalysis.writtenQuestions}問\n` +
+            `・選択式：${knowledgeAnalysis.choiceQuestions}問\n` +
+            `・解説の登録率：${knowledgeAnalysis.explanationCoverage}%\n` +
+            `・解説がない問題：${knowledgeAnalysis.missingExplanations}問\n` +
+            `・正解が未登録の問題：${knowledgeAnalysis.missingAnswers}問\n\n` +
+            `【教科別の登録数】\n` +
+            `${subjectText || 'まだ問題が登録されていないよ'}\n\n` +
+            `━━━━━━━━━━━━━━\n\n` +
+            createLearningResponse(message),
+        }
       }
     }
 
@@ -980,17 +1271,60 @@ function ChatAI({
     else {
       responseMessage = {
         role: 'ai',
-        text: generateResponse(message),
+        text: generateResponse(message, {
+          longTermMemory: longTermMemory,
+        }),
       }
     }
 
-    setMessages((prev) => [
-      ...prev,
-      userMessage,
-      responseMessage,
-    ])
+    // ===================================
+    // Supabaseに会話を保存
+    // ===================================
+    try {
+      const { error } = await supabase
+        .from('chat_messages')
+        .insert([
+          {
+            user_id: userId,
+            role: 'user',
+            content: userMessage.text,
+            metadata: null,
+          },
+          {
+            user_id: userId,
+            role: 'assistant',
+            content: responseMessage.text,
+            metadata:
+              responseMessage.type === 'questions'
+                ? {
+                    type: 'questions',
+                    questions: responseMessage.questions,
+                  }
+                : null,
+          },
+        ])
 
-    setInput('')
+      if (error) throw error
+
+      setMessages((prev) => [
+        ...prev,
+        userMessage,
+        responseMessage,
+      ])
+
+      setInput('')
+
+    } catch (error) {
+      console.error('会話の保存に失敗:', error)
+
+      alert(
+        '会話を保存できませんでした。\n' +
+        error.message
+      )
+
+    } finally {
+      setIsSending(false)
+    }
   }
 
   // ===================================
@@ -1002,6 +1336,9 @@ function ChatAI({
     })
   }, [messages])
 
+  // ===================================
+  // 画面表示
+  // ===================================
   return (
     <main className="chat-page">
       <header className="chat-header">
@@ -1022,6 +1359,12 @@ function ChatAI({
       </header>
 
       <section className="chat-messages">
+        {isLoadingMessages && (
+          <p className="chat-loading">
+            過去の会話を読み込んでいるよ... 🌱
+          </p>
+        )}
+
         {messages.map((message, index) => (
           <div
             key={index}
@@ -1048,6 +1391,9 @@ function ChatAI({
                         }
                         question={question}
                         index={questionIndex}
+                        userId={userId}
+                        onStudyRecordSaved={onStudyRecordSaved}
+                        onLearningResultSaved={saveLearningMemory}
                       />
                     )
                   )}
@@ -1060,6 +1406,80 @@ function ChatAI({
         <div ref={bottomRef} />
       </section>
 
+      {/* ===================================
+          AIクイックメニュー
+      =================================== */}
+      <div className="chat-quick-section">
+        <div className="chat-quick-heading">
+          <span>✨ StudyAIでできること</span>
+        </div>
+
+        <div className="chat-quick-actions">
+          <button
+            type="button"
+            disabled={isSending || isLoadingMessages}
+            onClick={() =>
+              sendQuickMessage('学習状況を分析して')
+            }
+          >
+            📊 学習状況
+          </button>
+
+          <button
+            type="button"
+            disabled={isSending || isLoadingMessages}
+            onClick={() =>
+              sendQuickMessage('自分の苦手分野を教えて')
+            }
+          >
+            🎯 苦手分野
+          </button>
+
+          <button
+            type="button"
+            disabled={isSending || isLoadingMessages}
+            onClick={() =>
+              sendQuickMessage('問題を出して')
+            }
+          >
+            📝 問題を解く
+          </button>
+
+          <button
+            type="button"
+            disabled={isSending || isLoadingMessages}
+            onClick={() =>
+              sendQuickMessage('教科別の成績を教えて')
+            }
+          >
+            📚 教科別成績
+          </button>
+
+          <button
+            type="button"
+            disabled={isSending || isLoadingMessages}
+            onClick={() =>
+              sendQuickMessage('数学の問題を出して')
+            }
+          >
+            🔢 数学の問題
+          </button>
+
+          <button
+            type="button"
+            disabled={isSending || isLoadingMessages}
+            onClick={() =>
+              sendQuickMessage('勉強方法を提案して')
+            }
+          >
+            💡 勉強方法
+          </button>
+        </div>
+      </div>
+
+      {/* ===================================
+          チャット入力欄
+      =================================== */}
       <form
         className="chat-input-area"
         onSubmit={handleSend}
@@ -1069,13 +1489,18 @@ function ChatAI({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="メッセージを入力..."
+          disabled={isSending || isLoadingMessages}
         />
 
         <button
           type="submit"
-          disabled={!input.trim()}
+          disabled={
+            !input.trim() ||
+            isSending ||
+            isLoadingMessages
+          }
         >
-          ➤
+          {isSending ? '…' : '➤'}
         </button>
       </form>
     </main>

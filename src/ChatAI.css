@@ -216,3 +216,57 @@
   line-height: 1.8;
   white-space: pre-wrap;
 }
+
+/* ===================================
+   AIクイックメニュー
+=================================== */
+
+.chat-quick-section {
+  width: 100%;
+  padding: 8px 12px 10px;
+  background: #ffffff;
+  border-top: 1px solid #edf2ee;
+}
+
+.chat-quick-heading {
+  font-size: 11px;
+  font-weight: 700;
+  color: #63816c;
+  margin-bottom: 8px;
+}
+
+.chat-quick-actions {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chat-quick-actions::-webkit-scrollbar {
+  display: none;
+}
+
+.chat-quick-actions button {
+  flex-shrink: 0;
+  border: 1px solid #ccebd5;
+  background: #effaf2;
+  color: #267b49;
+  border-radius: 20px;
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.chat-quick-actions button:hover:not(:disabled) {
+  background: #d9f3e1;
+  transform: translateY(-1px);
+}
+
+.chat-quick-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
