@@ -1043,4 +1043,103 @@ const templateQuestions = [
   }
 ]
 
-export default templateQuestions
+
+// ==========================================
+// 問題ごとの自動難易度設定
+// ==========================================
+
+const difficultyById = {
+  // 簡単
+  'bio-001': 'easy',
+  'bio-008': 'easy',
+  'bio-009': 'easy',
+  'bio-011': 'easy',
+  'bio-016': 'easy',
+  'bio-017': 'easy',
+  'bio-018': 'easy',
+  'bio-020': 'easy',
+  'bio-023': 'easy',
+  'bio-024': 'easy',
+  'bio-027': 'easy',
+  'bio-028': 'easy',
+  'bio-029': 'easy',
+  'bio-031': 'easy',
+  'bio-036': 'easy',
+  'bio-041': 'easy',
+  'bio-043': 'easy',
+  'bio-044': 'easy',
+  'bio-047': 'easy',
+  'bio-048': 'easy',
+  'bio-053': 'easy',
+  'bio-058': 'easy',
+  'bio-061': 'easy',
+  'bio-064': 'easy',
+  'bio-069': 'easy',
+  'bio-076': 'easy',
+  'bio-077': 'easy',
+
+  // 普通
+  'bio-003': 'normal',
+  'bio-004': 'normal',
+  'bio-006': 'normal',
+  'bio-007': 'normal',
+  'bio-010': 'normal',
+  'bio-012': 'normal',
+  'bio-013': 'normal',
+  'bio-014': 'normal',
+  'bio-015': 'normal',
+  'bio-019': 'normal',
+  'bio-021': 'normal',
+  'bio-022': 'normal',
+  'bio-025': 'normal',
+  'bio-026': 'normal',
+  'bio-030': 'normal',
+  'bio-035': 'normal',
+  'bio-039': 'normal',
+  'bio-046': 'normal',
+  'bio-049': 'normal',
+  'bio-050': 'normal',
+  'bio-052': 'normal',
+  'bio-054': 'normal',
+  'bio-056': 'normal',
+  'bio-057': 'normal',
+  'bio-059': 'normal',
+  'bio-060': 'normal',
+  'bio-063': 'normal',
+  'bio-067': 'normal',
+  'bio-070': 'normal',
+  'bio-071': 'normal',
+  'bio-073': 'normal',
+  'bio-075': 'normal',
+  'bio-079': 'normal',
+  'bio-080': 'normal',
+
+  // 難しい
+  'bio-002': 'hard',
+  'bio-005': 'hard',
+  'bio-032': 'hard',
+  'bio-033': 'hard',
+  'bio-034': 'hard',
+  'bio-037': 'hard',
+  'bio-038': 'hard',
+  'bio-040': 'hard',
+  'bio-042': 'hard',
+  'bio-045': 'hard',
+  'bio-051': 'hard',
+  'bio-055': 'hard',
+  'bio-062': 'hard',
+  'bio-065': 'hard',
+  'bio-066': 'hard',
+  'bio-068': 'hard',
+  'bio-072': 'hard',
+  'bio-074': 'hard',
+  'bio-078': 'hard',
+}
+
+// 各問題に難易度を追加
+const questionsWithDifficulty = templateQuestions.map((question) => ({
+  ...question,
+  difficulty: difficultyById[question.id] || 'normal',
+}))
+
+export default questionsWithDifficulty
