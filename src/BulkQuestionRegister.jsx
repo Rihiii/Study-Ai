@@ -13,6 +13,7 @@ const emptyForm = {
   answer: '',
   options: ['', '', '', ''],
   correctAnswers: [],
+  explanation: '',
 }
 
 function BulkQuestionRegister({ onSave, onBack }) {
@@ -103,6 +104,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
       correctAnswers: form.type === 'written'
         ? []
         : [...form.correctAnswers],
+      explanation: form.explanation.trim(),
     }
   }
 
@@ -143,6 +145,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
         ? ['', '', '', '']
         : [...item.options],
       correctAnswers: [...item.correctAnswers],
+      explanation: item.explanation || '',
     })
 
     setEditingIndex(index)
@@ -347,6 +350,19 @@ function BulkQuestionRegister({ onSave, onBack }) {
             </div>
           )}
 
+          {/* 解説入力欄 */}
+          <div className="bulk-form-section">
+            <label>💡 解説（任意）</label>
+            <p className="bulk-help">
+              なぜその答えになるのか、解き方やポイントを書いてね。
+            </p>
+            <textarea
+              value={form.explanation}
+              onChange={(e) => updateForm('explanation', e.target.value)}
+              placeholder="例：まず公式に数字を代入します。その後、順番に計算すると答えが求められます。"
+            />
+          </div>
+
           {error && (
             <p className="bulk-error">{error}</p>
           )}
@@ -396,6 +412,12 @@ function BulkQuestionRegister({ onSave, onBack }) {
                 </p>
 
                 <small>{item.category}</small>
+
+                {item.explanation && (
+                  <p className="bulk-help">
+                    💡 解説あり
+                  </p>
+                )}
 
                 <div className="bulk-item-actions">
                   <button

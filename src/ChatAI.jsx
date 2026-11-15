@@ -1,6 +1,10 @@
-
 import { useState, useRef, useEffect } from 'react'
 import { generateResponse, analyzeIntent } from './ai/aiEngine'
+import {
+  createKnowledgeBase,
+  searchKnowledge,
+  analyzeKnowledge,
+} from './ai/knowledgeBase'
 import './ChatAI.css'
 
 // ===================================
@@ -161,6 +165,12 @@ function QuestionCard({ question, index }) {
           {isCorrect && (
             <p>よくできたね！この調子で頑張ろう！</p>
           )}
+          {!isCorrect && question.explanation && (
+  <div className="ai-explanation">
+    <strong>💡 StudyAIの解説</strong>
+    <p>{question.explanation}</p>
+  </div>
+)}
 
           {isWritten && (
             <p>
@@ -186,6 +196,13 @@ function ChatAI({ onBack, questions = [] }) {
 
   const [input, setInput] = useState('')
   const bottomRef = useRef(null)
+  // StudyAIの知識データベースを作成
+const knowledgeBase = createKnowledgeBase(questions)
+
+// 知識データの分析
+const knowledgeAnalysis = {
+  total: knowledgeBase.length,
+}
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({
@@ -246,6 +263,11 @@ function ChatAI({ onBack, questions = [] }) {
   // 問題を検索する
   const findQuestions = (message) => {
     const categories = detectCategories(message)
+    // 知識データベースから関連する情報を検索
+const knowledgeResults = searchKnowledge(
+  knowledgeBase,
+  message
+)
 
     let results = questions.filter((question) => {
       if (!categories) return true
@@ -285,7 +307,24 @@ function ChatAI({ onBack, questions = [] }) {
         .map((item) => item.question)
     }
 
-    return results.slice(0, 3)
+    // 知識データベースで見つかった問題を優先する
+const knowledgeIds = new Set(
+  knowledgeResults.map((item) => String(item.id))
+)
+
+results.sort((a, b) => {
+  const aFound = knowledgeIds.has(
+    String(a.cloudId || a.id)
+  )
+
+  const bFound = knowledgeIds.has(
+    String(b.cloudId || b.id)
+  )
+
+  return Number(bFound) - Number(aFound)
+})
+
+return results.slice(0, 3)
   }
 
   // メッセージ送信
@@ -299,7 +338,48 @@ function ChatAI({ onBack, questions = [] }) {
       text: message,
     }
 
-    if (analyzeIntent(message) === 'question') {
+    const lowerMessage = message.toLowerCase()
+
+// 登録問題の分析を要求された場合
+if (
+  lowerMessage.includes('分析') ||
+  lowerMessage.includes('登録状況') ||
+  lowerMessage.includes('問題数')
+) {
+  const analysis = analyzeKnowledge(knowledgeBase)
+
+  const subjectText = Object.entries(analysis.subjects)
+    .map(([subject, count]) => `・${subject}：${count}問`)
+    .join('\n')
+
+  const response = `
+📊 StudyAIの学習データ分析だよ！
+
+📚 総問題数：${analysis.totalQuestions}問
+
+📖 教科別の登録数
+${subjectText || 'まだ問題が登録されていないよ'}
+
+✏️ 記述式：${analysis.writtenQuestions}問
+🔘 選択式：${analysis.choiceQuestions}問
+
+💡 解説の登録率：${analysis.explanationCoverage}%
+⚠️ 解説がない問題：${analysis.missingExplanations}問
+⚠️ 正解が未登録の問題：${analysis.missingAnswers}問
+  `.trim()
+
+  setMessages((prev) => [
+    ...prev,
+    userMessage,
+    {
+      role: 'ai',
+      text: response,
+    },
+  ])
+}
+
+// 通常の問題検索
+else if (analyzeIntent(message) === 'question') {
       const foundQuestions = findQuestions(message)
 
       if (foundQuestions.length > 0) {

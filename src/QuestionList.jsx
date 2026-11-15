@@ -49,6 +49,7 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
       type: item.type || 'written',
       options: [...(item.options || [])],
       correctAnswers: [...(item.correctAnswers || [])],
+      explanation: item.explanation || '',
     })
   }
 
@@ -135,12 +136,23 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
         alert('正解を1つ以上選んでね！')
         return
       }
+
+      if (
+        editData.type === 'single' &&
+        editData.correctAnswers.length !== 1
+      ) {
+        alert('正解は1つだけ選んでね！')
+        return
+      }
     }
 
     setSaving(true)
 
     try {
-      await onEdit(editingId, editData)
+      await onEdit(editingId, {
+        ...editData,
+        explanation: (editData.explanation || '').trim(),
+      })
       alert('問題を編集して保存したよ！🎉')
       cancelEditing()
     } catch (error) {
@@ -302,6 +314,15 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
                         </>
                       )}
 
+                      {/* 解説入力欄 */}
+                      <label>💡 解説（任意）</label>
+                      <textarea
+                        value={editData.explanation || ''}
+                        onChange={(e) => changeField('explanation', e.target.value)}
+                        rows={5}
+                        placeholder="答えの理由や解き方、覚えておきたいポイントを書いてね。"
+                      />
+
                       <div className="edit-action-row">
                         <button
                           type="button"
@@ -339,6 +360,13 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
 
                       <strong>正しい答え</strong>
                       <p>{getCorrectAnswer(item)}</p>
+
+                      {item.explanation && (
+                        <>
+                          <strong>💡 解説</strong>
+                          <p>{item.explanation}</p>
+                        </>
+                      )}
 
                       <button
                         type="button"

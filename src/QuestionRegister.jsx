@@ -7,6 +7,7 @@ function QuestionRegister({ onSave, onBack }) {
   const [category, setCategory] = useState('')
   const [type, setType] = useState('written')
   const [answer, setAnswer] = useState('')
+  const [explanation, setExplanation] = useState('')
   const [options, setOptions] = useState(['', '', '', ''])
   const [correctAnswers, setCorrectAnswers] = useState([])
 
@@ -22,7 +23,6 @@ function QuestionRegister({ onSave, onBack }) {
     '情報',
   ]
 
-  // 選択肢を更新
   const updateOption = (index, value) => {
     setOptions((prev) =>
       prev.map((option, i) =>
@@ -31,7 +31,6 @@ function QuestionRegister({ onSave, onBack }) {
     )
   }
 
-  // 正解の選択肢を切り替える
   const toggleCorrectAnswer = (index) => {
     setCorrectAnswers((prev) =>
       prev.includes(index)
@@ -40,7 +39,6 @@ function QuestionRegister({ onSave, onBack }) {
     )
   }
 
-  // 問題を登録
   const handleSubmit = async (e) => {
     e.preventDefault()
 
@@ -76,7 +74,6 @@ function QuestionRegister({ onSave, onBack }) {
       }
     }
 
-    // 登録する問題データ
     const newQuestion = {
       id: Date.now(),
       question: question.trim(),
@@ -92,9 +89,9 @@ function QuestionRegister({ onSave, onBack }) {
           : options.map((option) => option.trim()),
       correctAnswers:
         type === 'written' ? [] : correctAnswers,
+      explanation: explanation.trim(),
     }
 
-    // Supabaseに保存
     try {
       await onSave(newQuestion)
     } catch (error) {
@@ -105,11 +102,11 @@ function QuestionRegister({ onSave, onBack }) {
       return
     }
 
-    // 保存成功後に入力欄をリセット
     setQuestion('')
     setCategory('')
     setType('written')
     setAnswer('')
+    setExplanation('')
     setOptions(['', '', '', ''])
     setCorrectAnswers([])
 
@@ -148,9 +145,7 @@ function QuestionRegister({ onSave, onBack }) {
           <div className="question-type-buttons">
             <button
               type="button"
-              className={
-                type === 'written' ? 'selected' : ''
-              }
+              className={type === 'written' ? 'selected' : ''}
               onClick={() => setType('written')}
             >
               ✏️ 記述
@@ -158,9 +153,7 @@ function QuestionRegister({ onSave, onBack }) {
 
             <button
               type="button"
-              className={
-                type === 'single' ? 'selected' : ''
-              }
+              className={type === 'single' ? 'selected' : ''}
               onClick={() => setType('single')}
             >
               🔘 単一選択
@@ -168,9 +161,7 @@ function QuestionRegister({ onSave, onBack }) {
 
             <button
               type="button"
-              className={
-                type === 'multiple' ? 'selected' : ''
-              }
+              className={type === 'multiple' ? 'selected' : ''}
               onClick={() => setType('multiple')}
             >
               ☑️ 複数選択
@@ -186,9 +177,7 @@ function QuestionRegister({ onSave, onBack }) {
             onChange={(e) => setCategory(e.target.value)}
             required
           >
-            <option value="">
-              カテゴリーを選択
-            </option>
+            <option value="">カテゴリーを選択</option>
 
             {categories.map((item) => (
               <option key={item} value={item}>
@@ -231,10 +220,7 @@ function QuestionRegister({ onSave, onBack }) {
             </p>
 
             {options.map((option, index) => (
-              <div
-                className="option-register"
-                key={index}
-              >
+              <div className="option-register" key={index}>
                 <input
                   value={option}
                   onChange={(e) =>
@@ -247,9 +233,7 @@ function QuestionRegister({ onSave, onBack }) {
                   <input
                     type="checkbox"
                     checked={correctAnswers.includes(index)}
-                    onChange={() =>
-                      toggleCorrectAnswer(index)
-                    }
+                    onChange={() => toggleCorrectAnswer(index)}
                   />
                   正解
                 </label>
@@ -257,6 +241,21 @@ function QuestionRegister({ onSave, onBack }) {
             ))}
           </div>
         )}
+
+        {/* 解説入力欄 */}
+        <div className="form-section">
+          <label>💡 解説（任意）</label>
+
+          <p className="register-help">
+            なぜその答えになるのか、解き方やポイントを書いてね。
+          </p>
+
+          <textarea
+            value={explanation}
+            onChange={(e) => setExplanation(e.target.value)}
+            placeholder="例：まず公式に数字を代入します。その後、順番に計算すると答えが求められます。"
+          />
+        </div>
 
         <button
           type="submit"
