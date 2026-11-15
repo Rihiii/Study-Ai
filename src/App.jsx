@@ -243,6 +243,9 @@ function App() {
   // 苦手問題の一覧
   const [weakQuestions, setWeakQuestions] = useState([])
 
+  // AI分析にも使用する学習履歴
+  const [studyRecords, setStudyRecords] = useState([])
+
   // 今日の学習データ
   const [todayStats, setTodayStats] = useState({
     total: 0,
@@ -308,7 +311,7 @@ function App() {
         setQuestions([])
       } else {
         setQuestions(
-          data.map((row) => ({
+          (data || []).map((row) => ({
             ...row.question_data,
             cloudId: row.id,
           }))
@@ -360,8 +363,9 @@ function App() {
           recordsError.message
         )
       } else {
-        const total = records.length
-        const correct = records.filter(
+        const todayRecords = records || []
+        const total = todayRecords.length
+        const correct = todayRecords.filter(
           (record) => record.is_correct
         ).length
 
@@ -415,12 +419,13 @@ function App() {
     }
   }, [session?.user?.id, page])
 
-  // 苦手問題を集計する
+  // 苦手問題を集計し、AI用の学習履歴も保存する
   useEffect(() => {
     const userId = session?.user?.id
 
-    if (!userId || questions.length === 0) {
+    if (!userId) {
       setWeakQuestions([])
+      setStudyRecords([])
       return
     }
 
@@ -438,15 +443,22 @@ function App() {
 
       if (error) {
         console.error(
-          '苦手問題の取得に失敗:',
+          '学習履歴の取得に失敗:',
           error.message
         )
+        setStudyRecords([])
+        setWeakQuestions([])
         return
       }
 
+      // AIが分析できるように学習履歴を保存
+      const records = data || []
+      setStudyRecords(records)
+
+      // 問題ごとの間違い回数を集計
       const counts = {}
 
-      data.forEach((record) => {
+      records.forEach((record) => {
         const id = record.question_id
 
         if (!counts[id]) {
@@ -617,8 +629,10 @@ function App() {
 
     setQuestions([])
     setWeakQuestions([])
+    setStudyRecords([])
     setTodayStats({ total: 0, correct: 0 })
     setDailyGoal(20)
+
     navigateTo('home')
     alert('ログアウトしました！')
   }
@@ -681,6 +695,7 @@ function App() {
     pageContent = (
       <ChatAI
         questions={questions}
+        studyRecords={studyRecords}
         onBack={() => navigateTo('home')}
       />
     )
