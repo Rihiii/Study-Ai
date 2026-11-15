@@ -11,12 +11,12 @@ import WeakQuestions from './WeakQuestions'
 import ChatAI from './ChatAI'
 
 // 下部ナビゲーション
-function BottomNav({ page, setPage }) {
+function BottomNav({ page, navigateTo }) {
   return (
     <nav className="bottom-nav">
       <button
         className={`nav-item ${page === 'home' ? 'active' : ''}`}
-        onClick={() => setPage('home')}
+        onClick={() => navigateTo('home')}
       >
         <span>⌂</span>
         <small>ホーム</small>
@@ -24,7 +24,7 @@ function BottomNav({ page, setPage }) {
 
       <button
         className={`nav-item ${page === 'list' ? 'active' : ''}`}
-        onClick={() => setPage('list')}
+        onClick={() => navigateTo('list')}
       >
         <span>📚</span>
         <small>問題</small>
@@ -32,21 +32,23 @@ function BottomNav({ page, setPage }) {
 
       <button
         className={`nav-item ${page === 'study' ? 'active' : ''}`}
-        onClick={() => setPage('study')}
+        onClick={() => navigateTo('study')}
       >
         <span>🧠</span>
         <small>暗記</small>
       </button>
+
       <button
         className={`nav-item ${page === 'weak' ? 'active' : ''}`}
-        onClick={() => setPage('weak')}
+        onClick={() => navigateTo('weak')}
       >
         <span>📕</span>
         <small>苦手</small>
       </button>
+
       <button
         className={`nav-item ${page === 'mypage' ? 'active' : ''}`}
-        onClick={() => setPage('mypage')}
+        onClick={() => navigateTo('mypage')}
       >
         <span>👤</span>
         <small>マイページ</small>
@@ -207,6 +209,32 @@ function MyPage({
 
 function App() {
   const [page, setPage] = useState('home')
+  const [slideDirection, setSlideDirection] = useState('right')
+
+  // ページの移動方向を管理
+  const navigateTo = (nextPage) => {
+    const pageOrder = {
+      home: 0,
+      list: 1,
+      study: 2,
+      weak: 3,
+      mypage: 4,
+      register: 5,
+      bulk: 6,
+      ai: 7,
+    }
+
+    if (nextPage === page) return
+
+    setSlideDirection(
+      (pageOrder[nextPage] ?? 0) >= (pageOrder[page] ?? 0)
+        ? 'right'
+        : 'left'
+    )
+
+    setPage(nextPage)
+  }
+
   const [session, setSession] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
   const [questions, setQuestions] = useState([])
@@ -310,14 +338,12 @@ function App() {
     let cancelled = false
 
     const loadStudyData = async () => {
-      // 今日の開始時刻と明日の開始時刻
       const start = new Date()
       start.setHours(0, 0, 0, 0)
 
       const end = new Date(start)
       end.setDate(end.getDate() + 1)
 
-      // 今日の学習記録を取得
       const { data: records, error: recordsError } =
         await supabase
           .from('study_records')
@@ -342,7 +368,6 @@ function App() {
         setTodayStats({ total, correct })
       }
 
-      // 目標問題数を取得
       const { data: settings, error: settingsError } =
         await supabase
           .from('study_settings')
@@ -363,7 +388,6 @@ function App() {
       if (settings) {
         setDailyGoal(settings.daily_goal)
       } else {
-        // 初回利用時は目標20問で保存
         const { error: insertError } = await supabase
           .from('study_settings')
           .upsert({
@@ -391,8 +415,6 @@ function App() {
     }
   }, [session?.user?.id, page])
 
-  // 苦手問題を集計する
-  
   // 苦手問題を集計する
   useEffect(() => {
     const userId = session?.user?.id
@@ -422,7 +444,6 @@ function App() {
         return
       }
 
-      // 問題ごとに苦手カウントを管理
       const counts = {}
 
       data.forEach((record) => {
@@ -438,18 +459,15 @@ function App() {
         counts[id].total += 1
 
         if (record.is_correct) {
-          // 正解したら苦手カウントを1減らす
           counts[id].wrong = Math.max(
             0,
             counts[id].wrong - 1
           )
         } else {
-          // 不正解なら苦手カウントを1増やす
           counts[id].wrong += 1
         }
       })
 
-      // 苦手カウントが残っている問題だけ表示
       const result = questions
         .map((question) => {
           const stats = counts[question.cloudId]
@@ -472,7 +490,6 @@ function App() {
       cancelled = true
     }
   }, [session?.user?.id, questions, page])
-
 
   // 目標問題数を保存
   const handleSaveGoal = async (value) => {
@@ -602,7 +619,7 @@ function App() {
     setWeakQuestions([])
     setTodayStats({ total: 0, correct: 0 })
     setDailyGoal(20)
-    setPage('home')
+    navigateTo('home')
     alert('ログアウトしました！')
   }
 
@@ -659,26 +676,25 @@ function App() {
 
   // ページの中身を決定
   let pageContent = null
-  if (page === 'ai') {
-  pageContent = (
-    <ChatAI
-      questions={questions}
-      onBack={() => setPage('home')}
-    />
-  )
-} else
 
-  if (page === 'register') {
+  if (page === 'ai') {
+    pageContent = (
+      <ChatAI
+        questions={questions}
+        onBack={() => navigateTo('home')}
+      />
+    )
+  } else if (page === 'register') {
     pageContent = (
       <QuestionRegister
-        onBack={() => setPage('home')}
+        onBack={() => navigateTo('home')}
         onSave={handleSave}
       />
     )
   } else if (page === 'bulk') {
     pageContent = (
       <BulkQuestionRegister
-        onBack={() => setPage('home')}
+        onBack={() => navigateTo('home')}
         onSave={handleSave}
       />
     )
@@ -686,7 +702,7 @@ function App() {
     pageContent = (
       <QuestionList
         questions={questions}
-        onBack={() => setPage('home')}
+        onBack={() => navigateTo('home')}
         onDelete={handleDelete}
         onEdit={handleEdit}
       />
@@ -696,7 +712,7 @@ function App() {
       <StudyMode
         questions={questions}
         userId={session.user.id}
-        onBack={() => setPage('home')}
+        onBack={() => navigateTo('home')}
         onAnswerSaved={(isCorrect) => {
           setTodayStats((prev) => ({
             total: prev.total + 1,
@@ -705,11 +721,11 @@ function App() {
         }}
       />
     )
-      } else if (page === 'weak') {
+  } else if (page === 'weak') {
     pageContent = (
       <WeakQuestions
         questions={weakQuestions}
-        onBack={() => setPage('home')}
+        onBack={() => navigateTo('home')}
       />
     )
   } else if (page === 'mypage') {
@@ -717,7 +733,7 @@ function App() {
       <MyPage
         questions={questions}
         user={session.user}
-        onBack={() => setPage('home')}
+        onBack={() => navigateTo('home')}
         onLogout={handleLogout}
         dailyGoal={dailyGoal}
         onSaveGoal={handleSaveGoal}
@@ -738,7 +754,7 @@ function App() {
 
           <button
             className="profile-button"
-            onClick={() => setPage('mypage')}
+            onClick={() => navigateTo('mypage')}
           >
             👤
           </button>
@@ -832,7 +848,7 @@ function App() {
             <div className="menu-grid">
               <button
                 className="menu-card register"
-                onClick={() => setPage('register')}
+                onClick={() => navigateTo('register')}
               >
                 <span className="menu-icon">✏️</span>
                 <span className="menu-title">問題を登録</span>
@@ -844,7 +860,7 @@ function App() {
 
               <button
                 className="menu-card register"
-                onClick={() => setPage('bulk')}
+                onClick={() => navigateTo('bulk')}
               >
                 <span className="menu-icon">📋</span>
                 <span className="menu-title">まとめて登録</span>
@@ -856,7 +872,7 @@ function App() {
 
               <button
                 className="menu-card memorize"
-                onClick={() => setPage('study')}
+                onClick={() => navigateTo('study')}
               >
                 <span className="menu-icon">🧠</span>
                 <span className="menu-title">暗記する</span>
@@ -868,7 +884,7 @@ function App() {
 
               <button
                 className="menu-card question-list"
-                onClick={() => setPage('list')}
+                onClick={() => navigateTo('list')}
               >
                 <span className="menu-icon">📖</span>
                 <span className="menu-title">問題一覧</span>
@@ -877,29 +893,30 @@ function App() {
                 </span>
                 <span className="menu-arrow">›</span>
               </button>
-              <button
-  className="menu-card question-list"
-  onClick={() => setPage('weak')}
->
-  <span className="menu-icon">📕</span>
-  <span className="menu-title">苦手分野</span>
-  <span className="menu-description">
-    間違えた問題を復習する
-  </span>
-  <span className="menu-arrow">›</span>
-</button>
 
               <button
-  className="menu-card ai-menu"
-  onClick={() => setPage('ai')}
->
-  <span className="menu-icon">✨</span>
-  <span className="menu-title">AIアシスタント</span>
-  <span className="menu-description">
-    AIに質問・相談する
-  </span>
-  <span className="menu-arrow">›</span>
-</button>
+                className="menu-card question-list"
+                onClick={() => navigateTo('weak')}
+              >
+                <span className="menu-icon">📕</span>
+                <span className="menu-title">苦手分野</span>
+                <span className="menu-description">
+                  間違えた問題を復習する
+                </span>
+                <span className="menu-arrow">›</span>
+              </button>
+
+              <button
+                className="menu-card ai-menu"
+                onClick={() => navigateTo('ai')}
+              >
+                <span className="menu-icon">✨</span>
+                <span className="menu-title">AIアシスタント</span>
+                <span className="menu-description">
+                  AIに質問・相談する
+                </span>
+                <span className="menu-arrow">›</span>
+              </button>
             </div>
           </section>
 
@@ -919,12 +936,20 @@ function App() {
   return (
     <>
       <div className={`app ${page === 'ai' ? 'ai-page' : page === 'home' ? 'home-page' : 'page-shell'}`}>
-        {pageContent}
+        <div
+          key={page}
+          className={`page-transition slide-${slideDirection}`}
+        >
+          {pageContent}
+        </div>
       </div>
 
       {page !== 'ai' && (
-  <BottomNav page={page} setPage={setPage} />
-)}
+        <BottomNav
+          page={page}
+          navigateTo={navigateTo}
+        />
+      )}
     </>
   )
 }
