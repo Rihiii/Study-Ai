@@ -260,3 +260,35 @@
   background: #fff0ed;
   color: #a33e2b;
 }
+/* カテゴリー・難易度表示 */
+.study-question-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.study-difficulty {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.difficulty-easy {
+  background: #e3f8eb;
+  color: #16834b;
+}
+
+.difficulty-normal {
+  background: #fff4d6;
+  color: #a87500;
+}
+
+.difficulty-hard {
+  background: #ffe5e5;
+  color: #d33b3b;
+}
