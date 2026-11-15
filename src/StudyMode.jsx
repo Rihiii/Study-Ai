@@ -22,6 +22,18 @@ function shuffle(array) {
   return result
 }
 
+function getDifficultyLabel(difficulty) {
+  switch (difficulty) {
+    case 'easy':
+      return '🟢 簡単'
+    case 'hard':
+      return '🔴 難しい'
+    case 'normal':
+    default:
+      return '🟡 普通'
+  }
+}
+
 function StudyMode({ questions, userId, onBack }) {
   const storageKey = `study-progress-${userId}`
 
@@ -47,6 +59,11 @@ function StudyMode({ questions, userId, onBack }) {
     savedProgress?.format ?? 'all'
   )
 
+  // ★ 難易度フィルター
+  const [difficulty, setDifficulty] = useState(
+    savedProgress?.difficulty ?? 'all'
+  )
+
   const [studyQuestions, setStudyQuestions] = useState(
     savedProgress?.studyQuestions ?? []
   )
@@ -55,8 +72,7 @@ function StudyMode({ questions, userId, onBack }) {
     savedProgress?.currentIndex ?? 0
   )
 
-  // ★ 問題ごとに回答を保存する
-  // 古い保存データにも対応
+  // 問題ごとに回答を保存
   const [answersByQuestion, setAnswersByQuestion] = useState(() => {
     if (savedProgress?.answersByQuestion) {
       return savedProgress.answersByQuestion
@@ -104,6 +120,7 @@ function StudyMode({ questions, userId, onBack }) {
       questionCount,
       category,
       format,
+      difficulty,
       studyQuestions,
       currentIndex,
       answersByQuestion,
@@ -125,6 +142,7 @@ function StudyMode({ questions, userId, onBack }) {
     questionCount,
     category,
     format,
+    difficulty,
     studyQuestions,
     currentIndex,
     answersByQuestion,
@@ -132,23 +150,42 @@ function StudyMode({ questions, userId, onBack }) {
     correctCount,
   ])
 
+  // 登録済みカテゴリー
   const categories = [
-    ...new Set(questions.map((q) => q.category || '未分類')),
+    ...new Set(
+      questions.map((q) => q.category || '未分類')
+    ),
   ]
 
+  // 出題可能な問題を絞り込む
   const availableQuestions = questions.filter((q) => {
     const questionCategory = q.category || '未分類'
     const questionType = q.type || 'written'
 
+    // カテゴリー判定
     const categoryMatch =
-      category === 'すべて' || questionCategory === category
+      category === 'すべて' ||
+      questionCategory === category
 
+    // 問題形式判定
     const formatMatch =
       format === 'all' ||
       (format === 'written' && questionType === 'written') ||
       (format === 'choice' && questionType !== 'written')
 
-    return categoryMatch && formatMatch
+    // 難易度判定
+    // 難易度が未設定の古い問題は「普通」として扱う
+    const questionDifficulty = q.difficulty || 'normal'
+
+    const difficultyMatch =
+      difficulty === 'all' ||
+      questionDifficulty === difficulty
+
+    return (
+      categoryMatch &&
+      formatMatch &&
+      difficultyMatch
+    )
   })
 
   const currentQuestion = studyQuestions[currentIndex]
@@ -169,11 +206,15 @@ function StudyMode({ questions, userId, onBack }) {
       ...(currentQuestion.correctAnswers || []),
     ].sort((a, b) => a - b)
 
-    const selected = [...selectedOptions].sort((a, b) => a - b)
+    const selected = [
+      ...selectedOptions,
+    ].sort((a, b) => a - b)
 
     return (
       correct.length === selected.length &&
-      correct.every((value, index) => value === selected[index])
+      correct.every(
+        (value, index) => value === selected[index]
+      )
     )
   })()
 
@@ -221,38 +262,55 @@ function StudyMode({ questions, userId, onBack }) {
 
     setSaving(true)
 
-    const { error } = await supabase
-      .from('study_records')
-      .insert({
-        user_id: userId,
-        question_id: currentQuestion.cloudId || null,
-        is_correct: isCorrect,
-      })
+    try {
+      const { error } = await supabase
+        .from('study_records')
+        .insert({
+          user_id: userId,
+          question_id: currentQuestion.cloudId || null,
+          is_correct: isCorrect,
+        })
 
-    setSaving(false)
+      if (error) {
+        console.error(
+          '学習記録の保存に失敗:',
+          error.message
+        )
 
-    if (error) {
-      console.error('学習記録の保存に失敗:', error.message)
-      alert('学習記録を保存できませんでした: ' + error.message)
-      return
-    }
+        alert(
+          '学習記録を保存できませんでした: ' +
+          error.message
+        )
 
-    // ★ 現在の問題だけに正誤判定を保存
-    setAnswersByQuestion((prev) => ({
-      ...prev,
-      [currentIndex]: {
-        ...(prev[currentIndex] || EMPTY_ANSWER),
-        checked: true,
-      },
-    }))
+        return
+      }
 
-    if (isCorrect) {
-      setCorrectCount((prev) => prev + 1)
+      // 現在の問題だけに正誤判定を保存
+      setAnswersByQuestion((prev) => ({
+        ...prev,
+        [currentIndex]: {
+          ...(prev[currentIndex] || EMPTY_ANSWER),
+          checked: true,
+        },
+      }))
+
+      if (isCorrect) {
+        setCorrectCount((prev) => prev + 1)
+      }
+    } catch (error) {
+      console.error('答え合わせエラー:', error)
+
+      alert(
+        'エラーが発生しました: ' +
+        (error?.message || '原因不明')
+      )
+    } finally {
+      setSaving(false)
     }
   }
 
   // 問題移動
-  // ★ 回答をリセットしない！
+  // 回答はリセットしない
   const changeQuestion = (index) => {
     setCurrentIndex(index)
   }
@@ -282,7 +340,9 @@ function StudyMode({ questions, userId, onBack }) {
       newOptions = [index]
     } else {
       newOptions = selectedOptions.includes(index)
-        ? selectedOptions.filter((item) => item !== index)
+        ? selectedOptions.filter(
+            (item) => item !== index
+          )
         : [...selectedOptions, index]
     }
 
@@ -299,7 +359,10 @@ function StudyMode({ questions, userId, onBack }) {
   if (questions.length === 0) {
     return (
       <main className="study-page">
-        <button className="study-back" onClick={onBack}>
+        <button
+          className="study-back"
+          onClick={onBack}
+        >
           ← 戻る
         </button>
 
@@ -311,22 +374,32 @@ function StudyMode({ questions, userId, onBack }) {
     )
   }
 
+  // ===================================
   // 学習設定画面
+  // ===================================
   if (studyQuestions.length === 0) {
     return (
       <main className="study-page">
         <header className="study-header">
-          <button className="study-back" onClick={onBack}>
+          <button
+            className="study-back"
+            onClick={onBack}
+          >
             ← 戻る
           </button>
+
           <span>🌱 Study Mode</span>
         </header>
 
         <section className="study-card">
-          <p className="study-label">STUDY SETTINGS</p>
+          <p className="study-label">
+            STUDY SETTINGS
+          </p>
+
           <h2>今日の暗記メニュー</h2>
           <p>自分に合った学習内容を選ぼう！</p>
 
+          {/* 出題数 */}
           <div className="study-input-area">
             <p>📚 何問解く？</p>
 
@@ -340,7 +413,9 @@ function StudyMode({ questions, userId, onBack }) {
                       ? 'study-option selected'
                       : 'study-option'
                   }
-                  onClick={() => setQuestionCount(count)}
+                  onClick={() =>
+                    setQuestionCount(count)
+                  }
                 >
                   {count}問
                 </button>
@@ -348,14 +423,19 @@ function StudyMode({ questions, userId, onBack }) {
             </div>
           </div>
 
+          {/* カテゴリー */}
           <div className="study-input-area">
             <p>🏷️ 問題カテゴリー</p>
 
             <select
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) =>
+                setCategory(e.target.value)
+              }
             >
-              <option value="すべて">すべてのカテゴリー</option>
+              <option value="すべて">
+                すべてのカテゴリー
+              </option>
 
               {categories.map((item) => (
                 <option key={item} value={item}>
@@ -365,12 +445,15 @@ function StudyMode({ questions, userId, onBack }) {
             </select>
           </div>
 
+          {/* 問題形式 */}
           <div className="study-input-area">
             <p>✏️ 問題の種類</p>
 
             <select
               value={format}
-              onChange={(e) => setFormat(e.target.value)}
+              onChange={(e) =>
+                setFormat(e.target.value)
+              }
             >
               <option value="all">すべて</option>
               <option value="written">記述式</option>
@@ -378,18 +461,57 @@ function StudyMode({ questions, userId, onBack }) {
             </select>
           </div>
 
-          <p>
-            この条件で解ける問題：
-            <strong>{availableQuestions.length}問</strong>
-          </p>
+          {/* ★ 難易度 */}
+          <div className="study-input-area">
+            <p>🎯 問題の難易度</p>
+
+            <select
+              value={difficulty}
+              onChange={(e) =>
+                setDifficulty(e.target.value)
+              }
+            >
+              <option value="all">
+                すべての難易度
+              </option>
+
+              <option value="easy">
+                🟢 簡単な問題
+              </option>
+
+              <option value="normal">
+                🟡 普通の問題
+              </option>
+
+              <option value="hard">
+                🔴 難しい問題
+              </option>
+            </select>
+          </div>
+
+          {/* 出題可能数 */}
+          <div className="study-available-count">
+            <p>
+              この条件で解ける問題：
+              <strong>
+                {availableQuestions.length}問
+              </strong>
+            </p>
+          </div>
 
           {availableQuestions.length > 0 &&
             availableQuestions.length < questionCount && (
-              <p>
+              <p className="study-help">
                 ※問題数が足りないため、
                 {availableQuestions.length}問出題します。
               </p>
             )}
+
+          {availableQuestions.length === 0 && (
+            <p className="study-help">
+              ※この条件に合う問題はまだ登録されていないよ。
+            </p>
+          )}
 
           <button
             className="show-answer-button"
@@ -403,15 +525,22 @@ function StudyMode({ questions, userId, onBack }) {
     )
   }
 
+  // ===================================
   // 結果画面
+  // ===================================
   if (finished) {
     const total = studyQuestions.length
-    const percentage = Math.round((correctCount / total) * 100)
+    const percentage = Math.round(
+      (correctCount / total) * 100
+    )
 
     return (
       <main className="study-page">
         <header className="study-header">
-          <button className="study-back" onClick={onBack}>
+          <button
+            className="study-back"
+            onClick={onBack}
+          >
             ← ホームへ
           </button>
 
@@ -420,6 +549,7 @@ function StudyMode({ questions, userId, onBack }) {
 
         <section className="study-card">
           <p className="study-label">RESULT</p>
+
           <h2>お疲れさま！</h2>
 
           <div className="study-result correct">
@@ -429,7 +559,9 @@ function StudyMode({ questions, userId, onBack }) {
               {correctCount} / {total} 問正解
             </strong>
 
-            <p>正答率：{percentage}%</p>
+            <p>
+              正答率：{percentage}%
+            </p>
           </div>
 
           <button
@@ -442,7 +574,10 @@ function StudyMode({ questions, userId, onBack }) {
             もう一度学習する
           </button>
 
-          <button className="study-back" onClick={onBack}>
+          <button
+            className="study-back"
+            onClick={onBack}
+          >
             ホームに戻る
           </button>
         </section>
@@ -450,7 +585,27 @@ function StudyMode({ questions, userId, onBack }) {
     )
   }
 
+  // ===================================
   // 問題画面
+  // ===================================
+  if (!currentQuestion) {
+    return (
+      <main className="study-page">
+        <p>問題を読み込めませんでした。</p>
+
+        <button
+          className="study-back"
+          onClick={() => {
+            setStudyQuestions([])
+            setCurrentIndex(0)
+          }}
+        >
+          設定に戻る
+        </button>
+      </main>
+    )
+  }
+
   return (
     <main className="study-page">
       <header className="study-header">
@@ -464,6 +619,7 @@ function StudyMode({ questions, userId, onBack }) {
         <span>🌱 Study Mode</span>
       </header>
 
+      {/* 進捗 */}
       <section className="study-progress">
         <span>
           問題 {currentIndex + 1} / {studyQuestions.length}
@@ -474,7 +630,8 @@ function StudyMode({ questions, userId, onBack }) {
             className="study-progress-fill"
             style={{
               width: `${
-                ((currentIndex + 1) / studyQuestions.length) * 100
+                ((currentIndex + 1) /
+                  studyQuestions.length) * 100
               }%`,
             }}
           />
@@ -482,26 +639,41 @@ function StudyMode({ questions, userId, onBack }) {
       </section>
 
       <section className="study-card">
+
+        {/* カテゴリー */}
         <span className="study-category">
           {currentQuestion.category || '未分類'}
         </span>
 
-        <p className="study-label">QUESTION</p>
+        {/* 難易度表示 */}
+        <span className="study-category">
+          {getDifficultyLabel(
+            currentQuestion.difficulty || 'normal'
+          )}
+        </span>
+
+        <p className="study-label">
+          QUESTION
+        </p>
 
         <h2>{currentQuestion.question}</h2>
 
+        {/* 記述問題 */}
         {type === 'written' ? (
           <div className="study-input-area">
             <p>あなたの答え</p>
 
             <textarea
               value={userAnswer}
-              onChange={(e) => handleAnswerChange(e.target.value)}
+              onChange={(e) =>
+                handleAnswerChange(e.target.value)
+              }
               placeholder="ここに答えを入力しよう！"
               disabled={checked}
             />
           </div>
         ) : (
+          /* 選択問題 */
           <div className="study-input-area">
             <p>
               {type === 'single'
@@ -512,7 +684,8 @@ function StudyMode({ questions, userId, onBack }) {
             <div className="study-options">
               {(currentQuestion.options || []).map(
                 (option, index) => {
-                  const selected = selectedOptions.includes(index)
+                  const selected =
+                    selectedOptions.includes(index)
 
                   const correct = (
                     currentQuestion.correctAnswers || []
@@ -520,7 +693,9 @@ function StudyMode({ questions, userId, onBack }) {
 
                   let className = 'study-option'
 
-                  if (selected) className += ' selected'
+                  if (selected) {
+                    className += ' selected'
+                  }
 
                   if (checked && correct) {
                     className += ' correct-option-result'
@@ -535,7 +710,9 @@ function StudyMode({ questions, userId, onBack }) {
                       type="button"
                       key={index}
                       className={className}
-                      onClick={() => toggleOption(index)}
+                      onClick={() =>
+                        toggleOption(index)
+                      }
                       disabled={checked}
                     >
                       {type === 'single' ? '◯' : '□'} {option}
@@ -549,6 +726,7 @@ function StudyMode({ questions, userId, onBack }) {
           </div>
         )}
 
+        {/* 答え合わせ */}
         {!checked ? (
           <button
             className="show-answer-button"
@@ -568,23 +746,39 @@ function StudyMode({ questions, userId, onBack }) {
               isCorrect ? 'correct' : 'incorrect'
             }`}
           >
-            <h3>{isCorrect ? '🎉 正解！' : 'もう少し！'}</h3>
+            <h3>
+              {isCorrect ? '🎉 正解！' : 'もう少し！'}
+            </h3>
 
             <p>正しい答え</p>
 
             {type === 'written' ? (
-              <strong>{currentQuestion.answer}</strong>
+              <strong>
+                {currentQuestion.answer}
+              </strong>
             ) : (
               <strong>
                 {(currentQuestion.correctAnswers || [])
-                  .map((index) => currentQuestion.options[index])
+                  .map(
+                    (index) =>
+                      currentQuestion.options[index]
+                  )
                   .join('、')}
               </strong>
+            )}
+
+            {/* 解説 */}
+            {currentQuestion.explanation && (
+              <div className="study-explanation">
+                <h4>💡 解説</h4>
+                <p>{currentQuestion.explanation}</p>
+              </div>
             )}
           </div>
         )}
       </section>
 
+      {/* 前後の問題 */}
       <div className="study-navigation">
         <button
           onClick={previousQuestion}
