@@ -1,4 +1,8 @@
 
+/* ==============================
+   基本設定
+============================== */
+
 * {
   box-sizing: border-box;
 }
@@ -11,10 +15,18 @@
   scroll-behavior: smooth;
 }
 
+html {
+  width: 100%;
+  min-width: 320px;
+  overflow-x: hidden;
+}
+
 body {
-  margin: 0;
+  width: 100%;
   min-width: 320px;
   min-height: 100vh;
+  margin: 0;
+  overflow-x: hidden;
   background: #f3f7f2;
 }
 
@@ -23,6 +35,15 @@ button {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* ==============================
+   アプリ全体
+============================== */
 
 .app {
   width: 100%;
@@ -33,14 +54,17 @@ button {
   background: #f3f7f2;
 }
 
+/* ==============================
+   アニメーション
+============================== */
+
 @keyframes pageFade {
   from {
     opacity: 0;
-    transform: translateY(7px);
   }
+
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -49,11 +73,36 @@ button {
     opacity: 0;
     transform: translateY(12px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
+
+@keyframes iconFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes progressGrow {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ==============================
+   ヘッダー
+============================== */
 
 .header {
   height: 72px;
@@ -117,9 +166,17 @@ button {
   background: #edf6ef;
 }
 
+/* ==============================
+   メインコンテンツ
+============================== */
+
 .main-content {
   padding: 8px 19px 20px;
 }
+
+/* ==============================
+   ウェルカムカード
+============================== */
 
 .welcome-card {
   min-height: 153px;
@@ -162,14 +219,9 @@ button {
   animation: iconFloat 3s ease-in-out infinite;
 }
 
-@keyframes iconFloat {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
-}
+/* ==============================
+   学習目標カード
+============================== */
 
 .goal-card {
   margin-top: 15px;
@@ -248,20 +300,15 @@ button {
   transform-origin: left;
 }
 
-@keyframes progressGrow {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 .goal-message {
   margin: 9px 0 0;
   font-size: 10px;
   color: #7b9686;
 }
+
+/* ==============================
+   統計カード
+============================== */
 
 .stats {
   display: grid;
@@ -313,6 +360,10 @@ button {
   font-size: 10px;
   margin-left: 2px;
 }
+
+/* ==============================
+   学習メニュー
+============================== */
 
 .menu-section {
   margin-top: 22px;
@@ -419,6 +470,10 @@ button {
   transform: translateX(3px);
 }
 
+/* ==============================
+   ヒントカード
+============================== */
+
 .tip-card {
   margin-top: 15px;
   padding: 13px;
@@ -447,33 +502,25 @@ button {
   line-height: 1.5;
 }
 
+/* ==============================
+   下部ナビゲーション
+============================== */
+
 .bottom-nav {
   position: fixed;
   bottom: 0;
   left: 50%;
-  transform: translateX(-50%);
   width: 100%;
   max-width: 480px;
-  height: 70px;
+  height: calc(70px + env(safe-area-inset-bottom));
   padding: 7px 12px calc(7px + env(safe-area-inset-bottom));
   display: flex;
   justify-content: space-around;
   align-items: center;
   background: #ffffff;
   border-top: 1px solid #edf1ec;
-  z-index: 10;
-  animation: navAppear 0.4s ease both;
-}
-
-@keyframes navAppear {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 10px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
+  transform: translateX(-50%);
+  z-index: 9999;
 }
 
 .nav-item {
@@ -506,6 +553,53 @@ button {
   color: #1c7951;
 }
 
+/* ==============================
+   画面切り替え
+   transformを使わず、拡大縮小の
+   見た目への影響を抑える
+============================== */
+
+.page-shell,
+.home-page {
+  animation: pageFade 0.25s ease both;
+}
+
+/* ==============================
+   AIチャット専用画面
+============================== */
+
+.app.ai-page {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.ai-page .chat-page {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-page .chat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ai-page .chat-input-area {
+  flex-shrink: 0;
+}
+
+/* ==============================
+   小さいスマホ向け
+============================== */
+
 @media (max-width: 360px) {
   .main-content {
     padding-left: 14px;
@@ -529,88 +623,17 @@ button {
   }
 }
 
+/* ==============================
+   アニメーションを減らす設定
+============================== */
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-   
-.page-shell {
-  animation: slideInRight 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0.7;
-    transform: translateX(100%);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-.home-page {
-  animation: slideInLeft 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes slideInLeft {
-  from {
-    opacity: 0.7;
-    transform: translateX(-100%);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-/* 下部ナビゲーションを画面に固定 */
-.bottom-nav {
-  position: fixed !important;
-  bottom: 0 !important;
-  left: 50% !important;
-  right: auto !important;
-  width: 100%;
-  max-width: 480px;
-  transform: translateX(-50%) !important;
-  z-index: 9999;
-}
-
-/* アニメーションによる固定位置への影響を防ぐ */
-.bottom-nav {
-  animation: none;
-}
-/* AIチャット専用の画面設定 */
-.app.ai-page {
-  height: 100vh;
-  height: 100dvh;
-  min-height: 0;
-  padding-bottom: 0;
-  overflow: hidden;
-}
-
-/* チャット画面 */
-.ai-page .chat-page {
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-/* メッセージ部分 */
-.ai-page .chat-messages {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-/* 入力欄 */
-.ai-page .chat-input-area {
-  flex-shrink: 0;
 }

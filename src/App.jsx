@@ -9,6 +9,7 @@ import StudyMode from './StudyMode'
 import BulkQuestionRegister from './BulkQuestionRegister'
 import WeakQuestions from './WeakQuestions'
 import ChatAI from './ChatAI'
+import { analyzePerformance } from './ai/knowledgeBase'
 
 // 下部ナビゲーション
 function BottomNav({ page, setPage }) {
@@ -211,6 +212,7 @@ function App() {
   const [authChecked, setAuthChecked] = useState(false)
   const [questions, setQuestions] = useState([])
   const [loadingQuestions, setLoadingQuestions] = useState(true)
+  const [subjectStats, setSubjectStats] = useState([])
 
   // 苦手問題の一覧
   const [weakQuestions, setWeakQuestions] = useState([])
