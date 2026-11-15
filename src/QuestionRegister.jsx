@@ -6,6 +6,7 @@ function QuestionRegister({ onSave, onBack }) {
   const [question, setQuestion] = useState('')
   const [category, setCategory] = useState('')
   const [type, setType] = useState('written')
+  const [difficulty, setDifficulty] = useState('normal')
   const [answer, setAnswer] = useState('')
   const [explanation, setExplanation] = useState('')
   const [options, setOptions] = useState(['', '', '', ''])
@@ -79,6 +80,7 @@ function QuestionRegister({ onSave, onBack }) {
       question: question.trim(),
       category,
       type,
+      difficulty,
       answer:
         type === 'written'
           ? answer.trim()
@@ -105,6 +107,7 @@ function QuestionRegister({ onSave, onBack }) {
     setQuestion('')
     setCategory('')
     setType('written')
+    setDifficulty('normal')
     setAnswer('')
     setExplanation('')
     setOptions(['', '', '', ''])
@@ -187,15 +190,60 @@ function QuestionRegister({ onSave, onBack }) {
           </select>
         </div>
 
+        {/* 難易度設定 */}
+        <div className="form-section">
+          <label>⭐ 問題の難易度</label>
+
+          <p className="register-help">
+            この問題の難しさを選択してね。
+          </p>
+
+          <div className="question-type-buttons difficulty-buttons">
+            <button
+              type="button"
+              className={
+                difficulty === 'easy' ? 'selected' : ''
+              }
+              onClick={() => setDifficulty('easy')}
+            >
+              🟢 簡単
+            </button>
+
+            <button
+              type="button"
+              className={
+                difficulty === 'normal' ? 'selected' : ''
+              }
+              onClick={() => setDifficulty('normal')}
+            >
+              🟡 普通
+            </button>
+
+            <button
+              type="button"
+              className={
+                difficulty === 'hard' ? 'selected' : ''
+              }
+              onClick={() => setDifficulty('hard')}
+            >
+              🔴 難しい
+            </button>
+          </div>
+        </div>
+
         <div className="form-section">
           <label>問題文</label>
 
           <textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="問題文を入力してね"
+            placeholder="問題文を入力してね。専門用語には補足説明を加えると、よりわかりやすくなるよ！"
             required
           />
+
+          <p className="register-help">
+            💡 例：「分泌する（体内で作られた物質を外へ放出する）」のように、専門用語に説明を加えるのがおすすめ！
+          </p>
         </div>
 
         {type === 'written' ? (
@@ -242,18 +290,18 @@ function QuestionRegister({ onSave, onBack }) {
           </div>
         )}
 
-        {/* 解説入力欄 */}
         <div className="form-section">
           <label>💡 解説（任意）</label>
 
           <p className="register-help">
             なぜその答えになるのか、解き方やポイントを書いてね。
+            専門用語の意味や具体例も書くと、復習しやすくなるよ！
           </p>
 
           <textarea
             value={explanation}
             onChange={(e) => setExplanation(e.target.value)}
-            placeholder="例：まず公式に数字を代入します。その後、順番に計算すると答えが求められます。"
+            placeholder="例：合成とは物質を作ること。分泌とは作られた物質を細胞外へ放出すること。"
           />
         </div>
 
