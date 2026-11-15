@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import templateQuestions from './templateQuestionData'
 
@@ -11,6 +10,7 @@ function TemplateQuestions({
   const [selectedQuestion, setSelectedQuestion] = useState(null)
   const [saving, setSaving] = useState(false)
   const [addedIds, setAddedIds] = useState([])
+  const [selectedIds, setSelectedIds] = useState([])
 
   // カテゴリー一覧
   const categories = [
@@ -36,7 +36,85 @@ function TemplateQuestions({
     )
   }
 
-  // 自分の問題集に追加
+  // 現在選択されている問題数
+  const selectedCount = selectedIds.filter(
+    (id) => !isAdded(id)
+  ).length
+
+  // 未追加の表示中の問題
+  const availableQuestions = filteredQuestions.filter(
+    (q) => !isAdded(q.id)
+  )
+
+  // 表示中の問題がすべて選択されているか
+  const allSelected =
+    availableQuestions.length > 0 &&
+    availableQuestions.every(
+      (q) => selectedIds.includes(q.id)
+    )
+
+  // 個別選択・解除
+  const toggleSelect = (id) => {
+    if (isAdded(id) || saving) return
+
+    setSelectedIds((prev) => {
+      if (prev.includes(id)) {
+        return prev.filter((item) => item !== id)
+      }
+
+      return [...prev, id]
+    })
+  }
+
+  // すべて選択・すべて解除
+  const toggleSelectAll = () => {
+    if (saving) return
+
+    if (allSelected) {
+      // 表示中の問題だけ解除
+      const visibleIds = availableQuestions.map(
+        (q) => q.id
+      )
+
+      setSelectedIds((prev) =>
+        prev.filter((id) => !visibleIds.includes(id))
+      )
+    } else {
+      // 表示中の未追加問題をすべて選択
+      const visibleIds = availableQuestions.map(
+        (q) => q.id
+      )
+
+      setSelectedIds((prev) =>
+        [...new Set([...prev, ...visibleIds])]
+      )
+    }
+  }
+
+  // すべての選択を解除
+  const clearSelection = () => {
+    if (saving) return
+    setSelectedIds([])
+  }
+
+  // 問題を1問追加する共通処理
+  const saveOneQuestion = async (question) => {
+    const newQuestion = {
+      ...question,
+      id: Date.now() + Math.random(),
+      templateId: question.id,
+    }
+
+    await onSave(newQuestion)
+
+    setAddedIds((prev) =>
+      prev.includes(question.id)
+        ? prev
+        : [...prev, question.id]
+    )
+  }
+
+  // 個別追加
   const handleAdd = async () => {
     if (!selectedQuestion || saving) return
 
@@ -48,22 +126,12 @@ function TemplateQuestions({
     setSaving(true)
 
     try {
-      const newQuestion = {
-        ...selectedQuestion,
-        id: Date.now(),
-        templateId: selectedQuestion.id,
-      }
-
-      await onSave(newQuestion)
-
-      setAddedIds((prev) => [
-        ...prev,
-        selectedQuestion.id,
-      ])
+      await saveOneQuestion(selectedQuestion)
 
       alert('自分の問題集に追加したよ！🎉')
     } catch (error) {
       console.error('テンプレ問題の追加に失敗:', error)
+
       alert(
         '追加に失敗しました: ' +
         (error?.message || '不明なエラー')
@@ -73,11 +141,75 @@ function TemplateQuestions({
     }
   }
 
+  // 選択した問題を一括追加
+  const handleAddSelected = async () => {
+    if (saving || selectedCount === 0) return
+
+    const targets = templateQuestions.filter(
+      (q) =>
+        selectedIds.includes(q.id) &&
+        !isAdded(q.id)
+    )
+
+    if (targets.length === 0) {
+      alert('追加できる問題がありません。')
+      return
+    }
+
+    const confirmAdd = window.confirm(
+      `${targets.length}問を自分の問題集に追加しますか？`
+    )
+
+    if (!confirmAdd) return
+
+    setSaving(true)
+
+    let successCount = 0
+    let failedQuestion = null
+
+    try {
+      for (const question of targets) {
+        try {
+          await saveOneQuestion(question)
+          successCount++
+
+          // 追加できた問題は選択解除
+          setSelectedIds((prev) =>
+            prev.filter((id) => id !== question.id)
+          )
+        } catch (error) {
+          console.error(
+            '問題の追加に失敗:',
+            question.question,
+            error
+          )
+
+          failedQuestion = question
+          break
+        }
+      }
+
+      if (failedQuestion) {
+        alert(
+          `${successCount}問を追加しました。\n` +
+          `「${failedQuestion.question}」の追加に失敗しました。\n` +
+          '残りの問題は選択状態のままです。'
+        )
+      } else {
+        alert(
+          `🎉 ${successCount}問を追加しました！`
+        )
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <main
       style={{
         padding: '20px',
-        paddingBottom: '100px',
+        paddingBottom: '120px',
         maxWidth: '700px',
         margin: '0 auto',
       }}
@@ -170,9 +302,9 @@ function TemplateQuestions({
               <button
                 type="button"
                 key={category}
-                onClick={() =>
+                onClick={() => {
                   setSelectedCategory(category)
-                }
+                }}
                 style={{
                   border: 'none',
                   borderRadius: '20px',
@@ -194,106 +326,284 @@ function TemplateQuestions({
             ))}
           </div>
 
-          {/* 問題一覧 */}
-          <h3>
-            問題一覧
+          {/* 問題一覧ヘッダー */}
+          {/* 問題一覧ヘッダー */}
+<div
+  style={{
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '8px',
+    marginBottom: '14px',
+    flexWrap: 'wrap',
+  }}
+>
+  <h3 style={{ margin: 0 }}>
+    問題一覧
+    <span
+      style={{
+        color: '#269b68',
+        fontSize: '14px',
+        marginLeft: '8px',
+      }}
+    >
+      {filteredQuestions.length}問
+    </span>
+  </h3>
 
+  <div
+    style={{
+      display: 'flex',
+      gap: '7px',
+      alignItems: 'center',
+    }}
+  >
+    {/* すべて選択 */}
+    <button
+      type="button"
+      onClick={toggleSelectAll}
+      disabled={
+        saving ||
+        availableQuestions.length === 0
+      }
+      style={{
+        border: 'none',
+        borderRadius: '10px',
+        padding: '9px 11px',
+        background: '#edf2ef',
+        color: '#405448',
+        fontWeight: 'bold',
+        cursor: 'pointer',
+        fontSize: '12px',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {allSelected ? '✓ すべて解除' : '☑ すべて選択'}
+    </button>
+
+    {/* 一括追加 */}
+    <button
+      type="button"
+      onClick={handleAddSelected}
+      disabled={saving || selectedCount === 0}
+      style={{
+        border: 'none',
+        borderRadius: '10px',
+        padding: '9px 11px',
+        background:
+          selectedCount > 0 && !saving
+            ? '#269b68'
+            : '#aab8af',
+        color: 'white',
+        fontWeight: 'bold',
+        cursor:
+          selectedCount > 0 && !saving
+            ? 'pointer'
+            : 'not-allowed',
+        fontSize: '12px',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {saving
+        ? '追加中...'
+        : `＋ ${selectedCount}問追加`}
+    </button>
+  </div>
+</div>
+
+          {/* 選択状態 */}
+          <div
+            style={{
+              background: '#f0f7f2',
+              borderRadius: '12px',
+              padding: '13px 15px',
+              marginBottom: '16px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '10px',
+            }}
+          >
             <span
               style={{
-                color: '#269b68',
+                color: '#405448',
                 fontSize: '14px',
-                marginLeft: '8px',
+                fontWeight: 'bold',
               }}
             >
-              {filteredQuestions.length}問
+              選択中：{selectedCount}問
             </span>
-          </h3>
 
+            <button
+              type="button"
+              onClick={clearSelection}
+              disabled={saving || selectedIds.length === 0}
+              style={{
+                border: 'none',
+                background: 'transparent',
+                color: '#269b68',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                fontSize: '13px',
+              }}
+            >
+              選択をクリア
+            </button>
+          </div>
+
+          {/* 問題一覧 */}
           <div
             style={{
               display: 'grid',
               gap: '12px',
             }}
           >
-            {filteredQuestions.map((q, index) => (
-              <button
-                type="button"
-                key={q.id}
-                onClick={() => setSelectedQuestion(q)}
-                style={{
-                  textAlign: 'left',
-                  background: 'white',
-                  border: '1px solid #e2ebe5',
-                  borderRadius: '16px',
-                  padding: '17px',
-                  cursor: 'pointer',
-                  boxShadow: '0 3px 10px rgba(0,0,0,0.04)',
-                }}
-              >
+            {filteredQuestions.map((q, index) => {
+              const added = isAdded(q.id)
+              const checked = selectedIds.includes(q.id)
+
+              return (
                 <div
+                  key={q.id}
                   style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '10px',
+                    background: checked
+                      ? '#f0faf3'
+                      : 'white',
+                    border: checked
+                      ? '2px solid #269b68'
+                      : '1px solid #e2ebe5',
+                    borderRadius: '16px',
+                    padding: '15px',
+                    boxShadow:
+                      '0 3px 10px rgba(0,0,0,0.04)',
                   }}
                 >
-                  <span
+                  <div
                     style={{
-                      color: '#269b68',
-                      fontSize: '12px',
-                      fontWeight: 'bold',
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '12px',
                     }}
                   >
-                    {q.category}
-                  </span>
+                    {/* チェックボックス */}
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={added || saving}
+                      onChange={() => toggleSelect(q.id)}
+                      aria-label={`${q.question}を選択`}
+                      style={{
+                        width: '21px',
+                        height: '21px',
+                        marginTop: '4px',
+                        accentColor: '#269b68',
+                        cursor: added
+                          ? 'not-allowed'
+                          : 'pointer',
+                        flexShrink: 0,
+                      }}
+                    />
 
-                  <span
-                    style={{
-                      color: '#888',
-                      fontSize: '12px',
-                    }}
-                  >
-                    {q.type === 'written'
-                      ? '✏️ 記述'
-                      : '🔘 選択'}
-                  </span>
+                    {/* 問題情報 */}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '8px',
+                          marginBottom: '10px',
+                        }}
+                      >
+                        <span
+                          style={{
+                            color: '#269b68',
+                            fontSize: '12px',
+                            fontWeight: 'bold',
+                          }}
+                        >
+                          {q.category}
+                        </span>
+
+                        <span
+                          style={{
+                            color: '#888',
+                            fontSize: '12px',
+                          }}
+                        >
+                          {q.type === 'written'
+                            ? '✏️ 記述'
+                            : '🔘 選択'}
+                        </span>
+                      </div>
+
+                      <strong
+                        style={{
+                          display: 'block',
+                          color: '#263b30',
+                          lineHeight: 1.6,
+                          overflowWrap: 'anywhere',
+                        }}
+                      >
+                        {index + 1}. {q.question}
+                      </strong>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          marginTop: '12px',
+                          gap: '8px',
+                        }}
+                      >
+                        {/* 詳細ボタン */}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedQuestion(q)
+                          }
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            color: '#269b68',
+                            fontWeight: 'bold',
+                            cursor: 'pointer',
+                            padding: '5px 0',
+                          }}
+                        >
+                          詳細を見る ›
+                        </button>
+
+                        {added && (
+                          <span
+                            style={{
+                              color: '#269b68',
+                              fontSize: '12px',
+                              fontWeight: 'bold',
+                            }}
+                          >
+                            ✓ 追加済み
+                          </span>
+                        )}
+
+                        {!added && checked && (
+                          <span
+                            style={{
+                              color: '#269b68',
+                              fontSize: '12px',
+                              fontWeight: 'bold',
+                            }}
+                          >
+                            ✓ 選択中
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 </div>
-
-                <strong
-                  style={{
-                    display: 'block',
-                    color: '#263b30',
-                    lineHeight: 1.6,
-                  }}
-                >
-                  {index + 1}. {q.question}
-                </strong>
-
-                <div
-                  style={{
-                    textAlign: 'right',
-                    color: '#269b68',
-                    marginTop: '10px',
-                    fontWeight: 'bold',
-                  }}
-                >
-                  詳細を見る ›
-                </div>
-
-                {isAdded(q.id) && (
-                  <span
-                    style={{
-                      color: '#269b68',
-                      fontSize: '12px',
-                      fontWeight: 'bold',
-                    }}
-                  >
-                    ✓ 追加済み
-                  </span>
-                )}
-              </button>
-            ))}
+              )
+            })}
           </div>
 
           {filteredQuestions.length === 0 && (
@@ -307,6 +617,59 @@ function TemplateQuestions({
               このカテゴリーにはまだ問題がありません。
             </p>
           )}
+
+          {/* 一括追加ボタン */}
+          <div
+            style={{
+              position: 'sticky',
+              bottom: '12px',
+              marginTop: '24px',
+              background: 'white',
+              borderRadius: '18px',
+              padding: '14px',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
+              zIndex: 5,
+            }}
+          >
+            <div
+              style={{
+                textAlign: 'center',
+                color: '#405448',
+                fontSize: '13px',
+                fontWeight: 'bold',
+                marginBottom: '10px',
+              }}
+            >
+              {selectedCount}問選択中
+            </div>
+
+            <button
+              type="button"
+              onClick={handleAddSelected}
+              disabled={saving || selectedCount === 0}
+              style={{
+                width: '100%',
+                padding: '16px',
+                border: 'none',
+                borderRadius: '14px',
+                background:
+                  selectedCount > 0 && !saving
+                    ? '#269b68'
+                    : '#aab8af',
+                color: 'white',
+                fontSize: '16px',
+                fontWeight: 'bold',
+                cursor:
+                  selectedCount > 0 && !saving
+                    ? 'pointer'
+                    : 'not-allowed',
+              }}
+            >
+              {saving
+                ? '追加中...'
+                : `＋ 選択した${selectedCount}問をまとめて追加`}
+            </button>
+          </div>
         </>
       ) : (
         /* 問題詳細 */
@@ -347,16 +710,16 @@ function TemplateQuestions({
             </span>
 
             <h2
-  style={{
-    fontSize: '20px',
-    lineHeight: 1.7,
-    marginTop: '15px',
-    color: '#26352D',
-    fontWeight: '700',
-  }}
->
-  {selectedQuestion.question}
-</h2>
+              style={{
+                fontSize: '20px',
+                lineHeight: 1.7,
+                marginTop: '15px',
+                color: '#26352D',
+                fontWeight: '700',
+              }}
+            >
+              {selectedQuestion.question}
+            </h2>
 
             {/* 選択肢 */}
             {selectedQuestion.type !== 'written' &&
