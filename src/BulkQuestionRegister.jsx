@@ -3,13 +3,21 @@ import { useState } from 'react'
 import './BulkQuestionRegister.css'
 
 const categories = [
-  '現代の国語', '言語文化', '数1', '数A',
-  '生物', '物理', '地理', '歴史', '情報',
+  '現代の国語',
+  '言語文化',
+  '数1',
+  '数A',
+  '生物',
+  '物理',
+  '地理',
+  '歴史',
+  '情報',
 ]
 
 const emptyForm = {
   question: '',
   type: 'written',
+  difficulty: 'normal',
   answer: '',
   options: ['', '', '', ''],
   correctAnswers: [],
@@ -22,9 +30,13 @@ function BulkQuestionRegister({ onSave, onBack }) {
   const [questions, setQuestions] = useState([])
   const [editingIndex, setEditingIndex] = useState(null)
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   const updateForm = (key, value) => {
-    setForm((prev) => ({ ...prev, [key]: value }))
+    setForm((prev) => ({
+      ...prev,
+      [key]: value,
+    }))
     setError('')
   }
 
@@ -48,12 +60,33 @@ function BulkQuestionRegister({ onSave, onBack }) {
           ? [index]
           : [...prev.correctAnswers, index]
 
-      return { ...prev, correctAnswers: nextAnswers }
+      return {
+        ...prev,
+        correctAnswers: nextAnswers,
+      }
     })
+
     setError('')
   }
 
+  // ===================================
+  // 難易度の表示
+  // ===================================
+  const getDifficultyLabel = (difficulty) => {
+    switch (difficulty) {
+      case 'easy':
+        return '🟢 簡単'
+      case 'hard':
+        return '🔴 難しい'
+      case 'normal':
+      default:
+        return '🟡 普通'
+    }
+  }
+
+  // ===================================
   // 入力内容をチェックして問題データを作る
+  // ===================================
   const createQuestion = () => {
     if (!category) {
       setError('カテゴリーを選んでね！')
@@ -62,6 +95,11 @@ function BulkQuestionRegister({ onSave, onBack }) {
 
     if (!form.question.trim()) {
       setError('問題文を入力してね！')
+      return null
+    }
+
+    if (!['easy', 'normal', 'hard'].includes(form.difficulty)) {
+      setError('難易度を選んでね！')
       return null
     }
 
@@ -95,6 +133,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
       question: form.question.trim(),
       category,
       type: form.type,
+      difficulty: form.difficulty,
       answer: form.type === 'written'
         ? form.answer.trim()
         : form.options[form.correctAnswers[0]].trim(),
@@ -108,59 +147,84 @@ function BulkQuestionRegister({ onSave, onBack }) {
     }
   }
 
+  // ===================================
   // 問題を一時リストに追加、または編集内容を更新
+  // ===================================
   const addQuestion = (e) => {
     e.preventDefault()
     setError('')
 
     const newQuestion = createQuestion()
+
     if (!newQuestion) return
 
     if (editingIndex !== null) {
       setQuestions((prev) =>
         prev.map((item, index) =>
           index === editingIndex
-            ? { ...newQuestion, id: item.id }
+            ? {
+                ...newQuestion,
+                id: item.id,
+              }
             : item
         )
       )
+
       setEditingIndex(null)
     } else {
-      setQuestions((prev) => [...prev, newQuestion])
+      setQuestions((prev) => [
+        ...prev,
+        newQuestion,
+      ])
     }
 
     setForm({ ...emptyForm })
   }
 
+  // ===================================
   // 作成済み問題を編集
+  // ===================================
   const editQuestion = (index) => {
     const item = questions[index]
 
-    setCategory(item.category)
+    setCategory(item.category || '')
+
     setForm({
-      question: item.question,
-      type: item.type,
-      answer: item.type === 'written' ? item.answer : '',
+      question: item.question || '',
+      type: item.type || 'written',
+      difficulty: item.difficulty || 'normal',
+      answer: item.type === 'written'
+        ? item.answer || ''
+        : '',
       options: item.type === 'written'
         ? ['', '', '', '']
-        : [...item.options],
-      correctAnswers: [...item.correctAnswers],
+        : [...(item.options || ['', '', '', ''])],
+      correctAnswers: [...(item.correctAnswers || [])],
       explanation: item.explanation || '',
     })
 
     setEditingIndex(index)
     setError('')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    })
   }
 
+  // ===================================
   // 編集をキャンセル
+  // ===================================
   const cancelEdit = () => {
     setEditingIndex(null)
     setForm({ ...emptyForm })
+    setCategory('')
     setError('')
   }
 
+  // ===================================
   // 問題を削除
+  // ===================================
   const deleteQuestion = (index) => {
     if (!window.confirm('この問題を削除する？')) return
 
@@ -170,13 +234,18 @@ function BulkQuestionRegister({ onSave, onBack }) {
 
     if (editingIndex === index) {
       cancelEdit()
-    } else if (editingIndex !== null && editingIndex > index) {
+    } else if (
+      editingIndex !== null &&
+      editingIndex > index
+    ) {
       setEditingIndex((prev) => prev - 1)
     }
   }
 
+  // ===================================
   // すべての問題を本登録
-  const registerAll = () => {
+  // ===================================
+  const registerAll = async () => {
     if (questions.length === 0) {
       setError('先に問題を作成してね！')
       return
@@ -187,17 +256,37 @@ function BulkQuestionRegister({ onSave, onBack }) {
       return
     }
 
-    questions.forEach((question) => onSave(question))
+    if (saving) return
 
-    alert(`${questions.length}問をまとめて登録したよ！🎉`)
-
-    setQuestions([])
-    setForm({ ...emptyForm })
-    setCategory('')
-    setEditingIndex(null)
+    setSaving(true)
     setError('')
+
+    try {
+      // 全問題をまとめてSupabaseに保存
+      await onSave(questions)
+
+      alert(`${questions.length}問をまとめて登録したよ！🎉`)
+
+      setQuestions([])
+      setForm({ ...emptyForm })
+      setCategory('')
+      setEditingIndex(null)
+      setError('')
+    } catch (error) {
+      console.error('一括登録エラー:', error)
+
+      setError(
+        '登録に失敗しました: ' +
+        (error?.message || '原因不明のエラー')
+      )
+    } finally {
+      setSaving(false)
+    }
   }
 
+  // ===================================
+  // 問題形式の名前
+  // ===================================
   const typeName = (type) => {
     if (type === 'written') return '記述'
     if (type === 'single') return '単一選択'
@@ -208,13 +297,21 @@ function BulkQuestionRegister({ onSave, onBack }) {
     <main className="bulk-page">
 
       <header className="bulk-header">
-        <button type="button" onClick={onBack}>←</button>
+        <button
+          type="button"
+          onClick={onBack}
+        >
+          ←
+        </button>
+
         <h2>📋 まとめて登録</h2>
       </header>
 
       <section className="bulk-intro">
         <h2>問題をまとめて作ろう！</h2>
-        <p>1問ずつ作って、最後にまとめて登録できるよ。</p>
+        <p>
+          1問ずつ作って、最後にまとめて登録できるよ。
+        </p>
       </section>
 
       <section className="bulk-form">
@@ -235,8 +332,10 @@ function BulkQuestionRegister({ onSave, onBack }) {
 
         <form onSubmit={addQuestion}>
 
+          {/* カテゴリー */}
           <div className="bulk-form-section">
             <label>カテゴリー</label>
+
             <select
               value={category}
               onChange={(e) => {
@@ -244,7 +343,10 @@ function BulkQuestionRegister({ onSave, onBack }) {
                 setError('')
               }}
             >
-              <option value="">カテゴリーを選択</option>
+              <option value="">
+                カテゴリーを選択
+              </option>
+
               {categories.map((item) => (
                 <option key={item} value={item}>
                   {item}
@@ -253,16 +355,78 @@ function BulkQuestionRegister({ onSave, onBack }) {
             </select>
           </div>
 
+          {/* 難易度 */}
+          <div className="bulk-form-section">
+            <label>難易度</label>
+
+            <p className="bulk-help">
+              この問題の難しさを設定してね。
+            </p>
+
+            <div className="bulk-type-buttons">
+              <button
+                type="button"
+                className={
+                  form.difficulty === 'easy'
+                    ? 'selected'
+                    : ''
+                }
+                onClick={() =>
+                  updateForm('difficulty', 'easy')
+                }
+              >
+                🟢 簡単
+              </button>
+
+              <button
+                type="button"
+                className={
+                  form.difficulty === 'normal'
+                    ? 'selected'
+                    : ''
+                }
+                onClick={() =>
+                  updateForm('difficulty', 'normal')
+                }
+              >
+                🟡 普通
+              </button>
+
+              <button
+                type="button"
+                className={
+                  form.difficulty === 'hard'
+                    ? 'selected'
+                    : ''
+                }
+                onClick={() =>
+                  updateForm('difficulty', 'hard')
+                }
+              >
+                🔴 難しい
+              </button>
+            </div>
+          </div>
+
+          {/* 問題の種類 */}
           <div className="bulk-form-section">
             <label>問題の種類</label>
 
             <div className="bulk-type-buttons">
               <button
                 type="button"
-                className={form.type === 'written' ? 'selected' : ''}
+                className={
+                  form.type === 'written'
+                    ? 'selected'
+                    : ''
+                }
                 onClick={() => {
-                  updateForm('type', 'written')
-                  updateForm('correctAnswers', [])
+                  setForm((prev) => ({
+                    ...prev,
+                    type: 'written',
+                    correctAnswers: [],
+                  }))
+                  setError('')
                 }}
               >
                 ✏️ 記述
@@ -270,7 +434,11 @@ function BulkQuestionRegister({ onSave, onBack }) {
 
               <button
                 type="button"
-                className={form.type === 'single' ? 'selected' : ''}
+                className={
+                  form.type === 'single'
+                    ? 'selected'
+                    : ''
+                }
                 onClick={() => {
                   setForm((prev) => ({
                     ...prev,
@@ -285,7 +453,11 @@ function BulkQuestionRegister({ onSave, onBack }) {
 
               <button
                 type="button"
-                className={form.type === 'multiple' ? 'selected' : ''}
+                className={
+                  form.type === 'multiple'
+                    ? 'selected'
+                    : ''
+                }
                 onClick={() => {
                   setForm((prev) => ({
                     ...prev,
@@ -300,27 +472,41 @@ function BulkQuestionRegister({ onSave, onBack }) {
             </div>
           </div>
 
+          {/* 問題文 */}
           <div className="bulk-form-section">
             <label>問題文</label>
+
             <textarea
               value={form.question}
-              onChange={(e) => updateForm('question', e.target.value)}
+              onChange={(e) =>
+                updateForm('question', e.target.value)
+              }
               placeholder="問題文を入力してね"
             />
+
+            <p className="bulk-help">
+              専門用語には、かんたんな補足説明を付けると分かりやすくなるよ。
+            </p>
           </div>
 
+          {/* 記述問題 */}
           {form.type === 'written' ? (
             <div className="bulk-form-section">
               <label>答え</label>
+
               <textarea
                 value={form.answer}
-                onChange={(e) => updateForm('answer', e.target.value)}
+                onChange={(e) =>
+                  updateForm('answer', e.target.value)
+                }
                 placeholder="答えを入力してね"
               />
             </div>
           ) : (
+            /* 選択問題 */
             <div className="bulk-form-section">
               <label>選択肢</label>
+
               <p className="bulk-help">
                 {form.type === 'single'
                   ? '正解を1つ選んでね'
@@ -328,7 +514,10 @@ function BulkQuestionRegister({ onSave, onBack }) {
               </p>
 
               {form.options.map((option, index) => (
-                <div className="bulk-option-row" key={index}>
+                <div
+                  className="bulk-option-row"
+                  key={index}
+                >
                   <input
                     value={option}
                     onChange={(e) =>
@@ -341,8 +530,11 @@ function BulkQuestionRegister({ onSave, onBack }) {
                     <input
                       type="checkbox"
                       checked={form.correctAnswers.includes(index)}
-                      onChange={() => toggleCorrectAnswer(index)}
+                      onChange={() =>
+                        toggleCorrectAnswer(index)
+                      }
                     />
+
                     正解
                   </label>
                 </div>
@@ -350,24 +542,33 @@ function BulkQuestionRegister({ onSave, onBack }) {
             </div>
           )}
 
-          {/* 解説入力欄 */}
+          {/* 解説 */}
           <div className="bulk-form-section">
             <label>💡 解説（任意）</label>
+
             <p className="bulk-help">
               なぜその答えになるのか、解き方やポイントを書いてね。
             </p>
+
             <textarea
               value={form.explanation}
-              onChange={(e) => updateForm('explanation', e.target.value)}
+              onChange={(e) =>
+                updateForm('explanation', e.target.value)
+              }
               placeholder="例：まず公式に数字を代入します。その後、順番に計算すると答えが求められます。"
             />
           </div>
 
           {error && (
-            <p className="bulk-error">{error}</p>
+            <p className="bulk-error">
+              {error}
+            </p>
           )}
 
-          <button type="submit" className="bulk-add-button">
+          <button
+            type="submit"
+            className="bulk-add-button"
+          >
             {editingIndex !== null
               ? '✓ 編集内容を保存'
               : '＋ この問題を追加'}
@@ -385,7 +586,11 @@ function BulkQuestionRegister({ onSave, onBack }) {
 
         </form>
 
+        {/* ===================================
+            作成済み問題一覧
+        =================================== */}
         <section className="bulk-question-list">
+
           <div className="bulk-list-heading">
             <h3>作成した問題</h3>
             <span>{questions.length}問</span>
@@ -395,13 +600,21 @@ function BulkQuestionRegister({ onSave, onBack }) {
             <div className="bulk-empty">
               <span>📝</span>
               <p>まだ問題がないよ。</p>
-              <small>上から1問目を作ってみよう！</small>
+              <small>
+                上から1問目を作ってみよう！
+              </small>
             </div>
           ) : (
             questions.map((item, index) => (
-              <div className="bulk-question-item" key={item.id}>
+              <div
+                className="bulk-question-item"
+                key={item.id}
+              >
                 <div className="bulk-question-top">
-                  <strong>問題 {index + 1}</strong>
+                  <strong>
+                    問題 {index + 1}
+                  </strong>
+
                   <span className="bulk-type-label">
                     {typeName(item.type)}
                   </span>
@@ -411,7 +624,14 @@ function BulkQuestionRegister({ onSave, onBack }) {
                   {item.question}
                 </p>
 
-                <small>{item.category}</small>
+                <small>
+                  {item.category}
+                </small>
+
+                <p className="bulk-help">
+                  難易度：
+                  {getDifficultyLabel(item.difficulty)}
+                </p>
 
                 {item.explanation && (
                   <p className="bulk-help">
@@ -438,15 +658,25 @@ function BulkQuestionRegister({ onSave, onBack }) {
               </div>
             ))
           )}
+
         </section>
 
+        {/* ===================================
+            一括登録ボタン
+        =================================== */}
         <button
           type="button"
           className="bulk-submit-button"
           onClick={registerAll}
-          disabled={questions.length === 0 || editingIndex !== null}
+          disabled={
+            questions.length === 0 ||
+            editingIndex !== null ||
+            saving
+          }
         >
-          ✓ {questions.length}問をまとめて登録！
+          {saving
+            ? '☁️ 登録中...'
+            : `✓ ${questions.length}問をまとめて登録！`}
         </button>
 
         <p className="bulk-submit-note">
