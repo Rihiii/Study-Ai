@@ -1,5 +1,29 @@
+
 import { useState } from 'react'
 import templateQuestions from './templateQuestionData'
+
+// 難易度の表示設定
+const getDifficultyInfo = (difficulty) => {
+  const settings = {
+    easy: {
+      label: '🟢 簡単',
+      background: '#e8f7ed',
+      color: '#269b68',
+    },
+    normal: {
+      label: '🟡 普通',
+      background: '#fff6df',
+      color: '#a87816',
+    },
+    hard: {
+      label: '🔴 難しい',
+      background: '#ffeded',
+      color: '#d65353',
+    },
+  }
+
+  return settings[difficulty] || settings.normal
+}
 
 function TemplateQuestions({
   onBack,
@@ -71,7 +95,6 @@ function TemplateQuestions({
     if (saving) return
 
     if (allSelected) {
-      // 表示中の問題だけ解除
       const visibleIds = availableQuestions.map(
         (q) => q.id
       )
@@ -80,7 +103,6 @@ function TemplateQuestions({
         prev.filter((id) => !visibleIds.includes(id))
       )
     } else {
-      // 表示中の未追加問題をすべて選択
       const visibleIds = availableQuestions.map(
         (q) => q.id
       )
@@ -103,6 +125,7 @@ function TemplateQuestions({
       ...question,
       id: Date.now() + Math.random(),
       templateId: question.id,
+      difficulty: question.difficulty || 'normal',
     }
 
     await onSave(newQuestion)
@@ -173,7 +196,6 @@ function TemplateQuestions({
           await saveOneQuestion(question)
           successCount++
 
-          // 追加できた問題は選択解除
           setSelectedIds((prev) =>
             prev.filter((id) => id !== question.id)
           )
@@ -327,89 +349,88 @@ function TemplateQuestions({
           </div>
 
           {/* 問題一覧ヘッダー */}
-          {/* 問題一覧ヘッダー */}
-<div
-  style={{
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '8px',
-    marginBottom: '14px',
-    flexWrap: 'wrap',
-  }}
->
-  <h3 style={{ margin: 0 }}>
-    問題一覧
-    <span
-      style={{
-        color: '#269b68',
-        fontSize: '14px',
-        marginLeft: '8px',
-      }}
-    >
-      {filteredQuestions.length}問
-    </span>
-  </h3>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+              marginBottom: '14px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <h3 style={{ margin: 0 }}>
+              問題一覧
+              <span
+                style={{
+                  color: '#269b68',
+                  fontSize: '14px',
+                  marginLeft: '8px',
+                }}
+              >
+                {filteredQuestions.length}問
+              </span>
+            </h3>
 
-  <div
-    style={{
-      display: 'flex',
-      gap: '7px',
-      alignItems: 'center',
-    }}
-  >
-    {/* すべて選択 */}
-    <button
-      type="button"
-      onClick={toggleSelectAll}
-      disabled={
-        saving ||
-        availableQuestions.length === 0
-      }
-      style={{
-        border: 'none',
-        borderRadius: '10px',
-        padding: '9px 11px',
-        background: '#edf2ef',
-        color: '#405448',
-        fontWeight: 'bold',
-        cursor: 'pointer',
-        fontSize: '12px',
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {allSelected ? '✓ すべて解除' : '☑ すべて選択'}
-    </button>
+            <div
+              style={{
+                display: 'flex',
+                gap: '7px',
+                alignItems: 'center',
+              }}
+            >
+              <button
+                type="button"
+                onClick={toggleSelectAll}
+                disabled={
+                  saving ||
+                  availableQuestions.length === 0
+                }
+                style={{
+                  border: 'none',
+                  borderRadius: '10px',
+                  padding: '9px 11px',
+                  background: '#edf2ef',
+                  color: '#405448',
+                  fontWeight: 'bold',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {allSelected
+                  ? '✓ すべて解除'
+                  : '☑ すべて選択'}
+              </button>
 
-    {/* 一括追加 */}
-    <button
-      type="button"
-      onClick={handleAddSelected}
-      disabled={saving || selectedCount === 0}
-      style={{
-        border: 'none',
-        borderRadius: '10px',
-        padding: '9px 11px',
-        background:
-          selectedCount > 0 && !saving
-            ? '#269b68'
-            : '#aab8af',
-        color: 'white',
-        fontWeight: 'bold',
-        cursor:
-          selectedCount > 0 && !saving
-            ? 'pointer'
-            : 'not-allowed',
-        fontSize: '12px',
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {saving
-        ? '追加中...'
-        : `＋ ${selectedCount}問追加`}
-    </button>
-  </div>
-</div>
+              <button
+                type="button"
+                onClick={handleAddSelected}
+                disabled={saving || selectedCount === 0}
+                style={{
+                  border: 'none',
+                  borderRadius: '10px',
+                  padding: '9px 11px',
+                  background:
+                    selectedCount > 0 && !saving
+                      ? '#269b68'
+                      : '#aab8af',
+                  color: 'white',
+                  fontWeight: 'bold',
+                  cursor:
+                    selectedCount > 0 && !saving
+                      ? 'pointer'
+                      : 'not-allowed',
+                  fontSize: '12px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {saving
+                  ? '追加中...'
+                  : `＋ ${selectedCount}問追加`}
+              </button>
+            </div>
+          </div>
 
           {/* 選択状態 */}
           <div
@@ -461,6 +482,9 @@ function TemplateQuestions({
             {filteredQuestions.map((q, index) => {
               const added = isAdded(q.id)
               const checked = selectedIds.includes(q.id)
+              const difficulty = getDifficultyInfo(
+                q.difficulty
+              )
 
               return (
                 <div
@@ -512,6 +536,7 @@ function TemplateQuestions({
                           justifyContent: 'space-between',
                           alignItems: 'center',
                           gap: '8px',
+                          flexWrap: 'wrap',
                           marginBottom: '10px',
                         }}
                       >
@@ -537,6 +562,23 @@ function TemplateQuestions({
                         </span>
                       </div>
 
+                      {/* 難易度 */}
+                      <div
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          background: difficulty.background,
+                          color: difficulty.color,
+                          borderRadius: '20px',
+                          padding: '5px 10px',
+                          fontSize: '11px',
+                          fontWeight: 'bold',
+                          marginBottom: '10px',
+                        }}
+                      >
+                        {difficulty.label}
+                      </div>
+
                       <strong
                         style={{
                           display: 'block',
@@ -557,7 +599,6 @@ function TemplateQuestions({
                           gap: '8px',
                         }}
                       >
-                        {/* 詳細ボタン */}
                         <button
                           type="button"
                           onClick={() =>
@@ -708,6 +749,31 @@ function TemplateQuestions({
             >
               {selectedQuestion.category}
             </span>
+
+            {/* 詳細画面の難易度 */}
+            {(() => {
+              const difficulty = getDifficultyInfo(
+                selectedQuestion.difficulty
+              )
+
+              return (
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    background: difficulty.background,
+                    color: difficulty.color,
+                    borderRadius: '20px',
+                    padding: '7px 12px',
+                    fontSize: '12px',
+                    fontWeight: 'bold',
+                    marginTop: '12px',
+                  }}
+                >
+                  難易度：{difficulty.label}
+                </div>
+              )
+            })()}
 
             <h2
               style={{
