@@ -3,10 +3,47 @@ import { useState, useRef, useEffect, useMemo } from 'react'
 import { generateResponse, analyzeIntent } from './ai/aiEngine'
 import {
   createKnowledgeBase,
-  searchKnowledge,
+  searchKnowledgeDetailed,
   analyzeKnowledge,
 } from './ai/knowledgeBase'
 import './ChatAI.css'
+
+// ===================================
+// 文字列を統一
+// ===================================
+const normalizeText = (value) => {
+  return String(value ?? '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[ 　\t\n\r]/g, '')
+}
+
+// ===================================
+// カテゴリー名を統一
+// ===================================
+const normalizeCategory = (value) => {
+  const text = normalizeText(value)
+
+  const aliases = {
+    '数学': '数1',
+    '数一': '数1',
+    '数学1': '数1',
+    '数Ⅰ': '数1',
+    '数学Ⅰ': '数1',
+    '数学a': '数a',
+    '現代文': '現代の国語',
+    '日本史': '歴史',
+    '世界史': '歴史',
+    '英文法': '英語',
+    '生物基礎': '生物',
+    '物理基礎': '物理',
+    '化学基礎': '化学',
+    '情報1': '情報',
+    '情報Ⅰ': '情報',
+  }
+
+  return aliases[text] || text
+}
 
 // ===================================
 // 問題カード
@@ -73,7 +110,7 @@ function QuestionCard({ question, index }) {
       </div>
 
       <div className="ai-question-category">
-        {question.category || '未分類'}
+        {question.category || question.subject || '未分類'}
       </div>
 
       <p className="ai-question-text">
@@ -111,10 +148,7 @@ function QuestionCard({ question, index }) {
               let className = 'ai-question-option'
 
               if (isSelected) className += ' selected'
-
-              if (submitted && isCorrectOption) {
-                className += ' correct'
-              }
+              if (submitted && isCorrectOption) className += ' correct'
 
               if (submitted && isSelected && !isCorrectOption) {
                 className += ' incorrect'
@@ -224,28 +258,35 @@ function ChatAI({
 
   const [input, setInput] = useState('')
   const bottomRef = useRef(null)
+  const lastShownQuestionsRef = useRef([])
 
-  // データベースを作成
   const knowledgeBase = useMemo(
     () => createKnowledgeBase(questions),
     [questions]
   )
 
+  const questionMap = useMemo(() => {
+    return new Map(
+      questions.map((question, index) => [
+        String(question.cloudId || question.id || index),
+        question,
+      ])
+    )
+  }, [questions])
+
   // ===================================
   // 教科を判定
   // ===================================
   const detectCategories = (message) => {
-    const text = String(message ?? '')
-      .normalize('NFKC')
-      .toLowerCase()
+    const text = normalizeText(message)
 
     const categoryMap = [
       {
-        words: ['数学', '数1', '数Ⅰ', '数一'],
+        words: ['数学', '数1', '数一', '数学1', '数Ⅰ'],
         categories: ['数1'],
       },
       {
-        words: ['数a', '数ａ'],
+        words: ['数a', '数学a'],
         categories: ['数A'],
       },
       {
@@ -285,14 +326,14 @@ function ChatAI({
         categories: ['歴史'],
       },
       {
-        words: ['情報', '情報1', '情報Ⅰ'],
+        words: ['情報', '情報1'],
         categories: ['情報'],
       },
     ]
 
     const matched = categoryMap.find((item) =>
       item.words.some((word) =>
-        text.includes(word.normalize('NFKC').toLowerCase())
+        text.includes(normalizeText(word))
       )
     )
 
@@ -300,70 +341,238 @@ function ChatAI({
   }
 
   // ===================================
-  // 難易度を判定
+  // 出題リクエストを判定
   // ===================================
-  const detectDifficulty = (message) => {
-    const text = String(message ?? '').normalize('NFKC')
+  const isQuestionCommand = (message) => {
+    const text = normalizeText(message)
 
-    if (
-      ['難しい', '難問', '高難易度', '応用問題', '上級']
-        .some((word) => text.includes(word))
-    ) {
-      return 'hard'
-    }
+    const questionWords = [
+      '問題',
+      'クイズ',
+      '出題',
+      '練習',
+    ]
 
-    if (
-      ['簡単', '基礎', '初級', 'やさしい', '易しい']
-        .some((word) => text.includes(word))
-    ) {
-      return 'easy'
-    }
+    const actionWords = [
+      '出して',
+      'だして',
+      'ください',
+      'ちょうだい',
+      '作って',
+      'つくって',
+      '作成して',
+      '解きたい',
+      'やりたい',
+      '挑戦したい',
+    ]
 
-    return null
+    const hasQuestionWord = questionWords.some((word) =>
+      text.includes(normalizeText(word))
+    )
+
+    const hasActionWord = actionWords.some((word) =>
+      text.includes(normalizeText(word))
+    )
+
+    return (
+      (hasQuestionWord && hasActionWord) ||
+      text.includes('問題出して') ||
+      text.includes('問題だして') ||
+      text.includes('クイズ出して')
+    )
   }
 
   // ===================================
-  // 難易度が合うか判定
+  // カテゴリー一致判定
   // ===================================
-  const matchesDifficulty = (question, difficulty) => {
-    if (!difficulty) return true
+  const matchesCategories = (question, categories) => {
+    if (!categories) return true
 
-    const value = String(
-      question.difficulty ||
-      question.level ||
-      ''
-    ).normalize('NFKC').toLowerCase()
+    const actualCategories = [
+      question.category,
+      question.subject,
+    ]
+      .filter(Boolean)
+      .map(normalizeCategory)
 
-    if (!value) return true
+    const targetCategories = categories.map(normalizeCategory)
 
-    if (difficulty === 'hard') {
-      return (
-        value.includes('難') ||
-        value.includes('応用') ||
-        value.includes('上級') ||
-        value.includes('hard')
-      )
+    if (
+      targetCategories.includes('現代の国語') ||
+      targetCategories.includes('言語文化')
+    ) {
+      if (
+        actualCategories.includes('国語') ||
+        actualCategories.includes('現代の国語') ||
+        actualCategories.includes('言語文化')
+      ) {
+        return true
+      }
     }
 
-    return (
-      value.includes('易') ||
-      value.includes('基礎') ||
-      value.includes('初級') ||
-      value.includes('easy')
+    return actualCategories.some((actual) =>
+      targetCategories.includes(actual)
     )
+  }
+
+  // ===================================
+  // 検索用の文章を作る
+  // ===================================
+  const createSearchQuery = (message) => {
+    let text = normalizeText(message)
+
+    const removePhrases = [
+      '登録されている問題の中から',
+      '登録されている問題から',
+      '問題の中から',
+      '問題に関する',
+      '練習問題を出してください',
+      '練習問題を出して',
+      '問題を出してください',
+      '問題を出して',
+      '問題をだして',
+      '問題出して',
+      '問題だして',
+      '問題を作って',
+      '問題作って',
+      'クイズを出して',
+      'クイズ出して',
+      '出題してください',
+      '出題して',
+      '出題',
+      '練習問題',
+      '問題を',
+      '問題',
+      '出して',
+      'だして',
+      'ちょうだい',
+      'ください',
+      'お願いします',
+      'お願い',
+      'について教えてください',
+      'について教えて',
+      'について説明して',
+      'について解説して',
+      'について',
+      'に関する',
+      '関する',
+      '教えてください',
+      '教えて',
+      '説明してください',
+      '説明して',
+      '解説してください',
+      '解説して',
+      '知りたい',
+      '詳しく',
+      'とは何ですか',
+      'とは',
+      'の',
+      'を',
+      'が',
+      'は',
+      'に',
+      'で',
+      'と',
+      'も',
+    ]
+
+    removePhrases.forEach((phrase) => {
+      text = text.replaceAll(normalizeText(phrase), ' ')
+    })
+
+    const subjectWords = [
+      '数学', '数学1', '数1', '数一', '数Ⅰ', '数学a', '数a',
+      '国語', '現代文', '漢文', '古文',
+      '英語', '英文法',
+      '生物', '生物基礎',
+      '物理', '物理基礎',
+      '化学', '化学基礎',
+      '地理', '歴史', '日本史', '世界史',
+      '情報', '情報1',
+    ]
+
+    subjectWords.forEach((word) => {
+      text = text.replaceAll(normalizeText(word), ' ')
+    })
+
+    return text.replace(/\s+/g, ' ').trim()
+  }
+
+  // ===================================
+  // 問題検索
+  // ===================================
+  const findRelevantQuestions = (message, limit = 3) => {
+    const categories = detectCategories(message)
+    const query = createSearchQuery(message)
+    console.log(
+  '登録問題の詳細:',
+  questions.map((q, index) => ({
+    番号: index + 1,
+    category: q.category,
+    subject: q.subject,
+    question: q.question,
+  }))
+)
+
+    let candidates = questions.filter((question) =>
+      matchesCategories(question, categories)
+    )
+
+    if (candidates.length === 0) {
+      return []
+    }
+
+    // 教科だけの指定なら、その教科から出題
+    if (!query) {
+      return candidates.slice(0, limit)
+    }
+
+    const searchResults = searchKnowledgeDetailed(
+      knowledgeBase,
+      query,
+      Math.max(20, candidates.length)
+    )
+
+    const relevanceMap = new Map(
+      searchResults.map((item) => [
+        String(item.id),
+        item,
+      ])
+    )
+
+    const ranked = candidates.map((question, index) => {
+      const id = String(
+        question.cloudId || question.id || questions.indexOf(question)
+      )
+
+      const result = relevanceMap.get(id)
+
+      return {
+        question,
+        originalIndex: index,
+        score: result?.relevanceScore || 0,
+        matchRate: result?.matchRate || 0,
+        matchedCount: result?.matchedCount || 0,
+      }
+    })
+
+    ranked.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score
+      if (b.matchRate !== a.matchRate) return b.matchRate - a.matchRate
+      if (b.matchedCount !== a.matchedCount) return b.matchedCount - a.matchedCount
+      return a.originalIndex - b.originalIndex
+    })
+
+    return ranked
+      .filter((item) => item.score > 0)
+      .slice(0, limit)
+      .map((item) => item.question)
   }
 
   // ===================================
   // 学習データを分析
   // ===================================
   const getLearningAnalysis = () => {
-    const questionMap = new Map(
-      questions.map((question) => [
-        String(question.cloudId || question.id),
-        question,
-      ])
-    )
-
     const subjectStats = {}
     const questionStats = {}
 
@@ -378,7 +587,7 @@ function ChatAI({
       if (!question) return
 
       const subject = String(
-        question.category || '未分類'
+        question.category || question.subject || '未分類'
       ).trim()
 
       if (!subjectStats[subject]) {
@@ -452,20 +661,19 @@ function ChatAI({
     if (analysis.total === 0) {
       return (
         'まだ分析できる学習記録がないみたい！🌱\n\n' +
-        'まずは問題を解いてみよう！\n' +
-        '学習記録が増えると、正答率や苦手分野を分析できるようになるよ！'
+        'まずは問題を解いてみよう！'
       )
     }
 
     if (categories) {
-      const matchedSubjects = analysis.subjects.filter(
-        (item) => categories.includes(item.subject)
+      const matchedSubjects = analysis.subjects.filter((item) =>
+        matchesCategories({ category: item.subject }, categories)
       )
 
       if (matchedSubjects.length === 0) {
         return (
           'その教科の学習記録はまだ見つからなかったよ。\n' +
-          'まずはその教科の問題を解いて、記録を増やしてみよう！'
+          'まずはその教科の問題を解いてみよう！'
         )
       }
 
@@ -503,8 +711,7 @@ function ChatAI({
       `【教科別の正答率】\n` +
       `${subjectDetails || 'まだ教科別の記録がないよ'}\n\n` +
       `【復習をおすすめする教科】\n` +
-      `${weakDetails || 'まだ分析できるデータがないよ'}\n\n` +
-      `💡 正答率が低い教科から復習していこう！`
+      `${weakDetails || 'まだ分析できるデータがないよ'}`
     )
   }
 
@@ -518,7 +725,7 @@ function ChatAI({
     if (analysis.total === 0) {
       return (
         '苦手分野を分析するには、まず学習記録が必要だよ！🌱\n' +
-        '問題を解いていくと、StudyAIが苦手な分野を見つけられるようになるよ！'
+        '問題を解いていくと、苦手分野を見つけられるようになるよ！'
       )
     }
 
@@ -526,24 +733,18 @@ function ChatAI({
 
     if (categories) {
       subjects = subjects.filter((item) =>
-        categories.includes(item.subject)
+        matchesCategories({ category: item.subject }, categories)
       )
     }
 
     if (subjects.length === 0) {
-      return 'その教科の学習記録がまだないみたい。問題を解いて記録を作ってみよう！'
+      return 'その教科の学習記録がまだないみたい。'
     }
 
-    const weakSubjects = subjects.slice(0, 3)
-
     const weakQuestionDetails = analysis.weakQuestions
-      .filter((item) => {
-        if (!categories) return true
-
-        return categories.includes(
-          String(item.question.category || '').trim()
-        )
-      })
+      .filter((item) =>
+        matchesCategories(item.question, categories)
+      )
       .slice(0, 3)
       .map((item) =>
         `・${item.question.question}\n` +
@@ -554,117 +755,92 @@ function ChatAI({
     return (
       `🔎 苦手分野を分析したよ！\n\n` +
       `【復習をおすすめする教科】\n` +
-      weakSubjects
+      subjects.slice(0, 3)
         .map((item) =>
           `・${item.subject}：正答率${item.accuracy}%`
         )
         .join('\n') +
       `\n\n【特に復習したい問題】\n` +
-      `${weakQuestionDetails || '同じ問題を複数回解いた記録はまだ少ないよ。'}\n\n` +
-      `💡 正答率が低いところから復習していこう！`
+      `${weakQuestionDetails || '同じ問題を複数回解いた記録はまだ少ないよ。'}`
     )
   }
 
   // ===================================
-  // 問題を検索する
+  // 正解を表示用に整える
   // ===================================
-  const findQuestions = (message) => {
-    const categories = detectCategories(message)
-    const difficulty = detectDifficulty(message)
+  const getCorrectAnswerText = (question) => {
+    if (
+      Array.isArray(question.correctAnswers) &&
+      question.correctAnswers.length > 0 &&
+      Array.isArray(question.options)
+    ) {
+      return question.correctAnswers
+        .map((index) => question.options[index])
+        .filter(Boolean)
+        .join('、')
+    }
 
-    // 教科で絞り込む
-    let results = [...questions]
+    return String(question.answer || '正解が登録されていません')
+  }
 
-    if (categories) {
-      results = results.filter((question) =>
-        categories.includes(
-          String(question.category || '').trim()
-        )
+  // ===================================
+  // 問題の解説
+  // ===================================
+  const createQuestionExplanation = (question) => {
+    if (!question) {
+      return (
+        '解説する問題を特定できなかったよ。\n' +
+        'まず問題を出したあとに「この問題を解説して」と送ってね！'
       )
     }
 
-    // 難易度で絞り込む
-    if (difficulty) {
-      const matchedDifficulty = results.filter((question) =>
-        matchesDifficulty(question, difficulty)
-      )
+    const explanation = String(
+      question.explanation || ''
+    ).trim()
 
-      // 難易度情報が登録されていない場合は全問から選ぶ
-      if (matchedDifficulty.length > 0) {
-        results = matchedDifficulty
-      }
+    const answer = getCorrectAnswerText(question)
+
+    return (
+      `📘 この問題について解説するね！\n\n` +
+      `【問題】\n${question.question}\n\n` +
+      `【正解】\n${answer}\n\n` +
+      `【登録されている解説】\n` +
+      `${explanation || 'この問題には解説がまだ登録されていないよ。'}`
+    )
+  }
+
+  // ===================================
+  // 登録問題を使った説明
+  // ===================================
+  const createKnowledgeResponse = (message) => {
+    const results = findRelevantQuestions(message, 3)
+
+    if (results.length === 0) {
+      return (
+        '登録されている問題の中から、関連する内容を見つけられなかったよ。\n\n' +
+        '別の言葉で質問してみてね！'
+      )
     }
 
-    // 知識ベースの検索結果
-    const knowledgeResults = searchKnowledge(
-      knowledgeBase,
-      message
-    )
+    const details = results.map((question, index) => {
+      const explanation = String(
+        question.explanation || ''
+      ).trim()
 
-    const knowledgeIds = new Set(
-      knowledgeResults.map((item) => String(item.id))
-    )
+      const answer = getCorrectAnswerText(question)
 
-    // 検索キーワード
-    const normalizedMessage = message
-      .normalize('NFKC')
-      .toLowerCase()
-
-    const ignoredWords = [
-      '問題', '出して', 'だして', '出題',
-      '練習', 'したい', 'ください',
-      'ちょうだい', 'お願い', 'クイズ',
-      'テスト', '数学', '数1', '数a',
-      '難しい', '簡単', '基礎', '応用',
-      'の', 'を', 'が', 'は',
-    ]
-
-    const searchText = ignoredWords.reduce(
-      (text, word) => text.replaceAll(word, ' '),
-      normalizedMessage
-    )
-
-    const keywords = searchText
-      .split(/\s+/)
-      .filter((word) => word.length >= 2)
-
-    // 関連度を計算
-    const scoredResults = results.map((question) => {
-      const content = [
-        question.question,
-        question.answer,
-        question.explanation,
-        question.category,
-        ...(Array.isArray(question.options)
-          ? question.options
-          : []),
-      ]
-        .join(' ')
-        .normalize('NFKC')
-        .toLowerCase()
-
-      const keywordScore = keywords.reduce(
-        (score, word) =>
-          score + (content.includes(word) ? 1 : 0),
-        0
+      return (
+        `【関連する問題 ${index + 1}】\n` +
+        `${question.question}\n\n` +
+        `正解：${answer}\n` +
+        `解説：${explanation || '解説はまだ登録されていないよ。'}`
       )
+    }).join('\n\n━━━━━━━━━━━━━━\n\n')
 
-      const id = String(question.cloudId || question.id)
-
-      const knowledgeScore = knowledgeIds.has(id) ? 5 : 0
-
-      return {
-        question,
-        score: keywordScore + knowledgeScore,
-      }
-    })
-
-    scoredResults.sort((a, b) => b.score - a.score)
-
-    // 上位3問を返す
-    return scoredResults
-      .slice(0, 3)
-      .map((item) => item.question)
+    return (
+      `🔎 登録されている知識から関連する内容を見つけたよ！\n\n` +
+      details
+    )
   }
 
   // ===================================
@@ -674,7 +850,6 @@ function ChatAI({
     event?.preventDefault()
 
     const message = input.trim()
-
     if (!message) return
 
     const userMessage = {
@@ -683,17 +858,49 @@ function ChatAI({
     }
 
     const intent = analyzeIntent(message)
-    const lowerMessage = message.normalize('NFKC').toLowerCase()
+    const lowerMessage = normalizeText(message)
+
+    // aiEngine の判定に加えて、ここでも出題を判定
+    const questionCommand = isQuestionCommand(message)
 
     let responseMessage
 
-    // ===================================
-    // 1. 問題を出題
-    // ===================================
-    if (intent === 'question') {
-      const foundQuestions = findQuestions(message)
+    const isExplanationRequest =
+      lowerMessage.includes('解説') ||
+      lowerMessage.includes('説明') ||
+      lowerMessage.includes('教えて')
+
+    const isCurrentQuestionRequest =
+      lowerMessage.includes('この問題') ||
+      lowerMessage.includes('その問題') ||
+      lowerMessage.includes('さっきの問題') ||
+      lowerMessage.includes('今の問題') ||
+      lowerMessage.includes('これを解説') ||
+      lowerMessage.includes('この問題の')
+
+    // 1. 直前に出した問題の解説
+    if (
+      isExplanationRequest &&
+      isCurrentQuestionRequest
+    ) {
+      responseMessage = {
+        role: 'ai',
+        text: createQuestionExplanation(
+          lastShownQuestionsRef.current[0]
+        ),
+      }
+    }
+
+    // 2. 問題を出題
+    else if (
+      intent === 'question' ||
+      questionCommand
+    ) {
+      const foundQuestions = findRelevantQuestions(message, 3)
 
       if (foundQuestions.length > 0) {
+        lastShownQuestionsRef.current = foundQuestions
+
         responseMessage = {
           role: 'ai',
           type: 'questions',
@@ -707,14 +914,12 @@ function ChatAI({
           role: 'ai',
           text:
             'ごめんね！条件に合う問題が見つからなかったよ。\n\n' +
-            '問題一覧に問題が登録されているか確認してみてね！',
+            '指定した教科の問題が登録されているか確認してみてね！',
         }
       }
     }
 
-    // ===================================
-    // 2. 苦手分野の分析
-    // ===================================
+    // 3. 苦手分野の分析
     else if (
       intent === 'weakness' ||
       lowerMessage.includes('苦手') ||
@@ -726,9 +931,7 @@ function ChatAI({
       }
     }
 
-    // ===================================
-    // 3. 学習状況・登録問題の分析
-    // ===================================
+    // 4. 学習状況・登録問題の分析
     else if (
       intent === 'analysis' ||
       lowerMessage.includes('正答率') ||
@@ -744,8 +947,6 @@ function ChatAI({
         )
         .join('\n')
 
-      const learningText = createLearningResponse(message)
-
       responseMessage = {
         role: 'ai',
         text:
@@ -759,13 +960,22 @@ function ChatAI({
           `【教科別の登録数】\n` +
           `${subjectText || 'まだ問題が登録されていないよ'}\n\n` +
           `━━━━━━━━━━━━━━\n\n` +
-          learningText,
+          createLearningResponse(message),
       }
     }
 
-    // ===================================
-    // 4. 通常の質問
-    // ===================================
+    // 5. 登録問題についての質問・説明
+    else if (
+      isExplanationRequest ||
+      intent === 'explain'
+    ) {
+      responseMessage = {
+        role: 'ai',
+        text: createKnowledgeResponse(message),
+      }
+    }
+
+    // 6. 通常の質問
     else {
       responseMessage = {
         role: 'ai',
@@ -783,7 +993,7 @@ function ChatAI({
   }
 
   // ===================================
-  // チャットの自動スクロール
+  // 自動スクロール
   // ===================================
   useEffect(() => {
     bottomRef.current?.scrollIntoView({

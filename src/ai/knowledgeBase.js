@@ -1,7 +1,7 @@
 
 /**
  * StudyAI Knowledge Base
- * 検索精度強化版
+ * STEP 6：日本語検索・関連度分析 強化版
  */
 
 // ===================================
@@ -11,7 +11,7 @@ function normalize(value) {
   return String(value ?? '')
     .normalize('NFKC')
     .toLowerCase()
-    .replace(/[！!？?。、,.「」『』（）()\[\]{}]/g, ' ')
+    .replace(/[！!？?。、,.「」『』（）()\[\]{}「」・：:；;]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -20,34 +20,142 @@ function normalize(value) {
 // 不要な言葉
 // ===================================
 const STOP_WORDS = [
-  'について', '教えてください', '説明してください',
-  '解説してください', 'お願いします', '教えて',
-  '説明して', '解説して', '知りたい',
-  'わからない', '分からない', 'もう少し',
-  '詳しく', 'ください', 'お願い',
-  '問題を', '問題', '出して', '出題',
-  '練習', 'したい', '勉強', 'とは',
-  'ですか', 'ますか', 'する', 'ある',
-  'いる', 'これ', 'それ', 'あれ',
-  'なに', '何', 'の', 'を', 'が',
-  'は', 'に', 'で', 'と', 'も',
+  'について',
+  '教えてください',
+  '説明してください',
+  '解説してください',
+  'お願いします',
+  '教えて',
+  '説明して',
+  '解説して',
+  '知りたい',
+  'わからない',
+  '分からない',
+  'もう少し',
+  '詳しく',
+  'ください',
+  'お願い',
+  '問題を',
+  '問題',
+  '出して',
+  '出題',
+  '練習',
+  'したい',
+  '勉強',
+  'とは',
+  'ですか',
+  'ますか',
+  'する',
+  'ある',
+  'いる',
+  'これ',
+  'それ',
+  'あれ',
+  'なに',
+  '何',
+  'の',
+  'を',
+  'が',
+  'は',
+  'に',
+  'で',
+  'と',
+  'も',
 ]
+
+// ===================================
+// 日本語の単語を抽出
+// ===================================
+function tokenize(text) {
+  const normalized = normalize(text)
+
+  if (!normalized) return []
+
+  let tokens = []
+
+  // 日本語対応の形態素分割を利用
+  if (
+    typeof Intl !== 'undefined' &&
+    typeof Intl.Segmenter === 'function'
+  ) {
+    const segmenter = new Intl.Segmenter('ja', {
+      granularity: 'word',
+    })
+
+    tokens = [...segmenter.segment(normalized)]
+      .filter((item) => item.isWordLike)
+      .map((item) => item.segment)
+  } else {
+    // 対応環境でない場合は文字の組み合わせで検索
+    const compact = normalized.replace(/\s/g, '')
+
+    for (let i = 0; i < compact.length - 1; i++) {
+      tokens.push(compact.slice(i, i + 2))
+    }
+
+    if (compact.length === 1) {
+      tokens.push(compact)
+    }
+  }
+
+  return tokens.filter((token) => {
+    if (!token) return false
+
+    if (STOP_WORDS.includes(token)) return false
+
+    if (token.length === 1 && !/[0-9a-z]/i.test(token)) {
+      return false
+    }
+
+    return true
+  })
+}
 
 // ===================================
 // キーワード抽出
 // ===================================
 function extractKeywords(text) {
-  let cleaned = normalize(text)
+  const normalized = normalize(text)
+
+  let cleaned = normalized
 
   STOP_WORDS.forEach((word) => {
     cleaned = cleaned.replaceAll(word, ' ')
   })
 
-  return [...new Set(
-    cleaned
-      .split(/[\s　]+/)
-      .filter((word) => word.length >= 2)
-  )]
+  const tokens = tokenize(cleaned)
+
+  // 重複を除去
+  return [...new Set(tokens)]
+}
+
+// ===================================
+// 配列や文字列を安全に文字列化
+// ===================================
+function toText(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => {
+      if (typeof item === 'object' && item !== null) {
+        return [
+          item.text,
+          item.label,
+          item.value,
+        ].filter(Boolean).join(' ')
+      }
+
+      return String(item ?? '')
+    }).join(' ')
+  }
+
+  if (typeof value === 'object' && value !== null) {
+    return [
+      value.text,
+      value.label,
+      value.value,
+    ].filter(Boolean).join(' ')
+  }
+
+  return String(value ?? '')
 }
 
 // ===================================
@@ -58,7 +166,7 @@ export function createKnowledgeBase(questions = []) {
 
   return questions.map((question, index) => {
     const options = Array.isArray(question.options)
-      ? question.options
+      ? question.options.map((option) => toText(option))
       : []
 
     const subject =
@@ -66,11 +174,15 @@ export function createKnowledgeBase(questions = []) {
       question.category ||
       '未分類'
 
+    const questionText = toText(question.question)
+    const answerText = toText(question.answer)
+    const explanationText = toText(question.explanation)
+
     const searchText = [
       subject,
-      question.question,
-      question.answer,
-      question.explanation,
+      questionText,
+      answerText,
+      explanationText,
       ...options,
     ].join(' ')
 
@@ -82,9 +194,11 @@ export function createKnowledgeBase(questions = []) {
       ),
 
       subject,
-      question: question.question || '',
-      answer: question.answer || '',
-      explanation: question.explanation || '',
+
+      question: questionText,
+      answer: answerText,
+      explanation: explanationText,
+
       options,
 
       correctAnswers: Array.isArray(question.correctAnswers)
@@ -104,74 +218,92 @@ export function createKnowledgeBase(questions = []) {
 // 関連度の計算
 // ===================================
 function calculateRelevance(item, keywords, fullQuery) {
-  if (!keywords.length) return 0
+  if (!keywords.length) {
+    return {
+      score: 0,
+      matchedCount: 0,
+      matchRate: 0,
+    }
+  }
 
   const question = normalize(item.question)
   const answer = normalize(item.answer)
   const explanation = normalize(item.explanation)
   const subject = normalize(item.subject)
-  const options = normalize(item.options.join(' '))
-  const allText = normalize([
-    question,
-    answer,
-    explanation,
-    subject,
-    options,
-  ].join(' '))
+  const options = normalize((item.options || []).join(' '))
+
+  const fields = [
+    {
+      text: question,
+      weight: 10,
+    },
+    {
+      text: answer,
+      weight: 6,
+    },
+    {
+      text: explanation,
+      weight: 5,
+    },
+    {
+      text: subject,
+      weight: 8,
+    },
+    {
+      text: options,
+      weight: 3,
+    },
+  ]
 
   let score = 0
   let matchedCount = 0
 
+  const matchedKeywords = new Set()
+
   keywords.forEach((keyword) => {
-    let matched = false
+    let bestWeight = 0
 
-    if (question.includes(keyword)) {
-      score += 8
-      matched = true
+    fields.forEach((field) => {
+      if (field.text.includes(keyword)) {
+        bestWeight = Math.max(
+          bestWeight,
+          field.weight
+        )
+      }
+    })
+
+    if (bestWeight > 0) {
+      score += bestWeight
+      matchedCount++
+      matchedKeywords.add(keyword)
     }
-
-    if (answer.includes(keyword)) {
-      score += 5
-      matched = true
-    }
-
-    if (explanation.includes(keyword)) {
-      score += 4
-      matched = true
-    }
-
-    if (subject.includes(keyword)) {
-      score += 5
-      matched = true
-    }
-
-    if (options.includes(keyword)) {
-      score += 3
-      matched = true
-    }
-
-    if (matched) matchedCount++
   })
 
-  // 質問文全体との一致
+  // 問題文そのものとの一致
   if (question.includes(fullQuery)) {
-    score += 15
+    score += 25
   }
 
-  // 複数のキーワードが一致した場合に加点
+  // 教科・分野が一致したら加点
+  if (subject && fullQuery.includes(subject)) {
+    score += 12
+  }
+
+  // 複数のキーワードが一致したら加点
   if (matchedCount >= 2) {
-    score += matchedCount * 3
+    score += matchedCount * 4
   }
 
-  // キーワードの一致率
+  // 一致率
   const matchRate = matchedCount / keywords.length
 
-  score += Math.round(matchRate * 10)
+  score += Math.round(matchRate * 15)
 
   return {
     score,
     matchedCount,
     matchRate,
+    matchedKeywords: [...matchedKeywords],
   }
 }
 
@@ -184,7 +316,9 @@ function performSearch(knowledge, keyword, limit = 10) {
   const fullQuery = normalize(keyword)
   const keywords = extractKeywords(keyword)
 
-  if (!fullQuery || !keywords.length) return []
+  if (!fullQuery || !keywords.length) {
+    return []
+  }
 
   return knowledge
     .map((item) => {
@@ -196,20 +330,32 @@ function performSearch(knowledge, keyword, limit = 10) {
 
       return {
         ...item,
+
         relevanceScore: result.score,
         matchedCount: result.matchedCount,
         matchRate: result.matchRate,
+        matchedKeywords: result.matchedKeywords,
       }
     })
+
     .filter((item) => item.relevanceScore > 0)
+
     .sort((a, b) => {
+      // まず関連度
       if (b.relevanceScore !== a.relevanceScore) {
         return b.relevanceScore - a.relevanceScore
       }
 
-      return b.matchRate - a.matchRate
+      // 次に一致率
+      if (b.matchRate !== a.matchRate) {
+        return b.matchRate - a.matchRate
+      }
+
+      // 最後に一致した単語数
+      return b.matchedCount - a.matchedCount
     })
-    .slice(0, limit)
+
+    .slice(0, Math.max(0, limit))
 }
 
 // ===================================
@@ -246,7 +392,10 @@ export function getSearchConfidence(result) {
     return 'low'
   }
 
-  if (result.matchRate >= 0.7 && result.matchedCount >= 2) {
+  if (
+    result.matchRate >= 0.7 &&
+    result.matchedCount >= 2
+  ) {
     return 'high'
   }
 
@@ -324,7 +473,10 @@ export function analyzePerformance(
   questions = [],
   records = []
 ) {
-  if (!Array.isArray(questions) || !Array.isArray(records)) {
+  if (
+    !Array.isArray(questions) ||
+    !Array.isArray(records)
+  ) {
     return []
   }
 
