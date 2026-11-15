@@ -109,3 +109,120 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+/* AI問題カード */
+.ai-question-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 14px;
+}
+
+.ai-question-card {
+  padding: 15px;
+  border-radius: 16px;
+  background: #f2faf4;
+  border: 1px solid #d8eddd;
+  color: #26352b;
+}
+
+.ai-question-number {
+  font-weight: 800;
+  color: #239b58;
+  margin-bottom: 5px;
+}
+
+.ai-question-category {
+  font-size: 12px;
+  color: #718477;
+  margin-bottom: 12px;
+}
+
+.ai-question-text {
+  font-weight: 700;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.ai-question-hint {
+  font-size: 12px;
+  color: #718477;
+}
+
+.ai-question-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ai-question-option {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d7e5da;
+  border-radius: 11px;
+  background: white;
+  color: #26352b;
+  text-align: left;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.ai-question-option.selected {
+  border: 2px solid #239b58;
+  background: #e4f6e9;
+}
+
+.ai-question-option.correct {
+  border: 2px solid #239b58;
+  background: #d9f5e1;
+}
+
+.ai-question-option.incorrect {
+  border: 2px solid #e56b6b;
+  background: #fff0f0;
+}
+
+.ai-question-option:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.ai-answer-button {
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  background: #239b58;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ai-answer-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ai-answer-result {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 11px;
+  line-height: 1.6;
+}
+
+.ai-answer-result.correct {
+  background: #dff5e5;
+  color: #197342;
+}
+
+.ai-answer-result.incorrect {
+  background: #fff0f0;
+  color: #b83f3f;
+}
+
+.ai-answer-result p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}

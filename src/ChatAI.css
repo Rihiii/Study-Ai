@@ -1,0 +1,196 @@
+
+/* チャット画面全体 */
+.chat-page {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f4faf5;
+  overflow: hidden;
+}
+
+/* ヘッダー */
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: white;
+  border-bottom: 1px solid #e5eee7;
+  flex-shrink: 0;
+}
+
+.chat-back {
+  border: none;
+  background: #edf7ef;
+  color: #269b68;
+  font-size: 28px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.chat-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 15px;
+  background: #dff5e7;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+}
+
+.chat-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.chat-header-info strong {
+  color: #245c40;
+  font-size: 16px;
+}
+
+.chat-header-info span {
+  color: #82958a;
+  font-size: 11px;
+}
+
+/* メッセージ一覧 */
+.chat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* メッセージ */
+.chat-message {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 88%;
+}
+
+.chat-message.user {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.chat-message.ai {
+  align-self: flex-start;
+}
+
+.chat-small-avatar {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: #dff5e7;
+}
+
+/* 吹き出し */
+.chat-bubble {
+  padding: 12px 15px;
+  border-radius: 17px;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-message.ai .chat-bubble {
+  background: white;
+  color: #365444;
+  border: 1px solid #e5eee7;
+  border-bottom-left-radius: 5px;
+}
+
+.chat-message.user .chat-bubble {
+  background: #269b68;
+  color: white;
+  border-bottom-right-radius: 5px;
+}
+
+/* 入力エリア */
+.chat-input-area {
+  display: flex;
+  gap: 9px;
+  padding: 12px 14px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  background: white;
+  border-top: 1px solid #e5eee7;
+  flex-shrink: 0;
+}
+
+.chat-input-area input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 15px;
+  border: 1px solid #dcebe0;
+  border-radius: 15px;
+  outline: none;
+  font-size: 14px;
+  background: #f7fbf8;
+}
+
+.chat-input-area input:focus {
+  border-color: #269b68;
+}
+
+.chat-input-area button {
+  width: 46px;
+  border: none;
+  border-radius: 14px;
+  background: #269b68;
+  color: white;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.chat-input-area button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+/* AIチャット入力欄の文字色を修正 */
+.chat-input-area input {
+  color: #26352b !important;
+  background: #f4faf5;
+  caret-color: #239b58;
+}
+
+.chat-input-area input::placeholder {
+  color: #89958c;
+  opacity: 1;
+}
+
+.ai-written-input {
+  width: 100%;
+  min-height: 90px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #d7e5da;
+  border-radius: 11px;
+  background: white;
+  color: #26352b;
+  font-size: 14px;
+  font-family: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.ai-written-input:focus {
+  outline: none;
+  border-color: #239b58;
+  box-shadow: 0 0 0 2px rgba(35, 155, 88, 0.12);
+}
+
+.ai-written-input:disabled {
+  opacity: 0.8;
+}

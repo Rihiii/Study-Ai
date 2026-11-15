@@ -7,6 +7,8 @@ import QuestionRegister from './QuestionRegister'
 import QuestionList from './QuestionList'
 import StudyMode from './StudyMode'
 import BulkQuestionRegister from './BulkQuestionRegister'
+import WeakQuestions from './WeakQuestions'
+import ChatAI from './ChatAI'
 
 // 下部ナビゲーション
 function BottomNav({ page, setPage }) {
@@ -35,7 +37,13 @@ function BottomNav({ page, setPage }) {
         <span>🧠</span>
         <small>暗記</small>
       </button>
-
+      <button
+        className={`nav-item ${page === 'weak' ? 'active' : ''}`}
+        onClick={() => setPage('weak')}
+      >
+        <span>📕</span>
+        <small>苦手</small>
+      </button>
       <button
         className={`nav-item ${page === 'mypage' ? 'active' : ''}`}
         onClick={() => setPage('mypage')}
@@ -48,7 +56,38 @@ function BottomNav({ page, setPage }) {
 }
 
 // マイページ
-function MyPage({ questions, onBack, user, onLogout }) {
+function MyPage({
+  questions,
+  onBack,
+  user,
+  onLogout,
+  dailyGoal,
+  onSaveGoal,
+}) {
+  const [goalInput, setGoalInput] = useState(String(dailyGoal))
+  const [savingGoal, setSavingGoal] = useState(false)
+
+  useEffect(() => {
+    setGoalInput(String(dailyGoal))
+  }, [dailyGoal])
+
+  const handleGoalSave = async () => {
+    const value = Number(goalInput)
+
+    if (!Number.isInteger(value) || value < 1 || value > 10000) {
+      alert('目標は1〜10000の整数で入力してね。')
+      return
+    }
+
+    setSavingGoal(true)
+    const success = await onSaveGoal(value)
+    setSavingGoal(false)
+
+    if (success) {
+      alert('目標問題数を保存したよ！')
+    }
+  }
+
   return (
     <main className="main-content">
       <section className="welcome-card">
@@ -79,6 +118,53 @@ function MyPage({ questions, onBack, user, onLogout }) {
       </section>
 
       <section className="tip-card">
+        <span className="tip-icon">🎯</span>
+        <div>
+          <strong>1日の目標問題数</strong>
+          <p>自分に合った目標を設定しよう！</p>
+
+          <div style={{
+            display: 'flex',
+            gap: '8px',
+            alignItems: 'center',
+            marginTop: '12px',
+          }}>
+            <input
+              type="number"
+              min="1"
+              max="10000"
+              value={goalInput}
+              onChange={(e) => setGoalInput(e.target.value)}
+              style={{
+                width: '100px',
+                padding: '10px',
+                borderRadius: '10px',
+                border: '1px solid #ccc',
+                fontSize: '16px',
+              }}
+            />
+            <span>問 / 日</span>
+            <button
+              type="button"
+              onClick={handleGoalSave}
+              disabled={savingGoal}
+              style={{
+                padding: '10px 14px',
+                border: 'none',
+                borderRadius: '10px',
+                background: '#269b68',
+                color: 'white',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+              }}
+            >
+              {savingGoal ? '保存中...' : '保存'}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section className="tip-card">
         <span className="tip-icon">✉️</span>
         <div>
           <strong>登録メールアドレス</strong>
@@ -90,7 +176,7 @@ function MyPage({ questions, onBack, user, onLogout }) {
         <span className="tip-icon">☁️</span>
         <div>
           <strong>クラウド保存</strong>
-          <p>問題はあなたのアカウントに保存されています！</p>
+          <p>問題と学習設定はあなたのアカウントに保存されています！</p>
         </div>
       </section>
 
@@ -125,6 +211,18 @@ function App() {
   const [authChecked, setAuthChecked] = useState(false)
   const [questions, setQuestions] = useState([])
   const [loadingQuestions, setLoadingQuestions] = useState(true)
+
+  // 苦手問題の一覧
+  const [weakQuestions, setWeakQuestions] = useState([])
+
+  // 今日の学習データ
+  const [todayStats, setTodayStats] = useState({
+    total: 0,
+    correct: 0,
+  })
+
+  // 1日の目標問題数
+  const [dailyGoal, setDailyGoal] = useState(20)
 
   // ログイン状態の確認
   useEffect(() => {
@@ -198,6 +296,214 @@ function App() {
       cancelled = true
     }
   }, [session?.user?.id])
+
+  // 今日の学習データと目標を読み込む
+  useEffect(() => {
+    const userId = session?.user?.id
+
+    if (!userId) {
+      setTodayStats({ total: 0, correct: 0 })
+      setDailyGoal(20)
+      return
+    }
+
+    let cancelled = false
+
+    const loadStudyData = async () => {
+      // 今日の開始時刻と明日の開始時刻
+      const start = new Date()
+      start.setHours(0, 0, 0, 0)
+
+      const end = new Date(start)
+      end.setDate(end.getDate() + 1)
+
+      // 今日の学習記録を取得
+      const { data: records, error: recordsError } =
+        await supabase
+          .from('study_records')
+          .select('is_correct, created_at')
+          .eq('user_id', userId)
+          .gte('created_at', start.toISOString())
+          .lt('created_at', end.toISOString())
+
+      if (cancelled) return
+
+      if (recordsError) {
+        console.error(
+          '学習記録の取得に失敗:',
+          recordsError.message
+        )
+      } else {
+        const total = records.length
+        const correct = records.filter(
+          (record) => record.is_correct
+        ).length
+
+        setTodayStats({ total, correct })
+      }
+
+      // 目標問題数を取得
+      const { data: settings, error: settingsError } =
+        await supabase
+          .from('study_settings')
+          .select('daily_goal')
+          .eq('user_id', userId)
+          .maybeSingle()
+
+      if (cancelled) return
+
+      if (settingsError) {
+        console.error(
+          '学習設定の取得に失敗:',
+          settingsError.message
+        )
+        return
+      }
+
+      if (settings) {
+        setDailyGoal(settings.daily_goal)
+      } else {
+        // 初回利用時は目標20問で保存
+        const { error: insertError } = await supabase
+          .from('study_settings')
+          .upsert({
+            user_id: userId,
+            daily_goal: 20,
+          })
+
+        if (cancelled) return
+
+        if (insertError) {
+          console.error(
+            '初期設定の保存に失敗:',
+            insertError.message
+          )
+        } else {
+          setDailyGoal(20)
+        }
+      }
+    }
+
+    loadStudyData()
+
+    return () => {
+      cancelled = true
+    }
+  }, [session?.user?.id, page])
+
+  // 苦手問題を集計する
+  
+  // 苦手問題を集計する
+  useEffect(() => {
+    const userId = session?.user?.id
+
+    if (!userId || questions.length === 0) {
+      setWeakQuestions([])
+      return
+    }
+
+    let cancelled = false
+
+    const loadWeakQuestions = async () => {
+      const { data, error } = await supabase
+        .from('study_records')
+        .select('question_id, is_correct, created_at')
+        .eq('user_id', userId)
+        .not('question_id', 'is', null)
+        .order('created_at', { ascending: true })
+
+      if (cancelled) return
+
+      if (error) {
+        console.error(
+          '苦手問題の取得に失敗:',
+          error.message
+        )
+        return
+      }
+
+      // 問題ごとに苦手カウントを管理
+      const counts = {}
+
+      data.forEach((record) => {
+        const id = record.question_id
+
+        if (!counts[id]) {
+          counts[id] = {
+            wrong: 0,
+            total: 0,
+          }
+        }
+
+        counts[id].total += 1
+
+        if (record.is_correct) {
+          // 正解したら苦手カウントを1減らす
+          counts[id].wrong = Math.max(
+            0,
+            counts[id].wrong - 1
+          )
+        } else {
+          // 不正解なら苦手カウントを1増やす
+          counts[id].wrong += 1
+        }
+      })
+
+      // 苦手カウントが残っている問題だけ表示
+      const result = questions
+        .map((question) => {
+          const stats = counts[question.cloudId]
+
+          return {
+            ...question,
+            wrongCount: stats?.wrong || 0,
+            totalAttempts: stats?.total || 0,
+          }
+        })
+        .filter((question) => question.wrongCount > 0)
+        .sort((a, b) => b.wrongCount - a.wrongCount)
+
+      setWeakQuestions(result)
+    }
+
+    loadWeakQuestions()
+
+    return () => {
+      cancelled = true
+    }
+  }, [session?.user?.id, questions, page])
+
+
+  // 目標問題数を保存
+  const handleSaveGoal = async (value) => {
+    const userId = session?.user?.id
+
+    if (!userId) {
+      alert('ログイン情報を確認できませんでした。')
+      return false
+    }
+
+    const { error } = await supabase
+      .from('study_settings')
+      .upsert(
+        {
+          user_id: userId,
+          daily_goal: value,
+        },
+        {
+          onConflict: 'user_id',
+        }
+      )
+
+    if (error) {
+      console.error('目標の保存に失敗:', error.message)
+      alert('目標を保存できませんでした: ' + error.message)
+      return false
+    }
+
+    setDailyGoal(value)
+    return true
+  }
 
   // 新しい問題をクラウドに保存
   const handleSave = async (newQuestions) => {
@@ -293,6 +599,9 @@ function App() {
     }
 
     setQuestions([])
+    setWeakQuestions([])
+    setTodayStats({ total: 0, correct: 0 })
+    setDailyGoal(20)
     setPage('home')
     alert('ログアウトしました！')
   }
@@ -327,14 +636,37 @@ function App() {
       <div className="auth-page">
         <div className="auth-card">
           <h1>StudyAI</h1>
-          <p>☁️ 問題を読み込んでいるよ...</p>
+          <p>☁️ 問題を読み込んでいます...</p>
         </div>
       </div>
     )
   }
 
+  // 今日の正答率
+  const accuracy = todayStats.total > 0
+    ? Math.round(
+        (todayStats.correct / todayStats.total) * 100
+      )
+    : 0
+
+  // 今日の目標達成率
+  const goalPercentage = dailyGoal > 0
+    ? Math.min(
+        Math.round((todayStats.total / dailyGoal) * 100),
+        100
+      )
+    : 0
+
   // ページの中身を決定
   let pageContent = null
+  if (page === 'ai') {
+  pageContent = (
+    <ChatAI
+      questions={questions}
+      onBack={() => setPage('home')}
+    />
+  )
+} else
 
   if (page === 'register') {
     pageContent = (
@@ -363,6 +695,20 @@ function App() {
     pageContent = (
       <StudyMode
         questions={questions}
+        userId={session.user.id}
+        onBack={() => setPage('home')}
+        onAnswerSaved={(isCorrect) => {
+          setTodayStats((prev) => ({
+            total: prev.total + 1,
+            correct: prev.correct + (isCorrect ? 1 : 0),
+          }))
+        }}
+      />
+    )
+      } else if (page === 'weak') {
+    pageContent = (
+      <WeakQuestions
+        questions={weakQuestions}
         onBack={() => setPage('home')}
       />
     )
@@ -373,6 +719,8 @@ function App() {
         user={session.user}
         onBack={() => setPage('home')}
         onLogout={handleLogout}
+        dailyGoal={dailyGoal}
+        onSaveGoal={handleSaveGoal}
       />
     )
   } else {
@@ -417,20 +765,36 @@ function App() {
                 <span className="eyebrow">YOUR PROGRESS</span>
                 <h3>今日の学習目標</h3>
               </div>
-              <span className="goal-tag">目標 20問</span>
+              <span className="goal-tag">
+                目標 {dailyGoal}問
+              </span>
             </div>
 
             <div className="progress-info">
-              <strong>12<span> / 20 問</span></strong>
-              <span className="progress-percent">60%</span>
+              <strong>
+                {todayStats.total}
+                <span> / {dailyGoal} 問</span>
+              </strong>
+              <span className="progress-percent">
+                {goalPercentage}%
+              </span>
             </div>
 
             <div className="progress-track">
-              <div className="progress-fill" />
+              <div
+                className="progress-fill"
+                style={{
+                  width: `${goalPercentage}%`,
+                }}
+              />
             </div>
 
             <p className="goal-message">
-              いい調子！このまま続けよう ✨
+              {todayStats.total >= dailyGoal
+                ? '🎉 今日の目標達成！すばらしい！'
+                : todayStats.total === 0
+                  ? '今日の学習を始めてみよう！'
+                  : 'いい調子！このまま続けよう ✨'}
             </p>
           </section>
 
@@ -439,7 +803,9 @@ function App() {
               <span className="stat-icon">📚</span>
               <div>
                 <p>登録した問題</p>
-                <strong>{questions.length}<span>問</span></strong>
+                <strong>
+                  {questions.length}<span>問</span>
+                </strong>
               </div>
             </div>
 
@@ -447,7 +813,9 @@ function App() {
               <span className="stat-icon">🎯</span>
               <div>
                 <p>今日の正答率</p>
-                <strong>78<span>%</span></strong>
+                <strong>
+                  {accuracy}<span>%</span>
+                </strong>
               </div>
             </div>
           </section>
@@ -509,15 +877,29 @@ function App() {
                 </span>
                 <span className="menu-arrow">›</span>
               </button>
+              <button
+  className="menu-card question-list"
+  onClick={() => setPage('weak')}
+>
+  <span className="menu-icon">📕</span>
+  <span className="menu-title">苦手分野</span>
+  <span className="menu-description">
+    間違えた問題を復習する
+  </span>
+  <span className="menu-arrow">›</span>
+</button>
 
-              <button className="menu-card ai-menu">
-                <span className="menu-icon">✨</span>
-                <span className="menu-title">AI問題生成</span>
-                <span className="menu-description">
-                  AIが問題を作成する
-                </span>
-                <span className="menu-arrow">›</span>
-              </button>
+              <button
+  className="menu-card ai-menu"
+  onClick={() => setPage('ai')}
+>
+  <span className="menu-icon">✨</span>
+  <span className="menu-title">AIアシスタント</span>
+  <span className="menu-description">
+    AIに質問・相談する
+  </span>
+  <span className="menu-arrow">›</span>
+</button>
             </div>
           </section>
 
@@ -533,14 +915,16 @@ function App() {
     )
   }
 
-  // 下部ナビゲーションはアニメーション付きページの外に配置
+  // 下部ナビゲーション
   return (
     <>
-      <div className={`app ${page === 'home' ? 'home-page' : 'page-shell'}`}>
+      <div className={`app ${page === 'ai' ? 'ai-page' : page === 'home' ? 'home-page' : 'page-shell'}`}>
         {pageContent}
       </div>
 
-      <BottomNav page={page} setPage={setPage} />
+      {page !== 'ai' && (
+  <BottomNav page={page} setPage={setPage} />
+)}
     </>
   )
 }
