@@ -2,6 +2,7 @@
 import './App.css'
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+
 import Auth from './Auth'
 import QuestionRegister from './QuestionRegister'
 import QuestionList from './QuestionList'
@@ -9,8 +10,49 @@ import StudyMode from './StudyMode'
 import BulkQuestionRegister from './BulkQuestionRegister'
 import WeakQuestions from './WeakQuestions'
 import ChatAI from './ChatAI'
+import TemplateQuestions from './TemplateQuestions'
 
+// ===================================
+// コンポーネント読み込み確認
+// ===================================
+console.log('StudyAI コンポーネント確認:', {
+  Auth: {
+    type: typeof Auth,
+    isArray: Array.isArray(Auth),
+  },
+  QuestionRegister: {
+    type: typeof QuestionRegister,
+    isArray: Array.isArray(QuestionRegister),
+  },
+  QuestionList: {
+    type: typeof QuestionList,
+    isArray: Array.isArray(QuestionList),
+  },
+  StudyMode: {
+    type: typeof StudyMode,
+    isArray: Array.isArray(StudyMode),
+  },
+  BulkQuestionRegister: {
+    type: typeof BulkQuestionRegister,
+    isArray: Array.isArray(BulkQuestionRegister),
+  },
+  WeakQuestions: {
+    type: typeof WeakQuestions,
+    isArray: Array.isArray(WeakQuestions),
+  },
+  ChatAI: {
+    type: typeof ChatAI,
+    isArray: Array.isArray(ChatAI),
+  },
+  TemplateQuestions: {
+    type: typeof TemplateQuestions,
+    isArray: Array.isArray(TemplateQuestions),
+  },
+})
+
+// ===================================
 // 下部ナビゲーション
+// ===================================
 function BottomNav({ page, navigateTo }) {
   return (
     <nav className="bottom-nav">
@@ -57,7 +99,9 @@ function BottomNav({ page, navigateTo }) {
   )
 }
 
+// ===================================
 // マイページ
+// ===================================
 function MyPage({
   questions,
   onBack,
@@ -82,7 +126,9 @@ function MyPage({
     }
 
     setSavingGoal(true)
+
     const success = await onSaveGoal(value)
+
     setSavingGoal(false)
 
     if (success) {
@@ -98,20 +144,26 @@ function MyPage({
           <h2>マイページ</h2>
           <p>自分の学習情報を確認しよう！</p>
         </div>
+
         <div className="welcome-icon">👤</div>
       </section>
 
       <section className="stats">
         <div className="stat-card">
           <span className="stat-icon">📚</span>
+
           <div>
             <p>登録した問題</p>
-            <strong>{questions.length}<span>問</span></strong>
+            <strong>
+              {questions.length}
+              <span>問</span>
+            </strong>
           </div>
         </div>
 
         <div className="stat-card">
           <span className="stat-icon">🌱</span>
+
           <div>
             <p>アカウント</p>
             <strong>登録済み</strong>
@@ -121,16 +173,19 @@ function MyPage({
 
       <section className="tip-card">
         <span className="tip-icon">🎯</span>
+
         <div>
           <strong>1日の目標問題数</strong>
           <p>自分に合った目標を設定しよう！</p>
 
-          <div style={{
-            display: 'flex',
-            gap: '8px',
-            alignItems: 'center',
-            marginTop: '12px',
-          }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: '8px',
+              alignItems: 'center',
+              marginTop: '12px',
+            }}
+          >
             <input
               type="number"
               min="1"
@@ -145,7 +200,9 @@ function MyPage({
                 fontSize: '16px',
               }}
             />
+
             <span>問 / 日</span>
+
             <button
               type="button"
               onClick={handleGoalSave}
@@ -168,6 +225,7 @@ function MyPage({
 
       <section className="tip-card">
         <span className="tip-icon">✉️</span>
+
         <div>
           <strong>登録メールアドレス</strong>
           <p>{user?.email}</p>
@@ -176,9 +234,12 @@ function MyPage({
 
       <section className="tip-card">
         <span className="tip-icon">☁️</span>
+
         <div>
           <strong>クラウド保存</strong>
-          <p>問題と学習設定はあなたのアカウントに保存されています！</p>
+          <p>
+            問題と学習設定はあなたのアカウントに保存されています！
+          </p>
         </div>
       </section>
 
@@ -189,7 +250,9 @@ function MyPage({
       >
         <span className="menu-icon">🏠</span>
         <span className="menu-title">ホームに戻る</span>
-        <span className="menu-description">学習メニューに戻る</span>
+        <span className="menu-description">
+          学習メニューに戻る
+        </span>
         <span className="menu-arrow">›</span>
       </button>
 
@@ -200,18 +263,25 @@ function MyPage({
       >
         <span className="menu-icon">🚪</span>
         <span className="menu-title">ログアウト</span>
-        <span className="menu-description">アカウントからログアウトする</span>
+        <span className="menu-description">
+          アカウントからログアウトする
+        </span>
         <span className="menu-arrow">›</span>
       </button>
     </main>
   )
 }
 
+// ===================================
+// メインアプリ
+// ===================================
 function App() {
+  // ---------------------------------
+  // ページ管理
+  // ---------------------------------
   const [page, setPage] = useState('home')
   const [slideDirection, setSlideDirection] = useState('right')
 
-  // ページの移動方向を管理
   const navigateTo = (nextPage) => {
     const pageOrder = {
       home: 0,
@@ -222,6 +292,7 @@ function App() {
       register: 5,
       bulk: 6,
       ai: 7,
+      templates: 8,
     }
 
     if (nextPage === page) return
@@ -235,18 +306,23 @@ function App() {
     setPage(nextPage)
   }
 
+  // ---------------------------------
+  // 基本データ
+  // ---------------------------------
   const [session, setSession] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
+
   const [questions, setQuestions] = useState([])
   const [loadingQuestions, setLoadingQuestions] = useState(true)
 
-  // 苦手問題の一覧
+  // 苦手問題
   const [weakQuestions, setWeakQuestions] = useState([])
 
-  // AI分析にも使用する学習履歴
+  // 学習履歴
   const [studyRecords, setStudyRecords] = useState([])
-  // 学習履歴が更新されたことを知らせる番号
-const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
+
+  // 学習履歴更新通知
+  const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
 
   // 今日の学習データ
   const [todayStats, setTodayStats] = useState({
@@ -254,10 +330,12 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
     correct: 0,
   })
 
-  // 1日の目標問題数
+  // 1日の目標
   const [dailyGoal, setDailyGoal] = useState(20)
 
+  // ===================================
   // ログイン状態の確認
+  // ===================================
   useEffect(() => {
     let mounted = true
 
@@ -265,7 +343,10 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
       if (!mounted) return
 
       if (error) {
-        console.error('ログイン状態の確認に失敗:', error.message)
+        console.error(
+          'ログイン状態の確認に失敗:',
+          error.message
+        )
       }
 
       setSession(data?.session ?? null)
@@ -285,7 +366,9 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
     }
   }, [])
 
+  // ===================================
   // 問題をクラウドから読み込む
+  // ===================================
   useEffect(() => {
     const userId = session?.user?.id
 
@@ -308,8 +391,16 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
       if (cancelled) return
 
       if (error) {
-        console.error('問題の読み込みに失敗:', error.message)
-        alert('問題を読み込めませんでした: ' + error.message)
+        console.error(
+          '問題の読み込みに失敗:',
+          error.message
+        )
+
+        alert(
+          '問題を読み込めませんでした: ' +
+          error.message
+        )
+
         setQuestions([])
       } else {
         setQuestions(
@@ -330,12 +421,18 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
     }
   }, [session?.user?.id])
 
+  // ===================================
   // 今日の学習データと目標を読み込む
+  // ===================================
   useEffect(() => {
     const userId = session?.user?.id
 
     if (!userId) {
-      setTodayStats({ total: 0, correct: 0 })
+      setTodayStats({
+        total: 0,
+        correct: 0,
+      })
+
       setDailyGoal(20)
       return
     }
@@ -349,13 +446,15 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
       const end = new Date(start)
       end.setDate(end.getDate() + 1)
 
-      const { data: records, error: recordsError } =
-        await supabase
-          .from('study_records')
-          .select('is_correct, created_at')
-          .eq('user_id', userId)
-          .gte('created_at', start.toISOString())
-          .lt('created_at', end.toISOString())
+      const {
+        data: records,
+        error: recordsError,
+      } = await supabase
+        .from('study_records')
+        .select('is_correct, created_at')
+        .eq('user_id', userId)
+        .gte('created_at', start.toISOString())
+        .lt('created_at', end.toISOString())
 
       if (cancelled) return
 
@@ -366,20 +465,27 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
         )
       } else {
         const todayRecords = records || []
+
         const total = todayRecords.length
+
         const correct = todayRecords.filter(
           (record) => record.is_correct
         ).length
 
-        setTodayStats({ total, correct })
+        setTodayStats({
+          total,
+          correct,
+        })
       }
 
-      const { data: settings, error: settingsError } =
-        await supabase
-          .from('study_settings')
-          .select('daily_goal')
-          .eq('user_id', userId)
-          .maybeSingle()
+      const {
+        data: settings,
+        error: settingsError,
+      } = await supabase
+        .from('study_settings')
+        .select('daily_goal')
+        .eq('user_id', userId)
+        .maybeSingle()
 
       if (cancelled) return
 
@@ -419,9 +525,15 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
     return () => {
       cancelled = true
     }
-  }, [session?.user?.id, page, studyRecordsVersion])
+  }, [
+    session?.user?.id,
+    page,
+    studyRecordsVersion,
+  ])
 
-  // 苦手問題を集計し、AI用の学習履歴も保存する
+  // ===================================
+  // 苦手問題と学習履歴を読み込む
+  // ===================================
   useEffect(() => {
     const userId = session?.user?.id
 
@@ -448,13 +560,15 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
           '学習履歴の取得に失敗:',
           error.message
         )
+
         setStudyRecords([])
         setWeakQuestions([])
         return
       }
 
-      // AIが分析できるように学習履歴を保存
       const records = data || []
+
+      // AI分析用の学習履歴
       setStudyRecords(records)
 
       // 問題ごとの間違い回数を集計
@@ -503,9 +617,16 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
     return () => {
       cancelled = true
     }
-  }, [session?.user?.id, questions, page, studyRecordsVersion])
+  }, [
+    session?.user?.id,
+    questions,
+    page,
+    studyRecordsVersion,
+  ])
 
+  // ===================================
   // 目標問題数を保存
+  // ===================================
   const handleSaveGoal = async (value) => {
     const userId = session?.user?.id
 
@@ -527,25 +648,38 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
       )
 
     if (error) {
-      console.error('目標の保存に失敗:', error.message)
-      alert('目標を保存できませんでした: ' + error.message)
+      console.error(
+        '目標の保存に失敗:',
+        error.message
+      )
+
+      alert(
+        '目標を保存できませんでした: ' +
+        error.message
+      )
+
       return false
     }
 
     setDailyGoal(value)
+
     return true
   }
 
+  // ===================================
   // 新しい問題をクラウドに保存
+  // ===================================
   const handleSave = async (newQuestions) => {
     const questionList = Array.isArray(newQuestions)
       ? newQuestions
       : [newQuestions]
 
-    if (questionList.length === 0) return
+    if (questionList.length === 0) return []
 
     if (!session?.user?.id) {
-      throw new Error('ログイン状態を確認できませんでした。')
+      throw new Error(
+        'ログイン状態を確認できませんでした。'
+      )
     }
 
     const rows = questionList.map((question) => ({
@@ -553,36 +687,53 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
       question_data: question,
     }))
 
-    const { data, error } = await supabase
+    const {
+      data,
+      error,
+    } = await supabase
       .from('questions')
       .insert(rows)
       .select('id, question_data')
 
     if (error) throw error
 
-    const savedQuestions = data.map((row) => ({
+    const savedQuestions = (data || []).map((row) => ({
       ...row.question_data,
       cloudId: row.id,
     }))
 
-    setQuestions((prev) => [...prev, ...savedQuestions])
+    setQuestions((prev) => [
+      ...prev,
+      ...savedQuestions,
+    ])
 
     return savedQuestions
   }
 
+  // ===================================
   // 編集した問題をクラウドに保存
+  // ===================================
   const handleEdit = async (questionId, updatedQuestion) => {
-    const target = questions.find((item) => item.id === questionId)
+    const target = questions.find(
+      (item) => item.id === questionId
+    )
 
     if (!target?.cloudId) {
-      throw new Error('編集する問題を確認できませんでした。')
+      throw new Error(
+        '編集する問題を確認できませんでした。'
+      )
     }
 
-    const { cloudId, ...questionData } = updatedQuestion
+    const {
+      cloudId,
+      ...questionData
+    } = updatedQuestion
 
     const { error } = await supabase
       .from('questions')
-      .update({ question_data: questionData })
+      .update({
+        question_data: questionData,
+      })
       .eq('id', target.cloudId)
 
     if (error) throw error
@@ -590,15 +741,22 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
     setQuestions((prev) =>
       prev.map((item) =>
         item.id === questionId
-          ? { ...questionData, cloudId: target.cloudId }
+          ? {
+              ...questionData,
+              cloudId: target.cloudId,
+            }
           : item
       )
     )
   }
 
+  // ===================================
   // 問題をクラウドから削除
+  // ===================================
   const handleDelete = async (questionId) => {
-    const target = questions.find((item) => item.id === questionId)
+    const target = questions.find(
+      (item) => item.id === questionId
+    )
 
     if (!target?.cloudId) {
       alert('削除する問題を確認できませんでした。')
@@ -611,7 +769,10 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
       .eq('id', target.cloudId)
 
     if (error) {
-      alert('削除できませんでした: ' + error.message)
+      alert(
+        '削除できませんでした: ' +
+        error.message
+      )
       return
     }
 
@@ -620,26 +781,39 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
     )
   }
 
+  // ===================================
   // ログアウト
+  // ===================================
   const handleLogout = async () => {
     const { error } = await supabase.auth.signOut()
 
     if (error) {
-      alert('ログアウトできませんでした: ' + error.message)
+      alert(
+        'ログアウトできませんでした: ' +
+        error.message
+      )
       return
     }
 
     setQuestions([])
     setWeakQuestions([])
     setStudyRecords([])
-    setTodayStats({ total: 0, correct: 0 })
+
+    setTodayStats({
+      total: 0,
+      correct: 0,
+    })
+
     setDailyGoal(20)
 
     navigateTo('home')
+
     alert('ログアウトしました！')
   }
 
+  // ===================================
   // 認証確認中
+  // ===================================
   if (!authChecked) {
     return (
       <div className="auth-page">
@@ -651,7 +825,9 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
     )
   }
 
+  // ===================================
   // ログインしていない場合
+  // ===================================
   if (!session) {
     return (
       <Auth
@@ -663,7 +839,9 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
     )
   }
 
+  // ===================================
   // 問題読み込み中
+  // ===================================
   if (loadingQuestions) {
     return (
       <div className="auth-page">
@@ -675,51 +853,90 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
     )
   }
 
+  // ===================================
   // 今日の正答率
+  // ===================================
   const accuracy = todayStats.total > 0
     ? Math.round(
         (todayStats.correct / todayStats.total) * 100
       )
     : 0
 
+  // ===================================
   // 今日の目標達成率
+  // ===================================
   const goalPercentage = dailyGoal > 0
     ? Math.min(
-        Math.round((todayStats.total / dailyGoal) * 100),
+        Math.round(
+          (todayStats.total / dailyGoal) * 100
+        ),
         100
       )
     : 0
 
+  // ===================================
   // ページの中身を決定
+  // ===================================
   let pageContent = null
 
-  if (page === 'ai') {
+  // ---------------------------------
+  // テンプレ問題
+  // ---------------------------------
+  if (page === 'templates') {
     pageContent = (
-     <ChatAI
-  questions={questions}
-  studyRecords={studyRecords}
-  userId={session.user.id}
-  onStudyRecordSaved={() => {
-    setStudyRecordsVersion((prev) => prev + 1)
-  }}
-  onBack={() => navigateTo('home')}
-/>
+      <TemplateQuestions
+        questions={questions}
+        onBack={() => navigateTo('home')}
+        onSave={handleSave}
+      />
     )
-  } else if (page === 'register') {
+  }
+
+  // ---------------------------------
+  // AIアシスタント
+  // ---------------------------------
+  else if (page === 'ai') {
+    pageContent = (
+      <ChatAI
+        questions={questions}
+        studyRecords={studyRecords}
+        userId={session.user.id}
+        onStudyRecordSaved={() => {
+          setStudyRecordsVersion((prev) => prev + 1)
+        }}
+        onBack={() => navigateTo('home')}
+      />
+    )
+  }
+
+  // ---------------------------------
+  // 問題登録
+  // ---------------------------------
+  else if (page === 'register') {
     pageContent = (
       <QuestionRegister
         onBack={() => navigateTo('home')}
         onSave={handleSave}
       />
     )
-  } else if (page === 'bulk') {
+  }
+
+  // ---------------------------------
+  // まとめて登録
+  // ---------------------------------
+  else if (page === 'bulk') {
     pageContent = (
       <BulkQuestionRegister
         onBack={() => navigateTo('home')}
         onSave={handleSave}
       />
     )
-  } else if (page === 'list') {
+  }
+
+  // ---------------------------------
+  // 問題一覧
+  // ---------------------------------
+  else if (page === 'list') {
     pageContent = (
       <QuestionList
         questions={questions}
@@ -728,7 +945,12 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
         onEdit={handleEdit}
       />
     )
-  } else if (page === 'study') {
+  }
+
+  // ---------------------------------
+  // 学習モード
+  // ---------------------------------
+  else if (page === 'study') {
     pageContent = (
       <StudyMode
         questions={questions}
@@ -742,14 +964,24 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
         }}
       />
     )
-  } else if (page === 'weak') {
+  }
+
+  // ---------------------------------
+  // 苦手問題
+  // ---------------------------------
+  else if (page === 'weak') {
     pageContent = (
       <WeakQuestions
         questions={weakQuestions}
         onBack={() => navigateTo('home')}
       />
     )
-  } else if (page === 'mypage') {
+  }
+
+  // ---------------------------------
+  // マイページ
+  // ---------------------------------
+  else if (page === 'mypage') {
     pageContent = (
       <MyPage
         questions={questions}
@@ -760,13 +992,18 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
         onSaveGoal={handleSaveGoal}
       />
     )
-  } else {
-    // ホーム画面
+  }
+
+  // ---------------------------------
+  // ホーム画面
+  // ---------------------------------
+  else {
     pageContent = (
       <>
         <header className="header">
           <div className="logo">
             <div className="logo-icon">✦</div>
+
             <div>
               <h1>Study AI</h1>
               <p>LEVEL UP!!</p>
@@ -782,26 +1019,38 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
         </header>
 
         <main className="main-content">
+          {/* ウェルカムカード */}
           <section className="welcome-card">
             <div className="welcome-text">
-              <span className="welcome-label">WELCOME STUDENT!!</span>
+              <span className="welcome-label">
+                WELCOME STUDENT!!
+              </span>
+
               <h2>
                 今日も一歩ずつ、
                 <br />
                 学習を進めよう。
               </h2>
-              <p>自分のペースで大丈夫！いや、甘えんな</p>
+
+              <p>
+                自分のペースで大丈夫！いや、甘えんな
+              </p>
             </div>
 
             <div className="welcome-icon">🌱</div>
           </section>
 
+          {/* 今日の学習目標 */}
           <section className="goal-card">
             <div className="section-heading">
               <div>
-                <span className="eyebrow">YOUR PROGRESS</span>
+                <span className="eyebrow">
+                  YOUR PROGRESS
+                </span>
+
                 <h3>今日の学習目標</h3>
               </div>
+
               <span className="goal-tag">
                 目標 {dailyGoal}問
               </span>
@@ -812,6 +1061,7 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
                 {todayStats.total}
                 <span> / {dailyGoal} 問</span>
               </strong>
+
               <span className="progress-percent">
                 {goalPercentage}%
               </span>
@@ -835,104 +1085,151 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
             </p>
           </section>
 
+          {/* 学習統計 */}
           <section className="stats">
             <div className="stat-card">
               <span className="stat-icon">📚</span>
+
               <div>
                 <p>登録した問題</p>
+
                 <strong>
-                  {questions.length}<span>問</span>
+                  {questions.length}
+                  <span>問</span>
                 </strong>
               </div>
             </div>
 
             <div className="stat-card">
               <span className="stat-icon">🎯</span>
+
               <div>
                 <p>今日の正答率</p>
+
                 <strong>
-                  {accuracy}<span>%</span>
+                  {accuracy}
+                  <span>%</span>
                 </strong>
               </div>
             </div>
           </section>
 
+          {/* 学習メニュー */}
           <section className="menu-section">
             <div className="section-heading menu-heading">
               <div>
-                <span className="eyebrow">LEARNING MENU</span>
+                <span className="eyebrow">
+                  LEARNING MENU
+                </span>
+
                 <h3>学習メニュー</h3>
               </div>
-              <span className="menu-note">何から始める？</span>
+
+              <span className="menu-note">
+                何から始める？
+              </span>
             </div>
 
             <div className="menu-grid">
+              {/* 問題登録 */}
               <button
                 className="menu-card register"
                 onClick={() => navigateTo('register')}
               >
                 <span className="menu-icon">✏️</span>
-                <span className="menu-title">問題を登録</span>
+                <span className="menu-title">
+                  問題を登録
+                </span>
                 <span className="menu-description">
                   自分の問題を追加する
                 </span>
                 <span className="menu-arrow">›</span>
               </button>
 
+              {/* まとめて登録 */}
               <button
                 className="menu-card register"
                 onClick={() => navigateTo('bulk')}
               >
                 <span className="menu-icon">📋</span>
-                <span className="menu-title">まとめて登録</span>
+                <span className="menu-title">
+                  まとめて登録
+                </span>
                 <span className="menu-description">
                   複数の問題を一気に追加
                 </span>
                 <span className="menu-arrow">›</span>
               </button>
 
+              {/* 暗記 */}
               <button
                 className="menu-card memorize"
                 onClick={() => navigateTo('study')}
               >
                 <span className="menu-icon">🧠</span>
-                <span className="menu-title">暗記する</span>
+                <span className="menu-title">
+                  暗記する
+                </span>
                 <span className="menu-description">
                   登録した問題を解く
                 </span>
                 <span className="menu-arrow">›</span>
               </button>
 
+              {/* 問題一覧 */}
               <button
                 className="menu-card question-list"
                 onClick={() => navigateTo('list')}
               >
                 <span className="menu-icon">📖</span>
-                <span className="menu-title">問題一覧</span>
+                <span className="menu-title">
+                  問題一覧
+                </span>
                 <span className="menu-description">
                   登録した問題を確認
                 </span>
                 <span className="menu-arrow">›</span>
               </button>
 
+              {/* 苦手分野 */}
               <button
                 className="menu-card question-list"
                 onClick={() => navigateTo('weak')}
               >
                 <span className="menu-icon">📕</span>
-                <span className="menu-title">苦手分野</span>
+                <span className="menu-title">
+                  苦手分野
+                </span>
                 <span className="menu-description">
                   間違えた問題を復習する
                 </span>
                 <span className="menu-arrow">›</span>
               </button>
 
+              {/* テンプレ問題 */}
+              <button
+                className="menu-card question-list"
+                onClick={() => navigateTo('templates')}
+              >
+                <span className="menu-icon">📚</span>
+                <span className="menu-title">
+                  テンプレ問題
+                </span>
+                <span className="menu-description">
+                  収録された問題を追加する
+                </span>
+                <span className="menu-arrow">›</span>
+              </button>
+
+              {/* AIアシスタント */}
               <button
                 className="menu-card ai-menu"
                 onClick={() => navigateTo('ai')}
               >
                 <span className="menu-icon">✨</span>
-                <span className="menu-title">AIアシスタント</span>
+                <span className="menu-title">
+                  AIアシスタント
+                </span>
                 <span className="menu-description">
                   AIに質問・相談する
                 </span>
@@ -941,11 +1238,16 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
             </div>
           </section>
 
+          {/* 学習のヒント */}
           <section className="tip-card">
             <span className="tip-icon">💡</span>
+
             <div>
               <strong>STUDY TIP</strong>
-              <p>毎日少しずつ続けることが、理解への近道！</p>
+
+              <p>
+                毎日少しずつ続けることが、理解への近道！
+              </p>
             </div>
           </section>
         </main>
@@ -953,10 +1255,20 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
     )
   }
 
-  // 下部ナビゲーション
+  // ===================================
+  // 画面表示
+  // ===================================
   return (
     <>
-      <div className={`app ${page === 'ai' ? 'ai-page' : page === 'home' ? 'home-page' : 'page-shell'}`}>
+      <div
+        className={`app ${
+          page === 'ai'
+            ? 'ai-page'
+            : page === 'home'
+              ? 'home-page'
+              : 'page-shell'
+        }`}
+      >
         <div
           key={page}
           className={`page-transition slide-${slideDirection}`}
@@ -965,6 +1277,7 @@ const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
         </div>
       </div>
 
+      {/* AI画面以外では下部ナビゲーションを表示 */}
       {page !== 'ai' && (
         <BottomNav
           page={page}

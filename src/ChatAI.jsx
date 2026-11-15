@@ -89,22 +89,39 @@ function QuestionCard({
   // ===================================
   // 正誤判定
   // ===================================
+  
+  // ===================================
+  // 正誤判定
+  // ===================================
+  const normalizeAnswer = (value) => {
+    return String(value ?? '')
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[ 　\t\n\r]/g, '')
+      .trim()
+  }
+
   const isCorrect = (() => {
     if (isWritten) {
       return (
-        writtenAnswer.trim() ===
-        String(question.answer || '').trim()
+        normalizeAnswer(writtenAnswer) !== '' &&
+        normalizeAnswer(writtenAnswer) ===
+        normalizeAnswer(question.answer)
       )
     }
 
     if (correctAnswers.length > 0) {
       return (
         selected.length === correctAnswers.length &&
-        selected.every((value) => correctAnswers.includes(value))
+        selected.every((value) =>
+          correctAnswers.includes(value)
+        )
       )
     }
 
-    return question.options?.[selected[0]] === question.answer
+    return (
+      question.options?.[selected[0]] === question.answer
+    )
   })()
 
   // ===================================
