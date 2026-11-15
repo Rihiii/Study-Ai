@@ -9,6 +9,10 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
   const [editData, setEditData] = useState(null)
   const [saving, setSaving] = useState(false)
 
+  // 一括削除用
+  const [selectedIds, setSelectedIds] = useState([])
+  const [deleting, setDeleting] = useState(false)
+
   const categories = [
     '現代の国語',
     '言語文化',
@@ -34,9 +38,125 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
     }
   }
 
-  const filteredQuestions = selectedCategory === 'すべて'
-    ? questions
-    : questions.filter((item) => item.category === selectedCategory)
+  const filteredQuestions =
+    selectedCategory === 'すべて'
+      ? questions
+      : questions.filter(
+          (item) => item.category === selectedCategory
+        )
+
+  // 表示中の問題がすべて選択されているか
+  const allSelected =
+    filteredQuestions.length > 0 &&
+    filteredQuestions.every((item) =>
+      selectedIds.includes(item.id)
+    )
+
+  // 選択数
+  const selectedCount = selectedIds.length
+
+  // 個別選択
+  const toggleSelect = (id) => {
+    if (deleting || saving) return
+
+    setSelectedIds((prev) =>
+      prev.includes(id)
+        ? prev.filter((itemId) => itemId !== id)
+        : [...prev, id]
+    )
+  }
+
+  // 表示中の問題をすべて選択・解除
+  const toggleSelectAll = () => {
+    if (deleting || saving) return
+
+    const visibleIds = filteredQuestions.map(
+      (item) => item.id
+    )
+
+    if (allSelected) {
+      setSelectedIds((prev) =>
+        prev.filter((id) => !visibleIds.includes(id))
+      )
+    } else {
+      setSelectedIds((prev) =>
+        [...new Set([...prev, ...visibleIds])]
+      )
+    }
+  }
+
+  // 選択解除
+  const clearSelection = () => {
+    if (deleting) return
+    setSelectedIds([])
+  }
+
+  // 選択した問題をまとめて削除
+  const handleBulkDelete = async () => {
+    if (deleting || selectedIds.length === 0) return
+
+    const targets = questions.filter((item) =>
+      selectedIds.includes(item.id)
+    )
+
+    if (targets.length === 0) {
+      setSelectedIds([])
+      return
+    }
+
+    const confirmed = window.confirm(
+      `選択した${targets.length}問を削除しますか？\n\nこの操作は元に戻せません。`
+    )
+
+    if (!confirmed) return
+
+    setDeleting(true)
+
+    let successCount = 0
+    const failedIds = []
+
+    try {
+      // 1問ずつ削除処理を実行
+      for (const item of targets) {
+        try {
+          const result = await onDelete(item.id)
+
+          if (result === false) {
+            failedIds.push(item.id)
+          } else {
+            successCount++
+          }
+        } catch (error) {
+          console.error(
+            '問題の削除に失敗:',
+            item.question,
+            error
+          )
+
+          failedIds.push(item.id)
+        }
+      }
+
+      // 削除できなかった問題だけ選択状態に残す
+      setSelectedIds(failedIds)
+
+      if (failedIds.length === 0) {
+        setExpandedId(null)
+        setEditingId(null)
+        setEditData(null)
+
+        alert(`🎉 ${successCount}問を削除しました！`)
+      } else {
+        alert(
+          `${successCount}問を削除しました。\n` +
+          `${failedIds.length}問は削除できませんでした。\n` +
+          '残った問題を確認してください。'
+        )
+      }
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   const getTypeLabel = (type) => {
     if (type === 'single') return '単一選択'
@@ -250,6 +370,115 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
           <span>{filteredQuestions.length}問</span>
         </div>
 
+        {/* 一括選択・一括削除エリア */}
+        {filteredQuestions.length > 0 && (
+          <div
+            style={{
+              background: '#f0f7f2',
+              border: '1px solid #dcebe0',
+              borderRadius: '16px',
+              padding: '14px',
+              marginBottom: '16px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '10px',
+                flexWrap: 'wrap',
+              }}
+            >
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '9px',
+                  fontWeight: 'bold',
+                  color: '#294b38',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={toggleSelectAll}
+                  disabled={deleting || saving}
+                  style={{
+                    width: '20px',
+                    height: '20px',
+                    accentColor: '#269b68',
+                  }}
+                />
+                {allSelected
+                  ? '表示中の問題をすべて解除'
+                  : '表示中の問題をすべて選択'}
+              </label>
+
+              <span
+                style={{
+                  color: '#269b68',
+                  fontWeight: 'bold',
+                  fontSize: '13px',
+                }}
+              >
+                {selectedCount}問選択中
+              </span>
+            </div>
+
+            {selectedCount > 0 && (
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '9px',
+                  marginTop: '13px',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={clearSelection}
+                  disabled={deleting}
+                  style={{
+                    flex: 1,
+                    border: '1px solid #cbdcd0',
+                    borderRadius: '11px',
+                    padding: '12px',
+                    background: 'white',
+                    color: '#405448',
+                    fontWeight: 'bold',
+                    cursor: 'pointer',
+                  }}
+                >
+                  選択解除
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleBulkDelete}
+                  disabled={deleting || saving}
+                  style={{
+                    flex: 1,
+                    border: 'none',
+                    borderRadius: '11px',
+                    padding: '12px',
+                    background: '#dc5555',
+                    color: 'white',
+                    fontWeight: 'bold',
+                    cursor: 'pointer',
+                    opacity: deleting ? 0.6 : 1,
+                  }}
+                >
+                  {deleting
+                    ? '削除中...'
+                    : `🗑 ${selectedCount}問をまとめて削除`}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {filteredQuestions.length === 0 ? (
           <div className="list-empty">
             <span>🌱</span>
@@ -259,6 +488,42 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
         ) : (
           filteredQuestions.map((item) => (
             <article className="question-item" key={item.id}>
+              {/* 問題の選択チェックボックス */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  padding: '10px 14px 0',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(item.id)}
+                  onChange={() => toggleSelect(item.id)}
+                  disabled={deleting || saving}
+                  aria-label={`${item.question}を選択`}
+                  style={{
+                    width: '20px',
+                    height: '20px',
+                    accentColor: '#269b68',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                />
+
+                <span
+                  style={{
+                    color: '#718078',
+                    fontSize: '12px',
+                  }}
+                >
+                  {selectedIds.includes(item.id)
+                    ? '選択中'
+                    : '削除する場合は選択'}
+                </span>
+              </div>
+
               <button
                 className="question-item-main"
                 onClick={() => {
@@ -347,17 +612,9 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
                           changeField('difficulty', e.target.value)
                         }
                       >
-                        <option value="easy">
-                          🟢 簡単
-                        </option>
-
-                        <option value="normal">
-                          🟡 普通
-                        </option>
-
-                        <option value="hard">
-                          🔴 難しい
-                        </option>
+                        <option value="easy">🟢 簡単</option>
+                        <option value="normal">🟡 普通</option>
+                        <option value="hard">🔴 難しい</option>
                       </select>
 
                       <label>問題形式</label>
@@ -370,19 +627,16 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
                           setEditData((prev) => ({
                             ...prev,
                             type,
-
                             answer:
                               type === 'written'
                                 ? prev.answer || ''
                                 : '',
-
                             options:
                               type === 'written'
                                 ? []
                                 : prev.options.length >= 2
                                   ? prev.options
                                   : ['', ''],
-
                             correctAnswers:
                               type === 'written'
                                 ? []
@@ -390,17 +644,9 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
                           }))
                         }}
                       >
-                        <option value="written">
-                          記述問題
-                        </option>
-
-                        <option value="single">
-                          単一選択
-                        </option>
-
-                        <option value="multiple">
-                          複数選択
-                        </option>
+                        <option value="written">記述問題</option>
+                        <option value="single">単一選択</option>
+                        <option value="multiple">複数選択</option>
                       </select>
 
                       {editData.type === 'written' ? (
@@ -542,12 +788,22 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
                       <button
                         type="button"
                         className="question-delete"
-                        onClick={() => {
+                        onClick={async () => {
                           if (
                             window.confirm('この問題を削除する？')
                           ) {
-                            onDelete(item.id)
-                            setExpandedId(null)
+                            try {
+                              await onDelete(item.id)
+
+                              setSelectedIds((prev) =>
+                                prev.filter((id) => id !== item.id)
+                              )
+
+                              setExpandedId(null)
+                            } catch (error) {
+                              console.error(error)
+                              alert('問題を削除できませんでした。')
+                            }
                           }
                         }}
                       >
