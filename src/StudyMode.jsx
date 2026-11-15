@@ -640,17 +640,22 @@ function StudyMode({ questions, userId, onBack }) {
 
       <section className="study-card">
 
-        {/* カテゴリー */}
-        <span className="study-category">
-          {currentQuestion.category || '未分類'}
-        </span>
+        {/* カテゴリー・難易度 */}
+<div className="study-question-info">
+  <span className="study-category">
+    {currentQuestion.category || '未分類'}
+  </span>
 
-        {/* 難易度表示 */}
-        <span className="study-category">
-          {getDifficultyLabel(
-            currentQuestion.difficulty || 'normal'
-          )}
-        </span>
+  <span
+    className={`study-difficulty difficulty-${
+      currentQuestion.difficulty || 'normal'
+    }`}
+  >
+    {getDifficultyLabel(
+      currentQuestion.difficulty || 'normal'
+    )}
+  </span>
+</div>
 
         <p className="study-label">
           QUESTION
