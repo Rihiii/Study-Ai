@@ -14,7 +14,7 @@ import {
 import './ChatAI.css'
 
 // ===================================
-// 共通ユーティリティ
+// 1. 共通ユーティリティ
 // ===================================
 
 const normalizeText = (value) =>
@@ -26,11 +26,11 @@ const normalizeText = (value) =>
 const normalizeAnswer = (value) =>
   normalizeText(value).trim()
 
+// 数学全体と数学Ⅰなどを区別する
 const normalizeCategory = (value) => {
   const text = normalizeText(value)
 
   const aliases = {
-    '数学': '数1',
     '数一': '数1',
     '数学1': '数1',
     '数i': '数1',
@@ -39,18 +39,21 @@ const normalizeCategory = (value) => {
     '数学a': '数a',
     '数a': '数a',
 
+    '数二': '数2',
+    '数学2': '数2',
     '数ii': '数2',
     '数学ii': '数2',
-    '数学2': '数2',
-    '数二': '数2',
 
+    '数三': '数3',
+    '数学3': '数3',
     '数iii': '数3',
     '数学iii': '数3',
-    '数学3': '数3',
-    '数三': '数3',
 
     '数学b': '数b',
+    '数b': '数b',
+
     '数学c': '数c',
+    '数c': '数c',
 
     '現代文': '現代の国語',
     '日本史': '歴史',
@@ -65,6 +68,7 @@ const normalizeCategory = (value) => {
     '情報i': '情報',
   }
 
+  // 「数学」単独は数1に変換しない
   return aliases[text] || text
 }
 
@@ -92,7 +96,7 @@ const shuffleQuestions = (items) => {
 }
 
 // ===================================
-// 出題リクエスト判定
+// 2. 出題リクエスト判定
 // ===================================
 
 const isQuestionCommand = (message) => {
@@ -103,6 +107,7 @@ const isQuestionCommand = (message) => {
     'クイズ',
     '出題',
     '練習',
+    'テスト',
   ]
 
   const actionWords = [
@@ -122,19 +127,19 @@ const isQuestionCommand = (message) => {
     'ほしい',
   ]
 
-  return (
-    questionWords.some((word) =>
-      text.includes(normalizeText(word))
-    ) &&
-    actionWords.some((word) =>
-      text.includes(normalizeText(word))
-    )
+  const hasQuestionWord = questionWords.some(
+    (word) => text.includes(normalizeText(word))
   )
+
+  const hasActionWord = actionWords.some(
+    (word) => text.includes(normalizeText(word))
+  )
+
+  return hasQuestionWord && hasActionWord
 }
 
 // ===================================
-// 出題数取得
-// 数字・漢数字に対応
+// 3. 出題数取得
 // ===================================
 
 const getRequestedQuestionCount = (
@@ -153,15 +158,15 @@ const getRequestedQuestionCount = (
   }
 
   const kanjiDigits = {
-    '一': 1,
-    '二': 2,
-    '三': 3,
-    '四': 4,
-    '五': 5,
-    '六': 6,
-    '七': 7,
-    '八': 8,
-    '九': 9,
+    一: 1,
+    二: 2,
+    三: 3,
+    四: 4,
+    五: 5,
+    六: 6,
+    七: 7,
+    八: 8,
+    九: 9,
   }
 
   const kanjiMatch = text.match(
@@ -184,11 +189,14 @@ const getRequestedQuestionCount = (
     count = kanjiDigits[numberText]
   }
 
-  return Math.min(50, Math.max(1, count))
+  return Math.min(
+    50,
+    Math.max(1, count || defaultCount)
+  )
 }
 
 // ===================================
-// 問題カード
+// 4. 問題カード
 // ===================================
 
 function QuestionCard({
@@ -256,9 +264,10 @@ function QuestionCard({
       )
     }
 
-    const selectedAnswer = selected.length > 0
-      ? options[selected[0]]
-      : ''
+    const selectedAnswer =
+      selected.length > 0
+        ? options[selected[0]]
+        : ''
 
     return (
       normalizeAnswer(selectedAnswer) ===
@@ -331,7 +340,6 @@ function QuestionCard({
       })
 
       onLearningResultSaved?.(question, isCorrect)
-
       onStudyRecordSaved?.()
 
     } catch (error) {
@@ -458,9 +466,7 @@ function QuestionCard({
           </strong>
 
           {!isCorrect && (
-            <p>
-              正解：{correctAnswerText}
-            </p>
+            <p>正解：{correctAnswerText}</p>
           )}
 
           {isCorrect && (
@@ -488,7 +494,7 @@ function QuestionCard({
 }
 
 // ===================================
-// StudyAI チャット本体
+// 5. StudyAI チャット本体
 // ===================================
 
 function ChatAI({
@@ -529,11 +535,10 @@ function ChatAI({
   const bottomRef = useRef(null)
 
   const lastShownQuestionsRef = useRef([])
-
   const shownQuestionIdsRef = useRef(new Set())
 
   // ===================================
-  // 過去の会話を読み込む
+  // 6. 過去の会話を読み込む
   // ===================================
 
   useEffect(() => {
@@ -631,7 +636,7 @@ function ChatAI({
   }, [userId])
 
   // ===================================
-  // 長期記憶を読み込む
+  // 7. 長期記憶を読み込む
   // ===================================
 
   useEffect(() => {
@@ -693,7 +698,7 @@ function ChatAI({
   }, [userId])
 
   // ===================================
-  // 学習結果を長期記憶に保存
+  // 8. 学習結果を長期記憶に保存
   // ===================================
 
   const saveLearningMemory = async (
@@ -746,9 +751,9 @@ function ChatAI({
         }
 
       subjectStats[subject] = {
-        total: currentStats.total + 1,
+        total: Number(currentStats.total || 0) + 1,
         correct:
-          currentStats.correct +
+          Number(currentStats.correct || 0) +
           (isCorrect ? 1 : 0),
       }
 
@@ -770,10 +775,10 @@ function ChatAI({
 
       const newMemory = {
         totalAnswered:
-          (previousMemory.totalAnswered || 0) + 1,
+          Number(previousMemory.totalAnswered || 0) + 1,
 
         totalCorrect:
-          (previousMemory.totalCorrect || 0) +
+          Number(previousMemory.totalCorrect || 0) +
           (isCorrect ? 1 : 0),
 
         subjectStats,
@@ -823,7 +828,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 知識データベース
+  // 9. 知識データベース
   // ===================================
 
   const knowledgeBase = useMemo(
@@ -847,20 +852,20 @@ function ChatAI({
   )
 
   // ===================================
-  // 教科名からカテゴリーを取得
+  // 10. 教科名からカテゴリーを取得
   // ===================================
 
   const categoriesForSubject = (
     subject,
     message = ''
   ) => {
-    const name = normalizeText(subject)
+    const name = normalizeCategory(subject)
     const text = normalizeText(message)
 
     // 数学の分類
     if (
-      name.includes('数学') ||
-      name.includes('数')
+      name === '数学' ||
+      name.startsWith('数')
     ) {
       const mathCategories = [
         {
@@ -904,20 +909,17 @@ function ChatAI({
         },
       ]
 
-      // まず科目名自体から判定
-      const matchedBySubject =
-        mathCategories.find((item) =>
-          item.words.some((word) =>
-            name.includes(normalizeText(word))
-          )
-        )
+      // すでに数1などの細分類が指定されている場合
+      const normalizedMathName = normalizeCategory(name)
 
-      if (matchedBySubject) {
-        return [matchedBySubject.category]
+      if (
+        ['数1', '数2', '数3', '数a', '数b', '数c']
+          .includes(normalizedMathName)
+      ) {
+        return [normalizedMathName]
       }
 
-      // 科目名が「数学」の場合のみ、
-      // メッセージ内の具体的な数学分類を確認
+      // メッセージから細かい数学分類を確認
       const matchedByMessage =
         mathCategories.find((item) =>
           item.words.some((word) =>
@@ -960,128 +962,47 @@ function ChatAI({
   }
 
   // ===================================
-  // メッセージから教科を補助検出
+  // 11. メッセージから教科を検出
   // ===================================
 
   const detectSubjectsFromMessage = (message) => {
-    const text = normalizeText(message)
+    const parsed = parseJapaneseRequest(message) || {}
 
-    const subjectPatterns = [
-      {
-        words: ['数学a', '数a'],
-        subject: '数a',
-        group: 'math',
-        specific: true,
-      },
-      {
-        words: ['数学1', '数1', '数一', '数i'],
-        subject: '数1',
-        group: 'math',
-        specific: true,
-      },
-      {
-        words: ['数学2', '数2', '数二', '数ii'],
-        subject: '数2',
-        group: 'math',
-        specific: true,
-      },
-      {
-        words: ['数学3', '数3', '数三', '数iii'],
-        subject: '数3',
-        group: 'math',
-        specific: true,
-      },
-      {
-        words: ['数学b', '数b'],
-        subject: '数b',
-        group: 'math',
-        specific: true,
-      },
-      {
-        words: ['数学c', '数c'],
-        subject: '数c',
-        group: 'math',
-        specific: true,
-      },
-      {
-        words: ['生物基礎', '生物'],
-        subject: '生物',
-      },
-      {
-        words: ['物理基礎', '物理'],
-        subject: '物理',
-      },
-      {
-        words: ['化学基礎', '化学'],
-        subject: '化学',
-      },
-      {
-        words: ['英文法', '英語'],
-        subject: '英語',
-      },
-      {
-        words: ['現代文', '現代の国語'],
-        subject: '現代文',
-      },
-      {
-        words: ['漢文'],
-        subject: '漢文',
-      },
-      {
-        words: ['古文'],
-        subject: '古文',
-      },
-      {
-        words: ['国語'],
-        subject: '国語',
-      },
-      {
-        words: ['日本史', '世界史', '歴史'],
-        subject: '歴史',
-      },
-      {
-        words: ['地理'],
-        subject: '地理',
-      },
-      {
-        words: ['情報1', '情報'],
-        subject: '情報',
-      },
-    ]
+    const parsedSubjects = Array.isArray(parsed.subjects)
+      ? parsed.subjects
+      : []
 
-    const detected = []
-    const foundMathSpecific = subjectPatterns.some(
-      (item) =>
-        item.group === 'math' &&
-        item.specific &&
-        item.words.some((word) =>
-          text.includes(normalizeText(word))
-        )
+    const mathCategories = Array.isArray(
+      parsed.mathCategories
     )
+      ? parsed.mathCategories
+      : []
 
-    subjectPatterns.forEach((item) => {
-      if (
-        item.group === 'math' &&
-        !item.specific &&
-        foundMathSpecific
-      ) {
-        return
-      }
+    // 数学Ⅰ・Aなどの具体的な指定がある場合は、
+    // 「数学」という大分類よりも細分類を優先
+    if (mathCategories.length > 0) {
+      const result = []
 
-      const matched = item.words.some((word) =>
-        text.includes(normalizeText(word))
-      )
+      parsedSubjects.forEach((subject) => {
+        if (normalizeCategory(subject) === '数学') {
+          mathCategories.forEach((category) => {
+            if (!result.includes(category)) {
+              result.push(category)
+            }
+          })
+        } else if (!result.includes(subject)) {
+          result.push(subject)
+        }
+      })
 
-      if (matched && !detected.includes(item.subject)) {
-        detected.push(item.subject)
-      }
-    })
+      return result
+    }
 
-    return detected
+    return [...new Set(parsedSubjects)]
   }
 
   // ===================================
-  // 出題対象教科を判定
+  // 12. 出題対象教科を判定
   // ===================================
 
   const getRequestedSubjects = (
@@ -1091,7 +1012,6 @@ function ChatAI({
     const detectedSubjects =
       detectSubjectsFromMessage(message)
 
-    // メッセージに明示された科目を優先
     if (detectedSubjects.length > 0) {
       return detectedSubjects
     }
@@ -1124,31 +1044,36 @@ function ChatAI({
   }
 
   // ===================================
-  // 除外教科を判定
+  // 13. 除外教科を判定
   // ===================================
 
   const detectExcludedCategories = (message) => {
     const parsed = parseJapaneseRequest(message) || {}
 
-    if (!parsed.excludedSubjects?.length) {
+    const excludedSubjects = Array.isArray(
+      parsed.excludedSubjects
+    )
+      ? parsed.excludedSubjects
+      : []
+
+    if (excludedSubjects.length === 0) {
       return []
     }
 
     return [
       ...new Set(
-        parsed.excludedSubjects.flatMap(
-          (subject) =>
-            categoriesForSubject(
-              subject,
-              message
-            )
+        excludedSubjects.flatMap((subject) =>
+          categoriesForSubject(
+            subject,
+            message
+          )
         )
       ),
     ]
   }
 
   // ===================================
-  // カテゴリー一致判定
+  // 14. カテゴリー一致判定
   // ===================================
 
   const matchesCategories = (
@@ -1166,8 +1091,15 @@ function ChatAI({
     const matchesOne = (actual, target) => {
       if (target === '__MATH_ALL__') {
         return (
-          /^数(?:[1-3]|[abc]|学)/i.test(actual) ||
-          actual === '数学'
+          actual === '数学' ||
+          /^数(?:[1-3]|[abc]|学)/i.test(actual)
+        )
+      }
+
+      if (target === '数学') {
+        return (
+          actual === '数学' ||
+          /^数(?:[1-3]|[abc])$/i.test(actual)
         )
       }
 
@@ -1182,11 +1114,10 @@ function ChatAI({
         ].includes(actual)
       }
 
-      return (
-        actual === normalizeCategory(target)
-      )
+      return actual === normalizeCategory(target)
     }
 
+    // 除外教科を先に確認
     const isExcluded = actualCategories.some(
       (actual) =>
         excludedCategories.some((target) =>
@@ -1196,6 +1127,8 @@ function ChatAI({
 
     if (isExcluded) return false
 
+    // 対象教科が指定されていない場合
+    // 除外条件だけを適用する
     if (!categories || categories.length === 0) {
       return true
     }
@@ -1209,7 +1142,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 検索キーワードを作成
+  // 15. 検索キーワードを作成
   // ===================================
 
   const createSearchQuery = (message) => {
@@ -1298,7 +1231,7 @@ function ChatAI({
       )
     })
 
-    // 長い科目名から先に削除する
+    // 科目名は長いものから削除
     const subjectWords = [
       '数学1',
       '数学2',
@@ -1349,32 +1282,14 @@ function ChatAI({
         )
       })
 
-    // 科目名を取り除いた後に残る助詞などを除去
-    const fillerWords = [
-      'と',
-      'の',
-      'を',
-      'に',
-      'は',
-      'が',
-      'で',
-      'や',
-      'から',
-      'まで',
-      'および',
-      '及び',
-    ]
-
-    fillerWords.forEach((word) => {
-      text = text.replaceAll(
-        normalizeText(word),
-        ' '
-      )
-    })
+    // 助詞は文字列の途中から削除しない
+    // 先頭・末尾に残ったものだけを除去
+    text = text
+      .replace(/^(?:と|の|を|に|は|が|で|や)+/, '')
+      .replace(/(?:と|の|を|に|は|が|で|や)+$/, '')
 
     text = text.replace(/\s+/g, ' ').trim()
 
-    // 意味のある検索語が残っていない場合は空文字にする
     if (
       !text ||
       /^[と の を に は が で や から まで および 及び]+$/.test(text)
@@ -1386,7 +1301,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 関連問題を検索
+  // 16. 関連問題を検索
   // ===================================
 
   const findRelevantQuestions = (
@@ -1411,7 +1326,7 @@ function ChatAI({
       registeredQuestions: questions.length,
     })
 
-    // まずカテゴリーで絞り込む
+    // まず教科・除外条件で絞り込む
     const candidates = questions.filter(
       (question) =>
         matchesCategories(
@@ -1432,7 +1347,7 @@ function ChatAI({
 
     let pool = [...candidates]
 
-    // キーワードが残っている場合だけ検索する
+    // キーワードが残っている場合だけ検索
     if (query) {
       const searchResults = searchKnowledgeDetailed(
         knowledgeBase,
@@ -1461,8 +1376,6 @@ function ChatAI({
         }
       )
 
-      // キーワード一致があれば絞り込む
-      // なければカテゴリー一致問題を残す
       if (matchedPool.length > 0) {
         pool = matchedPool
 
@@ -1506,7 +1419,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 学習データ分析
+  // 17. 学習データ分析
   // ===================================
 
   const getLearningAnalysis = () => {
@@ -1559,9 +1472,7 @@ function ChatAI({
       }
     })
 
-    const subjects = Object.entries(
-      subjectStats
-    )
+    const subjects = Object.entries(subjectStats)
       .map(([subject, stats]) => ({
         subject,
         total: stats.total,
@@ -1574,9 +1485,7 @@ function ChatAI({
         (a, b) => a.accuracy - b.accuracy
       )
 
-    const weakQuestions = Object.values(
-      questionStats
-    )
+    const weakQuestions = Object.values(questionStats)
       .map((stats) => ({
         ...stats,
         accuracy: Math.round(
@@ -1602,7 +1511,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 学習状況への回答
+  // 18. 学習状況への回答
   // ===================================
 
   const createLearningResponse = (message) => {
@@ -1678,7 +1587,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 苦手分野分析
+  // 19. 苦手分野分析
   // ===================================
 
   const createWeaknessResponse = (message) => {
@@ -1739,7 +1648,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 正解を文字列にする
+  // 20. 正解を文字列にする
   // ===================================
 
   const getCorrectAnswerText = (question) => {
@@ -1749,9 +1658,7 @@ function ChatAI({
       Array.isArray(question.options)
     ) {
       return question.correctAnswers
-        .map(
-          (index) => question.options[index]
-        )
+        .map((index) => question.options[index])
         .filter(Boolean)
         .join('、')
     }
@@ -1763,33 +1670,45 @@ function ChatAI({
   }
 
   // ===================================
-  // 問題の解説
+  // 21. 問題の解説
   // ===================================
 
   const createQuestionExplanation = (
     questionRecord
   ) => {
-    if (!questionRecord?.question) {
+    if (!questionRecord) {
       return (
         'まだ解いた問題が見つからなかったよ。\n' +
         'まず問題を解いてから、もう一度このショートカットを押してね！'
       )
     }
 
-    const question = questionRecord.question
+    // 回答記録形式と、問題そのものの両方に対応
+    const question =
+      questionRecord.question &&
+      typeof questionRecord.question === 'object'
+        ? questionRecord.question
+        : questionRecord
 
     const explanation = String(
       question.explanation || ''
     ).trim()
 
-    const answer =
-      getCorrectAnswerText(question)
+    const answer = getCorrectAnswerText(question)
+
+    const userAnswer =
+      questionRecord.userAnswer || '記録なし'
+
+    const hasResult =
+      typeof questionRecord.isCorrect === 'boolean'
 
     return (
-      `📘 今解いた問題を解説するね！\n\n` +
-      `【問題】\n${question.question}\n\n` +
-      `【あなたの回答】\n${questionRecord.userAnswer || '記録なし'}\n` +
-      `【判定】\n${questionRecord.isCorrect ? '正解！' : '不正解'}\n\n` +
+      `📘 問題を解説するね！\n\n` +
+      `【問題】\n${question.question || '問題文がありません'}\n\n` +
+      `【あなたの回答】\n${userAnswer}\n` +
+      (hasResult
+        ? `【判定】\n${questionRecord.isCorrect ? '正解！' : '不正解'}\n\n`
+        : '') +
       `【正解】\n${answer}\n\n` +
       `【解説】\n` +
       `${explanation || 'この問題には登録された解説がまだないよ。問題の内容について、続けて質問してね！'}`
@@ -1797,7 +1716,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 登録問題を使った説明
+  // 22. 登録問題を使った説明
   // ===================================
 
   const createKnowledgeResponse = (message) => {
@@ -1838,7 +1757,7 @@ function ChatAI({
   }
 
   // ===================================
-  // クイックメニュー送信
+  // 23. クイックメニュー送信
   // ===================================
 
   const sendQuickMessage = (message) => {
@@ -1855,7 +1774,7 @@ function ChatAI({
   }
 
   // ===================================
-  // メッセージ送信
+  // 24. メッセージ送信
   // ===================================
 
   const handleSend = async (
@@ -2006,7 +1925,10 @@ function ChatAI({
           )
         )
 
-        // 「1問ずつ」「2問ずつ」などを判定
+        const excludedCategories =
+          detectExcludedCategories(message)
+
+        // 教科別の出題数指定
         const isPerSubjectRequest =
           requestedSubjects.length > 1 &&
           (
@@ -2027,7 +1949,6 @@ function ChatAI({
           const questionsBySubject = []
           const usedQuestionKeys = new Set()
 
-          // 科目ごとに独立して検索する
           for (const subject of requestedSubjects) {
             const categories =
               categoriesForSubject(
@@ -2047,7 +1968,6 @@ function ChatAI({
                 categories
               )
 
-            // 他の科目で選ばれた問題との重複を防ぐ
             const uniqueSubjectQuestions =
               subjectQuestions.filter((question) => {
                 const key = getQuestionKey(question)
@@ -2057,7 +1977,6 @@ function ChatAI({
                 }
 
                 usedQuestionKeys.add(key)
-
                 return true
               })
 
@@ -2073,7 +1992,6 @@ function ChatAI({
           foundQuestions = questionsBySubject
 
         } else {
-          // 通常の複数科目・単一科目の出題
           foundQuestions = findRelevantQuestions(
             message,
             requestedCount
@@ -2105,7 +2023,8 @@ function ChatAI({
                       foundQuestions.filter((question) =>
                         matchesCategories(
                           question,
-                          categories
+                          categories,
+                          excludedCategories
                         )
                       ).length
 
@@ -2233,7 +2152,7 @@ function ChatAI({
       }
 
       // ===================================
-      // Supabaseに会話を保存
+      // 25. Supabaseに会話を保存
       // ===================================
 
       const { error } = await supabase
@@ -2286,7 +2205,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 自動スクロール
+  // 26. 自動スクロール
   // ===================================
 
   useEffect(() => {
@@ -2296,7 +2215,7 @@ function ChatAI({
   }, [messages])
 
   // ===================================
-  // 画面表示
+  // 27. 画面表示
   // ===================================
 
   return (
