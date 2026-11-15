@@ -681,3 +681,31 @@ button {
     animation: none;
   }
 }
+
+/* AIチャット画面の高さを修正 */
+.app.ai-page > .page-transition {
+  height: 100%;
+  min-height: 0;
+}
+
+.ai-page .chat-page {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-page .chat-header {
+  flex: 0 0 auto;
+}
+
+.ai-page .chat-messages {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ai-page .chat-input-area {
+  flex: 0 0 auto;
+  margin-top: auto;
+}
