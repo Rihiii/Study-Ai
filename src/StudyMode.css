@@ -292,3 +292,29 @@
   background: #ffe5e5;
   color: #d33b3b;
 }
+
+
+/* 問題画像 */
+.study-question-image {
+  width: 100%;
+  margin: 18px 0 24px;
+  text-align: center;
+}
+
+.study-question-image img {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  max-height: 380px;
+  object-fit: contain;
+  margin: 0 auto;
+  border-radius: 14px;
+  border: 1px solid #dcefe4;
+  background: #f8fcf9;
+}
+
+.study-question-image p {
+  margin: 8px 0 0;
+  color: #668374;
+  font-size: 13px;
+}

@@ -2112,6 +2112,471 @@ const templateQuestions = [
     explanation: 'フィヨルドは氷河によって削られたU字谷に海水が入り込んでできた地形である。'
   },
 
+  
+{
+  id: 'bio-111',
+  category: '生物',
+  type: 'written',
+  question: '病原体などの異物を取り込み、分解して、その情報をT細胞に伝える細胞は何か。',
+  options: [],
+  answer: '樹状細胞',
+  correctAnswers: [],
+  explanation: '樹状細胞は異物を取り込んで分解し、その抗原を細胞表面に提示する。これを抗原提示という。',
+
+  // 画像設定
+  imageUrl: '/images/immune/dendritic-cell.png',
+  imageCaption: '樹状細胞による抗原提示'
+},
+
+ {
+    id: 'bio-111',
+    category: '生物',
+    type: 'written',
+    question: '病原体などの異物を取り込み、分解して、その情報をT細胞に伝える細胞は何か。',
+    options: [],
+    answer: '樹状細胞',
+    correctAnswers: [],
+    explanation: '樹状細胞は異物を取り込んで分解し、その抗原を細胞表面に提示する。これを抗原提示という。',
+    imageUrl: '/images/immune/dendritic-cell.png',
+    imageCaption: '樹状細胞による抗原提示'
+  },
+  {
+    id: 'bio-112',
+    category: '生物',
+    type: 'written',
+    question: '樹状細胞が抗原を提示し、特定のT細胞を活性化させるしくみを何というか。',
+    options: [],
+    answer: '抗原提示',
+    correctAnswers: [],
+    explanation: '樹状細胞は取り込んだ異物を分解し、その抗原を細胞表面に提示する。',
+    imageUrl: '/images/immune/dendritic-cell.png',
+    imageCaption: '樹状細胞による抗原提示'
+  },
+  {
+    id: 'bio-113',
+    category: '生物',
+    type: 'written',
+    question: '活性化したT細胞からの刺激を受け、B細胞の活性化やキラーT細胞の増殖などを助ける細胞は何か。',
+    options: [],
+    answer: 'ヘルパーT細胞',
+    correctAnswers: [],
+    explanation: 'ヘルパーT細胞は免疫反応の司令塔のような役割をもち、ほかの免疫細胞の働きを助ける。',
+    imageUrl: '/images/immune/cellular-immunity.png',
+    imageCaption: '細胞性免疫に関係する細胞'
+  },
+  {
+    id: 'bio-114',
+    category: '生物',
+    type: 'written',
+    question: '感染した細胞やがん細胞を直接攻撃して破壊するT細胞は何か。',
+    options: [],
+    answer: 'キラーT細胞',
+    correctAnswers: [],
+    explanation: 'キラーT細胞は細胞性免疫で働き、感染細胞などを直接攻撃する。',
+    imageUrl: '/images/immune/cellular-immunity.png',
+    imageCaption: '細胞性免疫のしくみ'
+  },
+  {
+    id: 'bio-115',
+    category: '生物',
+    type: 'written',
+    question: '抗体を大量につくり、体液中に分泌する細胞は何か。',
+    options: [],
+    answer: '抗体産生細胞（形質細胞）',
+    correctAnswers: [],
+    explanation: '活性化したB細胞は増殖・分化し、抗体を大量につくる形質細胞になる。',
+    imageUrl: '/images/immune/humoral-immunity.png',
+    imageCaption: '体液性免疫と抗体産生細胞'
+  },
+  {
+    id: 'bio-116',
+    category: '生物',
+    type: 'written',
+    question: '抗原に特異的に結合するタンパク質を何というか。',
+    options: [],
+    answer: '抗体',
+    correctAnswers: [],
+    explanation: '抗体は免疫グロブリンとも呼ばれ、特定の抗原と結合する。',
+    imageUrl: '/images/immune/antibody-structure.png',
+    imageCaption: '抗体の構造'
+  },
+  {
+    id: 'bio-117',
+    category: '生物',
+    type: 'written',
+    question: '抗体の別名は何か。',
+    options: [],
+    answer: '免疫グロブリン',
+    correctAnswers: [],
+    explanation: '抗体はタンパク質の一種で、免疫グロブリンとも呼ばれる。',
+    imageUrl: '/images/immune/antibody-structure.png',
+    imageCaption: '抗体の構造'
+  },
+  {
+    id: 'bio-118',
+    category: '生物',
+    type: 'single',
+    question: '抗体が抗原と特異的に結合することで起こる反応を何というか。',
+    options: ['抗原抗体反応', '炎症反応', '食作用', '血液凝固'],
+    answer: '抗原抗体反応',
+    correctAnswers: [0],
+    explanation: '抗体は特定の抗原と結合する。この反応を抗原抗体反応という。',
+    imageUrl: '/images/immune/antigen-antibody.png',
+    imageCaption: '抗原と抗体の結合'
+  },
+  {
+    id: 'bio-119',
+    category: '生物',
+    type: 'single',
+    question: '抗原と抗体が結合した複合体は、何によって認識されやすくなり、排除が促進されるか。',
+    options: ['マクロファージ', '赤血球', '血小板', '神経細胞'],
+    answer: 'マクロファージ',
+    correctAnswers: [0],
+    explanation: '抗原と抗体が結合した複合体は、マクロファージに認識されやすくなり、食作用によって排除される。',
+    imageUrl: '/images/immune/antigen-antibody.png',
+    imageCaption: '抗原抗体反応'
+  },
+  {
+    id: 'bio-120',
+    category: '生物',
+    type: 'written',
+    question: '抗体が関与し、体液中の異物を排除する獲得免疫を何というか。',
+    options: [],
+    answer: '体液性免疫',
+    correctAnswers: [],
+    explanation: '体液性免疫では、B細胞が分化した形質細胞が抗体をつくり、体液中で抗原と結合する。',
+    imageUrl: '/images/immune/humoral-immunity.png',
+    imageCaption: '体液性免疫のしくみ'
+  },
+  {
+    id: 'bio-121',
+    category: '生物',
+    type: 'written',
+    question: 'キラーT細胞などが感染細胞を直接攻撃する獲得免疫を何というか。',
+    options: [],
+    answer: '細胞性免疫',
+    correctAnswers: [],
+    explanation: '細胞性免疫では、キラーT細胞などが感染細胞やがん細胞を直接攻撃する。',
+    imageUrl: '/images/immune/cellular-immunity.png',
+    imageCaption: '細胞性免疫のしくみ'
+  },
+  {
+    id: 'bio-122',
+    category: '生物',
+    type: 'multiple',
+    question: '細胞性免疫に関係するものをすべて選べ。',
+    options: ['キラーT細胞', 'ヘルパーT細胞', '抗体産生細胞', '感染細胞'],
+    answer: 'キラーT細胞、ヘルパーT細胞、感染細胞',
+    correctAnswers: [0, 1, 3],
+    explanation: '細胞性免疫ではキラーT細胞などが感染細胞を攻撃する。ヘルパーT細胞も免疫反応を助ける。抗体産生細胞は体液性免疫に関係する。',
+    imageUrl: '/images/immune/cellular-immunity.png',
+    imageCaption: '細胞性免疫に関係する細胞'
+  },
+  {
+    id: 'bio-123',
+    category: '生物',
+    type: 'multiple',
+    question: '体液性免疫に関係するものをすべて選べ。',
+    options: ['B細胞', '抗体', '形質細胞', 'キラーT細胞'],
+    answer: 'B細胞、抗体、形質細胞',
+    correctAnswers: [0, 1, 2],
+    explanation: 'B細胞は活性化すると形質細胞に分化し、抗体を大量につくる。',
+    imageUrl: '/images/immune/humoral-immunity.png',
+    imageCaption: '体液性免疫に関係する細胞'
+  },
+  {
+    id: 'bio-124',
+    category: '生物',
+    type: 'written',
+    question: '一度侵入した抗原の情報を記憶し、次に同じ抗原が侵入したときにすばやく反応する細胞を何というか。',
+    options: [],
+    answer: '記憶細胞',
+    correctAnswers: [],
+    explanation: '記憶細胞は同じ抗原が再び侵入した際に、速く強い免疫反応を起こすために働く。',
+    imageUrl: '/images/immune/immune-memory.png',
+    imageCaption: '免疫記憶のしくみ'
+  },
+  {
+    id: 'bio-125',
+    category: '生物',
+    type: 'written',
+    question: '同じ抗原が2回目以降に侵入したとき、1回目より速く強い免疫反応が起こることを何というか。',
+    options: [],
+    answer: '二次応答',
+    correctAnswers: [],
+    explanation: '記憶細胞が残っているため、2回目以降は抗体などが速く大量につくられる。',
+    imageUrl: '/images/immune/antibody-graph.png',
+    imageCaption: '一次応答と二次応答のグラフ'
+  },
+  {
+    id: 'bio-126',
+    category: '生物',
+    type: 'single',
+    question: '予防接種によって感染症を防ぎやすくなる主な理由は何か。',
+    options: [
+      '記憶細胞がつくられるから',
+      '病原体が体内に入らなくなるから',
+      '赤血球が抗体をつくるから',
+      '自然免疫がなくなるから'
+    ],
+    answer: '記憶細胞がつくられるから',
+    correctAnswers: [0],
+    explanation: '予防接種によって免疫記憶が形成されると、同じ抗原が侵入した際にすばやく反応できる。',
+    imageUrl: '/images/immune/vaccine.png',
+    imageCaption: '予防接種と免疫記憶'
+  },
+  {
+    id: 'bio-127',
+    category: '生物',
+    type: 'written',
+    question: '病原体などの異物を取り込み、分解する働きを何というか。',
+    options: [],
+    answer: '食作用',
+    correctAnswers: [],
+    explanation: '食作用は、マクロファージや好中球などが異物を取り込み、分解する働きである。',
+    imageUrl: '/images/immune/innate-acquired-immunity.png',
+    imageCaption: '自然免疫に関係する細胞'
+  },
+  {
+    id: 'bio-128',
+    category: '生物',
+    type: 'written',
+    question: '血液中から組織に移動し、異物を取り込んで分解する細胞は何か。',
+    options: [],
+    answer: 'マクロファージ',
+    correctAnswers: [],
+    explanation: '単球が血管の外に出るとマクロファージに分化し、食作用などを行う。',
+    imageUrl: '/images/immune/innate-acquired-immunity.png',
+    imageCaption: '自然免疫に関係する細胞'
+  },
+  {
+    id: 'bio-129',
+    category: '生物',
+    type: 'written',
+    question: '自然免疫で働き、病原体を食作用によって取り込んで排除する白血球の一種は何か。',
+    options: [],
+    answer: '好中球',
+    correctAnswers: [],
+    explanation: '好中球は自然免疫に関係し、病原体を取り込んで分解する。',
+    imageUrl: '/images/immune/innate-acquired-immunity.png',
+    imageCaption: '自然免疫に関係する細胞'
+  },
+  {
+    id: 'bio-130',
+    category: '生物',
+    type: 'written',
+    question: '感染細胞などを攻撃する自然免疫に関係する細胞は何か。',
+    options: [],
+    answer: 'NK細胞',
+    correctAnswers: [],
+    explanation: 'NK細胞は自然免疫に関係し、ウイルス感染細胞などを攻撃する。',
+    imageUrl: '/images/immune/innate-acquired-immunity.png',
+    imageCaption: '自然免疫に関係する細胞'
+  },
+  {
+    id: 'bio-131',
+    category: '生物',
+    type: 'single',
+    question: '自然免疫の特徴として正しいものはどれか。',
+    options: [
+      '病原体に対してすばやく反応する',
+      '特定の抗原だけを記憶する',
+      '抗体を大量につくる',
+      '記憶細胞を必ずつくる'
+    ],
+    answer: '病原体に対してすばやく反応する',
+    correctAnswers: [0],
+    explanation: '自然免疫は生まれつき備わっている防御のしくみで、異物に対して比較的すばやく反応する。',
+    imageUrl: '/images/immune/innate-acquired-immunity.png',
+    imageCaption: '自然免疫と獲得免疫'
+  },
+  {
+    id: 'bio-132',
+    category: '生物',
+    type: 'multiple',
+    question: '自然免疫に関係する細胞をすべて選べ。',
+    options: ['好中球', 'マクロファージ', 'NK細胞', '形質細胞'],
+    answer: '好中球、マクロファージ、NK細胞',
+    correctAnswers: [0, 1, 2],
+    explanation: '好中球・マクロファージ・NK細胞は自然免疫に関係する。形質細胞は獲得免疫の体液性免疫で働く。',
+    imageUrl: '/images/immune/innate-acquired-immunity.png',
+    imageCaption: '自然免疫に関係する細胞'
+  },
+  {
+    id: 'bio-133',
+    category: '生物',
+    type: 'written',
+    question: '病原体の侵入などによって、発熱や腫れ、痛みなどが起こる反応を何というか。',
+    options: [],
+    answer: '炎症',
+    correctAnswers: [],
+    explanation: '炎症は、異物や組織の損傷に対して起こる生体防御反応の一つである。'
+  },
+  {
+    id: 'bio-134',
+    category: '生物',
+    type: 'single',
+    question: 'ABO式血液型で、A型の赤血球がもつ抗原はどれか。',
+    options: ['A抗原', 'B抗原', 'A抗原とB抗原', '抗原をもたない'],
+    answer: 'A抗原',
+    correctAnswers: [0],
+    explanation: 'A型の赤血球はA抗原をもち、血しょう中には抗B抗体がある。',
+    imageUrl: '/images/immune/blood-types.png',
+    imageCaption: 'ABO式血液型の抗原と抗体'
+  },
+  {
+    id: 'bio-135',
+    category: '生物',
+    type: 'single',
+    question: 'ABO式血液型で、B型の血しょう中にある抗体はどれか。',
+    options: ['抗A抗体', '抗B抗体', '抗A抗体と抗B抗体', '抗体をもたない'],
+    answer: '抗A抗体',
+    correctAnswers: [0],
+    explanation: 'B型の赤血球はB抗原をもち、血しょう中には抗A抗体がある。',
+    imageUrl: '/images/immune/blood-types.png',
+    imageCaption: 'ABO式血液型の抗原と抗体'
+  },
+  {
+    id: 'bio-136',
+    category: '生物',
+    type: 'single',
+    question: 'ABO式血液型で、赤血球にA抗原とB抗原の両方をもつ血液型はどれか。',
+    options: ['A型', 'B型', 'AB型', 'O型'],
+    answer: 'AB型',
+    correctAnswers: [2],
+    explanation: 'AB型の赤血球はA抗原とB抗原の両方をもつ。',
+    imageUrl: '/images/immune/blood-types.png',
+    imageCaption: 'ABO式血液型の抗原と抗体'
+  },
+  {
+    id: 'bio-137',
+    category: '生物',
+    type: 'single',
+    question: 'ABO式血液型で、赤血球にA抗原もB抗原ももたない血液型はどれか。',
+    options: ['A型', 'B型', 'AB型', 'O型'],
+    answer: 'O型',
+    correctAnswers: [3],
+    explanation: 'O型の赤血球はA抗原とB抗原をもたない。',
+    imageUrl: '/images/immune/blood-types.png',
+    imageCaption: 'ABO式血液型の抗原と抗体'
+  },
+  {
+    id: 'bio-138',
+    category: '生物',
+    type: 'written',
+    question: '血液型の異なる血液を混ぜたとき、抗原と抗体の反応によって赤血球が集まる現象を何というか。',
+    options: [],
+    answer: '凝集',
+    correctAnswers: [],
+    explanation: '赤血球の抗原と血しょう中の対応する抗体が反応すると、赤血球が集まる凝集が起こる。',
+    imageUrl: '/images/immune/blood-types.png',
+    imageCaption: '血液型と抗原・抗体の関係'
+  },
+  {
+    id: 'bio-139',
+    category: '生物',
+    type: 'written',
+    question: 'Rh式血液型で、Rh抗原をもつ血液型を何というか。',
+    options: [],
+    answer: 'Rhプラス（Rh+）',
+    correctAnswers: [],
+    explanation: 'Rh抗原をもつ場合はRhプラス、もたない場合はRhマイナスと分類される。',
+    imageUrl: '/images/immune/rh-blood-type.png',
+    imageCaption: 'Rh式血液型'
+  },
+  {
+    id: 'bio-140',
+    category: '生物',
+    type: 'written',
+    question: 'Rhマイナスの人にRhプラスの血液が入った場合、体内でつくられることがある抗体は何か。',
+    options: [],
+    answer: '抗Rh抗体',
+    correctAnswers: [],
+    explanation: 'Rhマイナスの人がRh抗原に触れると、抗Rh抗体がつくられることがある。',
+    imageUrl: '/images/immune/rh-blood-type.png',
+    imageCaption: 'Rh式血液型と抗Rh抗体'
+  },
+  {
+    id: 'bio-141',
+    category: '生物',
+    type: 'written',
+    question: '抗体を含む血清を利用して、毒素などの働きを弱めたり無毒化したりする治療法を何というか。',
+    options: [],
+    answer: '血清療法',
+    correctAnswers: [],
+    explanation: '血清療法では、あらかじめつくられた抗体を含む血清を利用する。'
+  },
+  {
+    id: 'bio-142',
+    category: '生物',
+    type: 'single',
+    question: '血清療法の特徴として正しいものはどれか。',
+    options: [
+      '抗体を含む血清を利用する',
+      '記憶細胞を必ずつくる',
+      '抗原を体内で大量につくる',
+      '赤血球を増やす'
+    ],
+    answer: '抗体を含む血清を利用する',
+    correctAnswers: [0],
+    explanation: '血清療法は、すでに存在する抗体を利用して異物や毒素に対処する方法である。'
+  },
+  {
+    id: 'bio-143',
+    category: '生物',
+    type: 'single',
+    question: 'リンパ球が自分自身の成分を攻撃しないようにするしくみに関係するものはどれか。',
+    options: ['免疫寛容', '食作用', '血液凝固', '抗原抗体反応'],
+    answer: '免疫寛容',
+    correctAnswers: [0],
+    explanation: '免疫寛容は、自分自身の成分に対して免疫反応が起こらないようにするしくみである。'
+  },
+  {
+    id: 'bio-144',
+    category: '生物',
+    type: 'written',
+    question: '1回目の抗原Aの注射後よりも、2回目の同じ抗原Aの注射後に抗体が速く大量につくられる現象を何というか。',
+    options: [],
+    answer: '二次応答',
+    correctAnswers: [],
+    explanation: '1回目の注射で形成された記憶細胞が、2回目の注射に対してすばやく反応する。',
+    imageUrl: '/images/immune/antibody-graph.png',
+    imageCaption: '一次応答と二次応答のグラフ'
+  },
+  {
+    id: 'bio-145',
+    category: '生物',
+    type: 'single',
+    question: '抗原Aを注射した後、異なる抗原Bを注射しても、抗原Aに対する抗体濃度が大きく上昇しない理由として最も適切なものはどれか。',
+    options: [
+      '免疫反応には抗原特異性があるから',
+      '抗体はすべての抗原に同じように結合するから',
+      '抗原Bが抗原Aに変化するから',
+      '記憶細胞がすべて消えるから'
+    ],
+    answer: '免疫反応には抗原特異性があるから',
+    correctAnswers: [0],
+    explanation: '抗体や記憶細胞は特定の抗原に対応するため、異なる抗原Bに対して抗原Aへの二次応答は起こらない。'
+  },
+  {
+    id: 'bio-146',
+    category: '生物',
+    type: 'multiple',
+    question: '獲得免疫の特徴として正しいものをすべて選べ。',
+    options: [
+      '特定の抗原を認識する',
+      '免疫記憶が形成される',
+      '抗体が関係する場合がある',
+      '常に病原体の侵入直後に最も速く反応する'
+    ],
+    answer: '特定の抗原を認識する、免疫記憶が形成される、抗体が関係する場合がある',
+    correctAnswers: [0, 1, 2],
+    explanation: '獲得免疫は抗原特異性をもち、免疫記憶が形成される。体液性免疫では抗体が働く。',
+    imageUrl: '/images/immune/innate-acquired-immunity.png',
+    imageCaption: '自然免疫と獲得免疫'
+  }
+
+
 ]
 
 
@@ -2308,6 +2773,44 @@ const difficultyById = {
   'geo-066': 'hard',
   'geo-067': 'easy',
   'geo-068': 'normal',
+//生物追加　イラストから、考える問題！！
+  'bio-111': 'normal',
+  'bio-112': 'normal',
+  'bio-113': 'easy',
+  'bio-114': 'easy',
+  'bio-115': 'easy',
+  'bio-116': 'easy',
+  'bio-117': 'easy',
+  'bio-118': 'easy',
+  'bio-119': 'normal',
+  'bio-120': 'easy',
+  'bio-121': 'easy',
+  'bio-122': 'normal',
+  'bio-123': 'normal',
+  'bio-124': 'easy',
+  'bio-125': 'normal',
+  'bio-126': 'easy',
+  'bio-127': 'easy',
+  'bio-128': 'easy',
+  'bio-129': 'easy',
+  'bio-130': 'easy',
+  'bio-131': 'easy',
+  'bio-132': 'normal',
+  'bio-133': 'easy',
+  'bio-134': 'easy',
+  'bio-135': 'normal',
+  'bio-136': 'easy',
+  'bio-137': 'easy',
+  'bio-138': 'normal',
+  'bio-139': 'easy',
+  'bio-140': 'normal',
+  'bio-141': 'easy',
+  'bio-142': 'easy',
+  'bio-143': 'normal',
+  'bio-144': 'normal',
+  'bio-145': 'hard',
+  'bio-146': 'normal',
+
 
 
 }

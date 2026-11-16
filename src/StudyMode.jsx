@@ -662,6 +662,40 @@ function StudyMode({ questions, userId, onBack }) {
         </p>
 
         <h2>{currentQuestion.question}</h2>
+        {/* 問題画像 */}
+{currentQuestion.imageUrl && (
+  <div className="study-question-image">
+    <img
+      src={currentQuestion.imageUrl}
+      alt="問題に関連する画像"
+      loading="lazy"
+      onError={(e) => {
+        e.currentTarget.style.display = 'none'
+      }}
+    />
+    {currentQuestion.imageCaption && (
+      <p>{currentQuestion.imageCaption}</p>
+    )}
+  </div>
+)}
+
+{/* 問題画像 */}
+{currentQuestion.imageUrl && (
+  <div className="study-question-image">
+    <img
+      src={currentQuestion.imageUrl}
+      alt="問題に関連する画像"
+      loading="lazy"
+      onError={(e) => {
+        e.currentTarget.style.display = 'none'
+      }}
+    />
+    {currentQuestion.imageCaption && (
+      <p>{currentQuestion.imageCaption}</p>
+    )}
+  </div>
+)}
+
 
         {/* 記述問題 */}
         {type === 'written' ? (
