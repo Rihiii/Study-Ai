@@ -5,6 +5,7 @@ import './QuestionRegister.css'
 function QuestionRegister({ onSave, onBack }) {
   const [question, setQuestion] = useState('')
   const [category, setCategory] = useState('')
+  const [chapter, setChapter] = useState('')
   const [type, setType] = useState('written')
   const [difficulty, setDifficulty] = useState('normal')
   const [answer, setAnswer] = useState('')
@@ -79,6 +80,7 @@ function QuestionRegister({ onSave, onBack }) {
       id: Date.now(),
       question: question.trim(),
       category,
+      chapter: chapter.trim(),
       type,
       difficulty,
       answer:
@@ -106,6 +108,7 @@ function QuestionRegister({ onSave, onBack }) {
 
     setQuestion('')
     setCategory('')
+    setChapter('')
     setType('written')
     setDifficulty('normal')
     setAnswer('')
@@ -188,6 +191,23 @@ function QuestionRegister({ onSave, onBack }) {
               </option>
             ))}
           </select>
+        </div>
+
+        {/* 章・単元設定 */}
+        <div className="form-section">
+          <label>📚 章・単元（任意）</label>
+
+          <input
+            type="text"
+            value={chapter}
+            onChange={(e) => setChapter(e.target.value)}
+            placeholder="例：ホルモン、免疫、二次関数"
+          />
+
+          <p className="register-help">
+            同じカテゴリーの中で、章や単元ごとに問題を整理できるよ。
+            未入力でも問題なく登録できるよ！
+          </p>
         </div>
 
         {/* 難易度設定 */}
