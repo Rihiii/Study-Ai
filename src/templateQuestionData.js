@@ -1040,7 +1040,7 @@ const templateQuestions = [
     answer: '二次応答',
     correctAnswers: [],
     explanation: '二次応答は、記憶細胞が残っているため、同じ抗原が再び侵入した際に一次応答よりも速く強く起こる免疫反応である。'
-  }
+  },
     {
     id: 'bio-081',
     category: '生物',
