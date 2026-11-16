@@ -16,6 +16,7 @@ const categories = [
 
 const emptyForm = {
   question: '',
+  chapter: '',
   type: 'written',
   difficulty: 'normal',
   answer: '',
@@ -69,9 +70,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
     setError('')
   }
 
-  // ===================================
   // 難易度の表示
-  // ===================================
   const getDifficultyLabel = (difficulty) => {
     switch (difficulty) {
       case 'easy':
@@ -84,9 +83,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
     }
   }
 
-  // ===================================
   // 入力内容をチェックして問題データを作る
-  // ===================================
   const createQuestion = () => {
     if (!category) {
       setError('カテゴリーを選んでね！')
@@ -132,6 +129,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
       id: Date.now() + Math.random(),
       question: form.question.trim(),
       category,
+      chapter: form.chapter.trim(),
       type: form.type,
       difficulty: form.difficulty,
       answer: form.type === 'written'
@@ -147,9 +145,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
     }
   }
 
-  // ===================================
   // 問題を一時リストに追加、または編集内容を更新
-  // ===================================
   const addQuestion = (e) => {
     e.preventDefault()
     setError('')
@@ -181,9 +177,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
     setForm({ ...emptyForm })
   }
 
-  // ===================================
   // 作成済み問題を編集
-  // ===================================
   const editQuestion = (index) => {
     const item = questions[index]
 
@@ -191,6 +185,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
 
     setForm({
       question: item.question || '',
+      chapter: item.chapter || '',
       type: item.type || 'written',
       difficulty: item.difficulty || 'normal',
       answer: item.type === 'written'
@@ -212,9 +207,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
     })
   }
 
-  // ===================================
   // 編集をキャンセル
-  // ===================================
   const cancelEdit = () => {
     setEditingIndex(null)
     setForm({ ...emptyForm })
@@ -222,9 +215,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
     setError('')
   }
 
-  // ===================================
   // 問題を削除
-  // ===================================
   const deleteQuestion = (index) => {
     if (!window.confirm('この問題を削除する？')) return
 
@@ -242,9 +233,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
     }
   }
 
-  // ===================================
   // すべての問題を本登録
-  // ===================================
   const registerAll = async () => {
     if (questions.length === 0) {
       setError('先に問題を作成してね！')
@@ -284,9 +273,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
     }
   }
 
-  // ===================================
   // 問題形式の名前
-  // ===================================
   const typeName = (type) => {
     if (type === 'written') return '記述'
     if (type === 'single') return '単一選択'
@@ -353,6 +340,25 @@ function BulkQuestionRegister({ onSave, onBack }) {
                 </option>
               ))}
             </select>
+          </div>
+
+          {/* 章・単元 */}
+          <div className="bulk-form-section">
+            <label>📚 章・単元（任意）</label>
+
+            <input
+              type="text"
+              value={form.chapter}
+              onChange={(e) =>
+                updateForm('chapter', e.target.value)
+              }
+              placeholder="例：ホルモン、免疫、二次関数"
+            />
+
+            <p className="bulk-help">
+              問題ごとに章や単元を設定できるよ。
+              未入力でも登録できるよ！
+            </p>
           </div>
 
           {/* 難易度 */}
@@ -586,9 +592,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
 
         </form>
 
-        {/* ===================================
-            作成済み問題一覧
-        =================================== */}
+        {/* 作成済み問題一覧 */}
         <section className="bulk-question-list">
 
           <div className="bulk-list-heading">
@@ -626,6 +630,9 @@ function BulkQuestionRegister({ onSave, onBack }) {
 
                 <small>
                   {item.category}
+                  {item.chapter
+                    ? ` / ${item.chapter}`
+                    : ''}
                 </small>
 
                 <p className="bulk-help">
@@ -661,9 +668,7 @@ function BulkQuestionRegister({ onSave, onBack }) {
 
         </section>
 
-        {/* ===================================
-            一括登録ボタン
-        =================================== */}
+        {/* 一括登録ボタン */}
         <button
           type="button"
           className="bulk-submit-button"
