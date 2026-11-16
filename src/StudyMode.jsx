@@ -34,7 +34,128 @@ function getDifficultyLabel(difficulty) {
   }
 }
 
-function StudyMode({ questions, userId, onBack }) {
+// 問題の進捗情報を取得
+function getProgress(question, questionProgress) {
+  const questionId = String(
+    question?.cloudId || question?.id || ''
+  )
+
+  return questionProgress?.[questionId] || {
+    wrong_count: 0,
+    weakness_score: 0,
+    consecutive_correct: 0,
+    mastered: false,
+    manual_review: false,
+    last_answered_at: null,
+    last_asked_at: null,
+  }
+}
+
+// 出題優先度を判定
+function getPriority(question, questionProgress) {
+  const progress = getProgress(
+    question,
+    questionProgress
+  )
+
+  // 手動チェックは最優先
+  if (progress.manual_review) {
+    return 0
+  }
+
+  // 習得済みは通常出題から除外
+  if (progress.mastered) {
+    return 4
+  }
+
+  // 苦手スコアがある問題
+  if ((progress.weakness_score || 0) > 0) {
+    return 1
+  }
+
+  // 未挑戦の問題
+  const neverAttempted =
+    !progress.last_answered_at &&
+    (progress.wrong_count || 0) === 0 &&
+    (progress.consecutive_correct || 0) === 0
+
+  if (neverAttempted) {
+    return 2
+  }
+
+  // 通常問題
+  return 3
+}
+
+// 優先度ごとに問題を分類して出題順を作成
+function createPrioritizedQuestions(
+  questions,
+  questionProgress,
+  count
+) {
+  const groups = {
+    0: [],
+    1: [],
+    2: [],
+    3: [],
+  }
+
+  questions.forEach((question) => {
+    const priority = getPriority(
+      question,
+      questionProgress
+    )
+
+    // 習得済みは手動チェックがない限り除外
+    if (priority === 4) return
+
+    groups[priority].push(question)
+  })
+
+  // 手動チェック問題はランダム順
+  groups[0] = shuffle(groups[0])
+
+  // 苦手問題は苦手スコアが高い順
+  groups[1].sort((a, b) => {
+    const scoreA = getProgress(
+      a,
+      questionProgress
+    ).weakness_score || 0
+
+    const scoreB = getProgress(
+      b,
+      questionProgress
+    ).weakness_score || 0
+
+    if (scoreA !== scoreB) {
+      return scoreB - scoreA
+    }
+
+    return Math.random() - 0.5
+  })
+
+  // 未挑戦問題と通常問題はランダム
+  groups[2] = shuffle(groups[2])
+  groups[3] = shuffle(groups[3])
+
+  const prioritized = [
+    ...groups[0],
+    ...groups[1],
+    ...groups[2],
+    ...groups[3],
+  ]
+
+  return prioritized.slice(0, count)
+}
+
+function StudyMode({
+  questions,
+  questionProgress = {},
+  userId,
+  onBack,
+  onAnswerSaved,
+  onQuestionAsked,
+}) {
   const storageKey = `study-progress-${userId}`
 
   // 前回の学習状態を読み込む
@@ -55,11 +176,14 @@ function StudyMode({ questions, userId, onBack }) {
     savedProgress?.category ?? 'すべて'
   )
 
+  const [chapter, setChapter] = useState(
+    savedProgress?.chapter ?? 'すべて'
+  )
+
   const [format, setFormat] = useState(
     savedProgress?.format ?? 'all'
   )
 
-  // 難易度フィルター
   const [difficulty, setDifficulty] = useState(
     savedProgress?.difficulty ?? 'all'
   )
@@ -73,26 +197,29 @@ function StudyMode({ questions, userId, onBack }) {
   )
 
   // 問題ごとに回答を保存
-  const [answersByQuestion, setAnswersByQuestion] = useState(() => {
-    if (savedProgress?.answersByQuestion) {
-      return savedProgress.answersByQuestion
-    }
-
-    // 以前のバージョンの保存データを引き継ぐ
-    if (savedProgress?.studyQuestions?.length > 0) {
-      const oldIndex = savedProgress.currentIndex ?? 0
-
-      return {
-        [oldIndex]: {
-          userAnswer: savedProgress.userAnswer ?? '',
-          selectedOptions: savedProgress.selectedOptions ?? [],
-          checked: savedProgress.checked ?? false,
-        },
+  const [answersByQuestion, setAnswersByQuestion] = useState(
+    () => {
+      if (savedProgress?.answersByQuestion) {
+        return savedProgress.answersByQuestion
       }
-    }
 
-    return {}
-  })
+      // 以前のバージョンの保存データを引き継ぐ
+      if (savedProgress?.studyQuestions?.length > 0) {
+        const oldIndex = savedProgress.currentIndex ?? 0
+
+        return {
+          [oldIndex]: {
+            userAnswer: savedProgress.userAnswer ?? '',
+            selectedOptions:
+              savedProgress.selectedOptions ?? [],
+            checked: savedProgress.checked ?? false,
+          },
+        }
+      }
+
+      return {}
+    }
+  )
 
   const [saving, setSaving] = useState(false)
 
@@ -104,7 +231,7 @@ function StudyMode({ questions, userId, onBack }) {
     savedProgress?.correctCount ?? 0
   )
 
-  // 現在の問題の回答を取得
+  // 現在の問題の回答
   const currentAnswer =
     answersByQuestion[currentIndex] || EMPTY_ANSWER
 
@@ -119,6 +246,7 @@ function StudyMode({ questions, userId, onBack }) {
     const progress = {
       questionCount,
       category,
+      chapter,
       format,
       difficulty,
       studyQuestions,
@@ -134,13 +262,17 @@ function StudyMode({ questions, userId, onBack }) {
         JSON.stringify(progress)
       )
     } catch (error) {
-      console.error('学習状態の保存に失敗:', error)
+      console.error(
+        '学習状態の保存に失敗:',
+        error
+      )
     }
   }, [
     storageKey,
     userId,
     questionCount,
     category,
+    chapter,
     format,
     difficulty,
     studyQuestions,
@@ -157,31 +289,65 @@ function StudyMode({ questions, userId, onBack }) {
     ),
   ]
 
+  // 選択カテゴリーに属する章を取得
+  const chapters = [
+    ...new Set(
+      questions
+        .filter((q) => {
+          const questionCategory =
+            q.category || '未分類'
+
+          return (
+            category === 'すべて' ||
+            questionCategory === category
+          )
+        })
+        .map((q) => q.chapter)
+        .filter((item) => item && item.trim())
+    ),
+  ]
+
   // 出題可能な問題を絞り込む
   const availableQuestions = questions.filter((q) => {
     const questionCategory = q.category || '未分類'
     const questionType = q.type || 'written'
+    const questionChapter = q.chapter || ''
 
     const categoryMatch =
       category === 'すべて' ||
       questionCategory === category
+
+    const chapterMatch =
+      chapter === 'すべて' ||
+      questionChapter === chapter
 
     const formatMatch =
       format === 'all' ||
       (format === 'written' && questionType === 'written') ||
       (format === 'choice' && questionType !== 'written')
 
-    // 難易度未設定の問題は普通として扱う
-    const questionDifficulty = q.difficulty || 'normal'
+    const questionDifficulty =
+      q.difficulty || 'normal'
 
     const difficultyMatch =
       difficulty === 'all' ||
       questionDifficulty === difficulty
 
+    const priority = getPriority(
+      q,
+      questionProgress
+    )
+
+    // 習得済みの問題は手動チェックがなければ除外
+    const notMastered =
+      priority !== 4
+
     return (
       categoryMatch &&
+      chapterMatch &&
       formatMatch &&
-      difficultyMatch
+      difficultyMatch &&
+      notMastered
     )
   })
 
@@ -195,7 +361,9 @@ function StudyMode({ questions, userId, onBack }) {
     if (type === 'written') {
       return (
         userAnswer.trim().replace(/\s/g, '') ===
-        (currentQuestion.answer || '').trim().replace(/\s/g, '')
+        (currentQuestion.answer || '')
+          .trim()
+          .replace(/\s/g, '')
       )
     }
 
@@ -217,8 +385,9 @@ function StudyMode({ questions, userId, onBack }) {
 
   // 学習開始
   const startStudy = () => {
-    const selected = shuffle(availableQuestions).slice(
-      0,
+    const selected = createPrioritizedQuestions(
+      availableQuestions,
+      questionProgress,
       questionCount
     )
 
@@ -232,6 +401,11 @@ function StudyMode({ questions, userId, onBack }) {
     setAnswersByQuestion({})
     setCorrectCount(0)
     setFinished(false)
+
+    // 最初の問題の出題日時を記録
+    if (onQuestionAsked) {
+      onQuestionAsked(selected[0])
+    }
   }
 
   // 記述回答を保存
@@ -247,7 +421,7 @@ function StudyMode({ questions, userId, onBack }) {
 
   // 答え合わせ
   const handleCheck = async () => {
-    if (checked || saving) return
+    if (checked || saving || !currentQuestion) return
 
     if (!userId) {
       alert('ログイン情報を確認できませんでした。')
@@ -257,6 +431,7 @@ function StudyMode({ questions, userId, onBack }) {
     setSaving(true)
 
     try {
+      // 学習記録を保存
       const { error } = await supabase
         .from('study_records')
         .insert({
@@ -279,6 +454,15 @@ function StudyMode({ questions, userId, onBack }) {
         return
       }
 
+      // App.jsx側に正誤結果を通知
+      if (onAnswerSaved) {
+        await onAnswerSaved(
+          currentQuestion,
+          isCorrect
+        )
+      }
+
+      // 回答済みにする
       setAnswersByQuestion((prev) => ({
         ...prev,
         [currentIndex]: {
@@ -305,6 +489,12 @@ function StudyMode({ questions, userId, onBack }) {
   // 問題移動
   const changeQuestion = (index) => {
     setCurrentIndex(index)
+
+    const nextQuestion = studyQuestions[index]
+
+    if (nextQuestion && onQuestionAsked) {
+      onQuestionAsked(nextQuestion)
+    }
   }
 
   const nextQuestion = () => {
@@ -417,7 +607,10 @@ function StudyMode({ questions, userId, onBack }) {
 
             <select
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => {
+                setCategory(e.target.value)
+                setChapter('すべて')
+              }}
             >
               <option value="すべて">
                 すべてのカテゴリー
@@ -429,6 +622,32 @@ function StudyMode({ questions, userId, onBack }) {
                 </option>
               ))}
             </select>
+          </div>
+
+          {/* 章・単元 */}
+          <div className="study-input-area">
+            <p>📖 章・単元</p>
+
+            <select
+              value={chapter}
+              onChange={(e) => setChapter(e.target.value)}
+            >
+              <option value="すべて">
+                すべての章・単元
+              </option>
+
+              {chapters.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+
+            {chapters.length === 0 && (
+              <small>
+                ※章・単元が登録された問題はまだありません。
+              </small>
+            )}
           </div>
 
           {/* 問題形式 */}
@@ -492,6 +711,7 @@ function StudyMode({ questions, userId, onBack }) {
           {availableQuestions.length === 0 && (
             <p className="study-help">
               ※この条件に合う問題はまだ登録されていないよ。
+              習得済みの問題しかない場合は、復習チェックを付けると再出題できます。
             </p>
           )}
 
@@ -510,6 +730,7 @@ function StudyMode({ questions, userId, onBack }) {
   // 結果画面
   if (finished) {
     const total = studyQuestions.length
+
     const percentage = Math.round(
       (correctCount / total) * 100
     )
@@ -619,11 +840,17 @@ function StudyMode({ questions, userId, onBack }) {
 
       <section className="study-card">
 
-        {/* カテゴリー・難易度 */}
+        {/* カテゴリー・章・難易度 */}
         <div className="study-question-info">
           <span className="study-category">
             {currentQuestion.category || '未分類'}
           </span>
+
+          {currentQuestion.chapter && (
+            <span className="study-category">
+              📖 {currentQuestion.chapter}
+            </span>
+          )}
 
           <span
             className={`study-difficulty difficulty-${
@@ -642,7 +869,7 @@ function StudyMode({ questions, userId, onBack }) {
 
         <h2>{currentQuestion.question}</h2>
 
-        {/* 問題画像：ここは1か所だけ */}
+        {/* 問題画像 */}
         {currentQuestion.imageUrl && (
           <div className="study-question-image">
             <img
