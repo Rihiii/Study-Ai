@@ -1041,6 +1041,306 @@ const templateQuestions = [
     correctAnswers: [],
     explanation: '二次応答は、記憶細胞が残っているため、同じ抗原が再び侵入した際に一次応答よりも速く強く起こる免疫反応である。'
   }
+    {
+    id: 'bio-081',
+    category: '生物',
+    type: 'single',
+    question: '内分泌腺から分泌され、血液によって運ばれて特定の器官に作用する物質を何というか。',
+    options: ['酵素', 'ホルモン', '栄養素', '胆汁'],
+    answer: 'ホルモン',
+    correctAnswers: [1],
+    explanation: 'ホルモンは内分泌腺などから分泌され、血液によって運ばれて特定の器官や細胞に作用する物質である。'
+  },
+  {
+    id: 'bio-082',
+    category: '生物',
+    type: 'single',
+    question: '脳の視床下部と直接つながっており、ほかの内分泌腺を調節するホルモンなどを分泌する器官はどれか。',
+    options: ['肝臓', 'すい臓', '下垂体', '腎臓'],
+    answer: '下垂体',
+    correctAnswers: [2],
+    explanation: '下垂体は視床下部とつながっており、ほかの内分泌腺の働きを調節するホルモンなどを分泌する。'
+  },
+  {
+    id: 'bio-083',
+    category: '生物',
+    type: 'single',
+    question: 'すい臓のランゲルハンス島のB細胞から分泌され、血糖濃度を下げる働きを持つホルモンはどれか。',
+    options: ['グルカゴン', 'インスリン', 'アドレナリン', 'チロキシン'],
+    answer: 'インスリン',
+    correctAnswers: [1],
+    explanation: 'インスリンは血糖濃度を下げる働きを持つホルモンで、すい臓のB細胞から分泌される。'
+  },
+  {
+    id: 'bio-084',
+    category: '生物',
+    type: 'single',
+    question: 'すい臓のランゲルハンス島のA細胞から分泌され、血糖濃度を上げる働きを持つホルモンはどれか。',
+    options: ['インスリン', 'グルカゴン', 'バソプレシン', 'パラトルモン'],
+    answer: 'グルカゴン',
+    correctAnswers: [1],
+    explanation: 'グルカゴンは肝臓でのグリコーゲンの分解などを促し、血糖濃度を上げる働きを持つ。'
+  },
+  {
+    id: 'bio-085',
+    category: '生物',
+    type: 'written',
+    question: 'ホルモンの分泌量が一定の範囲に保たれるために、最終産物や効果が前の段階に戻って影響を与える仕組みを何というか。',
+    options: [],
+    answer: 'フィードバック',
+    correctAnswers: [],
+    explanation: 'フィードバックは、ある段階の結果が前の段階に影響を与え、全体の働きを調節する仕組みである。'
+  },
+  {
+    id: 'bio-086',
+    category: '生物',
+    type: 'single',
+    question: '血糖濃度の調節において、おもに血液中の糖（グルコース）を貯蔵する標的器官となるのはどこか。',
+    options: ['肺', '肝臓', '心臓', '胃'],
+    answer: '肝臓',
+    correctAnswers: [1],
+    explanation: '肝臓はグルコースをグリコーゲンに変えて貯蔵し、必要に応じてグルコースに戻す働きを持つ。'
+  },
+  {
+    id: 'bio-087',
+    category: '生物',
+    type: 'single',
+    question: '肝臓において、グルコースが多数結合して貯蔵される物質の名前はどれか。',
+    options: ['デンプン', 'グリコーゲン', 'セルロース', 'アミノ酸'],
+    answer: 'グリコーゲン',
+    correctAnswers: [1],
+    explanation: 'グリコーゲンは多数のグルコースが結合した物質で、主に肝臓や筋肉に貯蔵される。'
+  },
+  {
+    id: 'bio-088',
+    category: '生物',
+    type: 'single',
+    question: '肝臓でタンパク質などを分解したときに出る有害なアンモニアを、比較的無害な物質に変えるものはどれか。',
+    options: ['尿素', '乳酸', 'ブドウ糖', '脂肪酸'],
+    answer: '尿素',
+    correctAnswers: [0],
+    explanation: '肝臓では有害なアンモニアが比較的無害な尿素に変えられ、尿として体外に排出される。'
+  },
+  {
+    id: 'bio-089',
+    category: '生物',
+    type: 'single',
+    question: '腎臓のネフロン（腎単位）を構成する、糸球体とそれを包むボーマンのうを合わせた部分を何というか。',
+    options: ['細尿管', '集合管', '腎小体', '腎盂'],
+    answer: '腎小体',
+    correctAnswers: [2],
+    explanation: '腎小体は糸球体とボーマンのうからなり、血液のろ過が行われる部分である。'
+  },
+  {
+    id: 'bio-090',
+    category: '生物',
+    type: 'single',
+    question: '血液が糸球体からボーマンのうへこし出される現象を何というか。',
+    options: ['再吸収', 'ろ過', '分泌', '凝集'],
+    answer: 'ろ過',
+    correctAnswers: [1],
+    explanation: 'ろ過は糸球体で血液中の液体成分などがこし出され、ボーマンのうに入る過程である。'
+  },
+  {
+    id: 'bio-091',
+    category: '生物',
+    type: 'written',
+    question: '腎臓の細尿管や集合管で、原尿中の必要な成分が再び血液中に取り出される過程を何というか。',
+    options: [],
+    answer: '再吸収',
+    correctAnswers: [],
+    explanation: '再吸収は原尿に含まれる水やグルコースなどの必要な成分を、再び血液中に取り戻す過程である。'
+  },
+  {
+    id: 'bio-092',
+    category: '生物',
+    type: 'written',
+    question: '糸球体からボーマンのうにこし出されたばかりの液体成分を何というか。',
+    options: [],
+    answer: '原尿',
+    correctAnswers: [],
+    explanation: '原尿は血液が糸球体でろ過されてできた液体で、細尿管などを通る間に必要な成分が再吸収される。'
+  },
+  {
+    id: 'bio-093',
+    category: '生物',
+    type: 'single',
+    question: '体温や水分量の調節などにおいて、全身の自律神経系や内分泌系を統合している脳の中枢はどこか。',
+    options: ['小脳', '大脳', '視床下部', '延髄'],
+    answer: '視床下部',
+    correctAnswers: [2],
+    explanation: '視床下部は自律神経系や内分泌系を調節し、体温や水分量などの調節に関わる。'
+  },
+  {
+    id: 'bio-094',
+    category: '生物',
+    type: 'single',
+    question: '体内の水分量が減少したとき、脳下垂体後葉から分泌されて腎臓での水の再吸収を促進するホルモンはどれか。',
+    options: ['アドレナリン', 'バソプレシン（抗利尿ホルモン）', 'インスリン', 'チロキシン'],
+    answer: 'バソプレシン（抗利尿ホルモン）',
+    correctAnswers: [1],
+    explanation: 'バソプレシンは腎臓での水の再吸収を促進し、尿量を減らして体内の水分量を保つ。'
+  },
+  {
+    id: 'bio-095',
+    category: '生物',
+    type: 'written',
+    question: '寒冷な環境のときなどに、骨格筋を小刻みに収縮させて発熱量を増やす現象を何というか。',
+    options: [],
+    answer: '震え',
+    correctAnswers: [],
+    explanation: '震えは骨格筋が小刻みに収縮することで熱を生み出し、体温を保とうとする反応である。'
+  },
+  {
+    id: 'bio-096',
+    category: '生物',
+    type: 'single',
+    question: '細菌などの異物が体内に侵入したとき、食作用を行う白血球の組み合わせとして正しいものはどれか。',
+    options: ['好中球・マクロファージ', 'T細胞・B細胞', 'キラーT細胞・NK細胞', '形質細胞・記憶細胞'],
+    answer: '好中球・マクロファージ',
+    correctAnswers: [0],
+    explanation: '好中球やマクロファージは食作用によって細菌などの異物を取り込んで分解する。'
+  },
+  {
+    id: 'bio-097',
+    category: '生物',
+    type: 'single',
+    question: '異物の侵入に対して、過去の感染経験に関わらず最初から備わっている仕組みを何というか。',
+    options: ['獲得免疫（適応免疫）', '自然免疫', '免疫記憶', '二次応答'],
+    answer: '自然免疫',
+    correctAnswers: [1],
+    explanation: '自然免疫は生まれつき備わっている防御の仕組みで、異物の侵入に対してすばやく働く。'
+  },
+  {
+    id: 'bio-098',
+    category: '生物',
+    type: 'single',
+    question: '獲得免疫のうち、T細胞が感染細胞などを直接攻撃して破壊する仕組みを何というか。',
+    options: ['体液性免疫', '細胞性免疫', '自然免疫', '抗原抗体反応'],
+    answer: '細胞性免疫',
+    correctAnswers: [1],
+    explanation: '細胞性免疫では、キラーT細胞などが感染した細胞を直接攻撃する。'
+  },
+  {
+    id: 'bio-099',
+    category: '生物',
+    type: 'single',
+    question: '獲得免疫のうち、B細胞が分化してできた細胞が抗体を産生して行う免疫を何というか。',
+    options: ['細胞性免疫', '体液性免疫', '自然免疫', '炎症'],
+    answer: '体液性免疫',
+    correctAnswers: [1],
+    explanation: '体液性免疫では、B細胞から分化した形質細胞が抗体をつくり、異物に対抗する。'
+  },
+  {
+    id: 'bio-100',
+    category: '生物',
+    type: 'single',
+    question: '骨髄でつくられたT細胞が成熟するために移動する、胸骨の前方にある器官はどれか。',
+    options: ['脾臓', '肝臓', '胸腺', '腎臓'],
+    answer: '胸腺',
+    correctAnswers: [2],
+    explanation: 'T細胞は骨髄でつくられた後、胸腺に移動して成熟する。'
+  },
+  {
+    id: 'bio-101',
+    category: '生物',
+    type: 'written',
+    question: '樹状細胞などが取り込んだ異物の断片を細胞の表面に提示し、リンパ球に伝える働きを何というか。',
+    options: [],
+    answer: '抗原提示',
+    correctAnswers: [],
+    explanation: '抗原提示は、異物の情報をリンパ球に伝え、獲得免疫を始動させる重要な働きである。'
+  },
+  {
+    id: 'bio-102',
+    category: '生物',
+    type: 'written',
+    question: '抗原と特異的に結合するタンパク質の総称を何というか。',
+    options: [],
+    answer: '抗体',
+    correctAnswers: [],
+    explanation: '抗体は抗原と特異的に結合するタンパク質で、免疫グロブリンとも呼ばれる。'
+  },
+  {
+    id: 'bio-103',
+    category: '生物',
+    type: 'written',
+    question: '活性化したB細胞が分化して大きくなり、大量の抗体を産生する細胞を何というか。',
+    options: [],
+    answer: '形質細胞',
+    correctAnswers: [],
+    explanation: '形質細胞は活性化したB細胞から分化し、大量の抗体を産生する細胞である。'
+  },
+  {
+    id: 'bio-104',
+    category: '生物',
+    type: 'single',
+    question: 'あらかじめ無毒化した病原体（抗原）などを接種し、体内に記憶細胞をつくらせる処置を何というか。',
+    options: ['血清療法', '予防接種（ワクチン）', '免疫抑制', '免疫寛容'],
+    answer: '予防接種（ワクチン）',
+    correctAnswers: [1],
+    explanation: '予防接種ではワクチンを接種し、免疫記憶を形成することで、将来の感染に備える。'
+  },
+  {
+    id: 'bio-105',
+    category: '生物',
+    type: 'single',
+    question: '一度免疫ができたあと、同じ抗原が再び体内に侵入したときに起こる、素早く強い免疫応答を何というか。',
+    options: ['一次応答', '二次応答', '自然免疫', '炎症'],
+    answer: '二次応答',
+    correctAnswers: [1],
+    explanation: '二次応答は記憶細胞が働くため、同じ抗原が再び侵入したときに速く強く起こる。'
+  },
+  {
+    id: 'bio-106',
+    category: '生物',
+    type: 'single',
+    question: 'エイズ（AIDS）の原因となるヒト免疫不全ウイルス（HIV）が主に感染し、破壊してしまう細胞はどれか。',
+    options: ['赤血球', 'ヘルパーT細胞', 'キラーT細胞', '好中球'],
+    answer: 'ヘルパーT細胞',
+    correctAnswers: [1],
+    explanation: 'HIVは主にヘルパーT細胞に感染するため、免疫の働きが低下する。'
+  },
+  {
+    id: 'bio-107',
+    category: '生物',
+    type: 'single',
+    question: '臓器移植などの際に、移植された組織が「非自己」と認識されて攻撃を受ける現象を何というか。',
+    options: ['アレルギー', '自己免疫疾患', '拒絶反応', '日和見感染'],
+    answer: '拒絶反応',
+    correctAnswers: [2],
+    explanation: '拒絶反応は、移植された組織を異物として認識し、免疫系が攻撃する反応である。'
+  },
+  {
+    id: 'bio-108',
+    category: '生物',
+    type: 'single',
+    question: '花粉やダニなど、アレルギーを引き起こす原因となる抗原のことを何というか。',
+    options: ['アレルゲン', 'インターフェロン', 'トキソイド', 'マーカー'],
+    answer: 'アレルゲン',
+    correctAnswers: [0],
+    explanation: 'アレルゲンは、花粉やダニなどアレルギー反応の原因となる抗原である。'
+  },
+  {
+    id: 'bio-109',
+    category: '生物',
+    type: 'written',
+    question: '自己の組織や細胞に対して免疫反応が起きてしまい、からだを攻撃してしまう疾患の総称を何というか。',
+    options: [],
+    answer: '自己免疫疾患',
+    correctAnswers: [],
+    explanation: '自己免疫疾患は、本来は自分を守る免疫が、自分自身の組織や細胞を攻撃してしまう疾患である。'
+  },
+  {
+    id: 'bio-110',
+    category: '生物',
+    type: 'written',
+    question: '食物やハチ毒などが原因で急激に起こる、生命に危険を及ぼす重篤なアレルギー症状を何というか。',
+    options: [],
+    answer: 'アナフィラキシーショック',
+    correctAnswers: [],
+    explanation: 'アナフィラキシーショックは、全身に急激なアレルギー反応が起こり、血圧低下などを伴うことがある重篤な状態である。'
+  },
 ]
 
 
