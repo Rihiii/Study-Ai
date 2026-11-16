@@ -1,4 +1,4 @@
- import { useState, useRef, useEffect, useMemo } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { supabase } from './supabase'
 import {
   generateResponse,
@@ -10,6 +10,9 @@ import {
   searchKnowledgeDetailed,
   analyzeKnowledge,
 } from './ai/knowledgeBase'
+import {
+  processLearningMessage,
+} from './ai/learningService'
 import './ChatAI.css'
 
 // ===================================
@@ -34,7 +37,6 @@ const MATH_CATEGORIES = [
   '数c',
 ]
 
-// 長期記憶の初期データ
 const createEmptyMemory = () => ({
   totalAnswered: 0,
   totalCorrect: 0,
@@ -43,7 +45,6 @@ const createEmptyMemory = () => ({
   updatedAt: null,
 })
 
-// 長期記憶の形式を統一
 const normalizeLongTermMemory = (value) => {
   let memory = value
 
@@ -100,35 +101,27 @@ const normalizeCategory = (value) => {
     '数学1': '数1',
     '数i': '数1',
     '数学i': '数1',
-
     '数学a': '数a',
     '数a': '数a',
-
     '数二': '数2',
     '数学2': '数2',
     '数ii': '数2',
     '数学ii': '数2',
-
     '数三': '数3',
     '数学3': '数3',
     '数iii': '数3',
     '数学iii': '数3',
-
     '数学b': '数b',
     '数b': '数b',
-
     '数学c': '数c',
     '数c': '数c',
-
     '現代文': '現代の国語',
     '日本史': '歴史',
     '世界史': '歴史',
     '英文法': '英語',
-
     '生物基礎': '生物',
     '物理基礎': '物理',
     '化学基礎': '化学',
-
     '情報1': '情報',
     '情報i': '情報',
   }
@@ -1651,7 +1644,6 @@ function ChatAI({
   const getWeaknessPriorities = () => {
     const analysis = getLearningAnalysis()
 
-    // 2問以上回答していて正答率80%未満の教科を候補にする
     const weakSubjects = analysis.subjects
       .filter((item) => item.total >= 2)
       .filter((item) => item.accuracy < 80)
@@ -1663,7 +1655,6 @@ function ChatAI({
         return b.total - a.total
       })
 
-    // 同じ問題を2回以上解いていて正答率80%未満の問題
     const weakQuestions = analysis.weakQuestions
       .filter((item) => item.total >= 2)
       .filter((item) => item.accuracy < 80)
@@ -1740,7 +1731,7 @@ function ChatAI({
       .filter((item) => item.total >= 2)
       .slice(0, 3)
       .map(
-       (item) =>
+        (item) =>
           `・${item.subject}：正答率${item.accuracy}%`
       )
       .join('\n')
@@ -1873,22 +1864,17 @@ function ChatAI({
 
     return (
       `📊 最近の学習傾向を分析したよ！🌱\n\n` +
-
       `【最近の学習結果】\n` +
       `・分析対象：直近${recentResults.length}問\n` +
       `・正解：${recentCorrect}問\n` +
       `・不正解：${recentIncorrect}問\n` +
       `・最近の正答率：${recentAccuracy}%\n\n` +
-
       `【最近取り組んだ教科】\n` +
       `${recentSubjectText || 'まだ記録がないよ'}\n\n` +
-
       `【復習をおすすめする教科】\n` +
       `${weakSubjectText}\n\n` +
-
       `【StudyAIからのアドバイス】\n` +
       `${advice}\n\n` +
-
       `これまでの累計回答数は${memory.totalAnswered}問だよ！`
     )
   }
@@ -1996,17 +1982,13 @@ function ChatAI({
 
     return (
       `🎯 StudyAIの苦手分野分析だよ！🌱\n\n` +
-
       `【学習データ】\n` +
       `・分析した回答数：${analysis.total}問\n` +
       `・全体の正答率：${analysis.accuracy}%\n\n` +
-
       `【復習の優先順位】\n` +
       `${subjectText}\n\n` +
-
       `【特に復習したい問題】\n` +
       `${questionText}\n\n` +
-
       `【データがまだ少ない教科】\n` +
       `${
         insufficientSubjects.length > 0
@@ -2017,10 +1999,8 @@ function ChatAI({
               .join('\n')
           : '十分な回答データがあるよ！'
       }\n\n` +
-
       `【StudyAIからの復習アドバイス】\n` +
       `${advice}\n\n` +
-
       `「苦手分野の復習問題を出して」と送ると、` +
       `苦手な教科から復習問題を出題できるよ！`
     )
@@ -2134,7 +2114,78 @@ function ChatAI({
   }
 
   // ===================================
-  // 28. クイックメニュー送信
+  // 28. 説明リクエストの判定
+  // ===================================
+
+  // 登録問題を検索してほしいと明示された場合だけ、
+  // 登録問題データベースを検索する。
+  const isRegisteredKnowledgeRequest = (message) => {
+    const text = normalizeText(message)
+
+    const keywords = [
+      '登録問題',
+      '登録されている問題',
+      '登録した問題',
+      '登録知識',
+      '問題一覧',
+      '登録内容',
+    ]
+
+    return keywords.some((word) =>
+      text.includes(normalizeText(word))
+    )
+  }
+
+  // 「わかりやすく説明して」など、
+  // 説明対象が指定されていないリクエストを判定する。
+  const isGenericExplanationRequest = (message) => {
+    let text = normalizeText(message)
+
+    const removePhrases = [
+      'わかりやすく',
+      '分かりやすく',
+      '詳しく',
+      '簡単に',
+      '簡潔に',
+      '丁寧に',
+      'わかりやすい',
+      '説明してください',
+      '説明して',
+      '解説してください',
+      '解説して',
+      '教えてください',
+      '教えて',
+      '知りたい',
+      'お願い',
+      'お願いします',
+      'ください',
+      'してほしい',
+      'して欲しい',
+      'して',
+      'について',
+      'とは',
+      'を',
+      'の',
+      'これ',
+      'それ',
+      'このこと',
+      'そのこと',
+      'この内容',
+      'その内容',
+    ]
+
+    removePhrases.forEach((phrase) => {
+      text = text.replaceAll(
+        normalizeText(phrase),
+        ''
+      )
+    })
+
+    return text.trim().length === 0
+  }
+
+  // ===================================
+  // 29. クイックメニュー送信
   // ===================================
 
   const sendQuickMessage = (message) => {
@@ -2152,7 +2203,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 29. メッセージ送信
+  // 30. メッセージ送信
   // ===================================
 
   const handleSend = async (
@@ -2180,6 +2231,39 @@ function ChatAI({
     }
 
     setIsSending(true)
+
+    // ===================================
+    // 自律学習：会話から候補を抽出して保存
+    // ===================================
+
+    // 学習処理はチャット本体と分離して実行する。
+    // 保存に失敗しても通常の回答処理には影響させない。
+    processLearningMessage(message)
+      .then((result) => {
+        if (result?.success) {
+          if (result.savedCount > 0) {
+            console.log(
+              '🌱 自律学習：知識を保存したよ！',
+              result
+            )
+          } else {
+            console.log(
+              '🌱 自律学習：今回のメッセージに保存候補はなかったよ。'
+            )
+          }
+        } else {
+          console.warn(
+            '自律学習の保存結果:',
+            result
+          )
+        }
+      })
+      .catch((error) => {
+        console.error(
+          '自律学習処理に失敗したけれど、チャットは続行するよ:',
+          error
+        )
+      })
 
     const userMessage = {
       role: 'user',
@@ -2331,7 +2415,6 @@ function ChatAI({
         let foundQuestions = []
         let weaknessReviewSubjects = []
 
-        // 苦手分野の復習出題
         if (isWeaknessReview) {
           const {
             weakSubjects,
@@ -2597,16 +2680,46 @@ function ChatAI({
       }
 
       // ===================================
-      // 6. 登録問題について質問
+      // 6. 登録問題・一般的な説明リクエスト
       // ===================================
 
       else if (
         isExplanationRequest ||
         intent === 'explain'
       ) {
-        responseMessage = {
-          role: 'ai',
-          text: createKnowledgeResponse(message),
+        if (isRegisteredKnowledgeRequest(message)) {
+          // 登録問題について明示的に聞かれた場合だけ検索する。
+          responseMessage = {
+            role: 'ai',
+            text: createKnowledgeResponse(message),
+          }
+
+        } else if (
+          isGenericExplanationRequest(message)
+        ) {
+          // 説明対象が指定されていない場合は確認する。
+          responseMessage = {
+            role: 'ai',
+            text:
+              'もちろん！🌱 わかりやすく説明するよ！\n\n' +
+              '何について説明してほしい？\n' +
+              '教科・単元・知りたい内容などを送ってね！\n\n' +
+              '例えば、\n' +
+              '・二次関数のグラフについて\n' +
+              '・英語の現在完了形について\n' +
+              '・細胞分裂の仕組みについて\n\n' +
+              'という感じで送ってくれれば大丈夫だよ！',
+          }
+
+        } else {
+          // 説明したい内容が指定されている場合は、
+          // 登録問題を勝手に検索せず、通常の説明処理へ渡す。
+          responseMessage = {
+            role: 'ai',
+            text: generateResponse(message, {
+              longTermMemory,
+            }),
+          }
         }
       }
 
@@ -2624,7 +2737,7 @@ function ChatAI({
       }
 
       // ===================================
-      // 30. Supabaseに会話を保存
+      // 31. Supabaseに会話を保存
       // ===================================
 
       const { error } = await supabase
@@ -2677,7 +2790,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 31. 自動スクロール
+  // 32. 自動スクロール
   // ===================================
 
   useEffect(() => {
@@ -2687,7 +2800,7 @@ function ChatAI({
   }, [messages])
 
   // ===================================
-  // 32. 画面表示
+  // 33. 画面表示
   // ===================================
 
   return (
