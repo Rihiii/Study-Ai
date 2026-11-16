@@ -2,8 +2,17 @@
 import { useState } from 'react'
 import './QuestionList.css'
 
-function QuestionList({ questions, onBack, onDelete, onEdit }) {
-  const [selectedCategory, setSelectedCategory] = useState('すべて')
+function QuestionList({
+  questions,
+  questionProgress = {},
+  onToggleManualReview,
+  onBack,
+  onDelete,
+  onEdit,
+}) {
+  const [selectedCategory, setSelectedCategory] =
+    useState('すべて')
+
   const [expandedId, setExpandedId] = useState(null)
   const [editingId, setEditingId] = useState(null)
   const [editData, setEditData] = useState(null)
@@ -12,6 +21,10 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
   // 一括削除用
   const [selectedIds, setSelectedIds] = useState([])
   const [deleting, setDeleting] = useState(false)
+
+  // 復習チェック保存中の問題ID
+  const [manualSavingIds, setManualSavingIds] =
+    useState([])
 
   const categories = [
     '現代の国語',
@@ -24,6 +37,28 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
     '歴史',
     '情報',
   ]
+
+  // 問題IDを取得
+  const getQuestionId = (item) => {
+    return String(item.cloudId || item.id || '')
+  }
+
+  // 問題の学習進捗を取得
+  const getProgress = (item) => {
+    const questionId = getQuestionId(item)
+
+    return (
+      questionProgress?.[questionId] || {
+        wrong_count: 0,
+        weakness_score: 0,
+        consecutive_correct: 0,
+        mastered: false,
+        manual_review: false,
+        last_answered_at: null,
+        last_asked_at: null,
+      }
+    )
+  }
 
   // 難易度の表示名
   const getDifficultyLabel = (difficulty) => {
@@ -116,7 +151,6 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
     const failedIds = []
 
     try {
-      // 1問ずつ削除処理を実行
       for (const item of targets) {
         try {
           const result = await onDelete(item.id)
@@ -137,7 +171,6 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
         }
       }
 
-      // 削除できなかった問題だけ選択状態に残す
       setSelectedIds(failedIds)
 
       if (failedIds.length === 0) {
@@ -155,6 +188,51 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
       }
     } finally {
       setDeleting(false)
+    }
+  }
+
+  // 復習チェックの切り替え
+  const handleToggleManualReview = async (
+    item,
+    checked
+  ) => {
+    if (
+      !onToggleManualReview ||
+      manualSavingIds.includes(item.id)
+    ) {
+      return
+    }
+
+    const questionId = getQuestionId(item)
+
+    setManualSavingIds((prev) => [
+      ...prev,
+      item.id,
+    ])
+
+    try {
+      const result = await onToggleManualReview(
+        questionId,
+        checked
+      )
+
+      if (result === false) {
+        alert('復習チェックを保存できませんでした。')
+      }
+    } catch (error) {
+      console.error(
+        '復習チェックの保存に失敗:',
+        error
+      )
+
+      alert(
+        '復習チェックを保存できませんでした: ' +
+        (error?.message || '原因不明')
+      )
+    } finally {
+      setManualSavingIds((prev) =>
+        prev.filter((id) => id !== item.id)
+      )
     }
   }
 
@@ -182,6 +260,7 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
       ...item,
       type: item.type || 'written',
       difficulty: item.difficulty || 'normal',
+      chapter: item.chapter || '',
       options: [...(item.options || [])],
       correctAnswers: [...(item.correctAnswers || [])],
       explanation: item.explanation || '',
@@ -227,7 +306,9 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
       correctAnswers: prev.correctAnswers
         .filter((answerIndex) => answerIndex !== index)
         .map((answerIndex) =>
-          answerIndex > index ? answerIndex - 1 : answerIndex
+          answerIndex > index
+            ? answerIndex - 1
+            : answerIndex
         ),
     }))
   }
@@ -254,6 +335,7 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
     })
   }
 
+  // 編集内容を保存
   const saveEditing = async () => {
     if (!editData.question?.trim()) {
       alert('問題文を入力してね！')
@@ -265,7 +347,11 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
       return
     }
 
-    if (!['easy', 'normal', 'hard'].includes(editData.difficulty)) {
+    if (
+      !['easy', 'normal', 'hard'].includes(
+        editData.difficulty
+      )
+    ) {
       alert('難易度を選んでね！')
       return
     }
@@ -281,7 +367,11 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
         return
       }
 
-      if (editData.options.some((option) => !option.trim())) {
+      if (
+        editData.options.some(
+          (option) => !option.trim()
+        )
+      ) {
         alert('空欄の選択肢があるよ！')
         return
       }
@@ -306,15 +396,21 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
       await onEdit(editingId, {
         ...editData,
         question: editData.question.trim(),
+        chapter: (editData.chapter || '').trim(),
         answer: (editData.answer || '').trim(),
-        explanation: (editData.explanation || '').trim(),
+        explanation: (
+          editData.explanation || ''
+        ).trim(),
         difficulty: editData.difficulty || 'normal',
       })
 
       alert('問題を編集して保存したよ！🎉')
       cancelEditing()
     } catch (error) {
-      alert('編集を保存できませんでした: ' + error.message)
+      alert(
+        '編集を保存できませんでした: ' +
+        (error?.message || '原因不明')
+      )
     } finally {
       setSaving(false)
     }
@@ -323,7 +419,10 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
   return (
     <main className="list-page">
       <header className="list-header">
-        <button onClick={onBack} className="list-back">
+        <button
+          onClick={onBack}
+          className="list-back"
+        >
           ←
         </button>
 
@@ -348,19 +447,23 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
         <h3>カテゴリー</h3>
 
         <div className="category-scroll">
-          {['すべて', ...categories].map((category) => (
-            <button
-              key={category}
-              className={
-                selectedCategory === category
-                  ? 'category-chip active'
-                  : 'category-chip'
-              }
-              onClick={() => setSelectedCategory(category)}
-            >
-              {category}
-            </button>
-          ))}
+          {['すべて', ...categories].map(
+            (category) => (
+              <button
+                key={category}
+                className={
+                  selectedCategory === category
+                    ? 'category-chip active'
+                    : 'category-chip'
+                }
+                onClick={() =>
+                  setSelectedCategory(category)
+                }
+              >
+                {category}
+              </button>
+            )
+          )}
         </div>
       </section>
 
@@ -412,6 +515,7 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
                     accentColor: '#269b68',
                   }}
                 />
+
                 {allSelected
                   ? '表示中の問題をすべて解除'
                   : '表示中の問題をすべて選択'}
@@ -483,338 +587,539 @@ function QuestionList({ questions, onBack, onDelete, onEdit }) {
           <div className="list-empty">
             <span>🌱</span>
             <h3>まだ問題がないよ！</h3>
-            <p>問題を登録するとここに表示されるよ。</p>
+            <p>
+              問題を登録するとここに表示されるよ。
+            </p>
           </div>
         ) : (
-          filteredQuestions.map((item) => (
-            <article className="question-item" key={item.id}>
-              {/* 問題の選択チェックボックス */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '10px 14px 0',
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={selectedIds.includes(item.id)}
-                  onChange={() => toggleSelect(item.id)}
-                  disabled={deleting || saving}
-                  aria-label={`${item.question}を選択`}
-                  style={{
-                    width: '20px',
-                    height: '20px',
-                    accentColor: '#269b68',
-                    cursor: 'pointer',
-                    flexShrink: 0,
-                  }}
-                />
+          filteredQuestions.map((item) => {
+            const progress = getProgress(item)
+            const manualReview = Boolean(
+              progress.manual_review
+            )
 
-                <span
+            const isManualSaving =
+              manualSavingIds.includes(item.id)
+
+            return (
+              <article
+                className="question-item"
+                key={item.id}
+              >
+                {/* 問題の選択チェックボックス */}
+                <div
                   style={{
-                    color: '#718078',
-                    fontSize: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    padding: '10px 14px 0',
                   }}
                 >
-                  {selectedIds.includes(item.id)
-                    ? '選択中'
-                    : '削除する場合は選択'}
-                </span>
-              </div>
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(item.id)}
+                    onChange={() =>
+                      toggleSelect(item.id)
+                    }
+                    disabled={deleting || saving}
+                    aria-label={`${item.question}を選択`}
+                    style={{
+                      width: '20px',
+                      height: '20px',
+                      accentColor: '#269b68',
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                    }}
+                  />
 
-              <button
-                className="question-item-main"
-                onClick={() => {
-                  if (editingId === item.id) return
-
-                  setExpandedId(
-                    expandedId === item.id ? null : item.id
-                  )
-                }}
-              >
-                <div className="question-item-top">
-                  <span className="question-category">
-                    {item.category || '未分類'}
-                  </span>
-
-                  <span className="question-type">
-                    {getTypeLabel(item.type)}
-                  </span>
-
-                  <span className="question-difficulty">
-                    {getDifficultyLabel(item.difficulty)}
+                  <span
+                    style={{
+                      color: '#718078',
+                      fontSize: '12px',
+                    }}
+                  >
+                    {selectedIds.includes(item.id)
+                      ? '選択中'
+                      : '削除する場合は選択'}
                   </span>
                 </div>
 
-                <p className="question-item-text">
-                  {item.question}
-                </p>
+                {/* 復習チェック */}
+                <div
+                  style={{
+                    padding: '10px 14px',
+                    background: manualReview
+                      ? '#e8f6ed'
+                      : 'transparent',
+                    borderRadius: '10px',
+                    margin: '8px 12px 0',
+                  }}
+                >
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '9px',
+                      color: manualReview
+                        ? '#21834f'
+                        : '#66766c',
+                      fontSize: '13px',
+                      fontWeight: 'bold',
+                      cursor: onToggleManualReview
+                        ? 'pointer'
+                        : 'default',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={manualReview}
+                      disabled={
+                        !onToggleManualReview ||
+                        isManualSaving ||
+                        deleting
+                      }
+                      onChange={(e) =>
+                        handleToggleManualReview(
+                          item,
+                          e.target.checked
+                        )
+                      }
+                      style={{
+                        width: '19px',
+                        height: '19px',
+                        accentColor: '#269b68',
+                      }}
+                    />
 
-                <span className="question-expand">
-                  {expandedId === item.id
-                    ? '閉じる ▲'
-                    : '答えを見る ▼'}
-                </span>
-              </button>
+                    {isManualSaving
+                      ? '保存中...'
+                      : manualReview
+                        ? '⭐ 復習リストに登録済み'
+                        : '☆ 復習リストに追加'}
+                  </label>
+                </div>
 
-              {expandedId === item.id && (
-                <div className="question-answer-area">
-                  {editingId === item.id && editData ? (
-                    <div className="question-edit-form">
-                      <h3>✏️ 問題を編集</h3>
+                <button
+                  className="question-item-main"
+                  onClick={() => {
+                    if (editingId === item.id) return
 
-                      <label>問題文</label>
+                    setExpandedId(
+                      expandedId === item.id
+                        ? null
+                        : item.id
+                    )
+                  }}
+                >
+                  <div className="question-item-top">
+                    <span className="question-category">
+                      {item.category || '未分類'}
+                    </span>
 
-                      <textarea
-                        value={editData.question}
-                        onChange={(e) =>
-                          changeField('question', e.target.value)
-                        }
-                        rows={4}
-                      />
+                    <span className="question-type">
+                      {getTypeLabel(item.type)}
+                    </span>
 
-                      <label>カテゴリー</label>
+                    <span className="question-difficulty">
+                      {getDifficultyLabel(item.difficulty)}
+                    </span>
+                  </div>
 
-                      <select
-                        value={editData.category || ''}
-                        onChange={(e) =>
-                          changeField('category', e.target.value)
-                        }
-                      >
-                        <option value="">
-                          選択してください
-                        </option>
+                  {item.chapter && (
+                    <p
+                      style={{
+                        margin: '7px 0 0',
+                        color: '#269b68',
+                        fontSize: '12px',
+                        fontWeight: 'bold',
+                      }}
+                    >
+                      📖 {item.chapter}
+                    </p>
+                  )}
 
-                        {categories.map((category) => (
-                          <option
-                            key={category}
-                            value={category}
-                          >
-                            {category}
+                  <p className="question-item-text">
+                    {item.question}
+                  </p>
+
+                  <span className="question-expand">
+                    {expandedId === item.id
+                      ? '閉じる ▲'
+                      : '答えを見る ▼'}
+                  </span>
+                </button>
+
+                {expandedId === item.id && (
+                  <div className="question-answer-area">
+                    {editingId === item.id && editData ? (
+                      <div className="question-edit-form">
+                        <h3>✏️ 問題を編集</h3>
+
+                        <label>問題文</label>
+
+                        <textarea
+                          value={editData.question}
+                          onChange={(e) =>
+                            changeField(
+                              'question',
+                              e.target.value
+                            )
+                          }
+                          rows={4}
+                        />
+
+                        <label>カテゴリー</label>
+
+                        <select
+                          value={editData.category || ''}
+                          onChange={(e) =>
+                            changeField(
+                              'category',
+                              e.target.value
+                            )
+                          }
+                        >
+                          <option value="">
+                            選択してください
                           </option>
-                        ))}
 
-                        {editData.category &&
-                          !categories.includes(editData.category) && (
-                            <option value={editData.category}>
-                              {editData.category}
-                            </option>
-                          )}
-                      </select>
-
-                      <label>難易度</label>
-
-                      <select
-                        value={editData.difficulty || 'normal'}
-                        onChange={(e) =>
-                          changeField('difficulty', e.target.value)
-                        }
-                      >
-                        <option value="easy">🟢 簡単</option>
-                        <option value="normal">🟡 普通</option>
-                        <option value="hard">🔴 難しい</option>
-                      </select>
-
-                      <label>問題形式</label>
-
-                      <select
-                        value={editData.type}
-                        onChange={(e) => {
-                          const type = e.target.value
-
-                          setEditData((prev) => ({
-                            ...prev,
-                            type,
-                            answer:
-                              type === 'written'
-                                ? prev.answer || ''
-                                : '',
-                            options:
-                              type === 'written'
-                                ? []
-                                : prev.options.length >= 2
-                                  ? prev.options
-                                  : ['', ''],
-                            correctAnswers:
-                              type === 'written'
-                                ? []
-                                : prev.correctAnswers,
-                          }))
-                        }}
-                      >
-                        <option value="written">記述問題</option>
-                        <option value="single">単一選択</option>
-                        <option value="multiple">複数選択</option>
-                      </select>
-
-                      {editData.type === 'written' ? (
-                        <>
-                          <label>答え</label>
-
-                          <textarea
-                            value={editData.answer || ''}
-                            onChange={(e) =>
-                              changeField('answer', e.target.value)
-                            }
-                            rows={3}
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <label>
-                            選択肢（正解にチェック）
-                          </label>
-
-                          {editData.options.map((option, index) => (
-                            <div
-                              className="edit-option-row"
-                              key={index}
+                          {categories.map((category) => (
+                            <option
+                              key={category}
+                              value={category}
                             >
-                              <input
-                                type="checkbox"
-                                checked={editData.correctAnswers.includes(index)}
-                                onChange={() =>
-                                  toggleCorrectAnswer(index)
-                                }
-                              />
-
-                              <input
-                                type="text"
-                                value={option}
-                                placeholder={`選択肢 ${index + 1}`}
-                                onChange={(e) =>
-                                  changeOption(index, e.target.value)
-                                }
-                              />
-
-                              <button
-                                type="button"
-                                onClick={() => removeOption(index)}
-                              >
-                                削除
-                              </button>
-                            </div>
+                              {category}
+                            </option>
                           ))}
+
+                          {editData.category &&
+                            !categories.includes(
+                              editData.category
+                            ) && (
+                              <option
+                                value={editData.category}
+                              >
+                                {editData.category}
+                              </option>
+                            )}
+                        </select>
+
+                        <label>章・単元</label>
+
+                        <input
+                          type="text"
+                          value={editData.chapter || ''}
+                          onChange={(e) =>
+                            changeField(
+                              'chapter',
+                              e.target.value
+                            )
+                          }
+                          placeholder="例：ホルモン、免疫、二次関数"
+                        />
+
+                        <label>難易度</label>
+
+                        <select
+                          value={
+                            editData.difficulty || 'normal'
+                          }
+                          onChange={(e) =>
+                            changeField(
+                              'difficulty',
+                              e.target.value
+                            )
+                          }
+                        >
+                          <option value="easy">
+                            🟢 簡単
+                          </option>
+
+                          <option value="normal">
+                            🟡 普通
+                          </option>
+
+                          <option value="hard">
+                            🔴 難しい
+                          </option>
+                        </select>
+
+                        <label>問題形式</label>
+
+                        <select
+                          value={editData.type}
+                          onChange={(e) => {
+                            const type = e.target.value
+
+                            setEditData((prev) => ({
+                              ...prev,
+                              type,
+                              answer:
+                                type === 'written'
+                                  ? prev.answer || ''
+                                  : '',
+                              options:
+                                type === 'written'
+                                  ? []
+                                  : prev.options.length >= 2
+                                    ? prev.options
+                                    : ['', ''],
+                              correctAnswers:
+                                type === 'written'
+                                  ? []
+                                  : prev.correctAnswers,
+                            }))
+                          }}
+                        >
+                          <option value="written">
+                            記述問題
+                          </option>
+
+                          <option value="single">
+                            単一選択
+                          </option>
+
+                          <option value="multiple">
+                            複数選択
+                          </option>
+                        </select>
+
+                        {editData.type === 'written' ? (
+                          <>
+                            <label>答え</label>
+
+                            <textarea
+                              value={editData.answer || ''}
+                              onChange={(e) =>
+                                changeField(
+                                  'answer',
+                                  e.target.value
+                                )
+                              }
+                              rows={3}
+                            />
+                          </>
+                        ) : (
+                          <>
+                            <label>
+                              選択肢（正解にチェック）
+                            </label>
+
+                            {editData.options.map(
+                              (option, index) => (
+                                <div
+                                  className="edit-option-row"
+                                  key={index}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={editData.correctAnswers.includes(
+                                      index
+                                    )}
+                                    onChange={() =>
+                                      toggleCorrectAnswer(index)
+                                    }
+                                  />
+
+                                  <input
+                                    type="text"
+                                    value={option}
+                                    placeholder={`選択肢 ${index + 1}`}
+                                    onChange={(e) =>
+                                      changeOption(
+                                        index,
+                                        e.target.value
+                                      )
+                                    }
+                                  />
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      removeOption(index)
+                                    }
+                                  >
+                                    削除
+                                  </button>
+                                </div>
+                              )
+                            )}
+
+                            <button
+                              type="button"
+                              className="edit-add-option"
+                              onClick={addOption}
+                            >
+                              ＋ 選択肢を追加
+                            </button>
+                          </>
+                        )}
+
+                        <label>💡 解説（任意）</label>
+
+                        <textarea
+                          value={editData.explanation || ''}
+                          onChange={(e) =>
+                            changeField(
+                              'explanation',
+                              e.target.value
+                            )
+                          }
+                          rows={5}
+                          placeholder="答えの理由や解き方、覚えておきたいポイントを書いてね。"
+                        />
+
+                        <div className="edit-action-row">
+                          <button
+                            type="button"
+                            className="edit-cancel"
+                            onClick={cancelEditing}
+                            disabled={saving}
+                          >
+                            キャンセル
+                          </button>
 
                           <button
                             type="button"
-                            className="edit-add-option"
-                            onClick={addOption}
+                            className="edit-save"
+                            onClick={saveEditing}
+                            disabled={saving}
                           >
-                            ＋ 選択肢を追加
+                            {saving
+                              ? '保存中...'
+                              : '変更を保存'}
                           </button>
-                        </>
-                      )}
-
-                      <label>💡 解説（任意）</label>
-
-                      <textarea
-                        value={editData.explanation || ''}
-                        onChange={(e) =>
-                          changeField('explanation', e.target.value)
-                        }
-                        rows={5}
-                        placeholder="答えの理由や解き方、覚えておきたいポイントを書いてね。"
-                      />
-
-                      <div className="edit-action-row">
-                        <button
-                          type="button"
-                          className="edit-cancel"
-                          onClick={cancelEditing}
-                          disabled={saving}
-                        >
-                          キャンセル
-                        </button>
-
-                        <button
-                          type="button"
-                          className="edit-save"
-                          onClick={saveEditing}
-                          disabled={saving}
-                        >
-                          {saving ? '保存中...' : '変更を保存'}
-                        </button>
+                        </div>
                       </div>
-                    </div>
-                  ) : (
-                    <>
-                      <strong>難易度</strong>
-                      <p>
-                        {getDifficultyLabel(item.difficulty)}
-                      </p>
+                    ) : (
+                      <>
+                        <strong>難易度</strong>
 
-                      {item.type === 'single' ||
-                      item.type === 'multiple' ? (
-                        <>
-                          <strong>選択肢</strong>
+                        <p>
+                          {getDifficultyLabel(
+                            item.difficulty
+                          )}
+                        </p>
 
-                          <ul>
-                            {(item.options || []).map(
-                              (option, index) => (
-                                <li key={index}>
-                                  {option}
+                        <strong>章・単元</strong>
 
-                                  {(item.correctAnswers || []).includes(
-                                    index
-                                  ) && ' ✓ 正解'}
-                                </li>
-                              )
-                            )}
-                          </ul>
-                        </>
-                      ) : null}
+                        <p>
+                          {item.chapter || '未設定'}
+                        </p>
 
-                      <strong>正しい答え</strong>
-                      <p>{getCorrectAnswer(item)}</p>
+                        <strong>学習状況</strong>
 
-                      {item.explanation && (
-                        <>
-                          <strong>💡 解説</strong>
-                          <p>{item.explanation}</p>
-                        </>
-                      )}
+                        <p>
+                          間違えた回数：
+                          {progress.wrong_count || 0}回
+                        </p>
 
-                      <button
-                        type="button"
-                        className="question-edit-button"
-                        onClick={() => startEditing(item)}
-                      >
-                        ✏️ この問題を編集
-                      </button>
+                        <p>
+                          苦手スコア：
+                          {progress.weakness_score || 0}
+                        </p>
 
-                      <button
-                        type="button"
-                        className="question-delete"
-                        onClick={async () => {
-                          if (
-                            window.confirm('この問題を削除する？')
-                          ) {
-                            try {
-                              await onDelete(item.id)
+                        <p>
+                          連続正解：
+                          {progress.consecutive_correct || 0}回
+                        </p>
 
-                              setSelectedIds((prev) =>
-                                prev.filter((id) => id !== item.id)
-                              )
+                        <p>
+                          {progress.mastered
+                            ? '🏆 習得済み'
+                            : '📘 学習中'}
+                        </p>
 
-                              setExpandedId(null)
-                            } catch (error) {
-                              console.error(error)
-                              alert('問題を削除できませんでした。')
-                            }
+                        {item.type === 'single' ||
+                        item.type === 'multiple' ? (
+                          <>
+                            <strong>選択肢</strong>
+
+                            <ul>
+                              {(item.options || []).map(
+                                (option, index) => (
+                                  <li key={index}>
+                                    {option}
+
+                                    {(item.correctAnswers || []).includes(
+                                      index
+                                    ) && ' ✓ 正解'}
+                                  </li>
+                                )
+                              )}
+                            </ul>
+                          </>
+                        ) : null}
+
+                        <strong>正しい答え</strong>
+
+                        <p>
+                          {getCorrectAnswer(item)}
+                        </p>
+
+                        {item.explanation && (
+                          <>
+                            <strong>💡 解説</strong>
+                            <p>{item.explanation}</p>
+                          </>
+                        )}
+
+                        <button
+                          type="button"
+                          className="question-edit-button"
+                          onClick={() =>
+                            startEditing(item)
                           }
-                        }}
-                      >
-                        🗑 この問題を削除
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
-            </article>
-          ))
+                        >
+                          ✏️ この問題を編集
+                        </button>
+
+                        <button
+                          type="button"
+                          className="question-delete"
+                          onClick={async () => {
+                            if (
+                              window.confirm(
+                                'この問題を削除する？'
+                              )
+                            ) {
+                              try {
+                                const result =
+                                  await onDelete(item.id)
+
+                                if (result === false) {
+                                  alert(
+                                    '問題を削除できませんでした。'
+                                  )
+                                  return
+                                }
+
+                                setSelectedIds((prev) =>
+                                  prev.filter(
+                                    (id) => id !== item.id
+                                  )
+                                )
+
+                                setExpandedId(null)
+                              } catch (error) {
+                                console.error(error)
+
+                                alert(
+                                  '問題を削除できませんでした。'
+                                )
+                              }
+                            }
+                          }}
+                        >
+                          🗑 この問題を削除
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </article>
+            )
+          })
         )}
       </section>
     </main>
