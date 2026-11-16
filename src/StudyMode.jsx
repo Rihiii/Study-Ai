@@ -59,7 +59,7 @@ function StudyMode({ questions, userId, onBack }) {
     savedProgress?.format ?? 'all'
   )
 
-  // ★ 難易度フィルター
+  // 難易度フィルター
   const [difficulty, setDifficulty] = useState(
     savedProgress?.difficulty ?? 'all'
   )
@@ -162,19 +162,16 @@ function StudyMode({ questions, userId, onBack }) {
     const questionCategory = q.category || '未分類'
     const questionType = q.type || 'written'
 
-    // カテゴリー判定
     const categoryMatch =
       category === 'すべて' ||
       questionCategory === category
 
-    // 問題形式判定
     const formatMatch =
       format === 'all' ||
       (format === 'written' && questionType === 'written') ||
       (format === 'choice' && questionType !== 'written')
 
-    // 難易度判定
-    // 難易度が未設定の古い問題は「普通」として扱う
+    // 難易度未設定の問題は普通として扱う
     const questionDifficulty = q.difficulty || 'normal'
 
     const difficultyMatch =
@@ -232,10 +229,7 @@ function StudyMode({ questions, userId, onBack }) {
 
     setStudyQuestions(selected)
     setCurrentIndex(0)
-
-    // 新しい学習セットなので回答を初期化
     setAnswersByQuestion({})
-
     setCorrectCount(0)
     setFinished(false)
   }
@@ -285,7 +279,6 @@ function StudyMode({ questions, userId, onBack }) {
         return
       }
 
-      // 現在の問題だけに正誤判定を保存
       setAnswersByQuestion((prev) => ({
         ...prev,
         [currentIndex]: {
@@ -310,7 +303,6 @@ function StudyMode({ questions, userId, onBack }) {
   }
 
   // 問題移動
-  // 回答はリセットしない
   const changeQuestion = (index) => {
     setCurrentIndex(index)
   }
@@ -374,9 +366,7 @@ function StudyMode({ questions, userId, onBack }) {
     )
   }
 
-  // ===================================
   // 学習設定画面
-  // ===================================
   if (studyQuestions.length === 0) {
     return (
       <main className="study-page">
@@ -413,9 +403,7 @@ function StudyMode({ questions, userId, onBack }) {
                       ? 'study-option selected'
                       : 'study-option'
                   }
-                  onClick={() =>
-                    setQuestionCount(count)
-                  }
+                  onClick={() => setQuestionCount(count)}
                 >
                   {count}問
                 </button>
@@ -429,9 +417,7 @@ function StudyMode({ questions, userId, onBack }) {
 
             <select
               value={category}
-              onChange={(e) =>
-                setCategory(e.target.value)
-              }
+              onChange={(e) => setCategory(e.target.value)}
             >
               <option value="すべて">
                 すべてのカテゴリー
@@ -451,9 +437,7 @@ function StudyMode({ questions, userId, onBack }) {
 
             <select
               value={format}
-              onChange={(e) =>
-                setFormat(e.target.value)
-              }
+              onChange={(e) => setFormat(e.target.value)}
             >
               <option value="all">すべて</option>
               <option value="written">記述式</option>
@@ -461,15 +445,13 @@ function StudyMode({ questions, userId, onBack }) {
             </select>
           </div>
 
-          {/* ★ 難易度 */}
+          {/* 難易度 */}
           <div className="study-input-area">
             <p>🎯 問題の難易度</p>
 
             <select
               value={difficulty}
-              onChange={(e) =>
-                setDifficulty(e.target.value)
-              }
+              onChange={(e) => setDifficulty(e.target.value)}
             >
               <option value="all">
                 すべての難易度
@@ -525,9 +507,7 @@ function StudyMode({ questions, userId, onBack }) {
     )
   }
 
-  // ===================================
   // 結果画面
-  // ===================================
   if (finished) {
     const total = studyQuestions.length
     const percentage = Math.round(
@@ -585,9 +565,7 @@ function StudyMode({ questions, userId, onBack }) {
     )
   }
 
-  // ===================================
-  // 問題画面
-  // ===================================
+  // 問題が取得できない場合
   if (!currentQuestion) {
     return (
       <main className="study-page">
@@ -606,6 +584,7 @@ function StudyMode({ questions, userId, onBack }) {
     )
   }
 
+  // 問題画面
   return (
     <main className="study-page">
       <header className="study-header">
@@ -641,61 +620,45 @@ function StudyMode({ questions, userId, onBack }) {
       <section className="study-card">
 
         {/* カテゴリー・難易度 */}
-<div className="study-question-info">
-  <span className="study-category">
-    {currentQuestion.category || '未分類'}
-  </span>
+        <div className="study-question-info">
+          <span className="study-category">
+            {currentQuestion.category || '未分類'}
+          </span>
 
-  <span
-    className={`study-difficulty difficulty-${
-      currentQuestion.difficulty || 'normal'
-    }`}
-  >
-    {getDifficultyLabel(
-      currentQuestion.difficulty || 'normal'
-    )}
-  </span>
-</div>
+          <span
+            className={`study-difficulty difficulty-${
+              currentQuestion.difficulty || 'normal'
+            }`}
+          >
+            {getDifficultyLabel(
+              currentQuestion.difficulty || 'normal'
+            )}
+          </span>
+        </div>
 
         <p className="study-label">
           QUESTION
         </p>
 
         <h2>{currentQuestion.question}</h2>
-        {/* 問題画像 */}
-{currentQuestion.imageUrl && (
-  <div className="study-question-image">
-    <img
-      src={currentQuestion.imageUrl}
-      alt="問題に関連する画像"
-      loading="lazy"
-      onError={(e) => {
-        e.currentTarget.style.display = 'none'
-      }}
-    />
-    {currentQuestion.imageCaption && (
-      <p>{currentQuestion.imageCaption}</p>
-    )}
-  </div>
-)}
 
-{/* 問題画像 */}
-{currentQuestion.imageUrl && (
-  <div className="study-question-image">
-    <img
-      src={currentQuestion.imageUrl}
-      alt="問題に関連する画像"
-      loading="lazy"
-      onError={(e) => {
-        e.currentTarget.style.display = 'none'
-      }}
-    />
-    {currentQuestion.imageCaption && (
-      <p>{currentQuestion.imageCaption}</p>
-    )}
-  </div>
-)}
+        {/* 問題画像：ここは1か所だけ */}
+        {currentQuestion.imageUrl && (
+          <div className="study-question-image">
+            <img
+              src={currentQuestion.imageUrl}
+              alt="問題に関連する画像"
+              loading="lazy"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none'
+              }}
+            />
 
+            {currentQuestion.imageCaption && (
+              <p>{currentQuestion.imageCaption}</p>
+            )}
+          </div>
+        )}
 
         {/* 記述問題 */}
         {type === 'written' ? (
@@ -749,9 +712,7 @@ function StudyMode({ questions, userId, onBack }) {
                       type="button"
                       key={index}
                       className={className}
-                      onClick={() =>
-                        toggleOption(index)
-                      }
+                      onClick={() => toggleOption(index)}
                       disabled={checked}
                     >
                       {type === 'single' ? '◯' : '□'} {option}

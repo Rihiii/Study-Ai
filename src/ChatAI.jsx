@@ -1,5 +1,4 @@
-
-import { useState, useRef, useEffect, useMemo } from 'react'
+ import { useState, useRef, useEffect, useMemo } from 'react'
 import { supabase } from './supabase'
 import {
   generateResponse,
@@ -26,7 +25,73 @@ const normalizeText = (value) =>
 const normalizeAnswer = (value) =>
   normalizeText(value).trim()
 
-// 数学全体と数学Ⅰなどを区別する
+const MATH_CATEGORIES = [
+  '数1',
+  '数2',
+  '数3',
+  '数a',
+  '数b',
+  '数c',
+]
+
+// 長期記憶の初期データ
+const createEmptyMemory = () => ({
+  totalAnswered: 0,
+  totalCorrect: 0,
+  subjectStats: {},
+  recentResults: [],
+  updatedAt: null,
+})
+
+// 長期記憶の形式を統一
+const normalizeLongTermMemory = (value) => {
+  let memory = value
+
+  if (typeof memory === 'string') {
+    try {
+      memory = JSON.parse(memory)
+    } catch {
+      return createEmptyMemory()
+    }
+  }
+
+  if (
+    !memory ||
+    typeof memory !== 'object' ||
+    Array.isArray(memory)
+  ) {
+    return createEmptyMemory()
+  }
+
+  const subjectStats =
+    memory.subjectStats &&
+    typeof memory.subjectStats === 'object' &&
+    !Array.isArray(memory.subjectStats)
+      ? memory.subjectStats
+      : {}
+
+  const recentResults = Array.isArray(
+    memory.recentResults
+  )
+    ? memory.recentResults.slice(-50)
+    : []
+
+  return {
+    ...createEmptyMemory(),
+    ...memory,
+    totalAnswered: Math.max(
+      0,
+      Number(memory.totalAnswered) || 0
+    ),
+    totalCorrect: Math.max(
+      0,
+      Number(memory.totalCorrect) || 0
+    ),
+    subjectStats,
+    recentResults,
+  }
+}
+
 const normalizeCategory = (value) => {
   const text = normalizeText(value)
 
@@ -68,7 +133,6 @@ const normalizeCategory = (value) => {
     '情報i': '情報',
   }
 
-  // 「数学」単独は数1に変換しない
   return aliases[text] || text
 }
 
@@ -139,7 +203,62 @@ const isQuestionCommand = (message) => {
 }
 
 // ===================================
-// 3. 出題数取得
+// 3. 最近の学習傾向リクエスト判定
+// ===================================
+
+const isLearningTrendRequest = (message) => {
+  const text = normalizeText(message)
+
+  const trendWords = [
+    '最近の学習傾向',
+    '学習傾向',
+    '最近の勉強傾向',
+    '最近の学習状況',
+    '最近の勉強状況',
+    '最近どんな問題',
+    '最近何を勉強',
+    '最近の成績',
+    '学習の傾向',
+    '勉強の傾向',
+    '直近の学習',
+    '直近の勉強',
+    '直近の成績',
+    '最近の学習結果',
+    '最近の勉強結果',
+  ]
+
+  return trendWords.some((word) =>
+    text.includes(normalizeText(word))
+  )
+}
+
+// ===================================
+// 4. 苦手分野の復習出題リクエスト判定
+// ===================================
+
+const isWeaknessReviewRequest = (message) => {
+  const text = normalizeText(message)
+
+  const keywords = [
+    '苦手分野の復習問題',
+    '苦手な分野の復習問題',
+    '弱点の復習問題',
+    '苦手な教科の問題',
+    '苦手分野を復習',
+    '弱点を復習',
+    '苦手なところを復習',
+    '間違えた問題を復習',
+    '苦手な問題を出して',
+    '弱点の問題を出して',
+  ]
+
+  return keywords.some((word) =>
+    text.includes(normalizeText(word))
+  )
+}
+
+// ===================================
+// 5. 出題数取得
 // ===================================
 
 const getRequestedQuestionCount = (
@@ -196,7 +315,7 @@ const getRequestedQuestionCount = (
 }
 
 // ===================================
-// 4. 問題カード
+// 6. 問題カード
 // ===================================
 
 function QuestionCard({
@@ -242,10 +361,6 @@ function QuestionCard({
     }
   }
 
-  // ===================================
-  // 正誤判定
-  // ===================================
-
   const isCorrect = (() => {
     if (isWritten) {
       return (
@@ -275,10 +390,6 @@ function QuestionCard({
     )
   })()
 
-  // ===================================
-  // 正解表示
-  // ===================================
-
   const correctAnswerText = (() => {
     if (
       correctAnswers.length > 0 &&
@@ -294,10 +405,6 @@ function QuestionCard({
       question.answer || '正解が登録されていません'
     )
   })()
-
-  // ===================================
-  // 回答・学習記録保存
-  // ===================================
 
   const checkAnswer = async () => {
     if (submitted || saving) return
@@ -339,7 +446,11 @@ function QuestionCard({
         answeredAt: new Date().toISOString(),
       })
 
-      onLearningResultSaved?.(question, isCorrect)
+      await onLearningResultSaved?.(
+        question,
+        isCorrect
+      )
+
       onStudyRecordSaved?.()
 
     } catch (error) {
@@ -494,7 +605,7 @@ function QuestionCard({
 }
 
 // ===================================
-// 5. StudyAI チャット本体
+// 7. StudyAI チャット本体
 // ===================================
 
 function ChatAI({
@@ -522,7 +633,7 @@ function ChatAI({
   const [isSending, setIsSending] = useState(false)
 
   const [longTermMemory, setLongTermMemory] =
-    useState(null)
+    useState(createEmptyMemory())
 
   const [isLoadingMemory, setIsLoadingMemory] =
     useState(true)
@@ -537,8 +648,10 @@ function ChatAI({
   const lastShownQuestionsRef = useRef([])
   const shownQuestionIdsRef = useRef(new Set())
 
+  const memorySaveQueueRef = useRef(Promise.resolve())
+
   // ===================================
-  // 6. 過去の会話を読み込む
+  // 8. 過去の会話を読み込む
   // ===================================
 
   useEffect(() => {
@@ -565,7 +678,6 @@ function ChatAI({
           .limit(100)
 
         if (error) throw error
-
         if (!isMounted) return
 
         if (data?.length > 0) {
@@ -636,7 +748,7 @@ function ChatAI({
   }, [userId])
 
   // ===================================
-  // 7. 長期記憶を読み込む
+  // 9. 長期記憶を読み込む
   // ===================================
 
   useEffect(() => {
@@ -644,6 +756,7 @@ function ChatAI({
 
     const loadLongTermMemory = async () => {
       if (!userId) {
+        setLongTermMemory(createEmptyMemory())
         setIsLoadingMemory(false)
         return
       }
@@ -658,24 +771,22 @@ function ChatAI({
           .maybeSingle()
 
         if (error) throw error
-
         if (!isMounted) return
 
-        if (data?.memory) {
-          try {
-            setLongTermMemory(
-              JSON.parse(data.memory)
-            )
-          } catch {
-            setLongTermMemory(data.memory)
-          }
-        } else {
-          setLongTermMemory(null)
+        const loadedMemory = normalizeLongTermMemory(
+          data?.memory
+        )
+
+        if (data?.updated_at) {
+          loadedMemory.updatedAt =
+            loadedMemory.updatedAt || data.updated_at
         }
 
+        setLongTermMemory(loadedMemory)
+
         console.log(
-          '長期記憶を読み込んだよ！',
-          data
+          '🌱 長期記憶を読み込んだよ！',
+          loadedMemory
         )
 
       } catch (error) {
@@ -683,6 +794,10 @@ function ChatAI({
           '長期記憶の読み込みに失敗:',
           error
         )
+
+        if (isMounted) {
+          setLongTermMemory(createEmptyMemory())
+        }
       } finally {
         if (isMounted) {
           setIsLoadingMemory(false)
@@ -698,137 +813,153 @@ function ChatAI({
   }, [userId])
 
   // ===================================
-  // 8. 学習結果を長期記憶に保存
+  // 10. 学習結果を長期記憶に保存
   // ===================================
 
-  const saveLearningMemory = async (
+  const saveLearningMemory = (
     question,
     isCorrect
   ) => {
-    if (!userId) return
-
-    try {
-      const { data, error } = await supabase
-        .from('chat_memories')
-        .select('memory')
-        .eq('user_id', userId)
-        .maybeSingle()
-
-      if (error) throw error
-
-      let previousMemory = {}
-
-      if (data?.memory) {
-        try {
-          const parsed = JSON.parse(data.memory)
-
-          if (
-            parsed &&
-            typeof parsed === 'object' &&
-            !Array.isArray(parsed)
-          ) {
-            previousMemory = parsed
-          }
-        } catch {
-          previousMemory = {}
-        }
-      }
-
-      const subject = String(
-        question.category ||
-        question.subject ||
-        '未分類'
-      )
-
-      const subjectStats = {
-        ...(previousMemory.subjectStats || {}),
-      }
-
-      const currentStats =
-        subjectStats[subject] || {
-          total: 0,
-          correct: 0,
-        }
-
-      subjectStats[subject] = {
-        total: Number(currentStats.total || 0) + 1,
-        correct:
-          Number(currentStats.correct || 0) +
-          (isCorrect ? 1 : 0),
-      }
-
-      const recentResults = [
-        ...(Array.isArray(
-          previousMemory.recentResults
-        )
-          ? previousMemory.recentResults
-          : []),
-        {
-          question: String(
-            question.question || ''
-          ).slice(0, 200),
-          subject,
-          isCorrect,
-          answeredAt: new Date().toISOString(),
-        },
-      ].slice(-50)
-
-      const newMemory = {
-        totalAnswered:
-          Number(previousMemory.totalAnswered || 0) + 1,
-
-        totalCorrect:
-          Number(previousMemory.totalCorrect || 0) +
-          (isCorrect ? 1 : 0),
-
-        subjectStats,
-        recentResults,
-        updatedAt: new Date().toISOString(),
-      }
-
-      const memoryText = JSON.stringify(newMemory)
-
-      if (data) {
-        const { error: updateError } =
-          await supabase
-            .from('chat_memories')
-            .update({
-              memory: memoryText,
-              updated_at: new Date().toISOString(),
-            })
-            .eq('user_id', userId)
-
-        if (updateError) throw updateError
-      } else {
-        const { error: insertError } =
-          await supabase
-            .from('chat_memories')
-            .insert({
-              user_id: userId,
-              memory: memoryText,
-              updated_at: new Date().toISOString(),
-            })
-
-        if (insertError) throw insertError
-      }
-
-      setLongTermMemory(newMemory)
-
-      console.log(
-        '🌱 学習記憶を保存したよ！',
-        newMemory
-      )
-
-    } catch (error) {
-      console.error(
-        '長期記憶の保存に失敗:',
-        error
-      )
+    if (!userId) {
+      return Promise.resolve()
     }
+
+    const saveTask = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('chat_memories')
+          .select('memory')
+          .eq('user_id', userId)
+          .maybeSingle()
+
+        if (error) throw error
+
+        const previousMemory =
+          normalizeLongTermMemory(data?.memory)
+
+        const subject = String(
+          question?.category ||
+          question?.subject ||
+          '未分類'
+        ).trim()
+
+        const subjectStats = {
+          ...previousMemory.subjectStats,
+        }
+
+        const currentStats =
+          subjectStats[subject] || {
+            total: 0,
+            correct: 0,
+          }
+
+        subjectStats[subject] = {
+          total:
+            Number(currentStats.total || 0) + 1,
+
+          correct:
+            Number(currentStats.correct || 0) +
+            (isCorrect ? 1 : 0),
+        }
+
+        const answeredAt = new Date().toISOString()
+
+        const recentResults = [
+          ...previousMemory.recentResults,
+          {
+            question: String(
+              question?.question || ''
+            ).slice(0, 200),
+
+            subject,
+
+            isCorrect: Boolean(isCorrect),
+
+            answeredAt,
+          },
+        ].slice(-50)
+
+        const newMemory = {
+          ...previousMemory,
+
+          totalAnswered:
+            previousMemory.totalAnswered + 1,
+
+          totalCorrect:
+            previousMemory.totalCorrect +
+            (isCorrect ? 1 : 0),
+
+          subjectStats,
+          recentResults,
+
+          updatedAt: answeredAt,
+        }
+
+        const memoryText = JSON.stringify(newMemory)
+
+        if (data) {
+          const { error: updateError } =
+            await supabase
+              .from('chat_memories')
+              .update({
+                memory: memoryText,
+                updated_at: answeredAt,
+              })
+              .eq('user_id', userId)
+
+          if (updateError) throw updateError
+
+        } else {
+          const { error: insertError } =
+            await supabase
+              .from('chat_memories')
+              .insert({
+                user_id: userId,
+                memory: memoryText,
+                updated_at: answeredAt,
+              })
+
+          if (insertError) throw insertError
+        }
+
+        setLongTermMemory(newMemory)
+
+        console.log(
+          '🌱 学習記憶を保存したよ！',
+          newMemory
+        )
+
+        return newMemory
+
+      } catch (error) {
+        console.error(
+          '長期記憶の保存に失敗:',
+          error
+        )
+
+        throw error
+      }
+    }
+
+    const queuedTask = memorySaveQueueRef.current.then(
+      saveTask,
+      saveTask
+    )
+
+    memorySaveQueueRef.current = queuedTask.catch(
+      (error) => {
+        console.error(
+          '長期記憶キューの処理に失敗:',
+          error
+        )
+      }
+    )
+
+    return queuedTask
   }
 
   // ===================================
-  // 9. 知識データベース
+  // 11. 知識データベース
   // ===================================
 
   const knowledgeBase = useMemo(
@@ -852,7 +983,7 @@ function ChatAI({
   )
 
   // ===================================
-  // 10. 教科名からカテゴリーを取得
+  // 12. 教科名からカテゴリーを取得
   // ===================================
 
   const categoriesForSubject = (
@@ -860,76 +991,29 @@ function ChatAI({
     message = ''
   ) => {
     const name = normalizeCategory(subject)
-    const text = normalizeText(message)
 
-    // 数学の分類
-    if (
-      name === '数学' ||
-      name.startsWith('数')
-    ) {
-      const mathCategories = [
-        {
-          words: ['数学a', '数a'],
-          category: '数a',
-        },
-        {
-          words: [
-            '数学1',
-            '数1',
-            '数一',
-            '数i',
-          ],
-          category: '数1',
-        },
-        {
-          words: [
-            '数学2',
-            '数2',
-            '数二',
-            '数ii',
-          ],
-          category: '数2',
-        },
-        {
-          words: [
-            '数学3',
-            '数3',
-            '数三',
-            '数iii',
-          ],
-          category: '数3',
-        },
-        {
-          words: ['数学b', '数b'],
-          category: '数b',
-        },
-        {
-          words: ['数学c', '数c'],
-          category: '数c',
-        },
-      ]
+    if (MATH_CATEGORIES.includes(name)) {
+      return [name]
+    }
 
-      // すでに数1などの細分類が指定されている場合
-      const normalizedMathName = normalizeCategory(name)
+    if (name === '数学') {
+      const parsed = parseJapaneseRequest(message) || {}
 
-      if (
-        ['数1', '数2', '数3', '数a', '数b', '数c']
-          .includes(normalizedMathName)
-      ) {
-        return [normalizedMathName]
+      const parsedMathCategories = Array.isArray(
+        parsed.mathCategories
+      )
+        ? parsed.mathCategories
+            .map(normalizeCategory)
+            .filter((category) =>
+              MATH_CATEGORIES.includes(category)
+            )
+        : []
+
+      if (parsedMathCategories.length > 0) {
+        return [...new Set(parsedMathCategories)]
       }
 
-      // メッセージから細かい数学分類を確認
-      const matchedByMessage =
-        mathCategories.find((item) =>
-          item.words.some((word) =>
-            text.includes(normalizeText(word))
-          )
-        )
-
-      return matchedByMessage
-        ? [matchedByMessage.category]
-        : ['__MATH_ALL__']
+      return ['__MATH_ALL__']
     }
 
     if (
@@ -939,30 +1023,34 @@ function ChatAI({
       return ['言語文化']
     }
 
-    if (name.includes('国語')) {
+    if (name === '国語') {
       return [
         '現代の国語',
         '言語文化',
       ]
     }
 
-    if (name.includes('現代文')) {
+    if (name === '現代の国語') {
       return ['現代の国語']
     }
 
-    if (name.includes('英語')) return ['英語']
-    if (name.includes('生物')) return ['生物']
-    if (name.includes('物理')) return ['物理']
-    if (name.includes('化学')) return ['化学']
-    if (name.includes('地理')) return ['地理']
-    if (name.includes('歴史')) return ['歴史']
-    if (name.includes('情報')) return ['情報']
+    if (name === '言語文化') {
+      return ['言語文化']
+    }
 
-    return [normalizeCategory(subject)]
+    if (name === '英語') return ['英語']
+    if (name === '生物') return ['生物']
+    if (name === '物理') return ['物理']
+    if (name === '化学') return ['化学']
+    if (name === '地理') return ['地理']
+    if (name === '歴史') return ['歴史']
+    if (name === '情報') return ['情報']
+
+    return [name]
   }
 
   // ===================================
-  // 11. メッセージから教科を検出
+  // 13. メッセージから教科を検出
   // ===================================
 
   const detectSubjectsFromMessage = (message) => {
@@ -978,31 +1066,28 @@ function ChatAI({
       ? parsed.mathCategories
       : []
 
-    // 数学Ⅰ・Aなどの具体的な指定がある場合は、
-    // 「数学」という大分類よりも細分類を優先
-    if (mathCategories.length > 0) {
-      const result = []
+    const result = []
 
-      parsedSubjects.forEach((subject) => {
-        if (normalizeCategory(subject) === '数学') {
-          mathCategories.forEach((category) => {
-            if (!result.includes(category)) {
-              result.push(category)
-            }
-          })
-        } else if (!result.includes(subject)) {
-          result.push(subject)
-        }
-      })
+    parsedSubjects.forEach((subject) => {
+      const normalized = normalizeCategory(subject)
 
-      return result
+      if (!result.includes(normalized)) {
+        result.push(normalized)
+      }
+    })
+
+    if (
+      result.length === 0 &&
+      mathCategories.length > 0
+    ) {
+      result.push('数学')
     }
 
-    return [...new Set(parsedSubjects)]
+    return result
   }
 
   // ===================================
-  // 12. 出題対象教科を判定
+  // 14. 出題対象教科を判定
   // ===================================
 
   const getRequestedSubjects = (
@@ -1017,7 +1102,11 @@ function ChatAI({
     }
 
     return Array.isArray(parsedSubjects)
-      ? [...new Set(parsedSubjects)]
+      ? [
+          ...new Set(
+            parsedSubjects.map(normalizeCategory)
+          ),
+        ]
       : []
   }
 
@@ -1034,17 +1123,14 @@ function ChatAI({
     return [
       ...new Set(
         subjects.flatMap((subject) =>
-          categoriesForSubject(
-            subject,
-            message
-          )
+          categoriesForSubject(subject, message)
         )
       ),
     ]
   }
 
   // ===================================
-  // 13. 除外教科を判定
+  // 15. 除外教科を判定
   // ===================================
 
   const detectExcludedCategories = (message) => {
@@ -1056,24 +1142,50 @@ function ChatAI({
       ? parsed.excludedSubjects
       : []
 
-    if (excludedSubjects.length === 0) {
-      return []
-    }
-
     return [
       ...new Set(
         excludedSubjects.flatMap((subject) =>
-          categoriesForSubject(
-            subject,
-            message
-          )
+          categoriesForSubject(subject, message)
         )
       ),
     ]
   }
 
   // ===================================
-  // 14. カテゴリー一致判定
+  // 16. 問題データの教科を正規化
+  // ===================================
+
+  const getQuestionCategory = (question) => {
+    const category = String(
+      question?.category ?? ''
+    ).trim()
+
+    const subject = String(
+      question?.subject ?? ''
+    ).trim()
+
+    let primaryCategory = category || subject
+
+    if (!primaryCategory) return ''
+
+    let normalized =
+      normalizeCategory(primaryCategory)
+
+    const normalizedSubject =
+      normalizeCategory(subject)
+
+    if (
+      normalized === '数学' &&
+      MATH_CATEGORIES.includes(normalizedSubject)
+    ) {
+      normalized = normalizedSubject
+    }
+
+    return normalized
+  }
+
+  // ===================================
+  // 17. カテゴリー一致判定
   // ===================================
 
   const matchesCategories = (
@@ -1081,74 +1193,56 @@ function ChatAI({
     categories,
     excludedCategories = []
   ) => {
-    const actualCategories = [
-      question.category,
-      question.subject,
-    ]
-      .filter(Boolean)
-      .map(normalizeCategory)
+    const actualCategory =
+      getQuestionCategory(question)
+
+    if (!actualCategory) return false
 
     const matchesOne = (actual, target) => {
-      if (target === '__MATH_ALL__') {
-        return (
-          actual === '数学' ||
-          /^数(?:[1-3]|[abc]|学)/i.test(actual)
-        )
-      }
-
-      if (target === '数学') {
-        return (
-          actual === '数学' ||
-          /^数(?:[1-3]|[abc])$/i.test(actual)
-        )
-      }
+      const normalizedTarget =
+        normalizeCategory(target)
 
       if (
-        target === '現代の国語' ||
-        target === '言語文化'
+        normalizeText(target) === '__math_all__' ||
+        normalizedTarget === '数学'
       ) {
-        return [
-          '国語',
-          '現代の国語',
-          '言語文化',
-        ].includes(actual)
+        return (
+          actual === '数学' ||
+          MATH_CATEGORIES.includes(
+            normalizeCategory(actual)
+          )
+        )
       }
 
-      return actual === normalizeCategory(target)
+      return (
+        normalizeCategory(actual) === normalizedTarget
+      )
     }
 
-    // 除外教科を先に確認
-    const isExcluded = actualCategories.some(
-      (actual) =>
-        excludedCategories.some((target) =>
-          matchesOne(actual, target)
-        )
+    const isExcluded = excludedCategories.some(
+      (target) =>
+        matchesOne(actualCategory, target)
     )
 
     if (isExcluded) return false
 
-    // 対象教科が指定されていない場合
-    // 除外条件だけを適用する
     if (!categories || categories.length === 0) {
       return true
     }
 
-    return actualCategories.some(
-      (actual) =>
-        categories.some((target) =>
-          matchesOne(actual, target)
-        )
+    return categories.some(
+      (target) =>
+        matchesOne(actualCategory, target)
     )
   }
 
   // ===================================
-  // 15. 検索キーワードを作成
+  // 18. 検索キーワードを作成
   // ===================================
 
   const createSearchQuery = (message) => {
     let text = normalizeText(message)
 
-    // 出題数を削除
     text = text.replace(
       /(?:\d{1,3}|二十|十[一二三四五六七八九]?|[一二三四五六七八九])\+?問/g,
       ' '
@@ -1231,7 +1325,6 @@ function ChatAI({
       )
     })
 
-    // 科目名は長いものから削除
     const subjectWords = [
       '数学1',
       '数学2',
@@ -1282,8 +1375,6 @@ function ChatAI({
         )
       })
 
-    // 助詞は文字列の途中から削除しない
-    // 先頭・末尾に残ったものだけを除去
     text = text
       .replace(/^(?:と|の|を|に|は|が|で|や)+/, '')
       .replace(/(?:と|の|を|に|は|が|で|や)+$/, '')
@@ -1292,7 +1383,9 @@ function ChatAI({
 
     if (
       !text ||
-      /^[と の を に は が で や から まで および 及び]+$/.test(text)
+      /^[と の を に は が で や から まで および 及び]+$/.test(
+        text
+      )
     ) {
       return ''
     }
@@ -1301,7 +1394,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 16. 関連問題を検索
+  // 19. 関連問題を検索
   // ===================================
 
   const findRelevantQuestions = (
@@ -1326,7 +1419,28 @@ function ChatAI({
       registeredQuestions: questions.length,
     })
 
-    // まず教科・除外条件で絞り込む
+    console.log(
+      '📚 登録問題のカテゴリー一覧:',
+      [
+        ...new Set(
+          questions.map((question) =>
+            JSON.stringify({
+              category: question?.category ?? null,
+              subject: question?.subject ?? null,
+              normalizedCategories: [
+                getQuestionCategory(question),
+              ],
+            })
+          )
+        ),
+      ]
+    )
+
+    console.log(
+      '📚 登録問題のサンプル:',
+      questions.slice(0, 5)
+    )
+
     const candidates = questions.filter(
       (question) =>
         matchesCategories(
@@ -1336,62 +1450,89 @@ function ChatAI({
         )
     )
 
+    const categoryBreakdown = candidates.reduce(
+      (result, question) => {
+        const category =
+          getQuestionCategory(question) || '未分類'
+
+        result[category] = (result[category] || 0) + 1
+
+        return result
+      },
+      {}
+    )
+
     console.log(
-      'カテゴリー一致問題:',
-      candidates.length
+      '📚 カテゴリー一致問題:',
+      candidates.length,
+      categoryBreakdown
     )
 
     if (candidates.length === 0) {
+      console.warn(
+        '指定された教科の問題が見つからなかったため、別教科からの代用は行いません。'
+      )
+
       return []
     }
 
     let pool = [...candidates]
 
-    // キーワードが残っている場合だけ検索
     if (query) {
-      const searchResults = searchKnowledgeDetailed(
-        knowledgeBase,
-        query,
-        Math.max(20, candidates.length)
-      )
-
-      const relevantIds = new Set(
-        (searchResults || [])
-          .filter(
-            (item) =>
-              (item.relevanceScore || 0) > 0
-          )
-          .map((item) => String(item.id))
-      )
-
-      const matchedPool = candidates.filter(
-        (question) => {
-          const key = String(
-            question.cloudId ??
-            question.id ??
-            questions.indexOf(question)
-          )
-
-          return relevantIds.has(key)
-        }
-      )
-
-      if (matchedPool.length > 0) {
-        pool = matchedPool
-
-        console.log(
-          'キーワード一致問題:',
-          matchedPool.length
+      try {
+        const searchResults = searchKnowledgeDetailed(
+          knowledgeBase,
+          query,
+          Math.max(20, candidates.length)
         )
-      } else {
-        console.log(
-          'キーワード一致問題なし：カテゴリー一致問題を使用',
-          candidates.length
+
+        const relevantIds = new Set(
+          (searchResults || [])
+            .filter(
+              (item) =>
+                (item.relevanceScore || 0) > 0
+            )
+            .map((item) => String(item.id))
+        )
+
+        const matchedPool = candidates.filter(
+          (question, index) => {
+            const keys = [
+              question.cloudId,
+              question.id,
+              question.question,
+              index,
+            ]
+              .filter((value) => value != null)
+              .map(String)
+
+            return keys.some((key) =>
+              relevantIds.has(key)
+            )
+          }
+        )
+
+        if (matchedPool.length > 0) {
+          pool = matchedPool
+
+          console.log(
+            'キーワード一致問題:',
+            matchedPool.length
+          )
+        } else {
+          console.log(
+            'キーワード一致問題なし：カテゴリー一致問題を使用',
+            candidates.length
+          )
+        }
+      } catch (error) {
+        console.error(
+          '知識検索に失敗。カテゴリー一致問題を使用:',
+          error
         )
       }
     }
 
-    // 未出題問題を優先
     const unseen = pool.filter(
       (question) =>
         !shownQuestionIdsRef.current.has(
@@ -1402,7 +1543,6 @@ function ChatAI({
     if (unseen.length > 0) {
       pool = unseen
     } else {
-      // 一巡したら再出題可能にする
       pool = [...pool]
 
       pool.forEach((question) => {
@@ -1412,14 +1552,11 @@ function ChatAI({
       })
     }
 
-    return shuffleQuestions(pool).slice(
-      0,
-      limit
-    )
+    return shuffleQuestions(pool).slice(0, limit)
   }
 
   // ===================================
-  // 17. 学習データ分析
+  // 20. 学習データ分析
   // ===================================
 
   const getLearningAnalysis = () => {
@@ -1436,11 +1573,8 @@ function ChatAI({
 
       if (!question) return
 
-      const subject = String(
-        question.category ||
-        question.subject ||
-        '未分類'
-      ).trim()
+      const subject =
+        getQuestionCategory(question) || '未分類'
 
       const questionId = String(
         record.question_id
@@ -1511,7 +1645,45 @@ function ChatAI({
   }
 
   // ===================================
-  // 18. 学習状況への回答
+  // 21. 苦手分野の優先順位を取得
+  // ===================================
+
+  const getWeaknessPriorities = () => {
+    const analysis = getLearningAnalysis()
+
+    // 2問以上回答していて正答率80%未満の教科を候補にする
+    const weakSubjects = analysis.subjects
+      .filter((item) => item.total >= 2)
+      .filter((item) => item.accuracy < 80)
+      .sort((a, b) => {
+        if (a.accuracy !== b.accuracy) {
+          return a.accuracy - b.accuracy
+        }
+
+        return b.total - a.total
+      })
+
+    // 同じ問題を2回以上解いていて正答率80%未満の問題
+    const weakQuestions = analysis.weakQuestions
+      .filter((item) => item.total >= 2)
+      .filter((item) => item.accuracy < 80)
+      .sort((a, b) => {
+        if (a.accuracy !== b.accuracy) {
+          return a.accuracy - b.accuracy
+        }
+
+        return b.total - a.total
+      })
+
+    return {
+      weakSubjects,
+      weakQuestions,
+      analysis,
+    }
+  }
+
+  // ===================================
+  // 22. 学習状況への回答
   // ===================================
 
   const createLearningResponse = (message) => {
@@ -1565,9 +1737,10 @@ function ChatAI({
       .join('\n')
 
     const weakDetails = analysis.subjects
+      .filter((item) => item.total >= 2)
       .slice(0, 3)
       .map(
-        (item) =>
+       (item) =>
           `・${item.subject}：正答率${item.accuracy}%`
       )
       .join('\n')
@@ -1587,17 +1760,154 @@ function ChatAI({
   }
 
   // ===================================
-  // 19. 苦手分野分析
+  // 23. 最近の学習傾向分析
+  // ===================================
+
+  const createRecentLearningTrendResponse = () => {
+    const memory = normalizeLongTermMemory(
+      longTermMemory
+    )
+
+    const recentResults = memory.recentResults || []
+    const subjectStats = memory.subjectStats || {}
+
+    if (
+      memory.totalAnswered === 0 ||
+      recentResults.length === 0
+    ) {
+      return (
+        'まだ最近の学習傾向を分析できる記録が少ないみたい！🌱\n\n' +
+        '問題を解いていくと、得意分野や苦手分野、最近の学習傾向を分析できるようになるよ！'
+      )
+    }
+
+    const recentCorrect = recentResults.filter(
+      (item) => item.isCorrect === true
+    ).length
+
+    const recentIncorrect =
+      recentResults.length - recentCorrect
+
+    const recentAccuracy = Math.round(
+      (recentCorrect / recentResults.length) * 100
+    )
+
+    const subjectDetails = Object.entries(subjectStats)
+      .map(([subject, stats]) => {
+        const total = Number(stats.total) || 0
+        const correct = Number(stats.correct) || 0
+
+        return {
+          subject,
+          total,
+          correct,
+          incorrect: total - correct,
+          accuracy:
+            total > 0
+              ? Math.round((correct / total) * 100)
+              : 0,
+        }
+      })
+      .filter((item) => item.total > 0)
+      .sort((a, b) => a.accuracy - b.accuracy)
+
+    const recentSubjects = {}
+
+    recentResults.forEach((item) => {
+      const subject = item.subject || '未分類'
+
+      if (!recentSubjects[subject]) {
+        recentSubjects[subject] = {
+          total: 0,
+          correct: 0,
+        }
+      }
+
+      recentSubjects[subject].total++
+
+      if (item.isCorrect === true) {
+        recentSubjects[subject].correct++
+      }
+    })
+
+    const recentSubjectText = Object.entries(
+      recentSubjects
+    )
+      .map(([subject, stats]) => {
+        const accuracy = Math.round(
+          (stats.correct / stats.total) * 100
+        )
+
+        return (
+          `・${subject}：${accuracy}% ` +
+          `（${stats.correct}/${stats.total}問）`
+        )
+      })
+      .join('\n')
+
+    const weakSubjects = subjectDetails
+      .filter((item) => item.total >= 2)
+      .slice(0, 3)
+
+    const weakSubjectText = weakSubjects.length > 0
+      ? weakSubjects
+          .map(
+            (item) =>
+              `・${item.subject}：正答率${item.accuracy}%`
+          )
+          .join('\n')
+      : 'まだ教科ごとの傾向を判断するには記録が少ないよ。'
+
+    let advice = ''
+
+    if (recentAccuracy >= 80) {
+      advice =
+        '最近は正答率が高く、順調に理解できているみたい！応用問題にも少しずつ挑戦してみよう！'
+    } else if (recentAccuracy >= 60) {
+      advice =
+        '基本的な内容は身についてきているね！間違えた問題を中心に復習すると、さらに安定しそうだよ！'
+    } else {
+      advice =
+        '最近は復習すると伸びそうな部分がありそうだよ！間違えた問題の解説を確認して、基礎から整理してみよう！'
+    }
+
+    return (
+      `📊 最近の学習傾向を分析したよ！🌱\n\n` +
+
+      `【最近の学習結果】\n` +
+      `・分析対象：直近${recentResults.length}問\n` +
+      `・正解：${recentCorrect}問\n` +
+      `・不正解：${recentIncorrect}問\n` +
+      `・最近の正答率：${recentAccuracy}%\n\n` +
+
+      `【最近取り組んだ教科】\n` +
+      `${recentSubjectText || 'まだ記録がないよ'}\n\n` +
+
+      `【復習をおすすめする教科】\n` +
+      `${weakSubjectText}\n\n` +
+
+      `【StudyAIからのアドバイス】\n` +
+      `${advice}\n\n` +
+
+      `これまでの累計回答数は${memory.totalAnswered}問だよ！`
+    )
+  }
+
+  // ===================================
+  // 24. 苦手分野分析・復習アドバイス
   // ===================================
 
   const createWeaknessResponse = (message) => {
-    const analysis = getLearningAnalysis()
+    const {
+      analysis,
+    } = getWeaknessPriorities()
+
     const categories = detectCategories(message)
 
     if (analysis.total === 0) {
       return (
-        '苦手分野を分析するには、まず学習記録が必要だよ！🌱\n' +
-        '問題を解いていくと、苦手分野を見つけられるようになるよ！'
+        '苦手分野を分析するには、まず学習記録が必要だよ！🌱\n\n' +
+        '問題を解いていくと、正答率や間違えた問題から苦手分野を見つけられるようになるよ！'
       )
     }
 
@@ -1613,42 +1923,111 @@ function ChatAI({
     }
 
     if (subjects.length === 0) {
-      return 'その教科の学習記録がまだないみたい。'
+      return (
+        'その教科の学習記録がまだ見つからなかったよ。\n' +
+        'まずはその教科の問題を解いてみよう！'
+      )
     }
 
-    const weakQuestionDetails =
-      analysis.weakQuestions
-        .filter((item) =>
-          matchesCategories(
-            item.question,
-            categories
-          )
+    const prioritizedSubjects = subjects
+      .filter((item) => item.total >= 2)
+      .sort((a, b) => a.accuracy - b.accuracy)
+
+    const selectedWeakSubjects = prioritizedSubjects
+      .filter((item) => item.accuracy < 80)
+      .slice(0, 3)
+
+    const selectedWeakQuestions = analysis.weakQuestions
+      .filter((item) =>
+        matchesCategories(
+          item.question,
+          categories
         )
-        .slice(0, 3)
-        .map(
-          (item) =>
-            `・${item.question.question}\n` +
-            `  正答率：${item.accuracy}%（${item.correct}/${item.total}問）`
+      )
+      .filter((item) => item.total >= 2)
+      .filter((item) => item.accuracy < 80)
+      .slice(0, 5)
+
+    const subjectText = selectedWeakSubjects.length > 0
+      ? selectedWeakSubjects
+          .map((item, index) => {
+            let level = '復習おすすめ'
+
+            if (item.accuracy < 40) {
+              level = '優先的に復習'
+            } else if (item.accuracy < 60) {
+              level = '重点的に復習'
+            }
+
+            return (
+              `${index + 1}. ${item.subject}\n` +
+              `   正答率：${item.accuracy}%\n` +
+              `   回答数：${item.total}問\n` +
+              `   正解数：${item.correct}問\n` +
+              `   判定：${level}`
+            )
+          })
+          .join('\n\n')
+      : '現在、明確な苦手教科は見つかっていないよ！'
+
+    const questionText = selectedWeakQuestions.length > 0
+      ? selectedWeakQuestions
+          .map((item, index) => (
+            `${index + 1}. ${item.question.question}\n` +
+            `   正答率：${item.accuracy}%\n` +
+            `   回答数：${item.total}問`
+          ))
+          .join('\n\n')
+      : '同じ問題を複数回解いた記録がまだ少ないよ。'
+
+    const insufficientSubjects = subjects.filter(
+      (item) => item.total < 2
+    )
+
+    const advice = selectedWeakSubjects.length > 0
+      ? (
+          `今は「${selectedWeakSubjects[0].subject}」を優先して復習するのがおすすめ！\n` +
+          '間違えた問題の解説を読み、もう一度自力で解けるか確認してみよう。'
         )
-        .join('\n\n')
+      : (
+          '今のところ大きな苦手分野は見つかっていないよ！\n' +
+          '引き続きいろいろな教科の問題に挑戦して、分析データを増やそう！'
+        )
 
     return (
-      `🔎 苦手分野を分析したよ！\n\n` +
-      `【復習をおすすめする教科】\n` +
-      subjects
-        .slice(0, 3)
-        .map(
-          (item) =>
-            `・${item.subject}：正答率${item.accuracy}%`
-        )
-        .join('\n') +
-      `\n\n【特に復習したい問題】\n` +
-      `${weakQuestionDetails || '同じ問題を複数回解いた記録はまだ少ないよ。'}`
+      `🎯 StudyAIの苦手分野分析だよ！🌱\n\n` +
+
+      `【学習データ】\n` +
+      `・分析した回答数：${analysis.total}問\n` +
+      `・全体の正答率：${analysis.accuracy}%\n\n` +
+
+      `【復習の優先順位】\n` +
+      `${subjectText}\n\n` +
+
+      `【特に復習したい問題】\n` +
+      `${questionText}\n\n` +
+
+      `【データがまだ少ない教科】\n` +
+      `${
+        insufficientSubjects.length > 0
+          ? insufficientSubjects
+              .map((item) =>
+                `・${item.subject}：${item.total}問`
+              )
+              .join('\n')
+          : '十分な回答データがあるよ！'
+      }\n\n` +
+
+      `【StudyAIからの復習アドバイス】\n` +
+      `${advice}\n\n` +
+
+      `「苦手分野の復習問題を出して」と送ると、` +
+      `苦手な教科から復習問題を出題できるよ！`
     )
   }
 
   // ===================================
-  // 20. 正解を文字列にする
+  // 25. 正解を文字列にする
   // ===================================
 
   const getCorrectAnswerText = (question) => {
@@ -1670,7 +2049,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 21. 問題の解説
+  // 26. 問題の解説
   // ===================================
 
   const createQuestionExplanation = (
@@ -1683,7 +2062,6 @@ function ChatAI({
       )
     }
 
-    // 回答記録形式と、問題そのものの両方に対応
     const question =
       questionRecord.question &&
       typeof questionRecord.question === 'object'
@@ -1716,7 +2094,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 22. 登録問題を使った説明
+  // 27. 登録問題についての説明
   // ===================================
 
   const createKnowledgeResponse = (message) => {
@@ -1738,8 +2116,7 @@ function ChatAI({
           question.explanation || ''
         ).trim()
 
-        const answer =
-          getCorrectAnswerText(question)
+        const answer = getCorrectAnswerText(question)
 
         return (
           `【関連する問題 ${index + 1}】\n` +
@@ -1757,13 +2134,14 @@ function ChatAI({
   }
 
   // ===================================
-  // 23. クイックメニュー送信
+  // 28. クイックメニュー送信
   // ===================================
 
   const sendQuickMessage = (message) => {
     if (
       isSending ||
       isLoadingMessages ||
+      isLoadingMemory ||
       !userId
     ) {
       return
@@ -1774,7 +2152,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 24. メッセージ送信
+  // 29. メッセージ送信
   // ===================================
 
   const handleSend = async (
@@ -1790,7 +2168,8 @@ function ChatAI({
     if (
       !message ||
       isSending ||
-      isLoadingMessages
+      isLoadingMessages ||
+      isLoadingMemory
     ) {
       return
     }
@@ -1812,10 +2191,6 @@ function ChatAI({
         parseJapaneseRequest(message, messages) || {}
 
       const lowerMessage = normalizeText(message)
-
-      // ===================================
-      // 前回の出題に対する追加指示
-      // ===================================
 
       const isQuestionFollowUp =
         parsedRequest.intent === 'follow_up' &&
@@ -1848,6 +2223,12 @@ function ChatAI({
         lowerMessage.includes('説明') ||
         lowerMessage.includes('教えて')
 
+      const isRecentTrendRequest =
+        isLearningTrendRequest(message)
+
+      const isWeaknessReview =
+        isWeaknessReviewRequest(message)
+
       const isLatestAnsweredRequest =
         lowerMessage.includes('今解いた問題') ||
         lowerMessage.includes('最後に解いた問題') ||
@@ -1867,10 +2248,21 @@ function ChatAI({
       let responseMessage
 
       // ===================================
-      // 1. 問題の解説
+      // 1. 最近の学習傾向分析
       // ===================================
 
-      if (
+      if (isRecentTrendRequest) {
+        responseMessage = {
+          role: 'ai',
+          text: createRecentLearningTrendResponse(),
+        }
+      }
+
+      // ===================================
+      // 2. 問題の解説
+      // ===================================
+
+      else if (
         isLatestAnsweredRequest ||
         (
           isExplanationRequest &&
@@ -1896,12 +2288,13 @@ function ChatAI({
       }
 
       // ===================================
-      // 2. 問題を出題
+      // 3. 問題を出題
       // ===================================
 
       else if (
         intent === 'question' ||
-        questionCommand
+        questionCommand ||
+        isWeaknessReview
       ) {
         const parsedSubjects =
           Array.isArray(parsedRequest.subjects)
@@ -1928,7 +2321,6 @@ function ChatAI({
         const excludedCategories =
           detectExcludedCategories(message)
 
-        // 教科別の出題数指定
         const isPerSubjectRequest =
           requestedSubjects.length > 1 &&
           (
@@ -1937,8 +2329,63 @@ function ChatAI({
           )
 
         let foundQuestions = []
+        let weaknessReviewSubjects = []
 
-        if (isPerSubjectRequest) {
+        // 苦手分野の復習出題
+        if (isWeaknessReview) {
+          const {
+            weakSubjects,
+            analysis,
+          } = getWeaknessPriorities()
+
+          weaknessReviewSubjects =
+            weakSubjects.slice(0, 2)
+
+          if (analysis.total === 0) {
+            responseMessage = {
+              role: 'ai',
+              text:
+                '苦手分野を分析するための学習記録がまだないよ！🌱\n\n' +
+                'まずは問題を解いてみよう！学習記録が増えると、自動で苦手な教科を見つけられるようになるよ！',
+            }
+
+          } else if (
+            weaknessReviewSubjects.length === 0
+          ) {
+            responseMessage = {
+              role: 'ai',
+              text:
+                '今の学習記録では、正答率が低い教科は見つからなかったよ！🎉\n\n' +
+                '今の調子で学習を続けていこう！\n' +
+                'もっと難しい問題に挑戦するのもおすすめだよ！',
+            }
+
+          } else {
+            const reviewCategories = [
+              ...new Set(
+                weaknessReviewSubjects.flatMap(
+                  (item) =>
+                    categoriesForSubject(
+                      item.subject,
+                      message
+                    )
+                )
+              ),
+            ]
+
+            console.log(
+              '🎯 苦手分野の復習出題:',
+              weaknessReviewSubjects
+            )
+
+            foundQuestions = findRelevantQuestions(
+              '',
+              requestedCount,
+              reviewCategories
+            )
+          }
+
+        } else if (isPerSubjectRequest) {
           console.log(
             '📚 教科別出題モード:',
             requestedSubjects,
@@ -1992,9 +2439,12 @@ function ChatAI({
           foundQuestions = questionsBySubject
 
         } else {
+          const categories = detectCategories(message)
+
           foundQuestions = findRelevantQuestions(
             message,
-            requestedCount
+            requestedCount,
+            categories
           )
         }
 
@@ -2008,35 +2458,51 @@ function ChatAI({
             )
           })
 
-          const resultText = isPerSubjectRequest
-            ? (
-                `登録されている問題から${foundQuestions.length}問選んだよ！🌱\n` +
-                requestedSubjects
-                  .map((subject) => {
-                    const categories =
-                      categoriesForSubject(
-                        subject,
-                        message
+          let resultText
+
+          if (isWeaknessReview) {
+            resultText =
+              `🎯 苦手分野から復習問題を選んだよ！🌱\n\n` +
+              `【今回の復習対象】\n` +
+              weaknessReviewSubjects
+                .map(
+                  (item) =>
+                    `・${item.subject}：正答率${item.accuracy}%`
+                )
+                .join('\n') +
+              `\n\n` +
+              `今回は${foundQuestions.length}問だよ！\n` +
+              '一問ずつじっくり解いてみよう！'
+          } else if (isPerSubjectRequest) {
+            resultText = (
+              `登録されている問題から${foundQuestions.length}問選んだよ！🌱\n` +
+              requestedSubjects
+                .map((subject) => {
+                  const categories =
+                    categoriesForSubject(
+                      subject,
+                      message
+                    )
+
+                  const count =
+                    foundQuestions.filter((question) =>
+                      matchesCategories(
+                        question,
+                        categories,
+                        excludedCategories
                       )
+                    ).length
 
-                    const count =
-                      foundQuestions.filter((question) =>
-                        matchesCategories(
-                          question,
-                          categories,
-                          excludedCategories
-                        )
-                      ).length
-
-                    return `・${subject}：${count}問`
-                  })
-                  .join('\n') +
-                '\n\n答えを入力して回答してみてね！'
-              )
-            : (
-                `登録されている問題から${foundQuestions.length}問選んだよ！🌱\n` +
-                '答えを入力して回答してみてね！'
-              )
+                  return `・${subject}：${count}問`
+                })
+                .join('\n') +
+              '\n\n答えを入力して回答してみてね！'
+            )
+          } else {
+            resultText =
+              `登録されている問題から${foundQuestions.length}問選んだよ！🌱\n` +
+              '答えを入力して回答してみてね！'
+          }
 
           responseMessage = {
             role: 'ai',
@@ -2045,21 +2511,27 @@ function ChatAI({
             questions: foundQuestions,
           }
 
-        } else {
+        } else if (!responseMessage) {
           responseMessage = {
             role: 'ai',
-            text:
-              'ごめんね！条件に合う問題が見つからなかったよ。\n\n' +
-              '次の点を確認してみてね！\n' +
-              '・指定した教科の問題が登録されているか\n' +
-              '・問題のカテゴリーが正しく設定されているか\n' +
-              '・除外条件によって候補がなくなっていないか',
+            text: isWeaknessReview
+              ? (
+                  '苦手な教科は見つかったけれど、その教科の登録問題がまだ見つからなかったよ。🌱\n\n' +
+                  '問題を登録してから、もう一度復習問題を出してみてね！'
+                )
+              : (
+                  'ごめんね！条件に合う問題が見つからなかったよ。\n\n' +
+                  '次の点を確認してみてね！\n' +
+                  '・指定した教科の問題が登録されているか\n' +
+                  '・問題のカテゴリーが正しく設定されているか\n' +
+                  '・除外条件によって候補がなくなっていないか'
+                ),
           }
         }
       }
 
       // ===================================
-      // 3. 苦手分野分析
+      // 4. 苦手分野分析
       // ===================================
 
       else if (
@@ -2074,7 +2546,7 @@ function ChatAI({
       }
 
       // ===================================
-      // 4. 学習状況・登録問題分析
+      // 5. 学習状況・登録問題分析
       // ===================================
 
       else if (
@@ -2125,7 +2597,7 @@ function ChatAI({
       }
 
       // ===================================
-      // 5. 登録問題について質問
+      // 6. 登録問題について質問
       // ===================================
 
       else if (
@@ -2139,7 +2611,7 @@ function ChatAI({
       }
 
       // ===================================
-      // 6. 通常の質問
+      // 7. 通常の質問
       // ===================================
 
       else {
@@ -2152,7 +2624,7 @@ function ChatAI({
       }
 
       // ===================================
-      // 25. Supabaseに会話を保存
+      // 30. Supabaseに会話を保存
       // ===================================
 
       const { error } = await supabase
@@ -2205,7 +2677,7 @@ function ChatAI({
   }
 
   // ===================================
-  // 26. 自動スクロール
+  // 31. 自動スクロール
   // ===================================
 
   useEffect(() => {
@@ -2215,13 +2687,11 @@ function ChatAI({
   }, [messages])
 
   // ===================================
-  // 27. 画面表示
+  // 32. 画面表示
   // ===================================
 
   return (
     <main className="chat-page">
-
-      {/* ヘッダー */}
 
       <header className="chat-header">
         <button
@@ -2244,8 +2714,6 @@ function ChatAI({
         </div>
       </header>
 
-      {/* チャット履歴 */}
-
       <section className="chat-messages">
 
         {isLoadingMessages && (
@@ -2254,9 +2722,15 @@ function ChatAI({
           </p>
         )}
 
+        {isLoadingMemory && (
+          <p className="chat-loading">
+            長期記憶を読み込んでいるよ... 🌱
+          </p>
+        )}
+
         {messages.map((message, index) => (
           <div
-            key={message.id || index}
+            key={message.id || `message-${index}`}
             className={`chat-message ${message.role}`}
           >
             {message.role === 'ai' && (
@@ -2273,10 +2747,7 @@ function ChatAI({
                   {message.questions.map(
                     (question, questionIndex) => (
                       <QuestionCard
-                        key={getQuestionKey(
-                          question,
-                          questionIndex
-                        )}
+                        key={`${message.id || index}-${getQuestionKey(question, questionIndex)}-${questionIndex}`}
                         question={question}
                         index={questionIndex}
                         userId={userId}
@@ -2302,8 +2773,6 @@ function ChatAI({
 
       </section>
 
-      {/* クイックメニュー */}
-
       <div className="chat-quick-section">
 
         <div className="chat-quick-heading">
@@ -2317,7 +2786,9 @@ function ChatAI({
           <button
             type="button"
             disabled={
-              isSending || isLoadingMessages
+              isSending ||
+              isLoadingMessages ||
+              isLoadingMemory
             }
             onClick={() =>
               sendQuickMessage(
@@ -2331,7 +2802,9 @@ function ChatAI({
           <button
             type="button"
             disabled={
-              isSending || isLoadingMessages
+              isSending ||
+              isLoadingMessages ||
+              isLoadingMemory
             }
             onClick={() =>
               sendQuickMessage(
@@ -2345,7 +2818,25 @@ function ChatAI({
           <button
             type="button"
             disabled={
-              isSending || isLoadingMessages
+              isSending ||
+              isLoadingMessages ||
+              isLoadingMemory
+            }
+            onClick={() =>
+              sendQuickMessage(
+                '苦手分野の復習問題を出して'
+              )
+            }
+          >
+            🎯 苦手分野を復習
+          </button>
+
+          <button
+            type="button"
+            disabled={
+              isSending ||
+              isLoadingMessages ||
+              isLoadingMemory
             }
             onClick={() =>
               sendQuickMessage(
@@ -2359,7 +2850,9 @@ function ChatAI({
           <button
             type="button"
             disabled={
-              isSending || isLoadingMessages
+              isSending ||
+              isLoadingMessages ||
+              isLoadingMemory
             }
             onClick={() =>
               sendQuickMessage(
@@ -2373,7 +2866,9 @@ function ChatAI({
           <button
             type="button"
             disabled={
-              isSending || isLoadingMessages
+              isSending ||
+              isLoadingMessages ||
+              isLoadingMemory
             }
             onClick={() =>
               sendQuickMessage(
@@ -2387,7 +2882,9 @@ function ChatAI({
           <button
             type="button"
             disabled={
-              isSending || isLoadingMessages
+              isSending ||
+              isLoadingMessages ||
+              isLoadingMemory
             }
             onClick={() =>
               sendQuickMessage(
@@ -2403,6 +2900,7 @@ function ChatAI({
             disabled={
               isSending ||
               isLoadingMessages ||
+              isLoadingMemory ||
               !latestAnsweredQuestion
             }
             onClick={() =>
@@ -2422,8 +2920,6 @@ function ChatAI({
         </div>
       </div>
 
-      {/* 入力欄 */}
-
       <form
         className="chat-input-area"
         onSubmit={handleSend}
@@ -2434,9 +2930,15 @@ function ChatAI({
           onChange={(e) =>
             setInput(e.target.value)
           }
-          placeholder="メッセージを入力..."
+          placeholder={
+            isLoadingMemory
+              ? '長期記憶を読み込んでいるよ...'
+              : 'メッセージを入力...'
+          }
           disabled={
-            isSending || isLoadingMessages
+            isSending ||
+            isLoadingMessages ||
+            isLoadingMemory
           }
         />
 
@@ -2445,7 +2947,8 @@ function ChatAI({
           disabled={
             !input.trim() ||
             isSending ||
-            isLoadingMessages
+            isLoadingMessages ||
+            isLoadingMemory
           }
         >
           {isSending ? '…' : '➤'}

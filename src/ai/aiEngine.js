@@ -1,18 +1,22 @@
+
 /**
  * StudyAI 独自AIエンジン
- * 日本語理解・文章解析エンジン 完全修正版
+ * 日本語理解・文章解析・長期記憶活用エンジン
  *
- * 主な機能
  * ・文章の正規化
  * ・日本語の依頼表現の認識
  * ・教科の抽出、複数教科の抽出
  * ・除外教科の抽出
+ * ・「AではなくB」の訂正表現に対応
  * ・数学Ⅰ・Ⅱ・Ⅲ・A・B・Cの識別
  * ・難易度の抽出
  * ・出題数の抽出
  * ・会話の文脈理解
  * ・学習分析
  * ・長期記憶対応
+ * ・苦手教科の分析
+ * ・最近の学習履歴の分析
+ * ・個別学習アドバイス
  */
 
 // ===================================
@@ -28,7 +32,6 @@ export function normalizeText(message) {
     .trim()
 }
 
-// 検索・比較用。空白も取り除く
 function compactText(message) {
   return normalizeText(message).replace(/\s+/g, '')
 }
@@ -63,14 +66,8 @@ function parseKanjiNumber(value) {
   }
 
   if (!value) return null
-
-  if (digits[value]) {
-    return digits[value]
-  }
-
-  if (value === '十') {
-    return 10
-  }
+  if (digits[value]) return digits[value]
+  if (value === '十') return 10
 
   if (value.includes('十')) {
     const [tens, ones] = value.split('十')
@@ -98,9 +95,7 @@ export function detectQuestionCount(
 ) {
   const text = compactText(message)
 
-  const digitMatch = text.match(
-    /(\d{1,3})\+?問/
-  )
+  const digitMatch = text.match(/(\d{1,3})\+?問/)
 
   if (digitMatch) {
     return Math.min(
@@ -114,15 +109,10 @@ export function detectQuestionCount(
   )
 
   if (kanjiMatch) {
-    const count = parseKanjiNumber(
-      kanjiMatch[1]
-    )
+    const count = parseKanjiNumber(kanjiMatch[1])
 
     if (count !== null) {
-      return Math.min(
-        50,
-        Math.max(1, count)
-      )
+      return Math.min(50, Math.max(1, count))
     }
   }
 
@@ -130,7 +120,7 @@ export function detectQuestionCount(
 }
 
 // ===================================
-// 5. 教科ごとの出題数を指定しているか
+// 5. 教科ごとの出題数
 // ===================================
 
 export function detectCountPerSubject(message) {
@@ -177,24 +167,15 @@ const subjectDefinitions = [
   },
   {
     name: '生物',
-    keywords: [
-      '生物基礎',
-      '生物',
-    ],
+    keywords: ['生物基礎', '生物'],
   },
   {
     name: '物理',
-    keywords: [
-      '物理基礎',
-      '物理',
-    ],
+    keywords: ['物理基礎', '物理'],
   },
   {
     name: '化学',
-    keywords: [
-      '化学基礎',
-      '化学',
-    ],
+    keywords: ['化学基礎', '化学'],
   },
   {
     name: '国語',
@@ -209,19 +190,11 @@ const subjectDefinitions = [
   },
   {
     name: '英語',
-    keywords: [
-      '英文法',
-      '英単語',
-      '英語',
-    ],
+    keywords: ['英文法', '英単語', '英語'],
   },
   {
     name: '地理',
-    keywords: [
-      '地理総合',
-      '地理探究',
-      '地理',
-    ],
+    keywords: ['地理総合', '地理探究', '地理'],
   },
   {
     name: '歴史',
@@ -235,16 +208,53 @@ const subjectDefinitions = [
   },
   {
     name: '情報',
-    keywords: [
-      '情報Ⅰ',
-      '情報1',
-      '情報',
-    ],
+    keywords: ['情報Ⅰ', '情報1', '情報'],
   },
 ]
 
 // ===================================
-// 7. 教科の出現位置を取得
+// 7. 訂正・対比表現を解析
+// ===================================
+
+const contrastPhrases = [
+  'ではなくて',
+  'じゃなくて',
+  'ではなく',
+  'じゃなく',
+]
+
+function findContrast(message) {
+  const text = compactText(message)
+
+  let found = null
+
+  contrastPhrases.forEach((phrase) => {
+    const normalizedPhrase = compactText(phrase)
+    const position = text.indexOf(normalizedPhrase)
+
+    if (
+      position !== -1 &&
+      (!found || position < found.position)
+    ) {
+      found = {
+        phrase: normalizedPhrase,
+        position,
+        end: position + normalizedPhrase.length,
+      }
+    }
+  })
+
+  if (!found) return null
+
+  return {
+    before: text.slice(0, found.position),
+    after: text.slice(found.end),
+    position: found.position,
+  }
+}
+
+// ===================================
+// 8. 教科の出現位置を取得
 // ===================================
 
 function findSubjectOccurrences(message) {
@@ -253,22 +263,18 @@ function findSubjectOccurrences(message) {
 
   subjectDefinitions.forEach((subject) => {
     subject.keywords.forEach((keyword) => {
-      const normalizedKeyword =
-        compactText(keyword)
+      const normalizedKeyword = compactText(keyword)
 
       if (!normalizedKeyword) return
 
-      let position = text.indexOf(
-        normalizedKeyword
-      )
+      let position = text.indexOf(normalizedKeyword)
 
       while (position !== -1) {
         occurrences.push({
           name: subject.name,
           keyword: normalizedKeyword,
           position,
-          end:
-            position + normalizedKeyword.length,
+          end: position + normalizedKeyword.length,
         })
 
         position = text.indexOf(
@@ -279,7 +285,6 @@ function findSubjectOccurrences(message) {
     })
   })
 
-  // 長いキーワードを優先する
   occurrences.sort((a, b) => {
     if (a.position !== b.position) {
       return a.position - b.position
@@ -288,7 +293,6 @@ function findSubjectOccurrences(message) {
     return b.keyword.length - a.keyword.length
   })
 
-  // 重複した教科名を除去する
   const filtered = []
 
   occurrences.forEach((item) => {
@@ -307,7 +311,7 @@ function findSubjectOccurrences(message) {
 }
 
 // ===================================
-// 8. 教科が除外されているか判定
+// 9. 教科が除外されているか判定
 // ===================================
 
 function isExcludedSubject(message, occurrence) {
@@ -315,15 +319,8 @@ function isExcludedSubject(message, occurrence) {
 
   const after = text.slice(
     occurrence.end,
-    occurrence.end + 30
+    occurrence.end + 40
   )
-
-  // 例：
-  // 数学以外
-  // 数学じゃなくて
-  // 数学ではなく
-  // 数学を除いて
-  // 数学は出さないで
 
   return /^(?:じゃなくて|ではなくて|ではなく|じゃなく|以外|を除いて|は除いて|除いて|を除く|は除く|除く|を出さないで|は出さないで|を出さなくていい|は出さなくていい|を出すな|は出すな|なし|不要)/.test(
     after
@@ -331,22 +328,24 @@ function isExcludedSubject(message, occurrence) {
 }
 
 // ===================================
-// 9. 教科を複数抽出
+// 10. 教科を複数抽出
 // ===================================
 
 export function detectSubjects(message) {
-  const occurrences =
-    findSubjectOccurrences(message)
+  const contrast = findContrast(message)
+
+  const activeText = contrast
+    ? contrast.after
+    : compactText(message)
+
+  const occurrences = findSubjectOccurrences(activeText)
 
   return [
     ...new Set(
       occurrences
         .filter(
           (item) =>
-            !isExcludedSubject(
-              message,
-              item
-            )
+            !isExcludedSubject(activeText, item)
         )
         .map((item) => item.name)
     ),
@@ -354,33 +353,55 @@ export function detectSubjects(message) {
 }
 
 // ===================================
-// 10. 除外教科を抽出
+// 11. 除外教科を抽出
 // ===================================
 
 export function detectExcludedSubjects(message) {
-  const occurrences =
-    findSubjectOccurrences(message)
+  const contrast = findContrast(message)
 
-  return [
-    ...new Set(
-      occurrences
-        .filter((item) =>
-          isExcludedSubject(
-            message,
-            item
-          )
-        )
-        .map((item) => item.name)
-    ),
-  ]
+  const excluded = []
+
+  if (contrast) {
+    const beforeOccurrences =
+      findSubjectOccurrences(contrast.before)
+
+    beforeOccurrences.forEach((item) => {
+      if (!excluded.includes(item.name)) {
+        excluded.push(item.name)
+      }
+    })
+  }
+
+  const activeText = contrast
+    ? contrast.after
+    : compactText(message)
+
+  const activeOccurrences =
+    findSubjectOccurrences(activeText)
+
+  activeOccurrences
+    .filter((item) =>
+      isExcludedSubject(activeText, item)
+    )
+    .forEach((item) => {
+      if (!excluded.includes(item.name)) {
+        excluded.push(item.name)
+      }
+    })
+
+  return excluded
 }
 
 // ===================================
-// 11. 数学の細かいカテゴリーを抽出
+// 12. 数学の細かいカテゴリーを抽出
 // ===================================
 
 export function detectMathCategories(message) {
-  const text = compactText(message)
+  const contrast = findContrast(message)
+
+  const text = contrast
+    ? contrast.after
+    : compactText(message)
 
   const definitions = [
     {
@@ -415,24 +436,15 @@ export function detectMathCategories(message) {
     },
     {
       category: '数a',
-      keywords: [
-        '数学A',
-        '数A',
-      ],
+      keywords: ['数学A', '数A'],
     },
     {
       category: '数b',
-      keywords: [
-        '数学B',
-        '数B',
-      ],
+      keywords: ['数学B', '数B'],
     },
     {
       category: '数c',
-      keywords: [
-        '数学C',
-        '数C',
-      ],
+      keywords: ['数学C', '数C'],
     },
   ]
 
@@ -448,7 +460,7 @@ export function detectMathCategories(message) {
 }
 
 // ===================================
-// 12. 教科を1つ抽出
+// 13. 教科を1つ抽出
 // ===================================
 
 export function detectSubject(message) {
@@ -458,9 +470,7 @@ export function detectSubject(message) {
     return subjects[0]
   }
 
-  const text = compactText(message)
-
-  if (text.includes('理科')) {
+  if (compactText(message).includes('理科')) {
     return '理科'
   }
 
@@ -468,7 +478,7 @@ export function detectSubject(message) {
 }
 
 // ===================================
-// 13. 難易度を判定
+// 14. 難易度を判定
 // ===================================
 
 export function detectDifficulty(message) {
@@ -521,7 +531,7 @@ export function detectDifficulty(message) {
 }
 
 // ===================================
-// 14. 出題依頼を判定
+// 15. 出題依頼を判定
 // ===================================
 
 function isQuestionRequest(message) {
@@ -581,7 +591,7 @@ function isQuestionRequest(message) {
 }
 
 // ===================================
-// 15. あいさつ判定
+// 16. あいさつ判定
 // ===================================
 
 function isGreeting(message) {
@@ -598,7 +608,7 @@ function isGreeting(message) {
 }
 
 // ===================================
-// 16. 苦手分野の判定
+// 17. 苦手分野の判定
 // ===================================
 
 function isWeaknessRequest(message) {
@@ -616,7 +626,7 @@ function isWeaknessRequest(message) {
 }
 
 // ===================================
-// 17. 学習分析の判定
+// 18. 学習分析の判定
 // ===================================
 
 function isAnalysisRequest(message) {
@@ -638,11 +648,13 @@ function isAnalysisRequest(message) {
     '何問解いた',
     '正解数',
     '学習履歴',
+    'これまでの勉強',
+    '学習の進み具合',
   ])
 }
 
 // ===================================
-// 18. 勉強方法の判定
+// 19. 勉強方法の判定
 // ===================================
 
 function isStudyAdviceRequest(message) {
@@ -662,7 +674,7 @@ function isStudyAdviceRequest(message) {
 }
 
 // ===================================
-// 19. 説明・解説の判定
+// 20. 説明・解説の判定
 // ===================================
 
 function isExplanationRequest(message) {
@@ -685,7 +697,7 @@ function isExplanationRequest(message) {
 }
 
 // ===================================
-// 20. 質問の意図を分析
+// 21. 質問の意図を分析
 // ===================================
 
 export function analyzeIntent(message) {
@@ -693,36 +705,25 @@ export function analyzeIntent(message) {
 
   if (!text) return 'empty'
 
-  // 出題依頼を最優先
   if (isQuestionRequest(text)) {
     return 'question'
   }
 
-  if (isGreeting(text)) {
-    return 'greeting'
-  }
-
-  if (isWeaknessRequest(text)) {
-    return 'weakness'
-  }
-
-  if (isAnalysisRequest(text)) {
-    return 'analysis'
-  }
+  if (isGreeting(text)) return 'greeting'
+  if (isWeaknessRequest(text)) return 'weakness'
+  if (isAnalysisRequest(text)) return 'analysis'
 
   if (isStudyAdviceRequest(text)) {
     return 'study_advice'
   }
 
-  if (isExplanationRequest(text)) {
-    return 'explain'
-  }
+  if (isExplanationRequest(text)) return 'explain'
 
   return 'general'
 }
 
 // ===================================
-// 21. 追加質問の判定
+// 22. 追加質問の判定
 // ===================================
 
 export function isFollowUpQuestion(message) {
@@ -762,12 +763,10 @@ export function isFollowUpQuestion(message) {
 }
 
 // ===================================
-// 22. 会話の補助情報を作成
+// 23. 会話の補助情報を作成
 // ===================================
 
-export function createConversationContext(
-  messages = []
-) {
+export function createConversationContext(messages = []) {
   const safeMessages = Array.isArray(messages)
     ? messages
     : []
@@ -779,17 +778,12 @@ export function createConversationContext(
       text: String(message?.text ?? ''),
     }))
 
-  const lastUserMessage = [
-    ...recentMessages,
-  ]
+  const lastUserMessage = [...recentMessages]
     .reverse()
-    .find(
-      (message) => message.role === 'user'
-    )?.text || ''
+    .find((message) => message.role === 'user')
+    ?.text || ''
 
-  const lastAssistantMessage = [
-    ...recentMessages,
-  ]
+  const lastAssistantMessage = [...recentMessages]
     .reverse()
     .find(
       (message) =>
@@ -797,9 +791,7 @@ export function createConversationContext(
         message.role === 'assistant'
     )?.text || ''
 
-  const previousQuestionRequest = [
-    ...recentMessages,
-  ]
+  const previousQuestionRequest = [...recentMessages]
     .reverse()
     .find(
       (message) =>
@@ -807,45 +799,33 @@ export function createConversationContext(
         isQuestionRequest(message.text)
     )?.text || ''
 
-  const previousSubjects =
-    previousQuestionRequest
-      ? detectSubjects(previousQuestionRequest)
-      : []
+  const previousSubjects = previousQuestionRequest
+    ? detectSubjects(previousQuestionRequest)
+    : []
 
   const previousExcludedSubjects =
     previousQuestionRequest
-      ? detectExcludedSubjects(
-          previousQuestionRequest
-        )
+      ? detectExcludedSubjects(previousQuestionRequest)
       : []
 
   const previousMathCategories =
     previousQuestionRequest
-      ? detectMathCategories(
-          previousQuestionRequest
-        )
+      ? detectMathCategories(previousQuestionRequest)
       : []
 
-  const previousDifficulty =
-    previousQuestionRequest
-      ? detectDifficulty(previousQuestionRequest)
-      : null
+  const previousDifficulty = previousQuestionRequest
+    ? detectDifficulty(previousQuestionRequest)
+    : null
 
-  const previousQuestionCount =
-    previousQuestionRequest
-      ? detectQuestionCount(
-          previousQuestionRequest,
-          3
-        )
-      : null
+  const previousQuestionCount = previousQuestionRequest
+    ? detectQuestionCount(previousQuestionRequest, 3)
+    : null
 
   return {
     recentMessages,
     lastUserMessage,
     lastAssistantMessage,
-    hasConversation:
-      recentMessages.length > 1,
-
+    hasConversation: recentMessages.length > 1,
     previousQuestionRequest,
     previousSubjects,
     previousExcludedSubjects,
@@ -856,7 +836,7 @@ export function createConversationContext(
 }
 
 // ===================================
-// 23. 会話の流れを考慮した意図分析
+// 24. 会話の流れを考慮した意図分析
 // ===================================
 
 export function analyzeConversationIntent(
@@ -864,9 +844,7 @@ export function analyzeConversationIntent(
   messages = []
 ) {
   const intent = analyzeIntent(message)
-
-  const conversation =
-    createConversationContext(messages)
+  const conversation = createConversationContext(messages)
 
   if (
     intent === 'general' &&
@@ -880,7 +858,7 @@ export function analyzeConversationIntent(
 }
 
 // ===================================
-// 24. 日本語文章を総合解析
+// 25. 日本語文章を総合解析
 // ===================================
 
 export function parseJapaneseRequest(
@@ -895,12 +873,8 @@ export function parseJapaneseRequest(
   )
 
   const subjects = detectSubjects(message)
-
-  const excludedSubjects =
-    detectExcludedSubjects(message)
-
-  const mathCategories =
-    detectMathCategories(message)
+  const excludedSubjects = detectExcludedSubjects(message)
+  const mathCategories = detectMathCategories(message)
 
   const isNegated =
     /(?:出さないで|出さなくていい|出すな|作らないで|教えないで|説明しないで)/.test(
@@ -910,214 +884,646 @@ export function parseJapaneseRequest(
   return {
     originalText: String(message ?? ''),
     normalizedText: text,
-
-    // 意図
     intent,
-
-    // 教科
     subjects,
     subject: subjects[0] || null,
-
-    // 除外教科
     excludedSubjects,
-
-    // 数学の細かいカテゴリー
     mathCategories,
-
-    // 難易度
     difficulty: detectDifficulty(message),
-
-    // 出題数
-    questionCount: detectQuestionCount(
-      message,
-      3
-    ),
-
-    // 教科ごとの出題数
-    countPerSubject:
-      detectCountPerSubject(message),
-
-    // 否定表現
+    questionCount: detectQuestionCount(message, 3),
+    countPerSubject: detectCountPerSubject(message),
     isNegated,
-
-    // 追加質問
-    isFollowUp:
-      isFollowUpQuestion(message),
-
-    // 会話情報
-    conversation:
-      createConversationContext(messages),
+    isFollowUp: isFollowUpQuestion(message),
+    conversation: createConversationContext(messages),
   }
 }
 
 // ===================================
-// 25. 既存の学習分析・回答生成
+// 26. 長期記憶のデータを整理
 // ===================================
 
-export function generateResponse(
-  message,
-  context = {}
-) {
-  const intent = analyzeIntent(message)
+function normalizeMemory(memory) {
+  let value = memory
+
+  if (typeof value === 'string') {
+    try {
+      value = JSON.parse(value)
+    } catch {
+      value = {}
+    }
+  }
+
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value)
+  ) {
+    value = {}
+  }
+
+  return {
+    totalAnswered: Math.max(
+      0,
+      Number(value.totalAnswered) || 0
+    ),
+
+    totalCorrect: Math.max(
+      0,
+      Number(value.totalCorrect) || 0
+    ),
+
+    subjectStats:
+      value.subjectStats &&
+      typeof value.subjectStats === 'object' &&
+      !Array.isArray(value.subjectStats)
+        ? value.subjectStats
+        : {},
+
+    recentResults: Array.isArray(value.recentResults)
+      ? value.recentResults.slice(-50)
+      : [],
+
+    updatedAt: value.updatedAt || null,
+  }
+}
+
+// ===================================
+// 27. 教科名を統一
+// ===================================
+
+function normalizeSubjectName(subject) {
+  const text = compactText(subject)
+
+  const aliases = {
+    '数学1': '数1',
+    '数学Ⅰ': '数1',
+    '数Ⅰ': '数1',
+    '数i': '数1',
+
+    '数学2': '数2',
+    '数学Ⅱ': '数2',
+    '数Ⅱ': '数2',
+    '数ii': '数2',
+
+    '数学3': '数3',
+    '数学Ⅲ': '数3',
+    '数Ⅲ': '数3',
+    '数iii': '数3',
+
+    '数学a': '数a',
+    '数学b': '数b',
+    '数学c': '数c',
+
+    '日本史': '歴史',
+    '世界史': '歴史',
+
+    '生物基礎': '生物',
+    '物理基礎': '物理',
+    '化学基礎': '化学',
+
+    '英文法': '英語',
+    '英単語': '英語',
+
+    '情報1': '情報',
+    '情報Ⅰ': '情報',
+
+    '現代文': '現代の国語',
+  }
+
+  return aliases[text] || text
+}
+
+// ===================================
+// 28. 数学カテゴリーか判定
+// ===================================
+
+function isMathSubject(subject) {
+  const normalized = normalizeSubjectName(subject)
+
+  return [
+    '数学',
+    '数1',
+    '数2',
+    '数3',
+    '数a',
+    '数b',
+    '数c',
+  ].includes(normalized)
+}
+
+// ===================================
+// 29. 教科別の成績を整理
+// ===================================
+
+function getNormalizedSubjectStats(memory) {
+  const normalizedMemory = normalizeMemory(memory)
+  const result = {}
+
+  Object.entries(normalizedMemory.subjectStats)
+    .forEach(([originalName, rawStats]) => {
+      const name = normalizeSubjectName(originalName)
+
+      if (!name) return
+
+      const total = Math.max(
+        0,
+        Number(rawStats?.total) || 0
+      )
+
+      const correct = Math.max(
+        0,
+        Number(rawStats?.correct) || 0
+      )
+
+      if (!result[name]) {
+        result[name] = {
+          total: 0,
+          correct: 0,
+        }
+      }
+
+      result[name].total += total
+      result[name].correct += correct
+    })
+
+  return Object.entries(result)
+    .map(([name, stats]) => ({
+      name,
+      total: stats.total,
+      correct: stats.correct,
+      incorrect: Math.max(
+        0,
+        stats.total - stats.correct
+      ),
+      rate:
+        stats.total > 0
+          ? Math.round(
+              (stats.correct / stats.total) * 100
+            )
+          : 0,
+    }))
+    .sort((a, b) => a.rate - b.rate)
+}
+
+// ===================================
+// 30. 特定教科の成績を取得
+// ===================================
+
+function getSubjectStats(memory, requestedSubject) {
+  const stats = getNormalizedSubjectStats(memory)
+
+  const normalizedRequested =
+    normalizeSubjectName(requestedSubject)
+
+  if (!normalizedRequested) return null
+
+  // 数学全体の場合は数1・数2などを合算
+  if (normalizedRequested === '数学') {
+    const mathStats = stats.filter((item) =>
+      isMathSubject(item.name)
+    )
+
+    if (mathStats.length === 0) return null
+
+    const total = mathStats.reduce(
+      (sum, item) => sum + item.total,
+      0
+    )
+
+    const correct = mathStats.reduce(
+      (sum, item) => sum + item.correct,
+      0
+    )
+
+    return {
+      name: '数学',
+      total,
+      correct,
+      incorrect: total - correct,
+      rate:
+        total > 0
+          ? Math.round((correct / total) * 100)
+          : 0,
+      details: mathStats,
+    }
+  }
+
+  return (
+    stats.find(
+      (item) => item.name === normalizedRequested
+    ) || null
+  )
+}
+
+// ===================================
+// 31. 全体の学習成績を取得
+// ===================================
+
+function getOverallStats(memory) {
+  const normalizedMemory = normalizeMemory(memory)
+
+  const total = normalizedMemory.totalAnswered
+  const correct = normalizedMemory.totalCorrect
+
+  return {
+    total,
+    correct,
+    incorrect: Math.max(0, total - correct),
+    rate:
+      total > 0
+        ? Math.round((correct / total) * 100)
+        : 0,
+  }
+}
+
+// ===================================
+// 32. 苦手教科を分析
+// ===================================
+
+function getWeakSubjects(memory) {
+  return getNormalizedSubjectStats(memory)
+    .filter((item) => item.total >= 3)
+    .sort((a, b) => {
+      if (a.rate !== b.rate) {
+        return a.rate - b.rate
+      }
+
+      return b.total - a.total
+    })
+}
+
+// ===================================
+// 33. 最近の学習履歴を分析
+// ===================================
+
+function getRecentLearningAnalysis(memory) {
+  const normalizedMemory = normalizeMemory(memory)
+
+  const recentResults =
+    normalizedMemory.recentResults.slice(-20)
+
+  if (recentResults.length === 0) {
+    return {
+      total: 0,
+      correct: 0,
+      incorrect: 0,
+      rate: 0,
+      subjectStats: {},
+      mistakes: [],
+    }
+  }
+
+  let correct = 0
+  let incorrect = 0
+
+  const subjectStats = {}
+  const mistakes = []
+
+  recentResults.forEach((result) => {
+    const subject = normalizeSubjectName(
+      result.subject || '未分類'
+    )
+
+    if (!subjectStats[subject]) {
+      subjectStats[subject] = {
+        total: 0,
+        correct: 0,
+        incorrect: 0,
+      }
+    }
+
+    subjectStats[subject].total++
+
+    if (result.isCorrect === true) {
+      correct++
+      subjectStats[subject].correct++
+    } else {
+      incorrect++
+      subjectStats[subject].incorrect++
+
+      mistakes.push({
+        subject,
+        question: String(
+          result.question || ''
+        ),
+        answeredAt: result.answeredAt || null,
+      })
+    }
+  })
+
+  return {
+    total: recentResults.length,
+    correct,
+    incorrect,
+    rate:
+      recentResults.length > 0
+        ? Math.round(
+            (correct / recentResults.length) * 100
+          )
+        : 0,
+    subjectStats,
+    mistakes,
+  }
+}
+
+// ===================================
+// 34. 学習状況レポート
+// ===================================
+
+function createLearningReport(memory) {
+  const overall = getOverallStats(memory)
+  const subjects = getNormalizedSubjectStats(memory)
+
+  if (overall.total === 0) {
+    return (
+      'まだ学習記録がないみたい！🌱\n\n' +
+      '問題を解いていくと、ここに学習状況が記録されるよ！'
+    )
+  }
+
+  const subjectText = subjects.length > 0
+    ? subjects
+        .map(
+          (item) =>
+            `・${item.name}：${item.rate}%` +
+            `（${item.correct}/${item.total}問）`
+        )
+        .join('\n')
+    : 'まだ教科別の記録がないよ。'
+
+  const recent = getRecentLearningAnalysis(memory)
+
+  return (
+    `📊 これまでの学習状況だよ！🌱\n\n` +
+    `【全体の成績】\n` +
+    `・回答数：${overall.total}問\n` +
+    `・正解数：${overall.correct}問\n` +
+    `・不正解数：${overall.incorrect}問\n` +
+    `・正答率：${overall.rate}%\n\n` +
+    `【教科別の成績】\n` +
+    `${subjectText}\n\n` +
+    `【最近の学習状況】\n` +
+    `・直近${recent.total}問の正答率：${recent.rate}%\n` +
+    `・正解：${recent.correct}問\n` +
+    `・不正解：${recent.incorrect}問`
+  )
+}
+
+// ===================================
+// 35. 苦手教科レポート
+// ===================================
+
+function createWeaknessReport(memory) {
+  const weakSubjects = getWeakSubjects(memory)
+  const recent = getRecentLearningAnalysis(memory)
+
+  if (weakSubjects.length === 0) {
+    return (
+      'まだ苦手教科を判断するためのデータが十分ではないよ！🌱\n\n' +
+      '各教科で3問以上解いていくと、正答率をもとに復習の優先順位を判断できるよ。'
+    )
+  }
+
+  const weakest = weakSubjects[0]
+
+  const weakDetails = weakSubjects
+    .slice(0, 5)
+    .map(
+      (item, index) =>
+        `${index + 1}. ${item.name}\n` +
+        `   正答率：${item.rate}%\n` +
+        `   正解数：${item.correct}/${item.total}問`
+    )
+    .join('\n\n')
+
+  const recentMistakes = recent.mistakes
+    .slice(-3)
+    .reverse()
+
+  const recentMistakeText =
+    recentMistakes.length > 0
+      ? recentMistakes
+          .map(
+            (item) =>
+              `・${item.subject}：${item.question || '問題文の記録なし'}`
+          )
+          .join('\n')
+      : '直近の記録では不正解がないよ！'
+
+  return (
+    `🔎 学習記録から苦手分野を分析したよ！\n\n` +
+    `【最も復習をおすすめする教科】\n` +
+    `${weakest.name}\n` +
+    `正答率：${weakest.rate}%\n` +
+    `正解数：${weakest.correct}/${weakest.total}問\n\n` +
+    `【教科別の復習優先順位】\n` +
+    `${weakDetails}\n\n` +
+    `【最近間違えた問題】\n` +
+    `${recentMistakeText}\n\n` +
+    `まずは${weakest.name}を中心に復習してみよう！🌱`
+  )
+}
+
+// ===================================
+// 36. 特定教科の学習レポート
+// ===================================
+
+function createSubjectReport(memory, subject) {
+  const stats = getSubjectStats(memory, subject)
+
+  if (!stats) {
+    return (
+      `「${subject}」の学習記録はまだ見つからなかったよ。\n\n` +
+      'その教科の問題を解いてみよう！'
+    )
+  }
+
+  let detailText = ''
+
+  if (
+    stats.name === '数学' &&
+    Array.isArray(stats.details)
+  ) {
+    detailText =
+      '\n\n【数学の内訳】\n' +
+      stats.details
+        .map(
+          (item) =>
+            `・${item.name}：${item.rate}%` +
+            `（${item.correct}/${item.total}問）`
+        )
+        .join('\n')
+  }
+
+  return (
+    `📘 ${stats.name}の学習分析だよ！\n\n` +
+    `・回答数：${stats.total}問\n` +
+    `・正解数：${stats.correct}問\n` +
+    `・不正解数：${stats.incorrect}問\n` +
+    `・正答率：${stats.rate}%` +
+    detailText
+  )
+}
+
+// ===================================
+// 37. 最近の学習傾向レポート
+// ===================================
+
+function createRecentLearningReport(memory) {
+  const recent = getRecentLearningAnalysis(memory)
+
+  if (recent.total === 0) {
+    return (
+      'まだ最近の学習履歴がないよ！\n' +
+      '問題を解くと、直近の成績を分析できるようになるよ。'
+    )
+  }
+
+  const subjectText = Object.entries(
+    recent.subjectStats
+  )
+    .map(([subject, stats]) => {
+      const rate =
+        stats.total > 0
+          ? Math.round(
+              (stats.correct / stats.total) * 100
+            )
+          : 0
+
+      return (
+        `・${subject}：正答率${rate}%` +
+        `（${stats.correct}/${stats.total}問）`
+      )
+    })
+    .join('\n')
+
+  return (
+    `📈 最近の学習傾向だよ！\n\n` +
+    `【直近${recent.total}問】\n` +
+    `・正解：${recent.correct}問\n` +
+    `・不正解：${recent.incorrect}問\n` +
+    `・正答率：${recent.rate}%\n\n` +
+    `【教科別】\n` +
+    `${subjectText || 'まだ教科別の記録がないよ。'}`
+  )
+}
+
+// ===================================
+// 38. 学習アドバイスを生成
+// ===================================
+
+function createPersonalizedStudyAdvice(memory) {
+  const overall = getOverallStats(memory)
+  const weakSubjects = getWeakSubjects(memory)
+  const recent = getRecentLearningAnalysis(memory)
+
+  if (overall.total === 0) {
+    return (
+      'まずは少しずつ問題を解いて、今の理解度を確認してみよう！🌱\n\n' +
+      '学習記録が増えると、StudyAIが得意・苦手を分析して、復習方法を提案できるようになるよ。'
+    )
+  }
+
+  const advice = []
+
+  if (weakSubjects.length > 0) {
+    const weakest = weakSubjects[0]
+
+    advice.push(
+      `① ${weakest.name}の復習を優先しよう。\n` +
+      `現在の正答率は${weakest.rate}%だから、` +
+      'まずは基本問題で理解を確認してみよう。'
+    )
+  }
+
+  if (recent.total >= 5 && recent.rate < overall.rate) {
+    advice.push(
+      '② 最近の正答率が累計の正答率より低くなっているよ。\n' +
+      '新しい範囲を急いで進めるより、直近で間違えた問題をもう一度確認してみよう。'
+    )
+  } else if (overall.rate >= 80) {
+    advice.push(
+      '② 全体の正答率は良好だよ！\n' +
+      '基礎の確認を続けながら、少しずつ応用問題にも挑戦してみよう。'
+    )
+  } else {
+    advice.push(
+      '② 間違えた問題の解説を読み、なぜその答えになるのかを説明できるか確認してみよう。'
+    )
+  }
+
+  advice.push(
+    '③ 一度間違えた問題は、少し時間を空けてからもう一度解くと、理解できているか確認しやすいよ。'
+  )
+
+  return (
+    `🌱 学習記録をもとに、勉強方法を提案するね！\n\n` +
+    advice.join('\n\n')
+  )
+}
+
+// ===================================
+// 39. 長期記憶の状態を取得
+// ===================================
+
+export function analyzeLongTermMemory(memory) {
+  const normalizedMemory = normalizeMemory(memory)
+
+  return {
+    overall: getOverallStats(normalizedMemory),
+
+    subjects: getNormalizedSubjectStats(
+      normalizedMemory
+    ),
+
+    weakSubjects: getWeakSubjects(
+      normalizedMemory
+    ),
+
+    recent: getRecentLearningAnalysis(
+      normalizedMemory
+    ),
+  }
+}
+
+// ===================================
+// 40. 学習分析・回答生成
+// ===================================
+
+export function generateResponse(message, context = {}) {
+  const messages =
+    context.messages ||
+    context.conversationMessages ||
+    []
+
+  const intent = analyzeConversationIntent(
+    message,
+    messages
+  )
 
   const subject =
     context.subject || detectSubject(message)
 
-  const subjectText = subject
-    ? `「${subject}」について、`
-    : ''
-
-  const memory =
-    context.longTermMemory || {}
-
-  const totalAnswered = Number(
-    memory.totalAnswered || 0
+  const memory = normalizeMemory(
+    context.longTermMemory
   )
 
-  const totalCorrect = Number(
-    memory.totalCorrect || 0
-  )
-
-  const overallRate =
-    totalAnswered > 0
-      ? Math.round(
-          (totalCorrect / totalAnswered) * 100
-        )
-      : 0
-
-  const subjectStats =
-    memory.subjectStats || {}
-
-  // 教科別の成績
-  const getSubjectReport = () => {
-    const entries = Object.entries(
-      subjectStats
-    )
-
-    if (entries.length === 0) {
-      return (
-        'まだ教科別の学習記録がないよ！' +
-        '問題を解いて記録を増やしていこう！'
-      )
-    }
-
-    return entries
-      .map(([name, stats]) => {
-        const total = Number(
-          stats.total || 0
-        )
-
-        const correct = Number(
-          stats.correct || 0
-        )
-
-        const rate =
-          total > 0
-            ? Math.round(
-                (correct / total) * 100
-              )
-            : 0
-
-        return (
-          `${name}：${total}問中${correct}問正解` +
-          `（正答率${rate}%）`
-        )
-      })
-      .join('\n')
-  }
-
-  // 指定教科の成績
-  const getSelectedSubjectReport = () => {
-    if (!subject) return null
-
-    const stats = subjectStats[subject]
-
-    if (!stats) {
-      return (
-        `「${subject}」の学習記録はまだないよ！`
-      )
-    }
-
-    const total = Number(
-      stats.total || 0
-    )
-
-    const correct = Number(
-      stats.correct || 0
-    )
-
-    const rate =
-      total > 0
-        ? Math.round(
-            (correct / total) * 100
-          )
-        : 0
-
-    return (
-      `「${subject}」の学習記録だよ！🌱\n` +
-      `解いた問題：${total}問\n` +
-      `正解数：${correct}問\n` +
-      `正答率：${rate}%`
-    )
-  }
-
-  // 苦手教科
-  const getWeaknessReport = () => {
-    const entries = Object.entries(
-      subjectStats
-    )
-      .filter(
-        ([, stats]) =>
-          Number(stats.total || 0) >= 3
-      )
-      .map(([name, stats]) => {
-        const total = Number(
-          stats.total || 0
-        )
-
-        const correct = Number(
-          stats.correct || 0
-        )
-
-        return {
-          name,
-          total,
-          correct,
-          rate:
-            total > 0
-              ? Math.round(
-                  (correct / total) * 100
-                )
-              : 0,
-        }
-      })
-      .sort((a, b) => a.rate - b.rate)
-
-    if (entries.length === 0) {
-      return (
-        'まだ十分な学習データがないよ！\n' +
-        '各教科で3問以上解くと、' +
-        '苦手教科を分析できるようになるよ！'
-      )
-    }
-
-    const weakest = entries[0]
-
-    return (
-      `学習記録から分析したよ！🌱\n\n` +
-      `現在、一番復習をおすすめする教科は` +
-      `「${weakest.name}」だよ。\n` +
-      `正答率：${weakest.rate}%` +
-      `（${weakest.correct}/${weakest.total}問）\n\n` +
-      `まずは${weakest.name}の問題を復習してみよう！`
-    )
-  }
+  const overall = getOverallStats(memory)
 
   switch (intent) {
     case 'empty':
       return '質問を入力してね！🌱'
 
     case 'greeting':
+      if (overall.total > 0) {
+        return (
+          'こんにちは！🌱 今日も一緒に勉強しよう！\n\n' +
+          `これまでに${overall.total}問解いて、` +
+          `正答率は${overall.rate}%だよ！\n` +
+          '今日も少しずつ頑張ろう！'
+        )
+      }
+
       return (
         'こんにちは！🌱 今日も一緒に勉強しよう！\n' +
         '勉強の質問や苦手分野の相談など、何でも聞いてね！'
@@ -1125,50 +1531,48 @@ export function generateResponse(
 
     case 'explain':
       return (
-        `${subjectText}わかりやすく説明するよ！\n` +
+        `${subject ? `「${subject}」について、` : ''}` +
+        'わかりやすく説明するよ！\n' +
         '質問したい内容を送ってね。順番に解説するよ！'
       )
 
     case 'question':
       return (
-        `${subjectText}問題を出すね！🌱\n` +
+        `${subject ? `「${subject}」の` : ''}` +
+        '問題を出すね！🌱\n' +
         '登録されている問題から探してみるよ！'
       )
 
     case 'weakness':
-      return getWeaknessReport()
+      return createWeaknessReport(memory)
 
     case 'study_advice':
-      return (
-        `${subjectText}効率のよい勉強方法を一緒に考えよう！\n` +
-        '暗記・理解・問題演習など、目的に合わせて提案するよ！'
-      )
+      return createPersonalizedStudyAdvice(memory)
 
     case 'analysis':
       if (subject) {
-        return getSelectedSubjectReport()
+        return createSubjectReport(memory, subject)
       }
 
-      if (totalAnswered === 0) {
-        return (
-          'まだ学習記録がないみたい！\n' +
-          '問題を解いてみると、ここに学習状況が表示されるよ！'
-        )
+      if (
+        containsAny(message, [
+          '最近',
+          '直近',
+          'このごろ',
+          'この頃',
+          '最近の傾向',
+        ])
+      ) {
+        return createRecentLearningReport(memory)
       }
 
-      return (
-        `これまでの学習状況をまとめたよ！🌱\n\n` +
-        `解いた問題：${totalAnswered}問\n` +
-        `正解数：${totalCorrect}問\n` +
-        `全体の正答率：${overallRate}%\n\n` +
-        `【教科別の成績】\n${getSubjectReport()}`
-      )
+      return createLearningReport(memory)
 
     case 'follow_up':
       return (
         'もちろん！🌱\n' +
-        'もう少し詳しく説明するね。' +
-        'どの部分について知りたいか教えてね！'
+        'もう少し詳しく説明するね。\n' +
+        '直前の話のどの部分について知りたいか教えてね！'
       )
 
     default:
@@ -1181,11 +1585,12 @@ export function generateResponse(
 }
 
 // ===================================
-// 26. 外部から使える解析機能一覧
+// 41. 外部から使える解析機能一覧
 // ===================================
 
 export const studyAIEngine = {
   normalizeText,
+
   analyzeIntent,
   analyzeConversationIntent,
   createConversationContext,
@@ -1201,5 +1606,7 @@ export const studyAIEngine = {
   detectCountPerSubject,
 
   isFollowUpQuestion,
+
+  analyzeLongTermMemory,
   generateResponse,
 }
