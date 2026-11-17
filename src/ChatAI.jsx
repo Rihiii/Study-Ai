@@ -2818,8 +2818,8 @@ function ChatAI({
       const isUnknownPhrase =
         responseMessage?.role === 'ai' &&
         typeof responseMessage.text === 'string' &&
-        responseMessage.text.startsWith(
-          'なるほど！🌱\\nもう少し詳しく教えてくれる？'
+        responseMessage.text.includes(
+          '質問の内容に合わせて、できるだけわかりやすく答えるよ！'
         )
 
       let unknownPhraseReportMetadata = null
@@ -2853,7 +2853,7 @@ function ChatAI({
               ...responseMessage,
               text:
                 responseMessage.text +
-                '\\n\\n📨 このフレーズは未対応として、ログイン中のアカウントに報告したよ。今後、ローカルAIが回答を担当できるようにするための記録だよ！',
+                '\n\n📨 このフレーズは未対応として、ログイン中のアカウントに報告したよ。今後、ローカルAIが回答を担当できるようにするための記録だよ！',
             }
 
             console.info(
