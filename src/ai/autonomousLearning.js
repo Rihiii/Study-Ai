@@ -217,33 +217,56 @@ export async function searchPersonalKnowledge({
     let results = data || []
 
     if (cleanQuery) {
-      const terms = cleanQuery.split(/[ 　]+/).filter(Boolean)
+      // 日本語は空白で単語が区切られないことが多いため、
+      // 連続する2文字も検索語として扱う。
+      const compactQuery = cleanQuery.replace(/[ 　]+/g, '')
+      const queryTerms = compactQuery.match(/[a-z0-9]+|[一-龯々ぁ-ゖァ-ヺー]{2,}/g) || []
+      const bigrams = []
+
+      for (const term of queryTerms) {
+        if (term.length >= 4 && !/[a-z0-9]/i.test(term)) {
+          for (let index = 0; index < term.length - 1; index++) {
+            bigrams.push(term.slice(index, index + 2))
+          }
+        }
+      }
+
+      const terms = [...new Set([...queryTerms, ...bigrams])]
+        .filter((term) => term.length >= 2)
 
       results = results
         .map((item) => {
-          const content = item.content.toLowerCase()
-          const keywords = (item.keywords || [])
+          const content = normalizeText(item.content).toLowerCase()
+          const keywords = normalizeKeywords(item.keywords)
             .join(' ')
             .toLowerCase()
 
-          const score = terms.reduce((total, term) => {
-            let points = 0
-
-            if (content.includes(term)) points += 2
-            if (keywords.includes(term)) points += 3
-
-            return total + points
-          }, 0)
+          const matchedTerms = terms.filter((term) =>
+            content.includes(term) || keywords.includes(term)
+          )
+          const keywordMatches = terms.filter((term) =>
+            keywords.includes(term)
+          ).length
+          const score =
+            matchedTerms.length * 2 +
+            keywordMatches * 3 +
+            (content.includes(compactQuery) ? 8 : 0)
 
           return {
             ...item,
             relevanceScore: score,
+            matchedTerms,
           }
         })
         .filter((item) => item.relevanceScore > 0)
-        .sort(
-          (a, b) => b.relevanceScore - a.relevanceScore
-        )
+        .sort((a, b) => {
+          if (b.relevanceScore !== a.relevanceScore) {
+            return b.relevanceScore - a.relevanceScore
+          }
+          return String(b.updated_at || '').localeCompare(
+            String(a.updated_at || '')
+          )
+        })
     }
 
     return {
