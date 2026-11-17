@@ -2887,15 +2887,6 @@ function ChatAI({
               },
             }
 
-            responseMessage = {
-              ...responseMessage,
-              text:
-                responseMessage.text +
-                (reportStatus === 'delivered'
-                  ? '\n\n📨 未対応フレーズを指定アカウントのStudyAIチャットに報告したよ！'
-                  : '\n\n⚠️ 未対応フレーズは検出したけれど、指定アカウントへの送信はできなかったよ。ログを確認してね。'),
-            }
-
             console.info(
               '🌱 未対応フレーズの報告処理が完了したよ。',
               {
