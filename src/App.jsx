@@ -1524,7 +1524,7 @@ function App() {
   // ---------------------------------
   // テンプレ問題
   // ---------------------------------
-  if (page === 'templates') {
+  else if (page === 'templates') {
     pageContent = (
       <TemplateQuestions
         questions={questions}
