@@ -1490,7 +1490,7 @@ export function analyzeLongTermMemory(memory) {
 // 40. 学習分析・回答生成
 // ===================================
 
-export function generateResponse(message, context = {}) {
+function generateResponseDraft(message, context = {}) {
   const messages =
     context.messages ||
     context.conversationMessages ||
@@ -1704,7 +1704,91 @@ export function generateResponse(message, context = {}) {
 }
 
 // ===================================
-// 41. 外部から使える解析機能一覧
+// 41. 回答の自己評価・安全な改善
+// ===================================
+
+export function evaluateResponseQuality(answer, message = '') {
+  const text = String(answer ?? '')
+  const issues = []
+  const normalizedMessage = compactText(message)
+
+  if (!text.trim()) {
+    issues.push('empty_response')
+  }
+
+  if (/\\\\n/.test(text)) {
+    issues.push('literal_newline_escape')
+  }
+
+  const openingParentheses = (text.match(/[（(]/g) || []).length
+  const closingParentheses = (text.match(/[）)]/g) || []).length
+
+  if (openingParentheses !== closingParentheses) {
+    issues.push('unbalanced_parentheses')
+  }
+
+  const isExplanation =
+    isExplanationRequest(message) ||
+    normalizedMessage.includes('解説') ||
+    normalizedMessage.includes('説明')
+
+  if (
+    isExplanation &&
+    text.length > 80 &&
+    !containsAny(text, ['具体例', '例えば', 'たとえば', '手順', 'ポイント'])
+  ) {
+    issues.push('explanation_may_need_example_or_steps')
+  }
+
+  if (
+    containsAny(normalizedMessage, ['微分']) &&
+    !containsAny(text, ['微分', '導関数', '接線'])
+  ) {
+    issues.push('derivative_topic_not_addressed')
+  }
+
+  if (
+    containsAny(normalizedMessage, ['不定積分', '定積分', '積分']) &&
+    !containsAny(text, ['積分', '原始関数'])
+  ) {
+    issues.push('integral_topic_not_addressed')
+  }
+
+  const score = Math.max(0, 100 - issues.length * 15)
+
+  return {
+    score,
+    passed: issues.length === 0,
+    issues,
+    checkedAt: new Date().toISOString(),
+  }
+}
+
+export function reviewAndImproveResponse(answer, message = '') {
+  let improved = String(answer ?? '')
+
+  // 画面に文字として出てしまう改行記号を実際の改行へ戻す。
+  improved = improved.replace(/\\\\n/g, '\\n')
+  improved = improved.replace(/\\r\\n/g, '\\n')
+  improved = improved.trim()
+
+  // 回答を直した後の状態で品質を再確認する。
+  const evaluation = evaluateResponseQuality(improved, message)
+
+  if (evaluation.issues.length > 0) {
+    console.info('🌱 StudyAI 回答の自己評価:', evaluation)
+  }
+
+  return improved
+}
+
+export function generateResponse(message, context = {}) {
+  const draft = generateResponseDraft(message, context)
+  return reviewAndImproveResponse(draft, message)
+}
+
+// ===================================
+// 42. 外部から使える解析機能一覧
 // ===================================
 
 export const studyAIEngine = {
@@ -1727,5 +1811,7 @@ export const studyAIEngine = {
   isFollowUpQuestion,
 
   analyzeLongTermMemory,
+  evaluateResponseQuality,
+  reviewAndImproveResponse,
   generateResponse,
 }
