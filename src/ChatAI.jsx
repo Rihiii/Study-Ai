@@ -13,6 +13,9 @@ import {
 import {
   processLearningMessage,
 } from './ai/learningService'
+import {
+  searchPersonalKnowledge,
+} from './ai/autonomousLearning'
 import './ChatAI.css'
 
 // ===================================
@@ -2340,6 +2343,57 @@ function ChatAI({
         lowerMessage.includes(normalizeText(word))
       )
 
+      // 保存済みの個人知識を、質問への回答前に検索する。
+      // 問題出題や直近問題の解説では既存処理を優先する。
+      let retrievedPersonalKnowledge = []
+
+      if (
+        !questionCommand &&
+        !isWeaknessReview &&
+        !isLatestAnsweredRequest &&
+        !isCurrentQuestionRequest
+      ) {
+        try {
+          const memoryResult = await searchPersonalKnowledge({
+            query: message,
+            limit: 30,
+          })
+
+          if (memoryResult?.success) {
+            retrievedPersonalKnowledge = (
+              memoryResult.data || []
+            )
+              .filter((item) => item.relevanceScore >= 4)
+              .slice(0, 3)
+          }
+        } catch (memoryError) {
+          // 記憶検索が失敗しても、通常のチャットは止めない。
+          console.warn(
+            '保存済み知識の検索をスキップ:',
+            memoryError
+          )
+        }
+      }
+
+      const appendPersonalKnowledge = (answer) => {
+        if (!retrievedPersonalKnowledge.length) {
+          return answer
+        }
+
+        const memoryDetails = retrievedPersonalKnowledge
+          .map((item, index) => (
+            `・${index + 1}. ${item.content}`
+          ))
+          .join('\\n')
+
+        return (
+          answer +
+          '\\n\\n🌱 【以前に学習・保存した関連知識】\\n' +
+          memoryDetails +
+          '\\n\\nこの記憶も参考にして、必要ならさらに質問してね！'
+        )
+      }
+
       let responseMessage
 
       // ===================================
@@ -2654,9 +2708,11 @@ function ChatAI({
         ) {
           responseMessage = {
             role: 'ai',
-            text: generateResponse(message, {
-              longTermMemory,
-            }),
+            text: appendPersonalKnowledge(
+              generateResponse(message, {
+                longTermMemory,
+              })
+            ),
           }
 
         } else {
@@ -2727,9 +2783,11 @@ function ChatAI({
           // 登録問題を勝手に検索せず、通常の説明処理へ渡す。
           responseMessage = {
             role: 'ai',
-            text: generateResponse(message, {
-              longTermMemory,
-            }),
+            text: appendPersonalKnowledge(
+              generateResponse(message, {
+                longTermMemory,
+              })
+            ),
           }
         }
       }
