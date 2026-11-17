@@ -9,6 +9,7 @@ const EMPTY_ANSWER = {
   userAnswer: '',
   selectedOptions: [],
   checked: false,
+  recordSaved: false,
 }
 
 function shuffle(array) {
@@ -20,6 +21,16 @@ function shuffle(array) {
   }
 
   return result
+}
+
+function getQuestionKey(question) {
+  if (!question) return ''
+
+  return String(
+    question.cloudId ||
+    question.id ||
+    (question.question ? `text:${question.question}` : '')
+  )
 }
 
 function getDifficultyLabel(difficulty) {
@@ -36,9 +47,7 @@ function getDifficultyLabel(difficulty) {
 
 // 問題の進捗情報を取得
 function getProgress(question, questionProgress) {
-  const questionId = String(
-    question?.cloudId || question?.id || ''
-  )
+  const questionId = getQuestionKey(question)
 
   return questionProgress?.[questionId] || {
     wrong_count: 0,
@@ -168,6 +177,28 @@ function StudyMode({
     }
   })
 
+  // 保存済みセッションの問題が現在も存在するか確認
+  const restoredStudyQuestions = (() => {
+    const savedQuestions = savedProgress?.studyQuestions
+
+    if (!Array.isArray(savedQuestions) || savedQuestions.length === 0) {
+      return []
+    }
+
+    const currentQuestionKeys = new Set(
+      questions.map((question) => getQuestionKey(question))
+    )
+
+    const allQuestionsExist = savedQuestions.every((question) =>
+      currentQuestionKeys.has(getQuestionKey(question))
+    )
+
+    return allQuestionsExist ? savedQuestions : []
+  })()
+
+  const canRestoreSession =
+    restoredStudyQuestions.length > 0
+
   const [questionCount, setQuestionCount] = useState(
     savedProgress?.questionCount ?? 10
   )
@@ -189,22 +220,33 @@ function StudyMode({
   )
 
   const [studyQuestions, setStudyQuestions] = useState(
-    savedProgress?.studyQuestions ?? []
+    canRestoreSession ? restoredStudyQuestions : []
   )
 
   const [currentIndex, setCurrentIndex] = useState(
-    savedProgress?.currentIndex ?? 0
+    canRestoreSession
+      ? Math.min(
+          savedProgress?.currentIndex ?? 0,
+          restoredStudyQuestions.length - 1
+        )
+      : 0
   )
 
   // 問題ごとに回答を保存
   const [answersByQuestion, setAnswersByQuestion] = useState(
     () => {
-      if (savedProgress?.answersByQuestion) {
+      if (
+        canRestoreSession &&
+        savedProgress?.answersByQuestion
+      ) {
         return savedProgress.answersByQuestion
       }
 
       // 以前のバージョンの保存データを引き継ぐ
-      if (savedProgress?.studyQuestions?.length > 0) {
+      if (
+        canRestoreSession &&
+        savedProgress?.studyQuestions?.length > 0
+      ) {
         const oldIndex = savedProgress.currentIndex ?? 0
 
         return {
@@ -213,6 +255,7 @@ function StudyMode({
             selectedOptions:
               savedProgress.selectedOptions ?? [],
             checked: savedProgress.checked ?? false,
+            recordSaved: savedProgress.checked ?? false,
           },
         }
       }
@@ -224,11 +267,15 @@ function StudyMode({
   const [saving, setSaving] = useState(false)
 
   const [finished, setFinished] = useState(
-    savedProgress?.finished ?? false
+    canRestoreSession
+      ? savedProgress?.finished ?? false
+      : false
   )
 
   const [correctCount, setCorrectCount] = useState(
-    savedProgress?.correctCount ?? 0
+    canRestoreSession
+      ? savedProgress?.correctCount ?? 0
+      : 0
   )
 
   // 現在の問題の回答
@@ -383,8 +430,22 @@ function StudyMode({
     )
   })()
 
+  // 出題日時の記録
+  const recordQuestionAsked = async (question) => {
+    if (!question || !onQuestionAsked) return
+
+    try {
+      await onQuestionAsked(question)
+    } catch (error) {
+      console.error(
+        '出題日時の保存に失敗:',
+        error
+      )
+    }
+  }
+
   // 学習開始
-  const startStudy = () => {
+  const startStudy = async () => {
     const selected = createPrioritizedQuestions(
       availableQuestions,
       questionProgress,
@@ -403,9 +464,7 @@ function StudyMode({
     setFinished(false)
 
     // 最初の問題の出題日時を記録
-    if (onQuestionAsked) {
-      onQuestionAsked(selected[0])
-    }
+    await recordQuestionAsked(selected[0])
   }
 
   // 記述回答を保存
@@ -431,35 +490,55 @@ function StudyMode({
     setSaving(true)
 
     try {
-      // 学習記録を保存
-      const { error } = await supabase
-        .from('study_records')
-        .insert({
-          user_id: userId,
-          question_id: currentQuestion.cloudId || null,
-          is_correct: isCorrect,
-        })
+      // 学習記録がまだ保存されていない場合のみ登録
+      if (!currentAnswer.recordSaved) {
+        const { error } = await supabase
+          .from('study_records')
+          .insert({
+            user_id: userId,
+            question_id: currentQuestion.cloudId || null,
+            is_correct: isCorrect,
+          })
 
-      if (error) {
-        console.error(
-          '学習記録の保存に失敗:',
-          error.message
-        )
+        if (error) {
+          console.error(
+            '学習記録の保存に失敗:',
+            error.message
+          )
 
-        alert(
-          '学習記録を保存できませんでした: ' +
-          error.message
-        )
+          alert(
+            '学習記録を保存できませんでした: ' +
+            error.message
+          )
 
-        return
+          return
+        }
+
+        // 学習記録の保存成功を記録
+        // 進捗保存に失敗して再試行しても重複登録しない
+        setAnswersByQuestion((prev) => ({
+          ...prev,
+          [currentIndex]: {
+            ...(prev[currentIndex] || EMPTY_ANSWER),
+            recordSaved: true,
+          },
+        }))
       }
 
       // App.jsx側に正誤結果を通知
       if (onAnswerSaved) {
-        await onAnswerSaved(
+        const result = await onAnswerSaved(
           currentQuestion,
           isCorrect
         )
+
+        // falseが返った場合は進捗保存失敗として扱う
+        if (result === false) {
+          alert(
+            '学習記録は保存されましたが、学習進捗の保存に失敗しました。もう一度答え合わせを押して再試行してください。'
+          )
+          return
+        }
       }
 
       // 回答済みにする
@@ -468,6 +547,7 @@ function StudyMode({
         [currentIndex]: {
           ...(prev[currentIndex] || EMPTY_ANSWER),
           checked: true,
+          recordSaved: true,
         },
       }))
 
@@ -487,13 +567,20 @@ function StudyMode({
   }
 
   // 問題移動
-  const changeQuestion = (index) => {
+  const changeQuestion = async (index) => {
+    if (
+      index < 0 ||
+      index >= studyQuestions.length
+    ) {
+      return
+    }
+
     setCurrentIndex(index)
 
     const nextQuestion = studyQuestions[index]
 
-    if (nextQuestion && onQuestionAsked) {
-      onQuestionAsked(nextQuestion)
+    if (nextQuestion) {
+      await recordQuestionAsked(nextQuestion)
     }
   }
 
@@ -535,6 +622,15 @@ function StudyMode({
         selectedOptions: newOptions,
       },
     }))
+  }
+
+  // 学習セッションを終了して設定に戻る
+  const returnToSettings = () => {
+    setStudyQuestions([])
+    setCurrentIndex(0)
+    setAnswersByQuestion({})
+    setFinished(false)
+    setCorrectCount(0)
   }
 
   // 問題がない場合
@@ -767,10 +863,7 @@ function StudyMode({
 
           <button
             className="show-answer-button"
-            onClick={() => {
-              setStudyQuestions([])
-              setFinished(false)
-            }}
+            onClick={returnToSettings}
           >
             もう一度学習する
           </button>
@@ -794,10 +887,7 @@ function StudyMode({
 
         <button
           className="study-back"
-          onClick={() => {
-            setStudyQuestions([])
-            setCurrentIndex(0)
-          }}
+          onClick={returnToSettings}
         >
           設定に戻る
         </button>
