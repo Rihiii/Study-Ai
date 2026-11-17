@@ -1510,6 +1510,24 @@ export function generateResponse(message, context = {}) {
 
   const overall = getOverallStats(memory)
 
+  // 保存済みの学習方針を回答の組み立てに利用する。
+  const personalKnowledge = Array.isArray(context.personalKnowledge)
+    ? context.personalKnowledge
+    : []
+
+  const prefersBasicsThenExamples = personalKnowledge.some((item) =>
+    /最初に基本を説明|基本を説明して.*具体例|基本.*具体例/.test(
+      String(item?.content || '')
+    )
+  )
+
+  const explanationTopic = (() => {
+    const text = compactText(message)
+    if (text.includes('二次関数')) return 'quadratic_function'
+    if (text.includes('一次関数')) return 'linear_function'
+    return null
+  })()
+
   switch (intent) {
     case 'empty':
       return '質問を入力してね！🌱'
@@ -1530,10 +1548,35 @@ export function generateResponse(message, context = {}) {
       )
 
     case 'explain':
+      if (explanationTopic === 'quadratic_function') {
+        const explanation =
+          '## 二次関数の基本\\n\\n' +
+          '二次関数は、y=ax²+bx+c（a≠0）の形で表される関数だよ。\\n' +
+          'グラフは放物線になり、aが正なら上に開き、負なら下に開くよ。\\n\\n' +
+          '### 具体例\\n' +
+          'たとえば y=2x² では、x=1のとき y=2、x=2のとき y=8になる。\\n' +
+          'xの値を2乗してから2をかけるのがポイントだよ。\\n\\n' +
+          '### 覚えておこう\\n' +
+          '・x²の項がある\\n・グラフは放物線\\n・aの符号で開く向きが決まる'
+
+        return prefersBasicsThenExamples
+          ? explanation + '\\n\\n保存した学習方針に合わせて、基本の説明のあとに具体例を示したよ。'
+          : explanation
+      }
+
+      if (explanationTopic === 'linear_function') {
+        return (
+          '## 一次関数の基本\\n\\n' +
+          '一次関数は y=ax+b の形で表される関数だよ。aは傾き、bは切片を表すよ。\\n\\n' +
+          '### 具体例\\n' +
+          'たとえば y=2x+3 では、傾きは2、切片は3。x=1を代入すると y=5になるよ。'
+        )
+      }
+
       return (
         `${subject ? `「${subject}」について、` : ''}` +
-        'わかりやすく説明するよ！\n' +
-        '質問したい内容を送ってね。順番に解説するよ！'
+        '説明したい単元や用語をもう少し具体的に教えてね。\\n' +
+        '内容に合わせて、基本から具体例まで順番に説明するよ！'
       )
 
     case 'question':
