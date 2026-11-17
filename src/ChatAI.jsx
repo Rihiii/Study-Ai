@@ -2838,12 +2838,50 @@ function ChatAI({
             authenticatedUser.id === userId &&
             authenticatedUser.email
           ) {
+            let reportStatus = 'delivery_failed'
+
+            try {
+              const { data: reportResult, error: reportError } =
+                await supabase.functions.invoke(
+                  'report-unknown-phrase',
+                  {
+                    body: {
+                      phrase: message,
+                    },
+                  }
+                )
+
+              if (reportError) throw reportError
+              if (!reportResult?.success) {
+                throw new Error(
+                  reportResult?.error ||
+                    '未対応フレーズの報告先への送信に失敗したよ。'
+                )
+              }
+
+              reportStatus = 'delivered'
+
+              console.info(
+                '✅ 指定アカウントのチャットへ未対応フレーズを送信したよ。',
+                {
+                  recipientEmail: reportResult.recipientEmail,
+                  reportId: reportResult.reportId,
+                }
+              )
+            } catch (deliveryError) {
+              console.error(
+                '指定アカウントへの未対応フレーズ送信に失敗:',
+                deliveryError
+              )
+            }
+
             unknownPhraseReportMetadata = {
               type: 'unknown_phrase_report',
               report: {
                 phrase: message,
                 accountEmail: authenticatedUser.email,
-                status: 'reported',
+                recipientEmail: '23j116@kaetsuariake.ed.jp',
+                status: reportStatus,
                 createdAt: new Date().toISOString(),
                 source: 'chat_fallback_detection',
               },
@@ -2853,13 +2891,16 @@ function ChatAI({
               ...responseMessage,
               text:
                 responseMessage.text +
-                '\n\n📨 このフレーズは未対応として、ログイン中のアカウントに報告したよ。今後、ローカルAIが回答を担当できるようにするための記録だよ！',
+                (reportStatus === 'delivered'
+                  ? '\n\n📨 未対応フレーズを指定アカウントのStudyAIチャットに報告したよ！'
+                  : '\n\n⚠️ 未対応フレーズは検出したけれど、指定アカウントへの送信はできなかったよ。ログを確認してね。'),
             }
 
             console.info(
-              '🌱 未対応フレーズをアカウントのチャット記録に保存するよ。',
+              '🌱 未対応フレーズの報告処理が完了したよ。',
               {
                 accountEmail: authenticatedUser.email,
+                reportStatus,
                 phrase: message,
               }
             )
