@@ -1716,7 +1716,7 @@ export function evaluateResponseQuality(answer, message = '') {
     issues.push('empty_response')
   }
 
-  if (/\\\\n/.test(text)) {
+  if (/\\n/.test(text)) {
     issues.push('literal_newline_escape')
   }
 
@@ -1768,8 +1768,8 @@ export function reviewAndImproveResponse(answer, message = '') {
   let improved = String(answer ?? '')
 
   // 画面に文字として出てしまう改行記号を実際の改行へ戻す。
-  improved = improved.replace(/\\\\n/g, '\\n')
-  improved = improved.replace(/\\r\\n/g, '\\n')
+  improved = improved.replace(/\\r\\n/g, '\n')
+  improved = improved.replace(/\\r\\n/g, '\n')
   improved = improved.trim()
 
   // 回答を直した後の状態で品質を再確認する。
