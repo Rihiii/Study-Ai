@@ -2881,7 +2881,23 @@ function ChatAI({
       // 31. Supabaseに会話を保存
       // ===================================
 
-      const { error } = await supabase
+      const assistantMetadata =
+        responseMessage.type === 'questions'
+          ? {
+              type: 'questions',
+              questions: responseMessage.questions,
+            }
+          : unknownPhraseReportMetadata
+
+      console.info(
+        '💾 チャット保存直前のassistant metadata:',
+        assistantMetadata
+      )
+
+      const {
+        data: savedMessages,
+        error: saveError,
+      } = await supabase
         .from('chat_messages')
         .insert([
           {
@@ -2894,18 +2910,74 @@ function ChatAI({
             user_id: userId,
             role: 'assistant',
             content: responseMessage.text,
-            metadata:
-              responseMessage.type === 'questions'
-                ? {
-                    type: 'questions',
-                    questions:
-                      responseMessage.questions,
-                  }
-                : unknownPhraseReportMetadata,
+            metadata: assistantMetadata,
           },
         ])
+        .select('id, role, metadata')
 
-      if (error) throw error
+      if (saveError) throw saveError
+
+      // 未対応フレーズの報告情報がINSERT後に確認できない場合は、
+      // 保存されたassistant行を特定してmetadataを明示的にUPDATEする。
+      if (unknownPhraseReportMetadata) {
+        const savedAssistantMessage =
+          savedMessages?.find(
+            (item) => item.role === 'assistant'
+          )
+
+        if (!savedAssistantMessage?.id) {
+          console.error(
+            '未対応フレーズの報告行をINSERT結果から特定できなかったよ。',
+            savedMessages
+          )
+        } else if (
+          savedAssistantMessage.metadata?.type !==
+          'unknown_phrase_report'
+        ) {
+          console.warn(
+            'INSERT後のmetadataが確認できなかったため、UPDATEを試すよ。',
+            savedAssistantMessage
+          )
+
+          const {
+            data: updatedReport,
+            error: updateReportError,
+          } = await supabase
+            .from('chat_messages')
+            .update({
+              metadata: unknownPhraseReportMetadata,
+            })
+            .eq('id', savedAssistantMessage.id)
+            .eq('user_id', userId)
+            .select('id, metadata')
+            .single()
+
+          if (updateReportError) {
+            console.error(
+              '未対応フレーズmetadataのUPDATEに失敗:',
+              updateReportError
+            )
+          } else if (
+            updatedReport?.metadata?.type ===
+            'unknown_phrase_report'
+          ) {
+            console.info(
+              '✅ 未対応フレーズmetadataの保存を確認したよ。',
+              updatedReport
+            )
+          } else {
+            console.error(
+              'UPDATE後も未対応フレーズmetadataを確認できなかったよ。',
+              updatedReport
+            )
+          }
+        } else {
+          console.info(
+            '✅ INSERT時点で未対応フレーズmetadataの保存を確認したよ。',
+            savedAssistantMessage
+          )
+        }
+      }
 
       setMessages((prev) => [
         ...prev,
