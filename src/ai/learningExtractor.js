@@ -1,19 +1,18 @@
-
 // StudyAI Learning Extractor
 // STEP 2：会話から学習候補を自動抽出する
 
 const normalizeText = (text = '') => {
   return String(text)
     .normalize('NFKC')
-    .replace(/\s+/g, ' ')
+    .replace(/\\s+/g, ' ')
     .trim()
 }
 
 const containsPersonalInformation = (text) => {
   const patterns = [
-    /\b[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}\b/,
-    /(?:パスワード|password)\s*[:：=]\s*\S+/i,
-    /\b\d{10,}\b/,
+    /\\b[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}\\b/,
+    /(?:パスワード|password)\\s*[:：=]\\s*\\S+/i,
+    /\\b\\d{10,}\\b/,
   ]
 
   return patterns.some((pattern) => pattern.test(text))
@@ -42,11 +41,16 @@ const extractKeywords = (text) => {
     'できる',
     'したい',
     '思います',
+    '今後',
+    'これから',
+    '覚えて',
+    '記憶して',
+    '学習方針',
   ])
 
   return [...new Set(
     words.filter((word) => !stopWords.has(word))
-  )].slice(0, 10)
+  )].slice(0, 15)
 }
 
 // 出題依頼パターンの抽出
@@ -66,6 +70,50 @@ const extractQuestionPatterns = (text) => {
       keywords: extractKeywords(text),
       sourceType: 'user_learning',
     }))
+}
+
+// 明示的な「覚えて・記憶して」指示から学習方針を抽出
+// DBで利用できる既存の expression 型を使い、スキーマ変更を避ける。
+const extractLearningPreferences = (text) => {
+  const explicitMemoryRequest =
+    /(?:覚えておいて|覚えて|記憶しておいて|記憶して|保存しておいて|保存して|今後も使って|今後の方針にして)/
+
+  const hasFuturePreference =
+    /(?:今後|これから|いつも|毎回|次から|勉強するとき|説明するとき|回答するとき|教えるとき|出題するとき|してほしい|して下さい|してください|するように)/
+
+  if (!explicitMemoryRequest.test(text)) {
+    return []
+  }
+
+  // 「この方針を覚えて」など、保存対象が別の文にある場合は
+  // 明示的な保存指示より前の文章を保存対象にする。
+  let preference = text
+    .replace(/[。.!！?？]*\\s*(?:これを|この(?:学習)?方針を)?(?:今後も)?(?:覚えておいて|覚えて|記憶しておいて|記憶して|保存しておいて|保存して|今後の方針にして)[。.!！?？]*$/u, '')
+    .trim()
+
+  preference = preference
+    .replace(/^(?:これから|今後は|今後、|次から|次回から)\\s*/u, '')
+    .replace(/^(?:私には|私に|自分には|自分に)\\s*/u, '')
+    .trim()
+
+  // 保存指示だけで、具体的な方針が含まれない場合は保存しない。
+  if (
+    preference.length < 4 ||
+    !hasFuturePreference.test(text) ||
+    /^(?:これ|それ|あれ|この学習方針)$/u.test(preference)
+  ) {
+    return []
+  }
+
+  // 長文や会話全体の誤保存を避けるため、最大500文字に制限。
+  preference = preference.slice(0, 500)
+
+  return [{
+    type: 'expression',
+    content: preference,
+    keywords: extractKeywords(preference),
+    sourceType: 'user_learning',
+  }]
 }
 
 // 日本語表現の抽出
@@ -111,6 +159,7 @@ export const extractLearningCandidates = (input) => {
 
   const candidates = [
     ...extractQuestionPatterns(text),
+    ...extractLearningPreferences(text),
     ...extractExpressions(text),
   ]
 
