@@ -1458,13 +1458,6 @@ export const templateQuestions = [
     correctAnswers: [],
     explanation: 'アナフィラキシーショックは、全身に急激なアレルギー反応が起こり、血圧低下などを伴うことがある重篤な状態である。'
   },
-  
-  // ==============================
-  // 生物：第1章 追加演習
-  'bio-147': 'normal', 'bio-148': 'normal', 'bio-149': 'normal', 'bio-150': 'easy',
-  'bio-151': 'normal', 'bio-152': 'normal', 'bio-153': 'normal', 'bio-154': 'hard',
-  'bio-155': 'easy', 'bio-156': 'normal', 'bio-157': 'normal', 'bio-158': 'normal',
-  'bio-159': 'easy', 'bio-160': 'normal', 'bio-161': 'normal', 'bio-162': 'normal',
 
   // 地理：東南アジア・オセアニア
   // ==============================
@@ -2922,9 +2915,23 @@ export const difficultyById = {
   'bio-144': 'normal',
   'bio-145': 'hard',
   'bio-146': 'normal',
-
-
-
+  // 生物：第1章 追加演習
+  'bio-147': 'normal',
+  'bio-148': 'normal',
+  'bio-149': 'normal',
+  'bio-150': 'easy',
+  'bio-151': 'normal',
+  'bio-152': 'normal',
+  'bio-153': 'normal',
+  'bio-154': 'hard',
+  'bio-155': 'easy',
+  'bio-156': 'normal',
+  'bio-157': 'normal',
+  'bio-158': 'normal',
+  'bio-159': 'easy',
+  'bio-160': 'normal',
+  'bio-161': 'normal',
+  'bio-162': 'normal',
 }
 
 // ==========================================
