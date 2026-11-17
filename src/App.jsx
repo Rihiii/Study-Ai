@@ -1472,6 +1472,7 @@ function App() {
         onBack={() => navigateTo('home')}
         onAnswerSaved={handleAnswerSaved}
         onQuestionAsked={handleQuestionAsked}
+        onToggleManualReview={handleToggleManualReview}
       />
     )
   }
