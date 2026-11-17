@@ -58,64 +58,32 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Phrase must be between 1 and 2000 characters." }, 400)
     }
 
+    // 報告データはチャット履歴ではなく、専用のai_reportsテーブルに保存する。
+    // service_roleはサーバー側だけで使用し、ブラウザには公開しない。
     const adminClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     })
 
-    let targetUser = null
-    for (let page = 1; page <= 20; page += 1) {
-      const { data, error } = await adminClient.auth.admin.listUsers({
-        page,
-        perPage: 1000,
-      })
-
-      if (error) throw error
-
-      targetUser = data.users.find(
-        (candidate) => candidate.email?.trim().toLowerCase() === targetEmail,
-      )
-
-      if (targetUser || data.users.length < 1000) break
-    }
-
-    if (!targetUser) {
-      console.error("Configured report recipient was not found.")
-      return jsonResponse({ error: "Report recipient account was not found." }, 404)
-    }
-
-    const reportMetadata = {
-      type: "unknown_phrase_report",
-      report: {
-        phrase,
-        senderUserId: sender.id,
-        senderEmail: sender.email ?? null,
-        recipientEmail: targetEmail,
-        status: "reported",
-        createdAt: new Date().toISOString(),
-        source: "chat_fallback_detection",
-      },
-    }
-
-    const { data: savedMessage, error: insertError } = await adminClient
-      .from("chat_messages")
+    const { data: savedReport, error: insertError } = await adminClient
+      .from("ai_reports")
       .insert({
-        user_id: targetUser.id,
-        role: "assistant",
-        content: `📨 未対応フレーズの報告\n\n「${phrase}」\n\n送信元: ${sender.email ?? "メールアドレス非公開"}`,
-        metadata: reportMetadata,
+        phrase,
+        sender_user_id: sender.id,
+        sender_email: sender.email ?? null,
+        source: "chat_fallback_detection",
       })
-      .select("id, user_id, role, metadata, created_at")
+      .select("id, created_at")
       .single()
 
     if (insertError) throw insertError
 
     return jsonResponse({
       success: true,
-      reportId: savedMessage.id,
+      reportId: savedReport.id,
       recipientEmail: targetEmail,
     })
   } catch (error) {
     console.error("Unknown phrase report failed:", error)
-    return jsonResponse({ error: "Could not save the unknown phrase report." }, 500)
+    return jsonResponse({ error: "Could not save the AI report." }, 500)
   }
 })
