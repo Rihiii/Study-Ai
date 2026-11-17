@@ -1114,3 +1114,284 @@ body.host-account-body .template-questions-page section[style*="background"] {
 body.host-account-body .template-questions-page [style*="color:"] {
   color:#6d28d9 !important;
 }
+
+
+/* =========================================================
+   23j116専用：残っていた緑色UIを全画面で紫に統一
+   他アカウントには適用しない
+========================================================= */
+
+/* ホーム・共通レイアウト */
+body.host-account-body .app,
+body.host-account-body .app.host-mode,
+body.host-account-body .page-transition,
+body.host-account-body .main-content {
+  background:#f7f3ff !important;
+  color:#35234f !important;
+}
+body.host-account-body .header {
+  background:#fcfaff !important;
+  border-color:#e8def8 !important;
+}
+body.host-account-body .logo-icon {
+  background:linear-gradient(135deg,#8b5cf6,#6d28d9) !important;
+  color:#fff !important;
+}
+body.host-account-body .logo h1,
+body.host-account-body .section-heading h3,
+body.host-account-body .menu-title,
+body.host-account-body .stat-card strong,
+body.host-account-body .progress-info strong {
+  color:#54258f !important;
+}
+body.host-account-body .logo p,
+body.host-account-body .eyebrow,
+body.host-account-body .menu-note,
+body.host-account-body .goal-message,
+body.host-account-body .stat-card p,
+body.host-account-body .progress-info strong span {
+  color:#917fa9 !important;
+}
+body.host-account-body .profile-button,
+body.host-account-body .goal-card,
+body.host-account-body .stat-card,
+body.host-account-body .menu-card,
+body.host-account-body .tip-card {
+  background:#fff !important;
+  border-color:#e8def8 !important;
+  color:#4b3270 !important;
+  box-shadow:0 4px 15px #54258f0c !important;
+}
+body.host-account-body .welcome-card {
+  background:linear-gradient(120deg,#54258f,#8b5cf6) !important;
+  color:#fff !important;
+}
+body.host-account-body .welcome-label { color:#eadcff !important; }
+body.host-account-body .welcome-card p { color:#f0e7ff !important; }
+body.host-account-body .goal-tag,
+body.host-account-body .stat-icon,
+body.host-account-body .menu-icon {
+  background:#eee5ff !important;
+  color:#6d28d9 !important;
+}
+body.host-account-body .progress-percent { color:#7c3aed !important; }
+body.host-account-body .progress-track { background:#e8def8 !important; }
+body.host-account-body .progress-fill {
+  background:linear-gradient(90deg,#a78bfa,#6d28d9) !important;
+}
+body.host-account-body .menu-card { border-color:#e8def8 !important; }
+body.host-account-body .menu-card .menu-arrow { color:#8b5cf6 !important; }
+
+/* 問題一覧・問題編集 */
+body.host-account-body .list-page .question-item-main,
+body.host-account-body .list-page .question-answer-area {
+  background:#fcfaff !important;
+  color:#4b3270 !important;
+}
+body.host-account-body .list-page .question-item-text,
+body.host-account-body .question-edit-form h3,
+body.host-account-body .question-edit-form label,
+body.host-account-body .question-edit-form p {
+  color:#54258f !important;
+}
+body.host-account-body .list-page .question-expand,
+body.host-account-body .list-count,
+body.host-account-body .list-section-heading span {
+  color:#7c3aed !important;
+}
+body.host-account-body .question-edit-form,
+body.host-account-body .question-edit-form input,
+body.host-account-body .question-edit-form textarea,
+body.host-account-body .question-edit-form select {
+  background:#fcfaff !important;
+  border-color:#dfd1f6 !important;
+  color:#35234f !important;
+}
+body.host-account-body .edit-option-row input[type="checkbox"],
+body.host-account-body .correct-option input {
+  accent-color:#7c3aed !important;
+}
+body.host-account-body .edit-option-row button,
+body.host-account-body .edit-add-option,
+body.host-account-body .question-edit-button,
+body.host-account-body .edit-save {
+  background:#eee5ff !important;
+  border-color:#d8c5ff !important;
+  color:#6d28d9 !important;
+}
+
+/* 問題登録・一括登録 */
+body.host-account-body .register-intro,
+body.host-account-body .bulk-intro {
+  background:linear-gradient(120deg,#54258f,#8b5cf6) !important;
+  color:#fff !important;
+}
+body.host-account-body .register-intro *,
+body.host-account-body .bulk-intro * { color:#fff !important; }
+body.host-account-body .register-form,
+body.host-account-body .bulk-form,
+body.host-account-body .bulk-question-item,
+body.host-account-body .bulk-empty {
+  background:#fff !important;
+  border-color:#e8def8 !important;
+  color:#4b3270 !important;
+}
+body.host-account-body .register-form label,
+body.host-account-body .form-section > label,
+body.host-account-body .bulk-form label,
+body.host-account-body .bulk-list-heading h3 {
+  color:#54258f !important;
+}
+body.host-account-body .register-form textarea,
+body.host-account-body .register-form select,
+body.host-account-body .register-form input:not([type="checkbox"]),
+body.host-account-body .bulk-form input,
+body.host-account-body .bulk-form textarea,
+body.host-account-body .bulk-form select,
+body.host-account-body .bulk-option-row > input {
+  background:#fcfaff !important;
+  border-color:#dfd1f6 !important;
+  color:#35234f !important;
+}
+body.host-account-body .register-form textarea:focus,
+body.host-account-body .register-form select:focus,
+body.host-account-body .register-form input:focus,
+body.host-account-body .bulk-form textarea:focus,
+body.host-account-body .bulk-form input:focus {
+  border-color:#8b5cf6 !important;
+  box-shadow:0 0 0 2px #8b5cf622 !important;
+}
+body.host-account-body .question-type-buttons button,
+body.host-account-body .bulk-type-buttons button,
+body.host-account-body .bulk-cancel-button,
+body.host-account-body .bulk-item-actions button,
+body.host-account-body .edit-action-row .edit-cancel {
+  background:#f7f3ff !important;
+  border-color:#dfd1f6 !important;
+  color:#6d28d9 !important;
+}
+body.host-account-body .question-type-buttons button.selected,
+body.host-account-body .bulk-type-buttons button.selected {
+  background:#6d28d9 !important;
+  border-color:#6d28d9 !important;
+  color:#fff !important;
+}
+body.host-account-body .register-submit,
+body.host-account-body .bulk-add-button,
+body.host-account-body .bulk-submit-button {
+  background:linear-gradient(120deg,#8b5cf6,#6d28d9) !important;
+  color:#fff !important;
+  border-color:#6d28d9 !important;
+}
+body.host-account-body .correct-option,
+body.host-account-body .bulk-type-label,
+body.host-account-body .bulk-list-heading span {
+  background:#eee5ff !important;
+  color:#6d28d9 !important;
+}
+body.host-account-body .bulk-empty p,
+body.host-account-body .bulk-item-actions button:not(.bulk-delete-button) {
+  color:#6d28d9 !important;
+}
+
+/* 苦手問題 */
+body.host-account-body .weak-empty,
+body.host-account-body .weak-question-card {
+  background:#fff !important;
+  border-color:#e8def8 !important;
+  color:#4b3270 !important;
+}
+body.host-account-body .weak-empty h3,
+body.host-account-body .weak-question-card h3,
+body.host-account-body .weak-number {
+  color:#6d28d9 !important;
+}
+body.host-account-body .weak-category {
+  background:#f0e9ff !important;
+  color:#8066a5 !important;
+}
+
+/* AIチャット・AI生成問題 */
+body.host-account-body .chat-quick-section {
+  background:#fcfaff !important;
+  border-color:#e6dafb !important;
+}
+body.host-account-body .chat-quick-heading,
+body.host-account-body .ai-question-number,
+body.host-account-body .ai-explanation strong {
+  color:#6d28d9 !important;
+}
+body.host-account-body .chat-input-area input,
+body.host-account-body .ai-written-input {
+  background:#fcfaff !important;
+  border-color:#dfd1f6 !important;
+  color:#35234f !important;
+  caret-color:#7c3aed !important;
+}
+body.host-account-body .chat-input-area input:focus,
+body.host-account-body .ai-written-input:focus {
+  border-color:#8b5cf6 !important;
+}
+body.host-account-body .ai-question-card,
+body.host-account-body .ai-explanation {
+  background:#f0e9ff !important;
+  border-color:#dfd1f6 !important;
+  color:#35234f !important;
+}
+body.host-account-body .ai-question-option.selected,
+body.host-account-body .ai-question-option.correct {
+  background:#eee5ff !important;
+  border-color:#8b5cf6 !important;
+  color:#5b21b6 !important;
+}
+body.host-account-body .ai-answer-button {
+  background:linear-gradient(135deg,#8b5cf6,#6d28d9) !important;
+  color:#fff !important;
+}
+body.host-account-body .ai-answer-result.correct {
+  background:#f0e9ff !important;
+  border-color:#cbb5f4 !important;
+  color:#5b21b6 !important;
+}
+
+/* ログイン・アカウント・AI報告 */
+body.host-account-body .auth-card h1,
+body.host-account-body .auth-card h2,
+body.host-account-body .auth-card label {
+  color:#54258f !important;
+}
+body.host-account-body .auth-card input:focus { border-color:#8b5cf6 !important; }
+body.host-account-body .auth-card p + button {
+  background:#eee5ff !important;
+  color:#6d28d9 !important;
+}
+body.host-account-body .ai-reports-heading,
+body.host-account-body .ai-reports-actions button,
+body.host-account-body .ai-report-card,
+body.host-account-body .ai-reports-state {
+  background:#fff !important;
+  border-color:#e8def8 !important;
+  color:#4b3270 !important;
+}
+body.host-account-body .ai-reports-heading .welcome-label,
+body.host-account-body .ai-reports-icon,
+body.host-account-body .ai-reports-count,
+body.host-account-body .ai-report-label {
+  color:#6d28d9 !important;
+}
+body.host-account-body .ai-reports-actions button {
+  background:#eee5ff !important;
+  color:#6d28d9 !important;
+}
+
+/* 画面共通のリンク・選択中表示・進捗アクセント */
+body.host-account-body a,
+body.host-account-body .active,
+body.host-account-body [aria-current="page"] {
+  accent-color:#7c3aed;
+}
+body.host-account-body input[type="checkbox"],
+body.host-account-body input[type="radio"],
+body.host-account-body input[type="range"] {
+  accent-color:#7c3aed !important;
+}
