@@ -12,6 +12,8 @@ import WeakQuestions from './WeakQuestions'
 import ChatAI from './ChatAI'
 import TemplateQuestions from './TemplateQuestions'
 
+const HOST_ACCOUNT_EMAIL = '23j116@kaetsuariake.ed.jp'
+
 // ===================================
 // コンポーネント読み込み確認
 // ===================================
@@ -312,6 +314,66 @@ function MyPage({
 }
 
 // ===================================
+// AI報告（ホストアカウント専用）
+// ===================================
+function AiReportsPage({ reports, loading, error, onBack, onRefresh }) {
+  return (
+    <main className="main-content ai-reports-page">
+      <section className="ai-reports-heading">
+        <div>
+          <span className="welcome-label">HOST TOOLS</span>
+          <h2>AI報告</h2>
+          <p>AIがまだ対応できなかったフレーズを確認できます。</p>
+        </div>
+        <span className="ai-reports-icon">✦</span>
+      </section>
+
+      <div className="ai-reports-actions">
+        <button type="button" className="ai-reports-back" onClick={onBack}>
+          ← ホームに戻る
+        </button>
+        <button type="button" className="ai-reports-refresh" onClick={onRefresh}>
+          ↻ 更新
+        </button>
+      </div>
+
+      {loading ? (
+        <section className="ai-reports-state">AI報告を読み込んでいます...</section>
+      ) : error ? (
+        <section className="ai-reports-state ai-reports-error">
+          読み込みに失敗しました。Supabaseのテーブル設定と権限を確認してください。
+          <p>{error}</p>
+        </section>
+      ) : reports.length === 0 ? (
+        <section className="ai-reports-state">
+          <span>🌙</span>
+          <strong>まだAI報告はありません</strong>
+          <p>新しい未対応フレーズが届くと、ここに表示されます。</p>
+        </section>
+      ) : (
+        <section className="ai-reports-list">
+          <div className="ai-reports-count">受信した報告：{reports.length}件</div>
+          {reports.map((report) => (
+            <article className="ai-report-card" key={report.id}>
+              <div className="ai-report-card-top">
+                <span className="ai-report-label">未対応フレーズ</span>
+                <time dateTime={report.created_at}>
+                  {new Date(report.created_at).toLocaleString('ja-JP')}
+                </time>
+              </div>
+              <p className="ai-report-phrase">{report.phrase}</p>
+              <div className="ai-report-sender">
+                送信元：{report.sender_email || 'メールアドレス非公開'}
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
+    </main>
+  )
+}
+
+// ===================================
 // メインアプリ
 // ===================================
 function App() {
@@ -332,6 +394,7 @@ function App() {
       bulk: 6,
       ai: 7,
       templates: 8,
+      aiReports: 9,
     }
 
     if (nextPage === page) return
@@ -366,6 +429,59 @@ function App() {
   })
 
   const [dailyGoal, setDailyGoal] = useState(20)
+
+  const isHostAccount =
+    String(session?.user?.email || '').trim().toLowerCase() ===
+    HOST_ACCOUNT_EMAIL.toLowerCase()
+
+  const [aiReports, setAiReports] = useState([])
+  const [loadingAiReports, setLoadingAiReports] = useState(false)
+  const [aiReportsError, setAiReportsError] = useState('')
+  const [aiReportsRefreshKey, setAiReportsRefreshKey] = useState(0)
+
+  // ホストアカウントのときだけ、アプリ全体の背景テーマを紫にする。
+  useEffect(() => {
+    document.body.classList.toggle('host-account-body', isHostAccount)
+
+    return () => {
+      document.body.classList.remove('host-account-body')
+    }
+  }, [isHostAccount])
+
+  // AI報告はホストアカウントでAI報告ページを開いたときだけ取得する。
+  useEffect(() => {
+    if (page !== 'aiReports' || !isHostAccount) return
+
+    let cancelled = false
+
+    const loadAiReports = async () => {
+      setLoadingAiReports(true)
+      setAiReportsError('')
+
+      const { data, error } = await supabase
+        .from('ai_reports')
+        .select('id, phrase, sender_email, created_at')
+        .order('created_at', { ascending: false })
+
+      if (cancelled) return
+
+      if (error) {
+        console.error('AI報告の読み込みに失敗:', error)
+        setAiReportsError(error.message)
+        setAiReports([])
+      } else {
+        setAiReports(data || [])
+      }
+
+      setLoadingAiReports(false)
+    }
+
+    loadAiReports()
+
+    return () => {
+      cancelled = true
+    }
+  }, [page, isHostAccount, aiReportsRefreshKey])
 
   // ===================================
   // ログイン状態の確認
@@ -1391,6 +1507,21 @@ function App() {
   let pageContent = null
 
   // ---------------------------------
+  // AI報告（ホストアカウント専用）
+  // ---------------------------------
+  if (page === 'aiReports' && isHostAccount) {
+    pageContent = (
+      <AiReportsPage
+        reports={aiReports}
+        loading={loadingAiReports}
+        error={aiReportsError}
+        onBack={() => navigateTo('home')}
+        onRefresh={() => setAiReportsRefreshKey((prev) => prev + 1)}
+      />
+    )
+  }
+
+  // ---------------------------------
   // テンプレ問題
   // ---------------------------------
   if (page === 'templates') {
@@ -1515,7 +1646,14 @@ function App() {
           <div className="logo">
             <div className="logo-icon">✦</div>
             <div>
-              <h1>Study AI</h1>
+              <div className="logo-title-row">
+                <h1>Study AI</h1>
+                {isHostAccount && (
+                  <span className="host-account-badge">
+                    ホストアカウント
+                  </span>
+                )}
+              </div>
               <p>LEVEL UP!!</p>
             </div>
           </div>
@@ -1717,6 +1855,20 @@ function App() {
                 </span>
                 <span className="menu-arrow">›</span>
               </button>
+
+              {isHostAccount && (
+                <button
+                  className="menu-card host-report-menu"
+                  onClick={() => navigateTo('aiReports')}
+                >
+                  <span className="menu-icon">🧾</span>
+                  <span className="menu-title">AI報告</span>
+                  <span className="menu-description">
+                    AIが知らないフレーズを確認
+                  </span>
+                  <span className="menu-arrow">›</span>
+                </button>
+              )}
             </div>
           </section>
 
@@ -1741,7 +1893,7 @@ function App() {
   return (
     <>
       <div
-        className={`app ${
+        className={`app ${isHostAccount ? 'host-mode ' : ''}${
           page === 'ai'
             ? 'ai-page'
             : page === 'home'
