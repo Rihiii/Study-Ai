@@ -2818,8 +2818,13 @@ function ChatAI({
       const isUnknownPhrase =
         responseMessage?.role === 'ai' &&
         typeof responseMessage.text === 'string' &&
-        responseMessage.text.includes(
-          '質問の内容に合わせて、できるだけわかりやすく答えるよ！'
+        (
+          responseMessage.text.includes(
+            '質問の内容に合わせて、できるだけわかりやすく答えるよ！'
+          ) ||
+          responseMessage.text.includes(
+            '説明したい単元や用語をもう少し具体的に教えてね。'
+          )
         )
 
       if (isUnknownPhrase) {
