@@ -41,6 +41,17 @@ const createEmptyProgress = (questionId) => ({
 })
 
 // ===================================
+// 問題IDを統一して取得
+// ===================================
+const getQuestionCloudId = (question) => {
+  return String(
+    question?.cloudId ??
+    question?.id ??
+    ''
+  )
+}
+
+// ===================================
 // 下部ナビゲーション
 // ===================================
 function BottomNav({ page, navigateTo }) {
@@ -116,11 +127,15 @@ function MyPage({
     }
 
     setSavingGoal(true)
-    const success = await onSaveGoal(value)
-    setSavingGoal(false)
 
-    if (success) {
-      alert('目標問題数を保存したよ！')
+    try {
+      const success = await onSaveGoal(value)
+
+      if (success) {
+        alert('目標問題数を保存したよ！')
+      }
+    } finally {
+      setSavingGoal(false)
     }
   }
 
@@ -295,23 +310,17 @@ function App() {
   const [questions, setQuestions] = useState([])
   const [loadingQuestions, setLoadingQuestions] = useState(true)
 
-  // 問題ごとの学習進捗
   const [questionProgress, setQuestionProgress] = useState({})
-
-  // 苦手問題
   const [weakQuestions, setWeakQuestions] = useState([])
 
-  // 学習履歴
   const [studyRecords, setStudyRecords] = useState([])
   const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
 
-  // 今日の学習データ
   const [todayStats, setTodayStats] = useState({
     total: 0,
     correct: 0,
   })
 
-  // 1日の目標
   const [dailyGoal, setDailyGoal] = useState(20)
 
   // ===================================
@@ -371,7 +380,6 @@ function App() {
 
       if (error) {
         console.error('問題の読み込みに失敗:', error.message)
-
         alert('問題を読み込めませんでした: ' + error.message)
         setQuestions([])
       } else {
@@ -459,7 +467,9 @@ function App() {
       const history = records || []
       setStudyRecords(history)
 
-      // 既存の学習履歴から進捗を復元する
+      // ---------------------------------
+      // 過去の学習履歴から進捗を復元
+      // ---------------------------------
       const calculated = {}
 
       history.forEach((record) => {
@@ -491,7 +501,9 @@ function App() {
         item.last_asked_at = record.created_at
       })
 
-      // question_progressに存在しない問題だけ履歴から補完する
+      // ---------------------------------
+      // 進捗データがない問題だけ補完
+      // ---------------------------------
       const rowsToInsert = Object.entries(calculated)
         .filter(([id]) => !existingProgress[id])
         .map(([, item]) => ({
@@ -515,7 +527,9 @@ function App() {
         }
       }
 
-      // 新しく復元したデータと既存データを統合する
+      // ---------------------------------
+      // 既存進捗と復元データを統合
+      // ---------------------------------
       const mergedProgress = {
         ...calculated,
         ...existingProgress,
@@ -525,28 +539,48 @@ function App() {
 
       setQuestionProgress(mergedProgress)
 
-      // 苦手問題一覧を更新
+      // ---------------------------------
+      // 苦手問題一覧を作成
+      // 手動復習チェックだけの問題も含める
+      // ---------------------------------
+      const historyCounts = {}
+
+      history.forEach((record) => {
+        const id = String(record.question_id)
+        historyCounts[id] = (historyCounts[id] || 0) + 1
+      })
+
       const result = questions
         .map((question) => {
-          const progress = mergedProgress[
-            String(question.cloudId)
-          ] || createEmptyProgress(question.cloudId)
+          const id = getQuestionCloudId(question)
+
+          const progress =
+            mergedProgress[id] || createEmptyProgress(id)
 
           return {
             ...question,
-            wrongCount: progress.wrong_count || 0,
-            weaknessScore: progress.weakness_score || 0,
-            totalAttempts: history.filter(
-              (record) =>
-                String(record.question_id) ===
-                String(question.cloudId)
-            ).length,
+            wrongCount: Number(progress.wrong_count || 0),
+            weaknessScore: Number(progress.weakness_score || 0),
+            consecutiveCorrect: Number(
+              progress.consecutive_correct || 0
+            ),
+            totalAttempts: historyCounts[id] || 0,
             manualReview: Boolean(progress.manual_review),
             mastered: Boolean(progress.mastered),
           }
         })
-        .filter((question) => question.weaknessScore > 0)
-        .sort((a, b) => b.weaknessScore - a.weaknessScore)
+        .filter(
+          (question) =>
+            question.weaknessScore > 0 ||
+            question.manualReview
+        )
+        .sort((a, b) => {
+          if (a.manualReview !== b.manualReview) {
+            return a.manualReview ? -1 : 1
+          }
+
+          return b.weaknessScore - a.weaknessScore
+        })
 
       setWeakQuestions(result)
     }
@@ -732,8 +766,12 @@ function App() {
   // 問題編集
   // ===================================
   const handleEdit = async (questionId, updatedQuestion) => {
+    const id = String(questionId)
+
     const target = questions.find(
-      (item) => item.id === questionId
+      (item) =>
+        String(item.cloudId) === id ||
+        String(item.id) === id
     )
 
     if (!target?.cloudId) {
@@ -751,12 +789,13 @@ function App() {
         question_data: questionData,
       })
       .eq('id', target.cloudId)
+      .eq('user_id', session.user.id)
 
     if (error) throw error
 
     setQuestions((prev) =>
       prev.map((item) =>
-        item.id === questionId
+        String(item.cloudId) === String(target.cloudId)
           ? {
               ...questionData,
               cloudId: target.cloudId,
@@ -770,47 +809,93 @@ function App() {
   // 問題削除
   // ===================================
   const handleDelete = async (questionId) => {
+    const userId = session?.user?.id
+    const id = String(questionId)
+
+    if (!userId) {
+      alert('ログイン状態を確認できませんでした。')
+      return false
+    }
+
     const target = questions.find(
-      (item) => item.id === questionId
+      (item) =>
+        String(item.cloudId) === id ||
+        String(item.id) === id
     )
 
     if (!target?.cloudId) {
       alert('削除する問題を確認できませんでした。')
-      return
+      return false
     }
 
+    const cloudId = String(target.cloudId)
+
+    // ---------------------------------
+    // 先に問題本体を削除
+    // 問題削除に失敗しても進捗は残る
+    // ---------------------------------
+    const { error: questionError } = await supabase
+      .from('questions')
+      .delete()
+      .eq('id', target.cloudId)
+      .eq('user_id', userId)
+
+    if (questionError) {
+      console.error(
+        '問題の削除に失敗:',
+        questionError.message
+      )
+
+      alert('削除できませんでした: ' + questionError.message)
+      return false
+    }
+
+    // ---------------------------------
+    // 問題本体の削除成功後に進捗を削除
+    // ---------------------------------
     const { error: progressError } = await supabase
       .from('question_progress')
       .delete()
-      .eq('user_id', session.user.id)
-      .eq('question_id', String(target.cloudId))
+      .eq('user_id', userId)
+      .eq('question_id', cloudId)
 
     if (progressError) {
       console.error(
         '問題進捗の削除に失敗:',
         progressError.message
       )
+
+      alert(
+        '問題は削除しましたが、学習進捗の削除に失敗しました。' +
+        progressError.message
+      )
     }
 
-    const { error } = await supabase
-      .from('questions')
-      .delete()
-      .eq('id', target.cloudId)
-
-    if (error) {
-      alert('削除できませんでした: ' + error.message)
-      return
-    }
-
+    // ---------------------------------
+    // アプリ内データを更新
+    // ---------------------------------
     setQuestions((prev) =>
-      prev.filter((item) => item.id !== questionId)
+      prev.filter(
+        (item) =>
+          String(item.cloudId) !== cloudId
+      )
     )
 
     setQuestionProgress((prev) => {
       const next = { ...prev }
-      delete next[String(target.cloudId)]
+      delete next[cloudId]
       return next
     })
+
+    setWeakQuestions((prev) =>
+      prev.filter(
+        (item) =>
+          String(item.cloudId) !== cloudId
+      )
+    )
+
+    // study_recordsは統計履歴として保持する
+    return true
   }
 
   // ===================================
@@ -823,41 +908,70 @@ function App() {
     const userId = session?.user?.id
     const id = String(questionId)
 
-    if (!userId) return false
+    if (!userId || !id) return false
 
-    const current = questionProgress[id] ||
-      createEmptyProgress(id)
+    const manualReview = Boolean(checked)
 
-    const updated = {
-      ...current,
-      question_id: id,
-      manual_review: Boolean(checked),
-    }
-
-    const { error } = await supabase
+    // 既存の進捗全体を上書きしないように、
+    // manual_reviewだけを更新する
+    const { data: existing, error: updateError } = await supabase
       .from('question_progress')
-      .upsert(
-        {
-          user_id: userId,
-          ...updated,
-        },
-        {
-          onConflict: 'user_id,question_id',
-        }
-      )
+      .update({
+        manual_review: manualReview,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('user_id', userId)
+      .eq('question_id', id)
+      .select('question_id')
+      .maybeSingle()
 
-    if (error) {
+    if (updateError) {
       console.error(
         '復習チェックの保存に失敗:',
-        error.message
+        updateError.message
       )
+
       alert('復習チェックを保存できませんでした。')
       return false
     }
 
+    // 進捗行がまだ存在しない場合だけ新規作成
+    if (!existing) {
+      const newProgress = {
+        ...createEmptyProgress(id),
+        manual_review: manualReview,
+      }
+
+      const { error: insertError } = await supabase
+        .from('question_progress')
+        .upsert(
+          {
+            user_id: userId,
+            ...newProgress,
+          },
+          {
+            onConflict: 'user_id,question_id',
+          }
+        )
+
+      if (insertError) {
+        console.error(
+          '復習チェックの新規保存に失敗:',
+          insertError.message
+        )
+
+        alert('復習チェックを保存できませんでした。')
+        return false
+      }
+    }
+
     setQuestionProgress((prev) => ({
       ...prev,
-      [id]: updated,
+      [id]: {
+        ...(prev[id] || createEmptyProgress(id)),
+        question_id: id,
+        manual_review: manualReview,
+      },
     }))
 
     return true
@@ -868,45 +982,71 @@ function App() {
   // ===================================
   const handleQuestionAsked = async (question) => {
     const userId = session?.user?.id
-    const id = String(
-      question?.cloudId || question?.id || ''
-    )
+    const id = getQuestionCloudId(question)
 
-    if (!userId || !id) return
+    if (!userId || !id) return false
 
-    const current = questionProgress[id] ||
-      createEmptyProgress(id)
+    const askedAt = new Date().toISOString()
 
-    const updated = {
-      ...current,
-      question_id: id,
-      last_asked_at: new Date().toISOString(),
-    }
-
-    const { error } = await supabase
+    // last_asked_atだけを更新し、
+    // ほかの学習データを上書きしない
+    const { data: existing, error: updateError } = await supabase
       .from('question_progress')
-      .upsert(
-        {
-          user_id: userId,
-          ...updated,
-        },
-        {
-          onConflict: 'user_id,question_id',
-        }
-      )
+      .update({
+        last_asked_at: askedAt,
+        updated_at: askedAt,
+      })
+      .eq('user_id', userId)
+      .eq('question_id', id)
+      .select('question_id')
+      .maybeSingle()
 
-    if (error) {
+    if (updateError) {
       console.error(
         '出題時刻の保存に失敗:',
-        error.message
+        updateError.message
       )
-      return
+      return false
+    }
+
+    // 進捗行がなければ初期データを作成
+    if (!existing) {
+      const newProgress = {
+        ...createEmptyProgress(id),
+        last_asked_at: askedAt,
+      }
+
+      const { error: insertError } = await supabase
+        .from('question_progress')
+        .upsert(
+          {
+            user_id: userId,
+            ...newProgress,
+          },
+          {
+            onConflict: 'user_id,question_id',
+          }
+        )
+
+      if (insertError) {
+        console.error(
+          '出題進捗の新規保存に失敗:',
+          insertError.message
+        )
+        return false
+      }
     }
 
     setQuestionProgress((prev) => ({
       ...prev,
-      [id]: updated,
+      [id]: {
+        ...(prev[id] || createEmptyProgress(id)),
+        question_id: id,
+        last_asked_at: askedAt,
+      },
     }))
+
+    return true
   }
 
   // ===================================
@@ -916,8 +1056,9 @@ function App() {
     questionOrCorrect,
     correctArgument
   ) => {
-    // 旧StudyModeからの呼び出しにも対応
-    // 新StudyModeでは (question, isCorrect) で呼び出す
+    // ---------------------------------
+    // 旧StudyModeとの互換性
+    // ---------------------------------
     if (typeof questionOrCorrect === 'boolean') {
       const isCorrect = questionOrCorrect
 
@@ -927,32 +1068,26 @@ function App() {
       }))
 
       setStudyRecordsVersion((prev) => prev + 1)
-      return
+      return true
     }
 
     const question = questionOrCorrect
     const isCorrect = Boolean(correctArgument)
 
     const userId = session?.user?.id
-    const id = String(
-      question?.cloudId || question?.id || ''
-    )
-
-    setTodayStats((prev) => ({
-      total: prev.total + 1,
-      correct: prev.correct + (isCorrect ? 1 : 0),
-    }))
+    const id = getQuestionCloudId(question)
 
     if (!userId || !id) {
       console.error('進捗を保存する問題IDがありません。')
-      setStudyRecordsVersion((prev) => prev + 1)
-      return
+      return false
     }
 
-    const current = questionProgress[id] ||
-      createEmptyProgress(id)
+    const current =
+      questionProgress[id] || createEmptyProgress(id)
 
     const oldWeakness = Number(current.weakness_score || 0)
+
+    const now = new Date().toISOString()
 
     const updated = {
       ...current,
@@ -964,11 +1099,12 @@ function App() {
       ),
       mastered: Boolean(current.mastered),
       manual_review: Boolean(current.manual_review),
-      last_answered_at: new Date().toISOString(),
-      last_asked_at: new Date().toISOString(),
+      last_answered_at: now,
+      last_asked_at: now,
     }
 
     if (isCorrect) {
+      // 正解すると苦手スコアを1減らす
       updated.weakness_score = Math.max(
         0,
         oldWeakness - 1
@@ -976,6 +1112,7 @@ function App() {
 
       updated.consecutive_correct += 1
 
+      // 3回連続正解で一時的に習得済みにする
       if (updated.consecutive_correct >= 3) {
         updated.mastered = true
       }
@@ -983,7 +1120,7 @@ function App() {
       // 累計不正解数は減らさない
       updated.wrong_count += 1
 
-      // 苦手度は不正解で増える
+      // 不正解で苦手スコアを1増やす
       updated.weakness_score = oldWeakness + 1
 
       // 連続正解をリセット
@@ -992,17 +1129,18 @@ function App() {
     }
 
     // ---------------------------------
-    // 苦手度が0になった場合
-    // 習熟済み問題を1問だけ復帰させる
+    // 苦手スコアが0になったとき
+    // 習得済み問題を1問だけ復活
     // ---------------------------------
     let releasedQuestionId = null
     let releasedProgress = null
 
-    if (
+    const weaknessCleared =
       isCorrect &&
       oldWeakness > 0 &&
       updated.weakness_score === 0
-    ) {
+
+    if (weaknessCleared) {
       const candidates = Object.entries(questionProgress)
         .filter(([candidateId, progress]) => {
           return (
@@ -1036,6 +1174,9 @@ function App() {
       }
     }
 
+    // ---------------------------------
+    // 保存する進捗データ
+    // ---------------------------------
     const rowsToSave = [
       {
         user_id: userId,
@@ -1061,21 +1202,33 @@ function App() {
         '学習進捗の保存に失敗:',
         error.message
       )
+
       alert('学習進捗を保存できませんでした: ' + error.message)
-    } else {
-      setQuestionProgress((prev) => ({
-        ...prev,
-        [id]: updated,
-        ...(releasedQuestionId
-          ? {
-              [releasedQuestionId]: releasedProgress,
-            }
-          : {}),
-      }))
+
+      return false
     }
 
-    // 苦手問題一覧などを更新
+    // ---------------------------------
+    // 保存成功後に画面データを更新
+    // ---------------------------------
+    setQuestionProgress((prev) => ({
+      ...prev,
+      [id]: updated,
+      ...(releasedQuestionId
+        ? {
+            [releasedQuestionId]: releasedProgress,
+          }
+        : {}),
+    }))
+
+    setTodayStats((prev) => ({
+      total: prev.total + 1,
+      correct: prev.correct + (isCorrect ? 1 : 0),
+    }))
+
     setStudyRecordsVersion((prev) => prev + 1)
+
+    return true
   }
 
   // ===================================
