@@ -164,6 +164,7 @@ function StudyMode({
   onBack,
   onAnswerSaved,
   onQuestionAsked,
+  onToggleManualReview,
 }) {
   const storageKey = `study-progress-${userId}`
 
@@ -265,6 +266,7 @@ function StudyMode({
   )
 
   const [saving, setSaving] = useState(false)
+  const [manualReviewSaving, setManualReviewSaving] = useState(false)
 
   const [finished, setFinished] = useState(
     canRestoreSession
@@ -465,6 +467,44 @@ function StudyMode({
 
     // 最初の問題の出題日時を記録
     await recordQuestionAsked(selected[0])
+  }
+
+  // 現在の問題を復習リストに追加・解除
+  const currentQuestionId = String(
+    currentQuestion?.cloudId || currentQuestion?.id || ''
+  )
+  const currentProgress = getProgress(
+    currentQuestion,
+    questionProgress
+  )
+  const isManualReview = Boolean(currentProgress.manual_review)
+
+  const handleToggleCurrentManualReview = async (checked) => {
+    if (
+      manualReviewSaving ||
+      !currentQuestionId ||
+      !onToggleManualReview
+    ) {
+      return
+    }
+
+    setManualReviewSaving(true)
+
+    try {
+      const result = await onToggleManualReview(
+        currentQuestionId,
+        checked
+      )
+
+      if (result === false) {
+        alert('復習チェックを保存できませんでした。')
+      }
+    } catch (error) {
+      console.error('復習チェックの更新に失敗:', error)
+      alert('復習チェックを保存できませんでした。')
+    } finally {
+      setManualReviewSaving(false)
+    }
   }
 
   // 記述回答を保存
@@ -951,6 +991,55 @@ function StudyMode({
               currentQuestion.difficulty || 'normal'
             )}
           </span>
+        </div>
+
+        {/* 復習リストへのチェック */}
+        <div
+          className="study-manual-review"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            margin: '16px 0 8px',
+            padding: '12px 14px',
+            borderRadius: '12px',
+            background: isManualReview ? '#e8f6ed' : '#f5f8f5',
+            border: isManualReview
+              ? '1px solid #b8e2c5'
+              : '1px solid #e3eee4',
+          }}
+        >
+          <input
+            id="study-manual-review-checkbox"
+            type="checkbox"
+            checked={isManualReview}
+            onChange={(event) =>
+              handleToggleCurrentManualReview(event.target.checked)
+            }
+            disabled={manualReviewSaving || !onToggleManualReview}
+            style={{
+              width: '20px',
+              height: '20px',
+              accentColor: '#269b68',
+              cursor: manualReviewSaving ? 'wait' : 'pointer',
+              flexShrink: 0,
+            }}
+          />
+          <label
+            htmlFor="study-manual-review-checkbox"
+            style={{
+              color: isManualReview ? '#21834f' : '#66766c',
+              fontSize: '13px',
+              fontWeight: 'bold',
+              cursor: manualReviewSaving ? 'wait' : 'pointer',
+            }}
+          >
+            {manualReviewSaving
+              ? '保存中...'
+              : isManualReview
+                ? '⭐ 復習リストに登録済み'
+                : '☆ 復習リストに追加'}
+          </label>
         </div>
 
         <p className="study-label">
