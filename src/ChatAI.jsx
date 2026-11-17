@@ -2384,13 +2384,13 @@ function ChatAI({
           .map((item, index) => (
             `・${index + 1}. ${item.content}`
           ))
-          .join('\\n')
+          .join('\n')
 
         return (
           answer +
-          '\\n\\n🌱 【以前に学習・保存した関連知識】\\n' +
+          '\n\n🌱 【以前に学習・保存した関連知識】\n' +
           memoryDetails +
-          '\\n\\nこの記憶も参考にして、必要ならさらに質問してね！'
+          '\n\nこの記憶も参考にして、必要ならさらに質問してね！'
         )
       }
 
