@@ -229,6 +229,7 @@ function TemplateQuestions({
 
   return (
     <main
+      className="template-questions-page"
       style={{
         padding: '20px',
         paddingBottom: '120px',
