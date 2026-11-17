@@ -25,9 +25,8 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
-    const targetEmail = Deno.env.get("UNKNOWN_PHRASE_REPORT_EMAIL")?.trim().toLowerCase()
 
-    if (!supabaseUrl || !anonKey || !serviceRoleKey || !targetEmail) {
+    if (!supabaseUrl || !anonKey || !serviceRoleKey) {
       console.error("Required Edge Function secrets are missing.")
       return jsonResponse({ error: "Server configuration is incomplete." }, 500)
     }
@@ -80,7 +79,6 @@ Deno.serve(async (req) => {
     return jsonResponse({
       success: true,
       reportId: savedReport.id,
-      recipientEmail: targetEmail,
     })
   } catch (error) {
     console.error("Unknown phrase report failed:", error)
