@@ -2711,6 +2711,7 @@ function ChatAI({
             text: appendPersonalKnowledge(
               generateResponse(message, {
                 longTermMemory,
+                personalKnowledge: retrievedPersonalKnowledge,
               })
             ),
           }
@@ -2786,6 +2787,7 @@ function ChatAI({
             text: appendPersonalKnowledge(
               generateResponse(message, {
                 longTermMemory,
+                personalKnowledge: retrievedPersonalKnowledge,
               })
             ),
           }
@@ -2801,6 +2803,7 @@ function ChatAI({
           role: 'ai',
           text: generateResponse(message, {
             longTermMemory,
+            personalKnowledge: retrievedPersonalKnowledge,
           }),
         }
       }
