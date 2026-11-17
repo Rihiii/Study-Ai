@@ -1082,3 +1082,35 @@ body.host-account-body .ai-answer-result.correct { background:#f0e9ff; color:#5b
 body.host-account-body .auth-page { background:#f7f3ff; }
 body.host-account-body .auth-card { border-color:#e8def8; background:#fff; color:#35234f; }
 body.host-account-body .auth-card button { background:#6d28d9; color:#fff; }
+
+
+/* 23j116専用：テンプレ問題一覧・詳細も紫に統一 */
+body.host-account-body .template-questions-page {
+  background:#f7f3ff !important;
+  color:#35234f !important;
+}
+body.host-account-body .template-questions-page h1,
+body.host-account-body .template-questions-page h2,
+body.host-account-body .template-questions-page h3,
+body.host-account-body .template-questions-page p,
+body.host-account-body .template-questions-page span,
+body.host-account-body .template-questions-page strong,
+body.host-account-body .template-questions-page label {
+  color:#4b3270 !important;
+}
+body.host-account-body .template-questions-page button {
+  background:#eee5ff !important;
+  color:#6d28d9 !important;
+  border-color:#d8c5ff !important;
+}
+body.host-account-body .template-questions-page button:disabled {
+  opacity:.65;
+}
+body.host-account-body .template-questions-page div[style*="background"],
+body.host-account-body .template-questions-page section[style*="background"] {
+  background:#f4efff !important;
+  border-color:#e5d9fa !important;
+}
+body.host-account-body .template-questions-page [style*="color:"] {
+  color:#6d28d9 !important;
+}
