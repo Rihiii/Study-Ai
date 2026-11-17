@@ -23,6 +23,46 @@ function shuffle(array) {
   return result
 }
 
+// 出題セッション用に選択肢を並べ替え、正解番号も新しい位置に合わせる。
+// 元のテンプレート問題・登録問題のデータは変更しない。
+function shuffleQuestionOptions(question) {
+  if (
+    !question ||
+    (question.type !== 'single' && question.type !== 'multiple') ||
+    !Array.isArray(question.options) ||
+    question.options.length < 2
+  ) {
+    return question
+  }
+
+  const originalCorrectAnswers = new Set(
+    Array.isArray(question.correctAnswers)
+      ? question.correctAnswers
+      : []
+  )
+
+  const shuffledOptions = shuffle(
+    question.options.map((option, originalIndex) => ({
+      option,
+      originalIndex,
+    }))
+  )
+
+  const nextCorrectAnswers = []
+
+  shuffledOptions.forEach((item, newIndex) => {
+    if (originalCorrectAnswers.has(item.originalIndex)) {
+      nextCorrectAnswers.push(newIndex)
+    }
+  })
+
+  return {
+    ...question,
+    options: shuffledOptions.map((item) => item.option),
+    correctAnswers: nextCorrectAnswers,
+  }
+}
+
 function getQuestionKey(question) {
   if (!question) return ''
 
@@ -459,7 +499,14 @@ function StudyMode({
       return
     }
 
-    setStudyQuestions(selected)
+    // 選択問題は出題セッションごとに選択肢をシャッフルする。
+    // 正解番号も同時に変換するため、採点結果は元の正解と一致する。
+    // studyQuestionsに保存されるので、再描画・途中再開時には順番を維持する。
+    const questionsForSession = selected.map(
+      (question) => shuffleQuestionOptions(question)
+    )
+
+    setStudyQuestions(questionsForSession)
     setCurrentIndex(0)
     setAnswersByQuestion({})
     setCorrectCount(0)
