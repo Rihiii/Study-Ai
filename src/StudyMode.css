@@ -318,3 +318,33 @@
   color: #668374;
   font-size: 13px;
 }
+
+
+/* 23j116専用：学習モードの紫テーマ */
+body.host-account-body .study-page { background:#f7f3ff; color:#35234f; }
+body.host-account-body .study-header { color:#6d28d9; }
+body.host-account-body .study-back { background:#eee5ff; color:#6d28d9; }
+body.host-account-body .study-progress { color:#8066a5; }
+body.host-account-body .study-progress-bar { background:#e8def8; }
+body.host-account-body .study-progress-fill { background:linear-gradient(90deg,#a78bfa,#6d28d9); }
+body.host-account-body .study-card,
+body.host-account-body .study-empty { background:#fff; color:#35234f; border-color:#e8def8; box-shadow:0 5px 20px #54258f12; }
+body.host-account-body .study-category { background:#eee5ff; color:#6d28d9; }
+body.host-account-body .study-label,
+body.host-account-body .study-input-area > p { color:#7c3aed; }
+body.host-account-body .study-card h2,
+body.host-account-body .study-result strong { color:#35234f; }
+body.host-account-body .study-input-area textarea { border-color:#e0d3f6; background:#fcfaff; color:#35234f; }
+body.host-account-body .study-input-area textarea:focus { border-color:#8b5cf6; }
+body.host-account-body .study-input-area textarea::placeholder { color:#a18bbd; }
+body.host-account-body .show-answer-button { background:linear-gradient(135deg,#8b5cf6,#6d28d9); }
+body.host-account-body .study-option { border-color:#e0d3f6; color:#35234f; background:#fff; }
+body.host-account-body .study-option.selected,
+body.host-account-body .study-option.correct-option-result { border-color:#8b5cf6; background:#f0e9ff; color:#5b21b6; }
+body.host-account-body .study-option.incorrect-option-result { border-color:#e58b9a; background:#fff0f2; color:#a13b55; }
+body.host-account-body .study-result.correct { background:#f0e9ff; border-left-color:#8b5cf6; color:#5b21b6; }
+body.host-account-body .study-result.incorrect { background:#fff0f2; border-left-color:#d96b83; color:#9f3450; }
+body.host-account-body .study-navigation button { border-color:#dfd1f6; color:#6d28d9; background:#fff; }
+body.host-account-body .study-question-image img { border-color:#dfd1f6; background:#fcfaff; }
+body.host-account-body .study-question-image p { color:#8066a5; }
+body.host-account-body .study-difficulty { border:1px solid #dfd1f6; background:#f0e9ff; color:#6d28d9; }
