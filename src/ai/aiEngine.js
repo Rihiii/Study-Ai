@@ -1768,7 +1768,7 @@ export function reviewAndImproveResponse(answer, message = '') {
   let improved = String(answer ?? '')
 
   // 画面に文字として出てしまう改行記号を実際の改行へ戻す。
-  improved = improved.replace(/\\r\\n/g, '\n')
+    improved = improved.replace(/\\n/g, '\n')
   improved = improved.replace(/\\r\\n/g, '\n')
   improved = improved.trim()
 
