@@ -108,17 +108,18 @@ export const templateQuestions = [
   {
     id: 'bio-009',
     category: '生物',
-    type: 'single',
-    question: '水溶性ホルモンに分類されるものはどれか。',
+    type: 'multiple',
+    question: '水溶性ホルモンに分類されるものをすべて選べ。',
     options: [
       'チロキシン',
       '糖質コルチコイド',
       'アドレナリン',
-      '鉱質コルチコイド'
+      '鉱質コルチコイド',
+      'インスリン'
     ],
-    answer: 'アドレナリン',
-    correctAnswers: [2],
-    explanation: 'アドレナリンは水溶性ホルモンである。チロキシンやコルチコイド類は脂溶性ホルモンとして扱われる。'
+    answer: 'アドレナリン、インスリン',
+    correctAnswers: [2, 4],
+    explanation: 'アドレナリンとインスリンは水溶性ホルモンである。チロキシンや糖質コルチコイド、鉱質コルチコイドは脂溶性ホルモンに分類される。'
   },
   {
     id: 'bio-010',
