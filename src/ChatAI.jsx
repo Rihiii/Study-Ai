@@ -2822,8 +2822,6 @@ function ChatAI({
           '質問の内容に合わせて、できるだけわかりやすく答えるよ！'
         )
 
-      let unknownPhraseReportMetadata = null
-
       if (isUnknownPhrase) {
         try {
           const {
@@ -2831,79 +2829,42 @@ function ChatAI({
             error: authError,
           } = await supabase.auth.getUser()
 
-          // 必ず現在ログインしている本人のチャットにだけ記録する。
+          // ログイン中の本人のセッションを確認してから報告する。
           if (
             !authError &&
             authenticatedUser?.id &&
-            authenticatedUser.id === userId &&
-            authenticatedUser.email
+            authenticatedUser.id === userId
           ) {
-            let reportStatus = 'delivery_failed'
-
-            try {
-              const { data: reportResult, error: reportError } =
-                await supabase.functions.invoke(
-                  'report-unknown-phrase',
-                  {
-                    body: {
-                      phrase: message,
-                    },
-                  }
-                )
-
-              if (reportError) throw reportError
-              if (!reportResult?.success) {
-                throw new Error(
-                  reportResult?.error ||
-                    '未対応フレーズの報告先への送信に失敗したよ。'
-                )
-              }
-
-              reportStatus = 'delivered'
-
-              console.info(
-                '✅ 指定アカウントのチャットへ未対応フレーズを送信したよ。',
+            const { data: reportResult, error: reportError } =
+              await supabase.functions.invoke(
+                'report-unknown-phrase',
                 {
-                  recipientEmail: reportResult.recipientEmail,
-                  reportId: reportResult.reportId,
+                  body: {
+                    phrase: message,
+                  },
                 }
               )
-            } catch (deliveryError) {
-              console.error(
-                '指定アカウントへの未対応フレーズ送信に失敗:',
-                deliveryError
+
+            if (reportError) throw reportError
+            if (!reportResult?.success) {
+              throw new Error(
+                reportResult?.error ||
+                  'AI報告の保存に失敗しました。'
               )
             }
 
-            unknownPhraseReportMetadata = {
-              type: 'unknown_phrase_report',
-              report: {
-                phrase: message,
-                accountEmail: authenticatedUser.email,
-                recipientEmail: '23j116@kaetsuariake.ed.jp',
-                status: reportStatus,
-                createdAt: new Date().toISOString(),
-                source: 'chat_fallback_detection',
-              },
-            }
-
-            console.info(
-              '🌱 未対応フレーズの報告処理が完了したよ。',
-              {
-                accountEmail: authenticatedUser.email,
-                reportStatus,
-                phrase: message,
-              }
-            )
+            console.info('✅ 未対応フレーズをAI報告に保存したよ。', {
+              reportId: reportResult.reportId,
+            })
           } else {
             console.warn(
-              '未対応フレーズは、ログイン中のアカウントを確認できなかったため報告しなかったよ。'
+              '未対応フレーズは、ログイン状態を確認できなかったため報告しなかったよ。'
             )
           }
         } catch (reportError) {
           // 報告処理に失敗しても、通常のチャットは続行する。
           console.error(
-            '未対応フレーズの報告に失敗:',
+            'AI報告の保存に失敗:',
             reportError
           )
         }
@@ -2919,12 +2880,7 @@ function ChatAI({
               type: 'questions',
               questions: responseMessage.questions,
             }
-          : unknownPhraseReportMetadata
-
-      console.info(
-        '💾 チャット保存直前のassistant metadata:',
-        assistantMetadata
-      )
+          : null
 
       const {
         data: savedMessages,
@@ -2948,68 +2904,6 @@ function ChatAI({
         .select('id, role, metadata')
 
       if (saveError) throw saveError
-
-      // 未対応フレーズの報告情報がINSERT後に確認できない場合は、
-      // 保存されたassistant行を特定してmetadataを明示的にUPDATEする。
-      if (unknownPhraseReportMetadata) {
-        const savedAssistantMessage =
-          savedMessages?.find(
-            (item) => item.role === 'assistant'
-          )
-
-        if (!savedAssistantMessage?.id) {
-          console.error(
-            '未対応フレーズの報告行をINSERT結果から特定できなかったよ。',
-            savedMessages
-          )
-        } else if (
-          savedAssistantMessage.metadata?.type !==
-          'unknown_phrase_report'
-        ) {
-          console.warn(
-            'INSERT後のmetadataが確認できなかったため、UPDATEを試すよ。',
-            savedAssistantMessage
-          )
-
-          const {
-            data: updatedReport,
-            error: updateReportError,
-          } = await supabase
-            .from('chat_messages')
-            .update({
-              metadata: unknownPhraseReportMetadata,
-            })
-            .eq('id', savedAssistantMessage.id)
-            .eq('user_id', userId)
-            .select('id, metadata')
-            .single()
-
-          if (updateReportError) {
-            console.error(
-              '未対応フレーズmetadataのUPDATEに失敗:',
-              updateReportError
-            )
-          } else if (
-            updatedReport?.metadata?.type ===
-            'unknown_phrase_report'
-          ) {
-            console.info(
-              '✅ 未対応フレーズmetadataの保存を確認したよ。',
-              updatedReport
-            )
-          } else {
-            console.error(
-              'UPDATE後も未対応フレーズmetadataを確認できなかったよ。',
-              updatedReport
-            )
-          }
-        } else {
-          console.info(
-            '✅ INSERT時点で未対応フレーズmetadataの保存を確認したよ。',
-            savedAssistantMessage
-          )
-        }
-      }
 
       setMessages((prev) => [
         ...prev,
