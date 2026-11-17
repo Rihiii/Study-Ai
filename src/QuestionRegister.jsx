@@ -16,6 +16,8 @@ function QuestionRegister({ onSave, onBack }) {
   const categories = [
     '現代の国語',
     '言語文化',
+    '英コミュ',
+    '論評',
     '数1',
     '数A',
     '生物',
