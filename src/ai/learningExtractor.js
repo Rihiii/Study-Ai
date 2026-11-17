@@ -4,15 +4,15 @@
 const normalizeText = (text = '') => {
   return String(text)
     .normalize('NFKC')
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim()
 }
 
 const containsPersonalInformation = (text) => {
   const patterns = [
-    /\\b[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}\\b/,
-    /(?:パスワード|password)\\s*[:：=]\\s*\\S+/i,
-    /\\b\\d{10,}\\b/,
+    /\b[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}\b/,
+    /(?:パスワード|password)\s*[:：=]\s*\S+/i,
+    /\b\d{10,}\b/,
   ]
 
   return patterns.some((pattern) => pattern.test(text))
@@ -24,28 +24,11 @@ const extractKeywords = (text) => {
   ) || []
 
   const stopWords = new Set([
-    'これ',
-    'それ',
-    'あれ',
-    'ここ',
-    'そこ',
-    '今回',
-    '今日',
-    '昨日',
-    '明日',
-    '自分',
-    '私',
-    'あなた',
-    'ください',
-    'お願いします',
-    'できる',
-    'したい',
-    '思います',
-    '今後',
-    'これから',
-    '覚えて',
-    '記憶して',
-    '学習方針',
+    'これ', 'それ', 'あれ', 'ここ', 'そこ',
+    '今回', '今日', '昨日', '明日', '自分',
+    '私', 'あなた', 'ください', 'お願いします',
+    'できる', 'したい', '思います', '今後',
+    'これから', '覚えて', '記憶して', '学習方針',
   ])
 
   return [...new Set(
@@ -72,40 +55,35 @@ const extractQuestionPatterns = (text) => {
     }))
 }
 
-// 明示的な「覚えて・記憶して」指示から学習方針を抽出
-// DBで利用できる既存の expression 型を使い、スキーマ変更を避ける。
+// 明示的な保存指示から、保存対象となる学習方針を抽出する。
+// 既存DBスキーマとの互換性を保つため expression 型で保存する。
 const extractLearningPreferences = (text) => {
   const explicitMemoryRequest =
     /(?:覚えておいて|覚えて|記憶しておいて|記憶して|保存しておいて|保存して|今後も使って|今後の方針にして)/
-
-  const hasFuturePreference =
-    /(?:今後|これから|いつも|毎回|次から|勉強するとき|説明するとき|回答するとき|教えるとき|出題するとき|してほしい|して下さい|してください|するように)/
 
   if (!explicitMemoryRequest.test(text)) {
     return []
   }
 
-  // 「この方針を覚えて」など、保存対象が別の文にある場合は
-  // 明示的な保存指示より前の文章を保存対象にする。
+  // 保存指示より前の文章を方針本文として扱う。
   let preference = text
-    .replace(/[。.!！?？]*\\s*(?:これを|この(?:学習)?方針を)?(?:今後も)?(?:覚えておいて|覚えて|記憶しておいて|記憶して|保存しておいて|保存して|今後の方針にして)[。.!！?？]*$/u, '')
+    .replace(/[。.!！?？]*\s*(?:これを|この(?:学習)?方針を)?(?:今後も)?(?:覚えておいて|覚えて|記憶しておいて|記憶して|保存しておいて|保存して|今後の方針にして)[。.!！?？]*$/u, '')
     .trim()
 
   preference = preference
-    .replace(/^(?:これから|今後は|今後、|次から|次回から)\\s*/u, '')
-    .replace(/^(?:私には|私に|自分には|自分に)\\s*/u, '')
+    .replace(/^(?:これから|今後は|今後、|次から|次回から)\s*/u, '')
+    .replace(/^(?:私には|私に|自分には|自分に)\s*/u, '')
     .trim()
 
-  // 保存指示だけで、具体的な方針が含まれない場合は保存しない。
+  // 内容が曖昧な「これを覚えて」だけでは保存しない。
   if (
     preference.length < 4 ||
-    !hasFuturePreference.test(text) ||
     /^(?:これ|それ|あれ|この学習方針)$/u.test(preference)
   ) {
     return []
   }
 
-  // 長文や会話全体の誤保存を避けるため、最大500文字に制限。
+  // 個人情報チェックは上位処理でも実施。保存サイズを制限する。
   preference = preference.slice(0, 500)
 
   return [{
@@ -167,7 +145,7 @@ export const extractLearningCandidates = (input) => {
   const uniqueCandidates = new Map()
 
   candidates.forEach((candidate) => {
-    const key = `${candidate.type}:${candidate.content}`
+    const key = candidate.type + ':' + candidate.content
 
     if (!uniqueCandidates.has(key)) {
       uniqueCandidates.set(key, candidate)
