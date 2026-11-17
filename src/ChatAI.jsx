@@ -17,6 +17,7 @@ import {
   searchPersonalKnowledge,
 } from './ai/autonomousLearning'
 import './ChatAI.css'
+import MathText from './components/MathText'
 
 // ===================================
 // 1. 共通ユーティリティ
@@ -477,7 +478,7 @@ function QuestionCard({
       </div>
 
       <p className="ai-question-text">
-        {question.question}
+        <MathText text={question.question} />
       </p>
 
       {isWritten ? (
@@ -588,7 +589,7 @@ function QuestionCard({
           {!isCorrect && question.explanation && (
             <div className="ai-explanation">
               <strong>💡 StudyAIの解説</strong>
-              <p>{question.explanation}</p>
+              <p><MathText text={question.explanation} /></p>
             </div>
           )}
 
@@ -2925,7 +2926,7 @@ function ChatAI({
             )}
 
             <div className="chat-bubble">
-              {message.text}
+              <MathText text={message.text} />
 
               {message.type === 'questions' && (
                 <div className="ai-question-list">
