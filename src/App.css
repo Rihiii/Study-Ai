@@ -986,3 +986,99 @@ body.host-account-body .nav-item.active {
   background: #eee5ff;
   color: #6d28d9;
 }
+
+
+/* 23j116専用：アプリ全体の紫テーマ */
+body.host-account-body { background:#f4efff !important; color:#35234f; }
+body.host-account-body #root { background:#f4efff !important; border-color:#e7dcff !important; }
+body.host-account-body .app.host-mode,
+body.host-account-body .app.host-mode .page-transition { color:#35234f; background:#f7f3ff; }
+body.host-account-body .bottom-nav { background:#fcfaff; border-top-color:#e6dafb; }
+body.host-account-body .nav-item.active { color:#7c3aed; }
+body.host-account-body button,
+body.host-account-body input,
+body.host-account-body textarea,
+body.host-account-body select { accent-color:#7c3aed; }
+
+body.host-account-body .list-page,
+body.host-account-body .register-page,
+body.host-account-body .bulk-page,
+body.host-account-body .weak-page { background:#f7f3ff; color:#35234f; }
+body.host-account-body .list-header,
+body.host-account-body .bulk-header { color:#6d28d9; }
+body.host-account-body .list-back,
+body.host-account-body .back-button,
+body.host-account-body .bulk-header button { background:#eee5ff; border-color:#dfd1f6; color:#6d28d9; }
+body.host-account-body .list-intro,
+body.host-account-body .register-intro,
+body.host-account-body .bulk-intro { color:#6d587f; }
+body.host-account-body .category-chip,
+body.host-account-body .question-category,
+body.host-account-body .question-type,
+body.host-account-body .bulk-type-label,
+body.host-account-body .weak-category { background:#f0e9ff; border-color:#dfd1f6; color:#6d28d9; }
+body.host-account-body .category-chip.active,
+body.host-account-body .question-type-buttons button.selected,
+body.host-account-body .bulk-type-buttons button.selected { background:#6d28d9; border-color:#6d28d9; color:#fff; }
+body.host-account-body .question-item,
+body.host-account-body .question-edit-form,
+body.host-account-body .register-form,
+body.host-account-body .bulk-form,
+body.host-account-body .bulk-question-item,
+body.host-account-body .weak-question-card,
+body.host-account-body .weak-empty { background:#fff; border-color:#e8def8; color:#35234f; box-shadow:0 4px 14px #54258f0c; }
+body.host-account-body .question-item-text,
+body.host-account-body .question-answer-area,
+body.host-account-body .question-edit-form h3,
+body.host-account-body .bulk-question-text,
+body.host-account-body .weak-question-card h3 { color:#35234f; }
+body.host-account-body .question-answer-area { background:#f7f3ff; }
+body.host-account-body .register-form input:not([type="checkbox"]),
+body.host-account-body .register-form textarea,
+body.host-account-body .question-edit-form input[type="text"],
+body.host-account-body .question-edit-form textarea,
+body.host-account-body .bulk-form-section textarea,
+body.host-account-body .bulk-option-row > input,
+body.host-account-body .chat-input-area input,
+body.host-account-body .ai-written-input { border-color:#dfd1f6; background:#fcfaff; color:#35234f; }
+body.host-account-body .register-form input:focus,
+body.host-account-body .register-form textarea:focus,
+body.host-account-body .question-edit-form input[type="text"]:focus,
+body.host-account-body .question-edit-form textarea:focus,
+body.host-account-body .bulk-form-section textarea:focus,
+body.host-account-body .bulk-option-row > input:focus,
+body.host-account-body .chat-input-area input:focus,
+body.host-account-body .ai-written-input:focus { border-color:#8b5cf6; outline-color:#8b5cf6; }
+body.host-account-body .question-type-buttons button,
+body.host-account-body .bulk-type-buttons button { border-color:#dfd1f6; background:#fff; color:#6d28d9; }
+body.host-account-body .register-submit,
+body.host-account-body .bulk-submit-button,
+body.host-account-body .chat-input-area button,
+body.host-account-body .ai-answer-button { background:linear-gradient(135deg,#8b5cf6,#6d28d9); color:#fff; }
+body.host-account-body .edit-save,
+body.host-account-body .question-edit-button,
+body.host-account-body .bulk-item-actions button { background:#eee5ff; border-color:#dfd1f6; color:#6d28d9; }
+body.host-account-body .list-count,
+body.host-account-body .list-section-heading span,
+body.host-account-body .bulk-list-heading span,
+body.host-account-body .weak-count { color:#8066a5; }
+
+body.host-account-body .chat-page { background:#f7f3ff; color:#35234f; }
+body.host-account-body .chat-header { background:#fcfaff; border-color:#e6dafb; }
+body.host-account-body .chat-avatar,
+body.host-account-body .chat-small-avatar,
+body.host-account-body .chat-back { background:#eee5ff; color:#6d28d9; }
+body.host-account-body .chat-message.ai .chat-bubble,
+body.host-account-body .ai-question-card,
+body.host-account-body .ai-explanation { background:#f0e9ff; border-color:#dfd1f6; color:#35234f; }
+body.host-account-body .chat-message.user .chat-bubble { background:#6d28d9; color:#fff; }
+body.host-account-body .chat-quick-actions button,
+body.host-account-body .ai-question-option { border-color:#dfd1f6; color:#5b21b6; }
+body.host-account-body .chat-quick-actions button:hover:not(:disabled),
+body.host-account-body .ai-question-option.selected,
+body.host-account-body .ai-question-option.correct { border-color:#8b5cf6; background:#eee5ff; color:#5b21b6; }
+body.host-account-body .ai-answer-result.correct { background:#f0e9ff; color:#5b21b6; }
+
+body.host-account-body .auth-page { background:#f7f3ff; }
+body.host-account-body .auth-card { border-color:#e8def8; background:#fff; color:#35234f; }
+body.host-account-body .auth-card button { background:#6d28d9; color:#fff; }
