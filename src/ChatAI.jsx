@@ -2810,6 +2810,74 @@ function ChatAI({
       }
 
       // ===================================
+      // 未対応フレーズをログイン中のアカウントへ報告
+      // ===================================
+
+      // AIが一般的な確認文しか返せなかった場合を、
+      // 現時点での「未対応フレーズ」として扱う。
+      const isUnknownPhrase =
+        responseMessage?.role === 'ai' &&
+        typeof responseMessage.text === 'string' &&
+        responseMessage.text.startsWith(
+          'なるほど！🌱\\nもう少し詳しく教えてくれる？'
+        )
+
+      let unknownPhraseReportMetadata = null
+
+      if (isUnknownPhrase) {
+        try {
+          const {
+            data: { user: authenticatedUser },
+            error: authError,
+          } = await supabase.auth.getUser()
+
+          // 必ず現在ログインしている本人のチャットにだけ記録する。
+          if (
+            !authError &&
+            authenticatedUser?.id &&
+            authenticatedUser.id === userId &&
+            authenticatedUser.email
+          ) {
+            unknownPhraseReportMetadata = {
+              type: 'unknown_phrase_report',
+              report: {
+                phrase: message,
+                accountEmail: authenticatedUser.email,
+                status: 'reported',
+                createdAt: new Date().toISOString(),
+                source: 'chat_fallback_detection',
+              },
+            }
+
+            responseMessage = {
+              ...responseMessage,
+              text:
+                responseMessage.text +
+                '\\n\\n📨 このフレーズは未対応として、ログイン中のアカウントに報告したよ。今後、ローカルAIが回答を担当できるようにするための記録だよ！',
+            }
+
+            console.info(
+              '🌱 未対応フレーズをアカウントのチャット記録に保存するよ。',
+              {
+                accountEmail: authenticatedUser.email,
+                phrase: message,
+              }
+            )
+          } else {
+            console.warn(
+              '未対応フレーズは、ログイン中のアカウントを確認できなかったため報告しなかったよ。'
+            )
+          }
+        } catch (reportError) {
+          // 報告処理に失敗しても、通常のチャットは続行する。
+          console.error(
+            '未対応フレーズの報告に失敗:',
+            reportError
+          )
+        }
+      }
+
+      // ===================================
       // 31. Supabaseに会話を保存
       // ===================================
 
@@ -2833,7 +2901,7 @@ function ChatAI({
                     questions:
                       responseMessage.questions,
                   }
-                : null,
+                : unknownPhraseReportMetadata,
           },
         ])
 
