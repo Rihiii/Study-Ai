@@ -87,3 +87,14 @@
   background: #e8f6ec;
   color: #218c4b;
 }
+
+
+/* 23j116専用：認証画面の紫テーマ */
+body.host-account-body .auth-page { background:#f7f3ff !important; }
+body.host-account-body .auth-card h1 { color:#6d28d9 !important; }
+body.host-account-body .auth-card h2,
+body.host-account-body .auth-card label { color:#54258f !important; }
+body.host-account-body .auth-card input { border-color:#dfd1f6 !important; color:#35234f !important; }
+body.host-account-body .auth-card input:focus { border-color:#8b5cf6 !important; }
+body.host-account-body .auth-card button { background:#6d28d9 !important; color:#fff !important; }
+body.host-account-body .auth-card p + button { background:#eee5ff !important; color:#6d28d9 !important; }
