@@ -377,11 +377,56 @@ function QuestionCard({
     ? question.options
     : []
 
-  const correctAnswers = Array.isArray(
+  const storedCorrectAnswers = Array.isArray(
     question.correctAnswers
   )
     ? question.correctAnswers
     : []
+
+  // 選択肢の並び順が保存・表示の間で変わっても、
+  // answer に記録された正解文から現在の選択肢番号を再計算する。
+  // すべての正解文が一意に選択肢へ一致した場合だけ採用し、
+  // 一致しない場合は従来の correctAnswers を使う。
+  const correctAnswersFromText = (() => {
+    if (
+      question.type !== 'multiple' ||
+      typeof question.answer !== 'string' ||
+      !question.answer.includes('、')
+    ) {
+      return []
+    }
+
+    const answerParts = question.answer
+      .split('、')
+      .map((part) => normalizeAnswer(part))
+      .filter(Boolean)
+
+    if (answerParts.length < 2) return []
+
+    const matchedIndexes = answerParts.map((answerPart) => {
+      const matches = options
+        .map((option, optionIndex) => ({
+          optionIndex,
+          normalized: normalizeAnswer(option),
+        }))
+        .filter((item) => item.normalized === answerPart)
+
+      return matches.length === 1 ? matches[0].optionIndex : -1
+    })
+
+    if (
+      matchedIndexes.some((index) => index < 0) ||
+      new Set(matchedIndexes).size !== matchedIndexes.length
+    ) {
+      return []
+    }
+
+    return matchedIndexes
+  })()
+
+  const correctAnswers = correctAnswersFromText.length > 0
+    ? correctAnswersFromText
+    : storedCorrectAnswers
 
   const isExplanation = question.type === 'explain'
   const isWritten =
