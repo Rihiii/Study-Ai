@@ -1,7 +1,7 @@
 import React from 'react'
 
 const MATH_EXPRESSION_PATTERN =
-  /(?:[0-9]+[A-Za-z𝑎-𝑧][23]|[A-Za-z0-9𝑎-𝑧𝑨-𝒁]+(?:\s*[=+\-×÷*/^²³≠≤≥<>′']\s*[A-Za-z0-9𝑎-𝑧𝑨-𝒁(){}²³√]+)+)/g
+  /(?:[0-9]+[A-Za-z𝑥][23]|[A-Za-z0-9𝑎𝑏𝑐𝑑𝑒𝑓𝑔𝒉𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧]+(?:\s*[=+\-×÷*/^²³≠≤≥<>′']\s*[A-Za-z0-9𝑎𝑏𝑐𝑑𝑒𝑓𝑔𝒉𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧(){}²³√]+)+)/g
 
 const LATEX_REPLACEMENTS = [
   [/\\times\b/g, '×'],
@@ -40,7 +40,7 @@ function normalizeLatex(value) {
   }
 
   result = result.replace(/\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, '$1⁄$2')
-  result = result.replace(/([A-Za-z𝑎-𝑧])([23])(?=\s|[+\-=),.;]|$)/g, '$1^$2')
+  result = result.replace(/([A-Za-z𝑥])([23])(?=\s|[+\-=),.;]|$)/g, '$1^$2')
 
   return result
 }
