@@ -694,5 +694,6 @@ export const codeGenerationEngine = {
   createCodeGenerationDraft,
   validateGeneratedCode,
   runCodeGenerationSelfTests,
+  generateImprovementCodeCandidate,
   buildFileGenerationPrompt,
 }
