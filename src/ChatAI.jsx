@@ -4,6 +4,7 @@ import {
   generateResponse,
   analyzeIntent,
   parseJapaneseRequest,
+  isWrittenAnswerCorrect,
 } from './ai/aiEngine'
 import {
   createKnowledgeBase,
@@ -470,10 +471,9 @@ function QuestionCard({
     if (isExplanation) return explanationGrade?.isCorrect === true
 
     if (isWritten) {
-      return (
-        normalizeAnswer(writtenAnswer) !== '' &&
-        normalizeAnswer(writtenAnswer) ===
-          normalizeAnswer(question.answer)
+      return isWrittenAnswerCorrect(
+        writtenAnswer,
+        question.answer
       )
     }
 
