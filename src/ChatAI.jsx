@@ -2331,8 +2331,8 @@ function ChatAI({
       const responseMessage = {
         role: 'ai',
         text:
-          'StudyAIは、ピュアな勉強用アシスタントだよ！🌱\\n' +
-          'そのような内容には反応しないように制限されているよ！！！\\n\\n' +
+          'StudyAIは、ピュアな勉強用アシスタントだよ！🌱\n' +
+          'そのような内容には反応しないように制限されているよ！！！\n\n' +
           '勉強に関する質問なら、いつでも答えるよ！',
       }
 
@@ -2364,7 +2364,7 @@ function ChatAI({
         setInput('')
       } catch (error) {
         console.error('メッセージ保存に失敗:', error)
-        alert('メッセージを保存できませんでした。\\n' + error.message)
+        alert('メッセージを保存できませんでした。\n' + error.message)
       } finally {
         setIsSending(false)
         setThinkingStatus('')
