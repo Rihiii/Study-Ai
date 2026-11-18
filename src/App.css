@@ -1747,3 +1747,85 @@ body {
     font-size: 10px;
   }
 }
+
+/* ==========================================
+   AST Code Generation / Syntax Analysis
+========================================== */
+.self-improvement-code-analysis {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #b8dfc7;
+  border-radius: 14px;
+  background: #f2fbf5;
+  color: #174b32;
+  overflow-wrap: anywhere;
+}
+
+.self-improvement-code-analysis > strong {
+  display: block;
+  margin-bottom: 10px;
+  color: #14532d;
+}
+
+.self-improvement-code-analysis > p {
+  margin: 10px 0 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.self-improvement-code-analysis details {
+  margin-top: 8px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: #e6f5eb;
+}
+
+.self-improvement-code-analysis summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.self-improvement-code-analysis details p,
+.self-improvement-code-analysis li {
+  font-size: 0.82rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.self-improvement-code-analysis ul {
+  padding-left: 20px;
+  margin: 7px 0;
+}
+
+.self-improvement-code-analysis .self-improvement-evaluation {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.self-improvement-code-analysis .self-improvement-evaluation span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px;
+  border-radius: 9px;
+  background: #ffffff;
+  font-size: 0.75rem;
+}
+
+.self-improvement-code-analysis .self-improvement-evaluation strong {
+  font-size: 1.05rem;
+  color: #166534;
+}
+
+@media (max-width: 600px) {
+  .self-improvement-code-analysis {
+    padding: 11px;
+  }
+
+  .self-improvement-code-analysis .self-improvement-evaluation {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
