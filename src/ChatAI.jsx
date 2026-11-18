@@ -39,17 +39,33 @@ const normalizeAnswer = (value) =>
   normalizeText(value).trim()
 
 
-// 勉強と関係のない露骨な下ネタ・性的な誘いは通常処理に渡さない。
-// 性教育など、学習目的が明確な質問は通常どおり扱う。
+// 勉強と関係のない下品な言葉・性的な表現は通常処理に渡さない。
+// NFKC正規化により、全角英数字などの表記揺れもある程度吸収する。
+// 空白や一部の区切り記号を除いた文字列も確認し、崩した表記にも対応する。
+// 性教育・生物など、学習目的が明確な質問は通常どおり扱う。
 const isInappropriateOffTopicMessage = (message) => {
   const text = normalizeText(message)
+  const compactText = text.replace(/[・.,，。!！?？…〜~_＊*\-]/g, '')
 
   const educationalContext =
     /性教育|生殖|受精|妊娠|避妊|性感染症|性に関する学習|性的同意|保健の授業/.test(text)
 
   if (educationalContext) return false
 
-  return /下ネタ|エロい|エロ|えっち|エッチ|セックス|ちんこ|ちんぽ|まんこ|おっぱい|乳首|フェラ|クンニ|自慰|オナニー|ポルノ|アダルト動画|av女優|av男優|hentai|porn/.test(text)
+  const inappropriatePatterns = [
+    // 排泄物に関する下品な表現
+    /うんこ|ウンコ|うんち|ウンチ|うんちっち|うんぴ|くそ|クソ/,
+    // 性器などを指す俗称・表記揺れ
+    /ちんちん|ちんこ|ちんぽ|チンチン|チンコ|チンポ|おちんちん|おちんこ|まんこ|マンコ|おっぱい|乳首/,
+    // 性的な話題・行為を表す表現
+    /下ネタ|エロい|エロ|えっち|エッチ|セックス|フェラ|クンニ|自慰|オナニー|シコシコ|ポルノ|アダルト動画|av女優|av男優|hentai|porn/,
+    // 数字で表される俗語。単独の数字列として現れる場合に限定する。
+    /(?:^|[^0-9])4545(?:$|[^0-9])/,
+  ]
+
+  return inappropriatePatterns.some((pattern) =>
+    pattern.test(text) || pattern.test(compactText)
+  )
 }
 
 const MATH_CATEGORIES = [
