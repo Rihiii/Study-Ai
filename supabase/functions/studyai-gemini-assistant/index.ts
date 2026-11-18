@@ -1,0 +1,283 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+}
+
+const jsonResponse = (body: Record<string, unknown>, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  })
+
+function normalizePhrase(value: string) {
+  return value
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\s　\u0000-\u001f]/g, "")
+    .replace(/[。、，．.,!?！？「」『』【】（）()]/g, "")
+    .slice(0, 160)
+}
+
+function containsPrivateData(value: string) {
+  const normalized = value.normalize("NFKC")
+  return [
+    /\b[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}\b/,
+    /(?:password|パスワード|暗証番号)\s*[:：=]?\s*\S+/i,
+    /\b\d{10,}\b/,
+    /(?:電話番号|携帯番号)\s*[:：=]?\s*[0-9-]{8,}/,
+  ].some((pattern) => pattern.test(normalized))
+}
+function cleanStrings(value: unknown, maxItems = 8, maxLength = 80) {
+  if (!Array.isArray(value)) return []
+  return [...new Set(value
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.normalize("NFKC").trim().slice(0, maxLength))
+    .filter(Boolean))].slice(0, maxItems)
+}
+
+function isContextualFollowUp(message: string) {
+  return /^(?:もっと|もう少し|詳しく|簡単に|具体的に|つまり|それ|これ|その|この|続き|例を|別の例)/.test(message.normalize("NFKC").replace(/[\s　]/g, ""))
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders })
+  }
+
+  if (req.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405)
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+    const geminiApiKey = Deno.env.get("GEMINI_API_KEY")
+    const geminiModel = Deno.env.get("GEMINI_MODEL") || "gemini-3.1-flash-lite"
+
+    if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+      return jsonResponse({ error: "Supabase server configuration is incomplete." }, 500)
+    }
+
+    const authorization = req.headers.get("Authorization")
+    if (!authorization?.startsWith("Bearer ")) {
+      return jsonResponse({ error: "Authentication required." }, 401)
+    }
+
+    const accessToken = authorization.slice("Bearer ".length)
+    const authClient = createClient(supabaseUrl, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+
+    const { data: { user }, error: authError } = await authClient.auth.getUser(accessToken)
+    if (authError || !user) {
+      return jsonResponse({ error: "Invalid login session." }, 401)
+    }
+
+    const body = await req.json().catch(() => null)
+    const message = typeof body?.message === "string" ? body.message.trim().slice(0, 1500) : ""
+    const conversation = Array.isArray(body?.conversation)
+      ? body.conversation.slice(-6).map((item: any) => ({
+          role: item?.role === "ai" || item?.role === "assistant" ? "assistant" : "user",
+          text: typeof item?.text === "string" ? item.text.slice(0, 700) : "",
+        })).filter((item: any) => item.text && !containsPrivateData(item.text))
+      : []
+    const allowLearning = body?.allowLearning !== false
+
+    if (!message) return jsonResponse({ error: "Message is required." }, 400)
+    if (containsPrivateData(message)) {
+      return jsonResponse({ error: "個人情報らしい内容は外部AIへ送信しません。", skipped: true }, 400)
+    }
+
+    const normalized = normalizePhrase(message)
+    const contextual = isContextualFollowUp(message)
+    const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+
+    // 同じフレーズ・別名が既に学習済みなら Gemini を呼ばずに返す。
+    if (allowLearning && !contextual && normalized.length >= 2) {
+      const { data: exact } = await adminClient
+        .from("studyai_phrase_knowledge")
+        .select("answer,response_rule,confidence")
+        .eq("normalized_phrase", normalized)
+        .maybeSingle()
+
+      if (exact?.answer) {
+        return jsonResponse({
+          success: true,
+          answer: exact.answer,
+          responseRule: exact.response_rule,
+          cached: true,
+          learned: false,
+        })
+      }
+
+      const { data: alias } = await adminClient
+        .from("studyai_phrase_knowledge")
+        .select("answer,response_rule,confidence")
+        .contains("trigger_phrases", [normalized])
+        .limit(1)
+        .maybeSingle()
+
+      if (alias?.answer) {
+        return jsonResponse({
+          success: true,
+          answer: alias.answer,
+          responseRule: alias.response_rule,
+          cached: true,
+          learned: false,
+        })
+      }
+    }
+
+    if (!geminiApiKey) {
+      return jsonResponse({
+        error: "GEMINI_API_KEY が Supabase Edge Function の Secrets に設定されていません。",
+        code: "GEMINI_KEY_MISSING",
+      }, 503)
+    }
+
+    const recentContext = conversation.map((item: any) =>
+      (item.role === "assistant" ? "StudyAI" : "ユーザー") + "：" + item.text
+    ).join("\n")
+
+    const prompt = `
+あなたはStudyAIの学習アシスタントです。
+ユーザーの最新メッセージに対し、定型的な前置きや「詳しく説明してもらってもいいかな？」のような不要な確認を避け、意図を読み取って直接回答してください。
+直前の会話がある場合は、その話題を引き継いでください。「詳しく説明して」「それは？」などの短い追質問でも、会話履歴から対象を推定して回答してください。
+会話履歴から対象を特定できない場合だけ、短い確認を一つ返してください。
+学校学習に関係する場合は、中高生にも理解できる正確な説明を優先し、重要語句・理由・具体例を必要な範囲で含めてください。
+不確かな情報を断定せず、分からない場合は不確かさを明記してください。
+個人情報、認証情報、秘密情報を推測・保存しないでください。
+回答は自然な日本語で、必要以上に長くしないでください。
+
+次のJSONだけを返してください。
+{
+  "answer": "ユーザーにそのまま表示する回答",
+  "response_rule": "今後このフレーズや同じ意図の表現が来たとき、StudyAIがどう解釈し、どう返すかを示す短いルール",
+  "trigger_phrases": ["同じ意図を表す別表現を最大6個。各表現は短く"],
+  "keywords": ["重要語句を最大8個"],
+  "is_educational": true,
+  "confidence": "high または medium または low"
+}
+
+会話履歴：
+${recentContext || "（履歴なし）"}
+
+今回のメッセージ：
+${message}
+`
+
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 25000)
+    let geminiResponse: Response
+    try {
+      geminiResponse = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": geminiApiKey,
+          },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.2,
+              maxOutputTokens: 650,
+              responseMimeType: "application/json",
+            },
+          }),
+          signal: controller.signal,
+        },
+      )
+    } finally {
+      clearTimeout(timeout)
+    }
+
+    if (!geminiResponse.ok) {
+      const providerError = await geminiResponse.text()
+      console.error("Gemini request failed:", geminiResponse.status, providerError.slice(0, 1200))
+      return jsonResponse({
+        error: "Gemini API request failed.",
+        providerStatus: geminiResponse.status,
+      }, 502)
+    }
+
+    const geminiData = await geminiResponse.json()
+    const generatedText = geminiData?.candidates?.[0]?.content?.parts
+      ?.map((part: any) => typeof part?.text === "string" ? part.text : "")
+      .join("")
+      .trim()
+
+    if (!generatedText) {
+      return jsonResponse({ error: "Gemini returned an empty response." }, 502)
+    }
+
+    let result: any
+    try {
+      result = JSON.parse(generatedText)
+    } catch {
+      console.error("Gemini returned invalid JSON:", generatedText.slice(0, 1000))
+      return jsonResponse({ error: "Gemini response could not be parsed." }, 502)
+    }
+
+    const answer = typeof result.answer === "string" ? result.answer.trim().slice(0, 6000) : ""
+    const responseRule = typeof result.response_rule === "string"
+      ? result.response_rule.trim().slice(0, 700)
+      : ""
+    const confidence = ["high", "medium", "low"].includes(result.confidence)
+      ? result.confidence
+      : "medium"
+
+    if (!answer) return jsonResponse({ error: "Gemini did not provide an answer." }, 502)
+
+    const triggerPhrases = cleanStrings(result.trigger_phrases, 8, 100)
+      .map((item) => normalizePhrase(item))
+      .filter((item) => item.length >= 2)
+    const keywords = cleanStrings(result.keywords, 8, 40)
+    const isEducational = result.is_educational === true
+
+    let learned = false
+    // 個人の会話文脈に依存する追質問や非学習の会話は共有知識に保存しない。
+    // 教育・一般知識のフレーズだけを全ユーザー共通の辞書として蓄積する。
+    if (allowLearning && !contextual && isEducational && responseRule && normalized.length >= 2) {
+      const { error: saveError } = await adminClient
+        .from("studyai_phrase_knowledge")
+        .upsert({
+          normalized_phrase: normalized,
+          trigger_phrases: [...new Set([normalized, ...triggerPhrases])].slice(0, 9),
+          response_rule: responseRule,
+          answer,
+          keywords,
+          confidence,
+          model_name: geminiModel,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "normalized_phrase" })
+
+      if (saveError) {
+        console.error("StudyAI phrase knowledge save failed:", saveError)
+      } else {
+        learned = true
+      }
+    }
+
+    return jsonResponse({
+      success: true,
+      answer,
+      responseRule,
+      cached: false,
+      learned,
+      confidence,
+    })
+  } catch (error) {
+    console.error("StudyAI Gemini assistant failed:", error)
+    return jsonResponse({
+      error: error instanceof Error ? error.message : "Internal server error.",
+    }, 500)
+  }
+})
