@@ -63,7 +63,7 @@ function buildFunctionCallGraph(ast, knownFunctions) {
     if (node.type === 'FunctionDeclaration' && node.id?.name) currentOwner = node.id.name
     if (node.type === 'VariableDeclarator' && node.init &&
       ['ArrowFunctionExpression', 'FunctionExpression'].includes(node.init.type)) {
-      const localName = namesFromPattern(node.id)[0] || owner
+      const localName = getPatternNames(node.id)[0] || owner
       visit(node.init, localName)
       return
     }
