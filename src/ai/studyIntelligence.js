@@ -33,23 +33,79 @@ const extractTerms = (value) => {
 
 export function analyzeLearningProfile(memory = {}, records = []) {
   const safeMemory = memory && typeof memory === 'object' ? memory : {}
-  const safeRecords = Array.isArray(records) ? records : []
+  const safeRecords = (Array.isArray(records) ? records : [])
+    .map((record, index) => ({ ...record, __index: index }))
+    .sort((a, b) => {
+      const aTime = Date.parse(a?.created_at || a?.answeredAt || '') || 0
+      const bTime = Date.parse(b?.created_at || b?.answeredAt || '') || 0
+      if (aTime && bTime && aTime !== bTime) return aTime - bTime
+      return a.__index - b.__index
+    })
+
   const subjects = {}
   const topics = {}
-  const recent = safeRecords.slice(-30)
+  const questionStats = new Map()
 
-  recent.forEach((record) => {
+  const getTopicLabels = (record) => {
+    const question = record?.questionData || record
+    const explicit = [
+      question?.topic,
+      question?.unit,
+      question?.chapter,
+      question?.subCategory,
+      question?.sub_category,
+      ...(Array.isArray(question?.tags) ? question.tags : []),
+      ...(Array.isArray(question?.keywords) ? question.keywords : []),
+    ]
+      .flat()
+      .map((value) => String(value ?? '').trim())
+      .filter(Boolean)
+    if (explicit.length) return [...new Set(explicit)].slice(0, 8)
+    return extractTerms(record?.question || record?.question_text || '').slice(0, 8)
+  }
+
+  safeRecords.forEach((record) => {
     const subject = String(record?.subject || record?.category || '未分類')
     const correct = record?.is_correct === true || record?.isCorrect === true
-    if (!subjects[subject]) subjects[subject] = { total: 0, correct: 0 }
+    if (!subjects[subject]) subjects[subject] = { total: 0, correct: 0, incorrect: 0 }
     subjects[subject].total += 1
     if (correct) subjects[subject].correct += 1
+    else subjects[subject].incorrect += 1
+
+    const questionId = String(
+      record?.question_id ?? record?.questionId ??
+      record?.questionData?.cloudId ?? record?.questionData?.id ?? ''
+    )
+    if (questionId) {
+      if (!questionStats.has(questionId)) {
+        questionStats.set(questionId, {
+          questionId,
+          question: String(record?.question || record?.question_text || record?.questionData?.question || ''),
+          subject,
+          difficulty: String(record?.difficulty || record?.questionData?.difficulty || '未設定'),
+          type: String(record?.type || record?.questionData?.type || '未設定'),
+          total: 0,
+          correct: 0,
+          incorrect: 0,
+          recentIncorrect: 0,
+          lastAnsweredAt: null,
+        })
+      }
+      const stats = questionStats.get(questionId)
+      stats.total += 1
+      if (correct) stats.correct += 1
+      else stats.incorrect += 1
+      const timestamp = record?.created_at || record?.answeredAt || null
+      if (timestamp) stats.lastAnsweredAt = timestamp
+    }
 
     if (!correct) {
-      const terms = extractTerms(record?.question || record?.question_text || '')
-      terms.forEach((term) => {
-        if (!topics[term]) topics[term] = { mistakes: 0, subject }
-        topics[term].mistakes += 1
+      getTopicLabels(record).forEach((topic) => {
+        const key = normalize(topic)
+        if (!key) return
+        if (!topics[key]) topics[key] = { topic, mistakes: 0, subject, total: 0 }
+        topics[key].mistakes += 1
+        topics[key].total += 1
       })
     }
   })
@@ -62,6 +118,7 @@ export function analyzeLearningProfile(memory = {}, records = []) {
       subjects[subject] = {
         total: asNumber(stats?.total),
         correct: asNumber(stats?.correct),
+        incorrect: Math.max(0, asNumber(stats?.total) - asNumber(stats?.correct)),
       }
     }
   })
@@ -75,27 +132,56 @@ export function analyzeLearningProfile(memory = {}, records = []) {
   })).filter((item) => item.total > 0)
     .sort((a, b) => a.accuracy - b.accuracy || b.total - a.total)
 
+  const recent = safeRecords.slice(-30)
   const recentHalf = recent.slice(-15)
   const previousHalf = recent.slice(-30, -15)
   const accuracy = (items) => items.length
     ? Math.round(items.filter((item) => item?.is_correct === true || item?.isCorrect === true).length / items.length * 100)
     : null
 
+  const recentWrongIds = new Set(
+    recent.slice(-10)
+      .filter((item) => !(item?.is_correct === true || item?.isCorrect === true))
+      .map((item) => String(item?.question_id ?? item?.questionId ?? ''))
+      .filter(Boolean)
+  )
+
+  const questionResults = [...questionStats.values()].map((item) => {
+    const rate = item.total ? Math.round(item.correct / item.total * 100) : 0
+    const recentWrong = recentWrongIds.has(item.questionId)
+    const priority = (item.incorrect * 12) +
+      (item.total >= 2 && rate < 70 ? 20 : 0) +
+      (recentWrong ? 15 : 0) +
+      (item.total >= 3 && rate >= 85 ? -12 : 0)
+    return { ...item, accuracy: rate, recentWrong, reviewPriority: Math.max(0, priority) }
+  }).sort((a, b) => b.reviewPriority - a.reviewPriority)
+
+  const recentAccuracy = accuracy(recentHalf)
+  const previousAccuracy = accuracy(previousHalf)
+  const totalRecorded = Math.max(asNumber(safeMemory.totalAnswered), safeRecords.length)
+
   return {
-    totalRecorded: Math.max(asNumber(safeMemory.totalAnswered), recent.length),
-    totalCorrect: asNumber(safeMemory.totalCorrect),
+    totalRecorded,
+    totalCorrect: safeRecords.length
+      ? safeRecords.filter((item) => item?.is_correct === true || item?.isCorrect === true).length
+      : asNumber(safeMemory.totalCorrect),
     subjects: subjectResults,
-    weakSubjects: subjectResults.filter((item) => item.total >= 3).slice(0, 5),
-    weakTopics: Object.entries(topics)
-      .map(([topic, stats]) => ({ topic, ...stats }))
-      .sort((a, b) => b.mistakes - a.mistakes)
+    weakSubjects: subjectResults.filter((item) => item.total >= 3 && item.accuracy < 80).slice(0, 5),
+    weakTopics: Object.values(topics)
+      .sort((a, b) => b.mistakes - a.mistakes || a.topic.localeCompare(b.topic))
       .slice(0, 10),
-    recentAccuracy: accuracy(recentHalf),
-    previousAccuracy: accuracy(previousHalf),
-    trend: accuracy(recentHalf) === null || accuracy(previousHalf) === null
+    weakQuestions: questionResults.filter((item) => item.incorrect > 0).slice(0, 10),
+    reviewQueue: questionResults.filter((item) => item.reviewPriority > 0).slice(0, 8),
+    repeatedMistakes: questionResults.filter((item) => item.incorrect >= 2).slice(0, 5),
+    recentAccuracy,
+    previousAccuracy,
+    recentCount: recent.length,
+    trend: recentAccuracy === null || previousAccuracy === null
       ? 'insufficient-data'
-      : accuracy(recentHalf) > accuracy(previousHalf) ? 'improving'
-        : accuracy(recentHalf) < accuracy(previousHalf) ? 'declining' : 'stable',
+      : recentAccuracy > previousAccuracy ? 'improving'
+        : recentAccuracy < previousAccuracy ? 'declining' : 'stable',
+    confidence: safeRecords.length >= 20 ? 'high'
+      : safeRecords.length >= 8 ? 'medium' : 'low',
   }
 }
 
@@ -165,33 +251,64 @@ export function createStudyIntelligenceReport({ memory = {}, records = [], quest
   const profile = analyzeLearningProfile(memory, records)
   const bank = analyzeQuestionBank(questions)
   const recommendations = []
+
   if (profile.weakSubjects.length) recommendations.push(`${profile.weakSubjects[0].subject}を優先して復習する`)
-  if (profile.trend === 'declining') recommendations.push('直近で間違えた問題を解き直し、解説を確認する')
-  if (profile.weakTopics.length) recommendations.push(`「${profile.weakTopics[0].topic}」に関係する問題を重点的に解く`)
+  if (profile.weakTopics.length) recommendations.push(`「${profile.weakTopics[0].topic}」に関係する知識を確認する`)
+  if (profile.repeatedMistakes.length) recommendations.push('複数回間違えた問題を、解説を見ずにもう一度解く')
+  if (profile.trend === 'declining') recommendations.push('直近で間違えた問題を優先して復習する')
+  if (profile.reviewQueue.length) recommendations.push('復習優先度の高い問題から取り組む')
   if (bank.missingExplanations > 0) recommendations.push('解説が登録されていない問題の解説を補う')
-  if (!recommendations.length) recommendations.push('教科を分けて学習記録を増やすと、より細かく分析できる')
+  if (!recommendations.length) recommendations.push('教科・単元を分けて学習記録を増やすと、さらに細かく分析できる')
+
+  const subjectLines = profile.subjects.length
+    ? profile.subjects.map((item) => `・${item.subject}：${item.accuracy}%（${item.correct}/${item.total}問）`).join('\\n')
+    : '・まだ十分な学習記録がありません'
+
+  const topicLines = profile.weakTopics.length
+    ? profile.weakTopics.slice(0, 6).map((item) => `・${item.topic}：不正解に関連した回数 ${item.mistakes}回`).join('\\n')
+    : '・単元を特定できる記録がまだありません'
+
+  const questionLines = profile.reviewQueue.length
+    ? profile.reviewQueue.slice(0, 5).map((item) =>
+        `・${item.question || '問題文なし'}（${item.subject}／正答率${item.accuracy}%／${item.total}回回答）`
+      ).join('\\n')
+    : '・優先して復習する問題はまだ特定できません'
+
+  const repeatedLines = profile.repeatedMistakes.length
+    ? profile.repeatedMistakes.map((item) => `・${item.question || item.questionId}：${item.incorrect}回間違い`).join('\\n')
+    : '・同じ問題で繰り返し間違えた記録はまだありません'
+
+  const confidenceText = profile.confidence === 'high' ? '十分な記録があります'
+    : profile.confidence === 'medium' ? '傾向を見始められる記録があります'
+      : 'まだ記録が少ないため、分析は暫定的です'
+
   const lines = [
     '🧠 StudyAI 学習インテリジェンスレポート',
     '',
-    '【学習状況】',
-    `・記録された回答数：${profile.totalRecorded}問`,
+    '【学習データの信頼度】',
+    `・${confidenceText}（分析対象：${profile.totalRecorded}問）`,
+    '',
+    '【全体の学習状況】',
+    `・正解数：${profile.totalCorrect}問`,
     profile.recentAccuracy === null
       ? '・直近の正答率：記録不足'
-      : `・直近15件の正答率：${profile.recentAccuracy}%`,
+      : `・直近${Math.min(profile.recentCount, 15)}問の正答率：${profile.recentAccuracy}%`,
     profile.trend === 'improving' ? '・最近の傾向：上向き 📈'
       : profile.trend === 'declining' ? '・最近の傾向：復習を増やすとよさそう'
         : profile.trend === 'stable' ? '・最近の傾向：安定'
           : '・最近の傾向：比較できる記録がまだ少ない',
     '',
-    '【優先して復習したい教科】',
-    profile.weakSubjects.length
-      ? profile.weakSubjects.map((item) => `・${item.subject}：${item.accuracy}%（${item.total}問中）`).join('\n')
-      : '・判定に必要な記録がまだありません（各教科3問以上が目安）',
+    '【教科別の理解度】',
+    subjectLines,
     '',
-    '【間違いから見つかったキーワード】',
-    profile.weakTopics.length
-      ? profile.weakTopics.slice(0, 6).map((item) => `・${item.topic}（${item.mistakes}回）`).join('\n')
-      : '・まだ十分な間違い記録がありません',
+    '【苦手な単元・キーワード】',
+    topicLines,
+    '',
+    '【復習優先度の高い問題】',
+    questionLines,
+    '',
+    '【繰り返し間違えている問題】',
+    repeatedLines,
     '',
     '【問題データベース】',
     `・登録問題：${bank.total}問`,
@@ -203,7 +320,7 @@ export function createStudyIntelligenceReport({ memory = {}, records = [], quest
     '【StudyAIからの次の一手】',
     ...recommendations.map((item) => `・${item}`),
     '',
-    '※このレポートは保存済みの学習記録と登録問題を集計したものだよ。記録が少ない場合は推定を控えているよ。',
+    '※正誤記録から分かる範囲で分析しているよ。回答内容そのものが保存されていない場合、「知識不足」「うっかり」などの原因までは断定しないよ。',
   ]
 
   return { profile, bank, recommendations, text: lines.join(String.fromCharCode(10)) }
