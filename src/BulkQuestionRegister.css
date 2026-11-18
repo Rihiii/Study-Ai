@@ -364,3 +364,28 @@
     font-size: 11px;
   }
 }
+
+
+/* 23j116専用：一括登録画面の残存グリーンを紫に統一 */
+body.host-account-body .bulk-progress strong { color:#6d28d9 !important; }
+body.host-account-body .bulk-count-bar { background:#e8def8 !important; }
+body.host-account-body .bulk-count-fill { background:linear-gradient(90deg,#a78bfa,#6d28d9) !important; }
+body.host-account-body .bulk-intro { background:linear-gradient(120deg,#54258f,#8b5cf6) !important; }
+body.host-account-body .bulk-intro h2,
+body.host-account-body .bulk-intro p { color:#fff !important; }
+body.host-account-body .bulk-form-section > label,
+body.host-account-body .bulk-list-heading h3 { color:#54258f !important; }
+body.host-account-body .bulk-form-section select,
+body.host-account-body .bulk-form-section textarea,
+body.host-account-body .bulk-option-row > input { border-color:#dfd1f6 !important; background:#fcfaff !important; color:#35234f !important; }
+body.host-account-body .bulk-form-section select:focus,
+body.host-account-body .bulk-form-section textarea:focus,
+body.host-account-body .bulk-option-row > input:focus { border-color:#8b5cf6 !important; box-shadow:0 0 0 3px #8b5cf622 !important; }
+body.host-account-body .bulk-type-buttons button.selected { border-color:#6d28d9 !important; background:#eee5ff !important; color:#6d28d9 !important; }
+body.host-account-body .bulk-correct-option { color:#6d28d9 !important; }
+body.host-account-body .bulk-correct-option input { accent-color:#7c3aed !important; }
+body.host-account-body .bulk-add-button,
+body.host-account-body .bulk-submit-button { background:linear-gradient(120deg,#8b5cf6,#6d28d9) !important; color:#fff !important; }
+body.host-account-body .bulk-type-label,
+body.host-account-body .bulk-list-heading span { background:#eee5ff !important; color:#6d28d9 !important; }
+body.host-account-body .bulk-item-actions button:not(.bulk-delete-button) { border-color:#dfd1f6 !important; color:#6d28d9 !important; }
