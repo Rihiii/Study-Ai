@@ -2110,6 +2110,11 @@ function ChatAI({
       message,
       3
     )
+    const evidencePlan = buildEvidencePlan(
+      message,
+      knowledgeBase,
+      3
+    )
 
     if (results.length === 0) {
       return (
@@ -2135,8 +2140,15 @@ function ChatAI({
       })
       .join('\n\n━━━━━━━━━━━━━━\n\n')
 
+    const confidenceLabel = evidencePlan.confidence === 'high'
+      ? '根拠の一致度：高'
+      : evidencePlan.confidence === 'medium'
+        ? '根拠の一致度：中'
+        : '根拠の一致度：低（参考情報として確認してね）'
+
     return (
-      `🔎 登録されている知識から関連する内容を見つけたよ！\n\n` +
+      `🔎 登録されている知識から関連する内容を見つけたよ！\n` +
+      `${confidenceLabel}\n\n` +
       details
     )
   }
@@ -2745,7 +2757,18 @@ function ChatAI({
 
           const intelligenceReport = createStudyIntelligenceReport({
             memory: longTermMemory,
-            records: studyRecords,
+            records: studyRecords.map((record) => {
+              const linkedQuestion = questionMap.get(
+                String(record.question_id)
+              )
+              return {
+                ...record,
+                question: linkedQuestion?.question || '',
+                subject: linkedQuestion
+                  ? getQuestionCategory(linkedQuestion)
+                  : '未分類',
+              }
+            }),
             questions,
           })
 
