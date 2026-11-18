@@ -509,9 +509,12 @@ button {
 .bottom-nav {
   position: fixed;
   bottom: 0;
-  left: 50%;
+  left: 0;
+  right: 0;
   width: 100%;
   max-width: 480px;
+  margin-left: auto;
+  margin-right: auto;
   height: calc(70px + env(safe-area-inset-bottom));
   padding: 7px 12px calc(7px + env(safe-area-inset-bottom));
   display: flex;
@@ -519,7 +522,8 @@ button {
   align-items: center;
   background: #ffffff;
   border-top: 1px solid #edf1ec;
-  transform: translateX(-50%);
+  transform: none;
+  -webkit-transform: none;
   z-index: 9999;
 }
 
