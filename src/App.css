@@ -1829,3 +1829,83 @@ body {
   }
 }
 
+
+
+/* STEP 4 / STAGE 5：既存コード理解エンジン */
+.self-improvement-code-understanding {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #cfe8d9;
+  border-radius: 16px;
+  background: #f7fcf8;
+}
+.self-improvement-code-understanding h3 {
+  margin: 0;
+  color: #176b45;
+  font-size: 15px;
+}
+.self-improvement-code-understanding > p {
+  margin: 0;
+  color: #547263;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.self-improvement-code-understanding label {
+  color: #176b45;
+  font-size: 11px;
+  font-weight: 800;
+}
+.self-improvement-code-understanding input,
+.self-improvement-code-understanding textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  border: 1px solid #cfe1d5;
+  border-radius: 9px;
+  background: #fff;
+  color: #243b2e;
+  font-size: 12px;
+}
+.self-improvement-code-understanding textarea {
+  min-height: 170px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  line-height: 1.5;
+  resize: vertical;
+}
+.self-improvement-code-understanding input:focus,
+.self-improvement-code-understanding textarea:focus {
+  outline: 2px solid #9ed1b1;
+  border-color: #218653;
+}
+.self-improvement-code-understanding details {
+  padding: 10px;
+  border: 1px solid #d8eadf;
+  border-radius: 10px;
+  background: #fff;
+  color: #315d46;
+  font-size: 11px;
+}
+.self-improvement-code-understanding summary {
+  color: #176b45;
+  font-weight: 800;
+  cursor: pointer;
+}
+.self-improvement-code-understanding details p,
+.self-improvement-code-understanding li {
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.self-improvement-code-understanding pre {
+  overflow: auto;
+  padding: 9px;
+  border-radius: 8px;
+  background: #f1faf4;
+  white-space: pre-wrap;
+}
+@media(max-width:380px) {
+  .self-improvement-code-understanding { padding: 11px; }
+  .self-improvement-code-understanding textarea { font-size: 10px; }
+}
