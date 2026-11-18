@@ -13,7 +13,13 @@ import WeakQuestions from './WeakQuestions'
 import ChatAI from './ChatAI'
 import TemplateQuestions from './TemplateQuestions'
 import { analyzeImprovementObservations, buildImprovementProposal } from './ai/selfImprovement'
-import {\n  analyzeJavaScript,\n  buildFileGenerationPrompt,\n  getJavaScriptSyntaxCatalog,\n  runCodeGenerationSelfTests,\n  validateGeneratedCode,\n} from './ai/codeGeneration'
+import {
+  analyzeJavaScript,
+  buildFileGenerationPrompt,
+  getJavaScriptSyntaxCatalog,
+  runCodeGenerationSelfTests,
+  validateGeneratedCode,
+} from './ai/codeGeneration'
 
 const HOST_ACCOUNT_EMAIL = '23j116@kaetsuariake.ed.jp'
 
@@ -387,7 +393,9 @@ function SelfImprovementPage({ userId, onBack }) {
   const [selectedCodePath, setSelectedCodePath] = useState('')
   const [proposedCode, setProposedCode] = useState('')
   const [savingCodeDraft, setSavingCodeDraft] = useState(false)
-  const [codeDraftError, setCodeDraftError] = useState('')\n  const [codeAnalysis, setCodeAnalysis] = useState(null)\n  const [codeAnalysisError, setCodeAnalysisError] = useState('')
+  const [codeDraftError, setCodeDraftError] = useState('')
+  const [codeAnalysis, setCodeAnalysis] = useState(null)
+  const [codeAnalysisError, setCodeAnalysisError] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [proposalError, setProposalError] = useState('')
