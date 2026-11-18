@@ -1168,6 +1168,94 @@ function StudyMode({
               disabled={checked}
             />
           </div>
+        ) : type === 'ordering' ? (
+          /* 語群からドラッグして順番を並べ替える問題 */
+          <div className="study-input-area study-ordering-area">
+            <p>語群をドラッグして、正しい順番に並べよう！</p>
+
+            <div className="study-ordering-section">
+              <h3>解答欄（上から順番に並べる）</h3>
+              <div
+                className="study-ordering-answer"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault()
+                  const payload = event.dataTransfer.getData('text/plain')
+                  if (payload.startsWith('bank:')) addOrderingItem(payload.slice(5))
+                }}
+              >
+                {orderedItems.length === 0 && (
+                  <p className="study-ordering-empty">ここに語群を移動してね</p>
+                )}
+                {orderedItems.map((item, index) => (
+                  <div
+                    key={item}
+                    className="study-ordering-item"
+                    draggable={!checked}
+                    onDragStart={(event) => {
+                      event.dataTransfer.setData('text/plain', 'answer:' + index)
+                      event.dataTransfer.effectAllowed = 'move'
+                    }}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={(event) => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      const payload = event.dataTransfer.getData('text/plain')
+                      if (payload.startsWith('bank:')) {
+                        addOrderingItem(payload.slice(5), index)
+                      } else if (payload.startsWith('answer:')) {
+                        moveOrderingItem(Number(payload.slice(7)), index)
+                      }
+                    }}
+                  >
+                    <span className="study-ordering-number">{index + 1}</span>
+                    <span className="study-ordering-text">{item}</span>
+                    {!checked && (
+                      <div className="study-ordering-controls">
+                        <button type="button" aria-label="上へ移動" disabled={index === 0}
+                          onClick={() => moveOrderingItem(index, index - 1)}>↑</button>
+                        <button type="button" aria-label="下へ移動" disabled={index === orderedItems.length - 1}
+                          onClick={() => moveOrderingItem(index, index + 1)}>↓</button>
+                        <button type="button" aria-label="語群に戻す"
+                          onClick={() => removeOrderingItem(item)}>×</button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="study-ordering-section">
+              <h3>語群（タップまたはドラッグして追加）</h3>
+              <div className="study-ordering-bank">
+                {(currentQuestion.options || [])
+                  .filter((item) => !orderedItems.includes(item))
+                  .map((item) => (
+                    <button
+                      type="button"
+                      key={item}
+                      className="study-ordering-chip"
+                      draggable={!checked}
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData('text/plain', 'bank:' + item)
+                        event.dataTransfer.effectAllowed = 'move'
+                      }}
+                      onClick={() => addOrderingItem(item)}
+                      disabled={checked}
+                    >
+                      <span aria-hidden="true">⠿</span> {item}
+                      <span className="study-ordering-add">＋</span>
+                    </button>
+                  ))}
+                {(currentQuestion.options || []).every((item) => orderedItems.includes(item)) && (
+                  <p className="study-ordering-complete">すべての語群を並べたよ！</p>
+                )}
+              </div>
+            </div>
+            <p className="study-ordering-hint">
+              ※スマホでは語群をタップして追加し、↑↓ボタンで順番を調整できるよ。
+            </p>
+          </div>
         ) : (
           /* 選択問題 */
           <div className="study-input-area">
@@ -1180,37 +1268,17 @@ function StudyMode({
             <div className="study-options">
               {(currentQuestion.options || []).map(
                 (option, index) => {
-                  const selected =
-                    selectedOptions.includes(index)
-
-                  const correct = (
-                    currentQuestion.correctAnswers || []
-                  ).includes(index)
-
+                  const selected = selectedOptions.includes(index)
+                  const correct = (currentQuestion.correctAnswers || []).includes(index)
                   let className = 'study-option'
-
-                  if (selected) {
-                    className += ' selected'
-                  }
-
-                  if (checked && correct) {
-                    className += ' correct-option-result'
-                  }
-
-                  if (checked && selected && !correct) {
-                    className += ' incorrect-option-result'
-                  }
+                  if (selected) className += ' selected'
+                  if (checked && correct) className += ' correct-option-result'
+                  if (checked && selected && !correct) className += ' incorrect-option-result'
 
                   return (
-                    <button
-                      type="button"
-                      key={index}
-                      className={className}
-                      onClick={() => toggleOption(index)}
-                      disabled={checked}
-                    >
+                    <button type="button" key={index} className={className}
+                      onClick={() => toggleOption(index)} disabled={checked}>
                       {type === 'single' ? '◯' : '□'} {option}
-
                       {checked && correct ? ' ✓' : ''}
                     </button>
                   )
@@ -1229,7 +1297,9 @@ function StudyMode({
               saving ||
               (type === 'written'
                 ? !userAnswer.trim()
-                : selectedOptions.length === 0)
+                : type === 'ordering'
+                  ? orderedItems.length !== (currentQuestion.options || []).length
+                  : selectedOptions.length === 0)
             }
           >
             {saving ? '記録中...' : '答え合わせ'}
@@ -1247,16 +1317,13 @@ function StudyMode({
             <p>正しい答え</p>
 
             {type === 'written' ? (
-              <strong>
-                {currentQuestion.answer}
-              </strong>
+              <strong>{currentQuestion.answer}</strong>
+            ) : type === 'ordering' ? (
+              <strong>{(currentQuestion.correctOrder || []).join(' → ')}</strong>
             ) : (
               <strong>
                 {(currentQuestion.correctAnswers || [])
-                  .map(
-                    (index) =>
-                      currentQuestion.options[index]
-                  )
+                  .map((index) => currentQuestion.options[index])
                   .join('、')}
               </strong>
             )}
