@@ -2159,11 +2159,16 @@ function ChatAI({
           ).join('\n')
         : '・単元を特定するには、もう少し学習記録が必要だよ。') +
       `\n\n【復習を優先したい問題】\n` +
-      (intelligenceProfile.reviewQueue.length
-        ? intelligenceProfile.reviewQueue.slice(0, 4).map((item) =>
-            `・${item.question || '問題文なし'}（正答率${item.accuracy}%／${item.total}回回答）`
-          ).join('\n')
-        : '・今の記録からは優先問題を特定できなかったよ。')
+      (intelligenceProfile.reviewQueue.some((item) => String(item.question || '').trim())
+        ? intelligenceProfile.reviewQueue
+            .filter((item) => String(item.question || '').trim())
+            .slice(0, 4)
+            .map((item) =>
+              `・${item.question}（正答率${item.accuracy}%／${item.total}回回答）`
+            ).join('\n')
+        : intelligenceProfile.reviewQueue.length
+          ? '・問題データとの紐づけを確認できない記録があるよ。問題一覧を再読み込みしてね。'
+          : '・今の記録からは優先問題を特定できなかったよ。')
     )
   }
 
