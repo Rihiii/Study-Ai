@@ -249,7 +249,7 @@ export function attachReasoningEvidence(answer, evidence = []) {
   const relevant = safeEvidence
     .filter((entry) =>
       entry &&
-      entry.score >= 0.2 &&
+      entry.score >= 0.45 &&
       entry.item &&
       (entry.item.question || entry.item.answer || entry.item.explanation)
     )
