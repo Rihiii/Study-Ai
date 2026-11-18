@@ -13,7 +13,7 @@ import WeakQuestions from './WeakQuestions'
 import ChatAI from './ChatAI'
 import TemplateQuestions from './TemplateQuestions'
 import { analyzeImprovementObservations, buildImprovementProposal } from './ai/selfImprovement'
-import { buildFileGenerationPrompt, validateGeneratedCode } from './ai/codeGeneration'
+import {\n  analyzeJavaScript,\n  buildFileGenerationPrompt,\n  getJavaScriptSyntaxCatalog,\n  runCodeGenerationSelfTests,\n  validateGeneratedCode,\n} from './ai/codeGeneration'
 
 const HOST_ACCOUNT_EMAIL = '23j116@kaetsuariake.ed.jp'
 
@@ -387,7 +387,7 @@ function SelfImprovementPage({ userId, onBack }) {
   const [selectedCodePath, setSelectedCodePath] = useState('')
   const [proposedCode, setProposedCode] = useState('')
   const [savingCodeDraft, setSavingCodeDraft] = useState(false)
-  const [codeDraftError, setCodeDraftError] = useState('')
+  const [codeDraftError, setCodeDraftError] = useState('')\n  const [codeAnalysis, setCodeAnalysis] = useState(null)\n  const [codeAnalysisError, setCodeAnalysisError] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [proposalError, setProposalError] = useState('')
@@ -510,6 +510,29 @@ function SelfImprovementPage({ userId, onBack }) {
     setSelectedCodePath(paths[0])
     setProposedCode('')
     setCodeDraftError('')
+  }
+
+  const handleAnalyzeCodeDraft = () => {
+    if (!proposedCode.trim()) {
+      setCodeAnalysis(null)
+      setCodeAnalysisError('先にコードを貼り付けてね。')
+      return
+    }
+
+    try {
+      const analysisResult = analyzeJavaScript(proposedCode, {
+        filePath: selectedCodePath,
+      })
+      const selfTestResult = runCodeGenerationSelfTests()
+      setCodeAnalysis({
+        analysis: analysisResult,
+        selfTests: selfTestResult,
+      })
+      setCodeAnalysisError('')
+    } catch (analysisError) {
+      setCodeAnalysis(null)
+      setCodeAnalysisError(analysisError.message || '構文解析に失敗しました。')
+    }
   }
 
   const handleSaveCodeDraft = async () => {
@@ -746,12 +769,62 @@ function SelfImprovementPage({ userId, onBack }) {
                   <pre>{buildFileGenerationPrompt(activeProposal, selectedCodePath)}</pre>
                 </details>
                 <label htmlFor="improvement-generated-code">生成された完全版コード</label>
-                <textarea id="improvement-generated-code" value={proposedCode} onChange={(event) => setProposedCode(event.target.value)} placeholder="生成されたファイル全体のコードを貼り付けてね。コードフェンスや説明文は含めないでね。" rows={12} spellCheck={false} />
+                <textarea id="improvement-generated-code" value={proposedCode} onChange={(event) => {
+                  setProposedCode(event.target.value)
+                  setCodeAnalysis(null)
+                  setCodeAnalysisError('')
+                }} placeholder="生成されたファイル全体のコードを貼り付けてね。コードフェンスや説明文は含めないでね。" rows={12} spellCheck={false} />
+                <button type="button" className="self-improvement-prompt-copy" onClick={handleAnalyzeCodeDraft} disabled={!proposedCode.trim()}>
+                  JavaScript構文を解析・自己テスト
+                </button>
+                {codeAnalysisError && <p className="self-improvement-code-error">{codeAnalysisError}</p>}
+                {codeAnalysis && (
+                  <div className="self-improvement-code-analysis">
+                    <strong>コード構造の解析結果</strong>
+                    <div className="self-improvement-evaluation">
+                      <span>ASTノード<strong>{codeAnalysis.analysis.nodeCount}</strong></span>
+                      <span>関数<strong>{codeAnalysis.analysis.functions.length}</strong></span>
+                      <span>import<strong>{codeAnalysis.analysis.imports.length}</strong></span>
+                      <span>export<strong>{codeAnalysis.analysis.exports.length}</strong></span>
+                      <span>推定複雑度<strong>{codeAnalysis.analysis.estimatedComplexity}</strong></span>
+                    </div>
+                    <p>構文解析：成功 / {codeAnalysis.analysis.lineCount}行</p>
+                    <p>対応構文カテゴリ：</p>
+                    <details>
+                      <summary>JavaScript構文カタログを開く</summary>
+                      {getJavaScriptSyntaxCatalog().map((group) => (
+                        <div key={group.category}>
+                          <strong>{group.category}</strong>
+                          <p>{group.items.join(' ・ ')}</p>
+                        </div>
+                      ))}
+                    </details>
+                    <p>エンジン自己テスト：{codeAnalysis.selfTests.passed}/{codeAnalysis.selfTests.total} 成功</p>
+                    <ul>
+                      {codeAnalysis.selfTests.results.map((test) => (
+                        <li key={test.name}>
+                          {test.passed ? '✓' : '×'} {test.name}
+                          {test.error ? '：' + test.error : ''}
+                        </li>
+                      ))}
+                    </ul>
+                    {codeAnalysis.analysis.functions.length > 0 && (
+                      <details>
+                        <summary>検出した関数</summary>
+                        <ul>{codeAnalysis.analysis.functions.map((item, index) => (
+                          <li key={item.name + '-' + index}>
+                            {item.name}（{item.kind}{item.async ? ' / async' : ''}{item.generator ? ' / generator' : ''}）
+                          </li>
+                        ))}</ul>
+                      </details>
+                    )}
+                  </div>
+                )}
                 <button type="button" className="self-improvement-save-code" onClick={handleSaveCodeDraft} disabled={savingCodeDraft || !proposedCode.trim()}>
                   {savingCodeDraft ? '検査・保存中...' : 'コード案を簡易検査して保存'}
                 </button>
                 {codeDraftError && <p className="self-improvement-code-error">{codeDraftError}</p>}
-                <small>簡易検査は入力形式の確認です。構文・ビルド・実機動作を保証するものではありません。</small>
+                <small>構文解析はBabel ASTを使います。構文の読み取りとコード生成はできますが、意図どおりの機能かどうかは別途テストが必要です。</small>
               </div>
             )}
           </section>
