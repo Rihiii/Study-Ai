@@ -268,11 +268,12 @@ function QuestionList({
     if (type === 'single') return '単一選択'
     if (type === 'multiple') return '複数選択'
     if (type === 'ordering') return '語群並べ替え'
+    if (type === 'explain') return '説明せよ問題'
     return '記述問題'
   }
 
   const getCorrectAnswer = (item) => {
-    if (item.type === 'written' || !item.type) {
+    if (item.type === 'written' || item.type === 'explain' || !item.type) {
       return item.answer
     }
 
@@ -298,6 +299,7 @@ function QuestionList({
       correctAnswers: [...(item.correctAnswers || [])],
       explanation: item.explanation || '',
       answer: item.answer || '',
+      requiredKeywords: Array.isArray(item.requiredKeywords) ? item.requiredKeywords : [],
     })
   }
 
@@ -389,9 +391,13 @@ function QuestionList({
       return
     }
 
-    if (editData.type === 'written') {
+    if (editData.type === 'written' || editData.type === 'explain') {
       if (!editData.answer?.trim()) {
         alert('答えを入力してね！')
+        return
+      }
+      if (editData.type === 'explain' && !(editData.requiredKeywords || []).some((item) => String(item).trim())) {
+        alert('必須キーワードを1つ以上入力してね！')
         return
       }
     } else {
@@ -915,17 +921,18 @@ function QuestionList({
                               ...prev,
                               type,
                               answer:
-                                type === 'written'
+                                type === 'written' || type === 'explain'
                                   ? prev.answer || ''
                                   : '',
+                              requiredKeywords: type === 'explain' ? (prev.requiredKeywords || []) : [],
                               options:
-                                type === 'written'
+                                type === 'written' || type === 'explain'
                                   ? []
                                   : prev.options.length >= 2
                                     ? prev.options
                                     : ['', ''],
                               correctAnswers:
-                                type === 'written'
+                                type === 'written' || type === 'explain'
                                   ? []
                                   : prev.correctAnswers,
                             }))
@@ -933,6 +940,9 @@ function QuestionList({
                         >
                           <option value="written">
                             記述問題
+                          </option>
+                          <option value="explain">
+                            説明せよ問題
                           </option>
 
                           <option value="single">
@@ -944,9 +954,9 @@ function QuestionList({
                           </option>
                         </select>
 
-                        {editData.type === 'written' ? (
+                        {editData.type === 'written' || editData.type === 'explain' ? (
                           <>
-                            <label>答え</label>
+                            <label>{editData.type === 'explain' ? '模範解答' : '答え'}</label>
 
                             <textarea
                               value={editData.answer || ''}
@@ -958,6 +968,17 @@ function QuestionList({
                               }
                               rows={3}
                             />
+                            {editData.type === 'explain' && (
+                              <>
+                                <label>必須キーワード（1行に1つ）</label>
+                                <textarea
+                                  value={(editData.requiredKeywords || []).join('\\n')}
+                                  onChange={(e) => changeField('requiredKeywords', e.target.value.split(/[\\n,、]/).map((item) => item.trim()).filter(Boolean))}
+                                  rows={4}
+                                  placeholder={'光エネルギー\\n二酸化炭素\\n水\\n養分'}
+                                />
+                              </>
+                            )}
                           </>
                         ) : (
                           <>
