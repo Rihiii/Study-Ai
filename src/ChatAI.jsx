@@ -25,6 +25,12 @@ import {
 import './ChatAI.css'
 import MathText from './components/MathText'
 import { gradeExplanationAnswer } from './ai/explanationGrader'
+import {
+  buildReasoningPlan,
+  rankReasoningEvidence,
+  attachReasoningEvidence,
+  verifyReasonedAnswer,
+} from './ai/reasoningEngine'
 import { playSuccessSound } from './ai/successSound'
 
 // ===================================
@@ -2773,6 +2779,60 @@ function ChatAI({
         )
       }
 
+      // ===================================
+      // Level 3：質問分解・知識照合・回答検証
+      // ===================================
+
+      const createReasonedResponse = async (query) => {
+        await showThinking(
+          '質問を小さな要素に分解しています…',
+          'ChatAI.jsx → reasoningEngine.js'
+        )
+
+        const reasoningPlan = buildReasoningPlan(query)
+
+        await showThinking(
+          '登録済みの問題・解説と照合しています…',
+          'reasoningEngine.js → knowledgeBase.js'
+        )
+
+        const evidence = rankReasoningEvidence(
+          reasoningPlan,
+          knowledgeBase,
+          4
+        )
+
+        await showThinking(
+          '回答の関連性と抜け漏れを確認しています…',
+          'reasoningEngine.js → aiEngine.js'
+        )
+
+        const draft = generateResponse(query, {
+          longTermMemory,
+          personalKnowledge: retrievedPersonalKnowledge,
+          messages,
+        })
+
+        const answer = appendPersonalKnowledge(
+          attachReasoningEvidence(draft, evidence)
+        )
+
+        const verification = verifyReasonedAnswer(
+          answer,
+          reasoningPlan
+        )
+
+        console.info('🌱 StudyAI Level 3 思考結果:', {
+          intent: reasoningPlan.intent,
+          subQuestionCount: reasoningPlan.subQuestions.length,
+          searchTerms: reasoningPlan.keyTerms,
+          evidenceCount: evidence.length,
+          verification,
+        })
+
+        return answer
+      }
+
       let responseMessage
 
       // ===================================
@@ -3109,13 +3169,7 @@ function ChatAI({
         ) {
           responseMessage = {
             role: 'ai',
-            text: appendPersonalKnowledge(
-              generateResponse(message, {
-                longTermMemory,
-                personalKnowledge: retrievedPersonalKnowledge,
-                messages,
-              })
-            ),
+            text: await createReasonedResponse(message),
           }
 
         } else {
@@ -3207,13 +3261,7 @@ function ChatAI({
           // 登録問題を勝手に検索せず、通常の説明処理へ渡す。
           responseMessage = {
             role: 'ai',
-            text: appendPersonalKnowledge(
-              generateResponse(message, {
-                longTermMemory,
-                personalKnowledge: retrievedPersonalKnowledge,
-                messages,
-              })
-            ),
+            text: await createReasonedResponse(message),
           }
         }
       }
@@ -3229,11 +3277,7 @@ function ChatAI({
         )
         responseMessage = {
           role: 'ai',
-          text: generateResponse(message, {
-            longTermMemory,
-            personalKnowledge: retrievedPersonalKnowledge,
-                messages,
-          }),
+          text: await createReasonedResponse(message),
         }
       }
 
