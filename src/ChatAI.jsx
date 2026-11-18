@@ -531,12 +531,39 @@ function QuestionCard({
     setSaving(true)
 
     try {
-      // 説明せよ問題はキーワードの有無に関係なく、毎回Geminiに採点・解説を依頼する。
-      // Geminiが利用できない場合のみ、従来のローカル判定と解説へ安全に戻す。
+      // 説明問題のGemini呼び出し経路を、学習記録に安全な診断情報として残す。
+      // 解答本文や個人情報は診断情報に含めない。
+      let geminiDiagnostic = {
+        questionType: String(question?.type ?? 'undefined'),
+        isExplanation,
+        isWritten,
+        optionsLength: options.length,
+        branchEntered: false,
+        invocationStarted: false,
+        invocationCompleted: false,
+        resultValid: false,
+        outcome: 'not_started',
+        recordedAt: new Date().toISOString(),
+      }
+
       let finalIsCorrect = isCorrect
       let finalExplanationGrade = explanationGrade
 
       if (isExplanation) {
+        geminiDiagnostic = {
+          ...geminiDiagnostic,
+          branchEntered: true,
+          invocationStarted: true,
+          outcome: 'invoking',
+          invocationStartedAt: new Date().toISOString(),
+        }
+        console.info('[StudyAI診断] 説明問題のGemini採点を開始:', {
+          questionType: geminiDiagnostic.questionType,
+          isExplanation: geminiDiagnostic.isExplanation,
+          isWritten: geminiDiagnostic.isWritten,
+          optionsLength: geminiDiagnostic.optionsLength,
+        })
+
         try {
           const { data: reviewResult, error: reviewError } =
             await supabase.functions.invoke(
@@ -552,6 +579,14 @@ function QuestionCard({
                 },
               }
             )
+
+          geminiDiagnostic = {
+            ...geminiDiagnostic,
+            invocationCompleted: true,
+            invocationCompletedAt: new Date().toISOString(),
+            responseSuccess: reviewResult?.success === true,
+            responseHasBooleanGrade: typeof reviewResult?.isCorrect === 'boolean',
+          }
 
           if (reviewError) throw reviewError
 
@@ -573,6 +608,11 @@ function QuestionCard({
               aiExplanation: reviewResult.explanation || '',
               improvedAnswer: reviewResult.improvedAnswer || '',
             }
+            geminiDiagnostic = {
+              ...geminiDiagnostic,
+              resultValid: true,
+              outcome: 'gemini_success',
+            }
             setGeminiExplanationGrade(finalExplanationGrade)
             console.info('🌱 Geminiによる説明せよ問題の採点・解説:', {
               isCorrect: reviewResult.isCorrect,
@@ -582,12 +622,30 @@ function QuestionCard({
             throw new Error('Geminiから有効な採点結果が返されませんでした。')
           }
         } catch (reviewError) {
+          geminiDiagnostic = {
+            ...geminiDiagnostic,
+            outcome: 'gemini_fallback',
+            errorName: String(reviewError?.name || 'Error').slice(0, 80),
+            errorMessage: String(reviewError?.message || reviewError || 'Unknown error').slice(0, 240),
+            errorStatus: reviewError?.status || null,
+          }
           console.error('説明せよ問題のGemini採点・解説に失敗。ローカル判定へ戻します:', {
             message: reviewError?.message || String(reviewError),
             context: reviewError?.context || null,
             status: reviewError?.status || null,
           })
         }
+      } else {
+        geminiDiagnostic = {
+          ...geminiDiagnostic,
+          outcome: 'explanation_branch_skipped',
+        }
+        console.warn('[StudyAI診断] Gemini採点分岐に入りませんでした:', {
+          questionType: geminiDiagnostic.questionType,
+          isExplanation: geminiDiagnostic.isExplanation,
+          isWritten: geminiDiagnostic.isWritten,
+          optionsLength: geminiDiagnostic.optionsLength,
+        })
       }
 
       const { error } = await supabase
@@ -596,8 +654,11 @@ function QuestionCard({
           user_id: userId,
           question_id: question.cloudId || null,
           is_correct: finalIsCorrect,
-          // 問題本体を回答時点のスナップショットとして保存する。
-          question_snapshot: question,
+          // 問題本体とGemini呼び出し診断を回答時点のスナップショットとして保存する。
+          question_snapshot: {
+            ...question,
+            _studyAiGeminiDiagnostics: geminiDiagnostic,
+          },
         })
 
       if (error) throw error
