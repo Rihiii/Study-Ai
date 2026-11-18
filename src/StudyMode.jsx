@@ -471,6 +471,8 @@ function StudyMode({
       )
     }
 
+    if (type === 'explain') return explanationGrade?.isCorrect === true
+
     if (type === 'ordering') {
       const correctOrder = currentQuestion.correctOrder || []
       return correctOrder.length === orderedItems.length &&
