@@ -386,6 +386,7 @@ function QuestionCard({
   const [writtenAnswer, setWrittenAnswer] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [geminiExplanationGrade, setGeminiExplanationGrade] = useState(null)
 
   const options = Array.isArray(question.options)
     ? question.options
@@ -469,7 +470,9 @@ function QuestionCard({
   }
 
   const isCorrect = (() => {
-    if (isExplanation) return explanationGrade?.isCorrect === true
+    if (isExplanation) {
+      return (geminiExplanationGrade?.isCorrect ?? explanationGrade?.isCorrect) === true
+    }
 
     if (isWritten) {
       return isWrittenAnswerCorrect(
@@ -528,12 +531,65 @@ function QuestionCard({
     setSaving(true)
 
     try {
+      // 説明せよ問題で必須キーワードが不足している場合だけ、
+      // Geminiに意味・言い換えを確認させる。通常の採点は従来どおりローカルで行う。
+      let finalIsCorrect = isCorrect
+      let finalExplanationGrade = explanationGrade
+
+      if (
+        isExplanation &&
+        explanationGrade?.missingKeywords?.length > 0
+      ) {
+        try {
+          const { data: reviewResult, error: reviewError } =
+            await supabase.functions.invoke(
+              'studyai-gemini-assistant',
+              {
+                body: {
+                  mode: 'explanation_grade',
+                  question: String(question.question || '').slice(0, 1800),
+                  referenceAnswer: String(question.answer || '').slice(0, 1800),
+                  explanation: String(question.explanation || '').slice(0, 1800),
+                  requiredKeywords: explanationGrade.missingKeywords,
+                  userAnswer: writtenAnswer.trim().slice(0, 3000),
+                },
+              }
+            )
+
+          if (reviewError) throw reviewError
+
+          if (
+            reviewResult?.success === true &&
+            typeof reviewResult.isCorrect === 'boolean'
+          ) {
+            finalIsCorrect = reviewResult.isCorrect
+            finalExplanationGrade = {
+              ...explanationGrade,
+              isCorrect: reviewResult.isCorrect,
+              aiReviewed: true,
+              reason: reviewResult.reason || explanationGrade.reason,
+              missingKeywords: reviewResult.missingKeywords?.length
+                ? reviewResult.missingKeywords
+                : explanationGrade.missingKeywords,
+            }
+            setGeminiExplanationGrade(finalExplanationGrade)
+            console.info('🌱 Geminiによる説明せよ問題の再判定:', {
+              isCorrect: reviewResult.isCorrect,
+              confidence: reviewResult.confidence || null,
+            })
+          }
+        } catch (reviewError) {
+          // Geminiが使えない場合は、従来のキーワード判定に安全に戻す。
+          console.warn('説明せよ問題のGemini再判定をスキップ:', reviewError)
+        }
+      }
+
       const { error } = await supabase
         .from('study_records')
         .insert({
           user_id: userId,
           question_id: question.cloudId || null,
-          is_correct: isCorrect,
+          is_correct: finalIsCorrect,
           // 問題本体を回答時点のスナップショットとして保存する。
           question_snapshot: question,
         })
@@ -542,7 +598,7 @@ function QuestionCard({
 
       setSubmitted(true)
 
-      if (isCorrect) {
+      if (finalIsCorrect) {
         playSuccessSound()
       }
 
@@ -556,13 +612,13 @@ function QuestionCard({
       onQuestionAnswered?.({
         question,
         userAnswer: submittedAnswer,
-        isCorrect,
+        isCorrect: finalIsCorrect,
         answeredAt: new Date().toISOString(),
       })
 
       await onLearningResultSaved?.(
         question,
-        isCorrect
+        finalIsCorrect
       )
 
       onStudyRecordSaved?.()
@@ -694,11 +750,12 @@ function QuestionCard({
             <p>正解・模範解答：{correctAnswerText}</p>
           )}
 
-          {isExplanation && !isCorrect && explanationGrade?.reason && (
+          {isExplanation && !isCorrect && (geminiExplanationGrade || explanationGrade)?.reason && (
             <div className="ai-explanation">
               <strong>❗ 間違った理由</strong>
-              <p>{explanationGrade.reason}</p>
-              <p>不足していたキーワード：{explanationGrade.missingKeywords.join('、')}</p>
+              <p>{(geminiExplanationGrade || explanationGrade).reason}</p>
+              <p>不足していたキーワード：{(geminiExplanationGrade || explanationGrade).missingKeywords.join('、')}</p>
+              {(geminiExplanationGrade || explanationGrade).aiReviewed && <p>🤖 Geminiが意味を確認して再判定したよ。</p>}
             </div>
           )}
 
@@ -721,7 +778,7 @@ function QuestionCard({
             </p>
           )}
           {isExplanation && (
-            <p>※説明せよ問題は、登録された必須キーワードがすべて含まれている場合に正解となるよ。</p>
+            <p>※必須キーワードが不足している場合は、Geminiが解答の意味を確認して再判定するよ。</p>
           )}
         </div>
       )}
