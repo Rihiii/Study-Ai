@@ -1909,3 +1909,59 @@ body {
   .self-improvement-code-understanding { padding: 11px; }
   .self-improvement-code-understanding textarea { font-size: 10px; }
 }
+
+
+/* STEP 4 / STAGE 6: deterministic development reasoning */
+.self-improvement-development-reasoning {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid rgba(28, 132, 87, 0.24);
+  border-radius: 18px;
+  background: var(--surface, #fff);
+}
+.self-improvement-development-reasoning > h3 {
+  margin: 0 0 8px;
+  color: var(--text-primary, #183b2b);
+}
+.self-improvement-development-reasoning > p {
+  color: var(--text-secondary, #617568);
+  line-height: 1.7;
+}
+.self-improvement-development-findings {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.self-improvement-development-finding {
+  padding: 16px;
+  border: 1px solid rgba(28, 132, 87, 0.18);
+  border-radius: 14px;
+  background: rgba(37, 150, 98, 0.035);
+}
+.self-improvement-development-finding h4 {
+  margin: 10px 0 6px;
+  color: var(--text-primary, #183b2b);
+}
+.self-improvement-development-finding p,
+.self-improvement-development-finding li {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.self-improvement-development-finding details {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(28, 132, 87, 0.16);
+}
+.self-improvement-development-finding summary {
+  cursor: pointer;
+  color: #18794e;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .self-improvement-development-reasoning {
+    padding: 14px;
+  }
+  .self-improvement-development-finding {
+    padding: 12px;
+  }
+}
