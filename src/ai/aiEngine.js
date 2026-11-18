@@ -1490,6 +1490,61 @@ export function analyzeLongTermMemory(memory) {
 // 40. 学習分析・回答生成
 // ===================================
 
+// 追加質問に対して、直前の会話を参照した回答を組み立てる。
+// 外部AIに依存せず、直前の説明を再掲・要約して会話のつながりを保つ。
+function createFollowUpResponse(message, messages = []) {
+  const conversation = createConversationContext(messages)
+  const previousAnswer = String(
+    conversation.lastAssistantMessage || ''
+  ).trim()
+  const previousQuestion = String(
+    conversation.lastUserMessage || ''
+  ).trim()
+  const text = compactText(message)
+
+  if (!previousAnswer) {
+    return (
+      'もちろん！🌱 前の話の続きとして答えるよ。\n\n' +
+      'どの話題についての追加質問か、もう一度キーワードを送ってね！'
+    )
+  }
+
+  if (containsAny(text, ['もう一度', 'もう一回', '繰り返して', '同じ説明'])) {
+    return (
+      'もちろん！直前の説明をもう一度載せるね。🌱\n\n' +
+      previousAnswer
+    )
+  }
+
+  if (containsAny(text, ['つまり', '要するに', 'まとめて', '簡単に言うと'])) {
+    const sentences = previousAnswer
+      .split(/(?<=[。！？!?])\s*|\n+/)
+      .map((part) => part.trim())
+      .filter(Boolean)
+    const summary = sentences.slice(0, 3).join('\n')
+
+    return (
+      '直前の説明を短くまとめるね！🌱\n\n' +
+      (summary || previousAnswer.slice(0, 500))
+    )
+  }
+
+  const contextLabel = previousQuestion
+    ? `直前の「${previousQuestion.slice(0, 100)}」という質問`
+    : '直前の話'
+
+  const answerExcerpt = previousAnswer.length > 900
+    ? `${previousAnswer.slice(0, 900)}…`
+    : previousAnswer
+
+  return (
+    `もちろん！🌱 ${contextLabel}の続きだね。\n\n` +
+    'まず、直前の説明を踏まえて確認するね。\n\n' +
+    `【直前の説明】\n${answerExcerpt}\n\n` +
+    'この内容のどの部分を深掘りしたいか、用語や一文を指定してくれれば、そこに絞って説明するよ！'
+  )
+}
+
 function generateResponseDraft(message, context = {}) {
   const messages =
     context.messages ||
@@ -1688,11 +1743,7 @@ function generateResponseDraft(message, context = {}) {
       return createLearningReport(memory)
 
     case 'follow_up':
-      return (
-        'もちろん！🌱\n' +
-        'もう少し詳しく説明するね。\n' +
-        '直前の話のどの部分について知りたいか教えてね！'
-      )
+      return createFollowUpResponse(message, messages)
 
     default:
       return (
