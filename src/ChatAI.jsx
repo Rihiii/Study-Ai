@@ -2820,22 +2820,9 @@ function ChatAI({
 
       const lowerMessage = normalizeText(message)
 
-      // 「文字で解きたい」は、直近の会話で物理・熱を扱っている場合、
-      // 数値計算なしの熱分野・記述式問題を出す専用リクエストとして扱う。
-      const hasRecentHeatContext = messages
-        .slice(-8)
-        .some((item) =>
-          /物理|熱|比熱|熱容量|熱伝導|対流|熱放射|潜熱|熱平衡/.test(
-            normalizeText(item?.text || '')
-          )
-        )
-
+      // 「文字で解きたい」は、数値計算なしの物理・熱分野の記述問題を出す専用リクエスト。
       const isTextOnlyHeatRequest =
-        lowerMessage.includes('文字で解きたい') &&
-        (
-          /物理|熱|比熱|熱容量|熱伝導|対流|熱放射|潜熱|熱平衡/.test(lowerMessage) ||
-          hasRecentHeatContext
-        )
+        lowerMessage.includes('文字で解きたい')
 
       const isQuestionFollowUp =
         parsedRequest.intent === 'follow_up' &&
@@ -3259,7 +3246,12 @@ function ChatAI({
 
           let resultText
 
-          if (isWeaknessReview) {
+          if (isTextOnlyHeatRequest) {
+            resultText =
+              '数値計算なしの、物理「熱」の記述問題を選んだよ！🌡️\n' +
+              '公式に数値を当てはめる問題ではなく、熱の仕組みや理由を文章で説明する問題だよ。\n\n' +
+              '答えは自分の言葉で文章にして入力してね！'
+          } else if (isWeaknessReview) {
             resultText =
               `🎯 苦手分野から復習問題を選んだよ！🌱\n\n` +
               `【今回の復習対象】\n` +
