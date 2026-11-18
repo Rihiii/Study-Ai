@@ -237,6 +237,11 @@ const isQuestionCommand = (message) => {
     'おねがい',
     '欲しい',
     'ほしい',
+    'だせ',
+    '出せ',
+    'だして',
+    '出題しろ',
+    '出題して',
   ]
 
   const hasQuestionWord = questionWords.some(
