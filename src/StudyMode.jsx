@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import './StudyMode.css'
 import { gradeExplanationAnswer } from './ai/explanationGrader'
+import { playSuccessSound } from './ai/successSound'
 
 const QUESTION_COUNTS = [5, 10, 20, 30, 50, 100]
 
@@ -652,6 +653,7 @@ function StudyMode({
       }))
 
       if (isCorrect) {
+        playSuccessSound()
         setCorrectCount((prev) => prev + 1)
       }
     } catch (error) {
