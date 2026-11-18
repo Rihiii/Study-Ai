@@ -23,6 +23,7 @@ import {
 } from './ai/studyIntelligence'
 import './ChatAI.css'
 import MathText from './components/MathText'
+import { gradeExplanationAnswer } from './ai/explanationGrader'
 
 // ===================================
 // 1. 共通ユーティリティ
@@ -346,9 +347,15 @@ function QuestionCard({
     ? question.correctAnswers
     : []
 
+  const isExplanation = question.type === 'explain'
   const isWritten =
     question.type === 'written' ||
+    isExplanation ||
     options.length === 0
+
+  const explanationGrade = isExplanation
+    ? gradeExplanationAnswer(question, writtenAnswer)
+    : null
 
   const isMultiple = question.type === 'multiple'
 
@@ -367,6 +374,8 @@ function QuestionCard({
   }
 
   const isCorrect = (() => {
+    if (isExplanation) return explanationGrade?.isCorrect === true
+
     if (isWritten) {
       return (
         normalizeAnswer(writtenAnswer) !== '' &&
@@ -489,7 +498,7 @@ function QuestionCard({
       {isWritten ? (
         <>
           <p className="ai-question-hint">
-            答えを入力してみよう！
+            {isExplanation ? '必要な内容をすべて含めて説明しよう！' : '答えを入力してみよう！'}
           </p>
 
           <textarea
@@ -582,7 +591,15 @@ function QuestionCard({
           </strong>
 
           {!isCorrect && (
-            <p>正解：{correctAnswerText}</p>
+            <p>正解・模範解答：{correctAnswerText}</p>
+          )}
+
+          {isExplanation && !isCorrect && explanationGrade?.reason && (
+            <div className="ai-explanation">
+              <strong>❗ 間違った理由</strong>
+              <p>{explanationGrade.reason}</p>
+              <p>不足していたキーワード：{explanationGrade.missingKeywords.join('、')}</p>
+            </div>
           )}
 
           {isCorrect && (
@@ -598,10 +615,13 @@ function QuestionCard({
             </div>
           )}
 
-          {isWritten && (
+          {isWritten && !isExplanation && (
             <p>
               ※記述式の判定は、登録された答えとの完全一致で行っているよ。
             </p>
+          )}
+          {isExplanation && (
+            <p>※説明せよ問題は、登録された必須キーワードがすべて含まれている場合に正解となるよ。</p>
           )}
         </div>
       )}
