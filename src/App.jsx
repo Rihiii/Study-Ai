@@ -19,6 +19,7 @@ import {
   getJavaScriptSyntaxCatalog,
   runCodeGenerationSelfTests,
   validateGeneratedCode,
+  generateImprovementCodeCandidate,
 } from './ai/codeGeneration'
 
 const HOST_ACCOUNT_EMAIL = '23j116@kaetsuariake.ed.jp'
@@ -396,6 +397,8 @@ function SelfImprovementPage({ userId, onBack }) {
   const [codeDraftError, setCodeDraftError] = useState('')
   const [codeAnalysis, setCodeAnalysis] = useState(null)
   const [codeAnalysisError, setCodeAnalysisError] = useState('')
+  const [codeCandidateInfo, setCodeCandidateInfo] = useState(null)
+  const [generatingCodeCandidate, setGeneratingCodeCandidate] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [proposalError, setProposalError] = useState('')
@@ -517,7 +520,26 @@ function SelfImprovementPage({ userId, onBack }) {
     setActiveProposal(proposal)
     setSelectedCodePath(paths[0])
     setProposedCode('')
+    setCodeCandidateInfo(null)
     setCodeDraftError('')
+  }
+
+  const handleGenerateCodeCandidate = () => {
+    if (!activeProposal) return
+    setGeneratingCodeCandidate(true)
+    setCodeAnalysis(null)
+    setCodeAnalysisError('')
+    try {
+      const candidate = generateImprovementCodeCandidate(activeProposal, selectedCodePath)
+      setProposedCode(candidate.code)
+      setCodeCandidateInfo(candidate)
+      alert('コード候補を自動生成しました！既存ファイルへはまだ統合されていません。')
+    } catch (generationError) {
+      setCodeCandidateInfo(null)
+      setCodeAnalysisError(generationError.message || 'コード候補の生成に失敗しました。')
+    } finally {
+      setGeneratingCodeCandidate(false)
+    }
   }
 
   const handleAnalyzeCodeDraft = () => {
@@ -762,6 +784,23 @@ function SelfImprovementPage({ userId, onBack }) {
                 <select id="improvement-code-path" value={selectedCodePath} onChange={(event) => setSelectedCodePath(event.target.value)}>
                   {(activeProposal.target_files || []).map((path) => <option key={path} value={path}>{path}</option>)}
                 </select>
+                <button
+                  type="button"
+                  className="self-improvement-prompt-copy"
+                  onClick={handleGenerateCodeCandidate}
+                  disabled={generatingCodeCandidate}
+                >
+                  {generatingCodeCandidate ? 'コード候補を生成中...' : 'この改善案からコード候補を自動生成'}
+                </button>
+                {codeCandidateInfo && (
+                  <div className="self-improvement-code-analysis">
+                    <strong>自動生成結果：{codeCandidateInfo.title}</strong>
+                    <p>{codeCandidateInfo.warning}</p>
+                    <ul>
+                      {codeCandidateInfo.integrationNotes.map((note, index) => <li key={index}>{note}</li>)}
+                    </ul>
+                  </div>
+                )}
                 <button type="button" className="self-improvement-prompt-copy" onClick={() => {
                   const prompt = buildFileGenerationPrompt(activeProposal, selectedCodePath)
                   if (!navigator.clipboard?.writeText) {
@@ -776,12 +815,13 @@ function SelfImprovementPage({ userId, onBack }) {
                   <summary>生成指示の内容を確認</summary>
                   <pre>{buildFileGenerationPrompt(activeProposal, selectedCodePath)}</pre>
                 </details>
-                <label htmlFor="improvement-generated-code">生成された完全版コード</label>
+                <label htmlFor="improvement-generated-code">自動生成されたコード候補（統合前）</label>
                 <textarea id="improvement-generated-code" value={proposedCode} onChange={(event) => {
                   setProposedCode(event.target.value)
                   setCodeAnalysis(null)
                   setCodeAnalysisError('')
-                }} placeholder="生成されたファイル全体のコードを貼り付けてね。コードフェンスや説明文は含めないでね。" rows={12} spellCheck={false} />
+                  setCodeCandidateInfo(null)
+                }} placeholder="自動生成した候補、または外部で作成したコードをここで確認・編集できます。" rows={12} spellCheck={false} />
                 <button type="button" className="self-improvement-prompt-copy" onClick={handleAnalyzeCodeDraft} disabled={!proposedCode.trim()}>
                   JavaScript構文を解析・自己テスト
                 </button>
@@ -832,7 +872,7 @@ function SelfImprovementPage({ userId, onBack }) {
                   {savingCodeDraft ? '検査・保存中...' : 'コード案を簡易検査して保存'}
                 </button>
                 {codeDraftError && <p className="self-improvement-code-error">{codeDraftError}</p>}
-                <small>構文解析はBabel ASTを使います。構文の読み取りとコード生成はできますが、意図どおりの機能かどうかは別途テストが必要です。</small>
+                <small>自動生成は既知の改善パターンに基づく補助コード候補です。既存ファイル全体の書き換え・自動統合・GitHub反映は行いません。統合には最新ファイルを確認したうえで人間による編集とテストが必要です。</small>
               </div>
             )}
           </section>
