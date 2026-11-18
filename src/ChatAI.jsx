@@ -521,6 +521,8 @@ function QuestionCard({
           user_id: userId,
           question_id: question.cloudId || null,
           is_correct: isCorrect,
+          // 問題本体を回答時点のスナップショットとして保存する。
+          question_snapshot: question,
         })
 
       if (error) throw error
@@ -789,7 +791,7 @@ function ChatAI({
           .order('created_at', {
             ascending: false,
           })
-          .limit(100)
+          .limit(1000)
 
         if (error) throw error
         if (!isMounted) return
@@ -1199,6 +1201,17 @@ function ChatAI({
 
   // 学習履歴に保存されたIDを、現在の問題ID・過去の出題データの順に照合する。
   const getLinkedQuestion = (record) => {
+    // 最優先：回答時点で保存した問題スナップショット。
+    // 現在の問題が編集・削除されていても、当時の内容を維持できる。
+    const snapshot = record?.question_snapshot
+    if (
+      snapshot &&
+      typeof snapshot === 'object' &&
+      String(snapshot.question || '').trim()
+    ) {
+      return snapshot
+    }
+
     const identifiers = [
       record?.question_id,
       record?.questionId,
