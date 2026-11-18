@@ -417,6 +417,116 @@ export function createCodeGenerationDraft({ filePath, source, edits = [], task =
   }
 }
 
+/**
+ * Create a deterministic, review-only code candidate from a known improvement signal.
+ * This creates a standalone helper fragment; it does NOT rewrite or integrate a target file.
+ */
+export function generateImprovementCodeCandidate(proposal, filePath) {
+  if (!proposal || proposal.status !== 'approved') {
+    throw new Error('承認済みの改善案を選択してください。')
+  }
+  if (!Array.isArray(proposal.target_files) || !proposal.target_files.includes(filePath)) {
+    throw new Error('選択したファイルは改善案の対象外です。')
+  }
+
+  const candidates = {
+    unknown_request_fallback: {
+      title: '未対応質問の分類を補助するコード候補',
+      functionName: 'inspectUnknownRequest',
+      integrationNotes: [
+        '既存の意図判定より後、汎用フォールバックを返す直前で呼び出す設計候補です。',
+        'knownIntentNamesにはStudyAIが実際に対応している意図名だけを渡してください。',
+        'この関数単体では新しい意図や回答を追加しません。',
+      ],
+      code: [
+        '/**',
+        ' * 未対応質問の状態を整理する補助関数。',
+        ' * 既存の意図判定を置き換えず、フォールバック直前の診断に使用する。',
+        ' */',
+        'export function inspectUnknownRequest({ query = "", knownIntentNames = [] } = {}) {',
+        '  const normalizedQuery = String(query ?? "").normalize("NFKC").trim().toLowerCase()',
+        '  const knownNames = Array.isArray(knownIntentNames)',
+        '    ? knownIntentNames.map((item) => String(item ?? "").normalize("NFKC").trim().toLowerCase()).filter(Boolean)',
+        '    : []',
+        '  const hasKnownIntentHint = knownNames.some((name) => name && normalizedQuery.includes(name))',
+        '  return {',
+        '    normalizedQuery,',
+        '    hasQuery: normalizedQuery.length > 0,',
+        '    hasKnownIntentHint,',
+        '    shouldReviewFallback: normalizedQuery.length > 0 && !hasKnownIntentHint,',
+        '  }',
+        '}',
+      ].join('\n'),
+    },
+    low_topic_coverage: {
+      title: '回答に含まれない重要語を検出するコード候補',
+      functionName: 'findMissingKeyTerms',
+      integrationNotes: [
+        '既存の回答検証処理で、重要語カバレッジを計算する補助として利用する候補です。',
+        '同義語や活用形は自動推定しないため、必要に応じて既存の同義語辞書と組み合わせてください。',
+        'この関数の結果だけで回答内容を自動追加しないでください。',
+      ],
+      code: [
+        '/**',
+        ' * 回答文に含まれていない重要語を返す静的チェック関数。',
+        ' * 日本語の表記ゆれ・同義語は別途辞書で補完する。',
+        ' */',
+        'export function findMissingKeyTerms(keyTerms = [], answer = "") {',
+        '  const normalizedAnswer = String(answer ?? "").normalize("NFKC").toLowerCase()',
+        '  const terms = Array.isArray(keyTerms) ? keyTerms : []',
+        '  const seen = new Set()',
+        '  return terms',
+        '    .map((term) => String(term ?? "").normalize("NFKC").trim())',
+        '    .filter((term) => {',
+        '      if (!term) return false',
+        '      const key = term.toLowerCase()',
+        '      if (seen.has(key)) return false',
+        '      seen.add(key)',
+        '      return !normalizedAnswer.includes(key)',
+        '    })',
+        '}',
+      ].join('\n'),
+    },
+    empty_answer: {
+      title: '空回答を検知して安全な案内に変換するコード候補',
+      functionName: 'ensureNonEmptyAnswer',
+      integrationNotes: [
+        '既存の回答生成結果を画面へ返す直前で利用する候補です。',
+        'fallbackMessageにはStudyAIで既に使用している安全な案内文を渡してください。',
+        '元の例外や失敗原因を握りつぶさず、必要なログは呼び出し元で記録してください。',
+      ],
+      code: [
+        '/**',
+        ' * 空・nullの回答を検知し、呼び出し元が指定した案内文に置き換える。',
+        ' * 例外の記録や原因調査は呼び出し元で行う。',
+        ' */',
+        'export function ensureNonEmptyAnswer(answer, fallbackMessage = "回答を作成できませんでした。もう一度質問してね。") {',
+        '  const normalizedAnswer = String(answer ?? "").trim()',
+        '  if (normalizedAnswer) return normalizedAnswer',
+        '  return String(fallbackMessage ?? "").trim() || "回答を作成できませんでした。もう一度質問してね。"',
+        '}',
+      ].join('\n'),
+    },
+  }
+
+  const candidate = candidates[proposal.signal_type]
+  if (!candidate) {
+    throw new Error('この改善案に対応する自動生成テンプレートはまだありません。')
+  }
+
+  return {
+    generated: true,
+    mode: 'standalone-helper-fragment',
+    title: candidate.title,
+    functionName: candidate.functionName,
+    filePath,
+    signalType: proposal.signal_type,
+    code: candidate.code,
+    integrationNotes: candidate.integrationNotes,
+    warning: 'これは既存ファイル全体ではなく、統合前の補助コード候補です。既存コードへ自動挿入・適用はしていません。',
+  }
+}
+
 export function buildFileGenerationPrompt(proposal, filePath) {
   if (!proposal || !Array.isArray(proposal.target_files) || !proposal.target_files.includes(filePath)) return ''
   const lines = [
