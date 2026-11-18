@@ -206,7 +206,7 @@ export function createStudyIntelligenceReport({ memory = {}, records = [], quest
     '※このレポートは保存済みの学習記録と登録問題を集計したものだよ。記録が少ない場合は推定を控えているよ。',
   ]
 
-  return { profile, bank, recommendations, text: lines.join('\\n') }
+  return { profile, bank, recommendations, text: lines.join(String.fromCharCode(10)) }
 }
 
 export function buildEvidencePlan(query, knowledge = [], limit = 5) {
