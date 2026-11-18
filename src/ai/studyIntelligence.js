@@ -43,6 +43,8 @@ export function analyzeLearningProfile(memory = {}, records = []) {
     })
 
   const subjects = {}
+  const difficulties = {}
+  const questionTypes = {}
   const topics = {}
   const questionStats = new Map()
 
@@ -71,6 +73,18 @@ export function analyzeLearningProfile(memory = {}, records = []) {
     subjects[subject].total += 1
     if (correct) subjects[subject].correct += 1
     else subjects[subject].incorrect += 1
+
+    const questionData = record?.questionData || record
+    const difficulty = String(record?.difficulty || questionData?.difficulty || '未設定')
+    const questionType = String(record?.type || questionData?.type || '未設定')
+    if (!difficulties[difficulty]) difficulties[difficulty] = { total: 0, correct: 0 }
+    if (!questionTypes[questionType]) questionTypes[questionType] = { total: 0, correct: 0 }
+    difficulties[difficulty].total += 1
+    questionTypes[questionType].total += 1
+    if (correct) {
+      difficulties[difficulty].correct += 1
+      questionTypes[questionType].correct += 1
+    }
 
     const questionId = String(
       record?.question_id ?? record?.questionId ??
@@ -123,14 +137,30 @@ export function analyzeLearningProfile(memory = {}, records = []) {
     }
   })
 
-  const subjectResults = Object.entries(subjects).map(([subject, stats]) => ({
-    subject,
+  const subjectResults = Object.entries(subjects).map(([subject, stats]) => {
+    const accuracy = stats.total ? Math.round(stats.correct / stats.total * 100) : 0
+    return {
+      subject,
+      total: stats.total,
+      correct: stats.correct,
+      incorrect: Math.max(0, stats.total - stats.correct),
+      accuracy,
+      mastery: stats.total < 3 ? 'insufficient'
+        : accuracy >= 85 ? 'mastered'
+          : accuracy >= 60 ? 'developing' : 'needs-review',
+    }
+  }).filter((item) => item.total > 0)
+    .sort((a, b) => a.accuracy - b.accuracy || b.total - a.total)
+
+  const summarizeBreakdown = (source) => Object.entries(source).map(([name, stats]) => ({
+    name,
     total: stats.total,
     correct: stats.correct,
-    incorrect: Math.max(0, stats.total - stats.correct),
     accuracy: stats.total ? Math.round(stats.correct / stats.total * 100) : 0,
-  })).filter((item) => item.total > 0)
-    .sort((a, b) => a.accuracy - b.accuracy || b.total - a.total)
+  })).sort((a, b) => a.accuracy - b.accuracy || b.total - a.total)
+
+  const difficultyStats = summarizeBreakdown(difficulties)
+  const questionTypeStats = summarizeBreakdown(questionTypes)
 
   const recent = safeRecords.slice(-30)
   const recentHalf = recent.slice(-15)
@@ -167,6 +197,8 @@ export function analyzeLearningProfile(memory = {}, records = []) {
       : asNumber(safeMemory.totalCorrect),
     subjects: subjectResults,
     weakSubjects: subjectResults.filter((item) => item.total >= 3 && item.accuracy < 80).slice(0, 5),
+    difficultyStats,
+    questionTypeStats,
     weakTopics: Object.values(topics)
       .sort((a, b) => b.mistakes - a.mistakes || a.topic.localeCompare(b.topic))
       .slice(0, 10),
@@ -268,6 +300,14 @@ export function createStudyIntelligenceReport({ memory = {}, records = [], quest
     ? profile.weakTopics.slice(0, 6).map((item) => `・${item.topic}：不正解に関連した回数 ${item.mistakes}回`).join('\n')
     : '・単元を特定できる記録がまだありません'
 
+  const difficultyLines = profile.difficultyStats.length
+    ? profile.difficultyStats.map((item) => `・${item.name}：正答率${item.accuracy}%（${item.total}問）`).join('\n')
+    : '・難易度データがありません'
+
+  const typeLines = profile.questionTypeStats.length
+    ? profile.questionTypeStats.map((item) => `・${item.name}：正答率${item.accuracy}%（${item.total}問）`).join('\n')
+    : '・問題形式データがありません'
+
   const questionLines = profile.reviewQueue.length
     ? profile.reviewQueue.slice(0, 5).map((item) =>
         `・${item.question || '問題文なし'}（${item.subject}／正答率${item.accuracy}%／${item.total}回回答）`
@@ -303,6 +343,12 @@ export function createStudyIntelligenceReport({ memory = {}, records = [], quest
     '',
     '【苦手な単元・キーワード】',
     topicLines,
+    '',
+    '【難易度別の理解度】',
+    difficultyLines,
+    '',
+    '【問題形式別の理解度】',
+    typeLines,
     '',
     '【復習優先度の高い問題】',
     questionLines,
