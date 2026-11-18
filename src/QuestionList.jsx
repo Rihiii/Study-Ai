@@ -12,6 +12,8 @@ function QuestionList({
 }) {
   const [selectedCategory, setSelectedCategory] =
     useState('すべて')
+  const [selectedChapter, setSelectedChapter] =
+    useState('すべて')
 
   const [expandedId, setExpandedId] = useState(null)
   const [editingId, setEditingId] = useState(null)
@@ -75,12 +77,36 @@ function QuestionList({
     }
   }
 
-  const filteredQuestions =
-    selectedCategory === 'すべて'
-      ? questions
-      : questions.filter(
-          (item) => item.category === selectedCategory
+  // 選択中の教科に属する章だけを抽出
+  const availableChapters = [
+    ...new Set(
+      questions
+        .filter((item) =>
+          selectedCategory === 'すべて'
+            ? true
+            : item.category === selectedCategory
         )
+        .map((item) => item.chapter)
+        .filter((chapter) =>
+          typeof chapter === 'string' &&
+          chapter.trim() !== '' &&
+          chapter !== '未分類'
+        )
+    ),
+  ].sort((a, b) => a.localeCompare(b, 'ja'))
+
+  // 教科・章の両方で問題を絞り込む
+  const filteredQuestions = questions.filter((item) => {
+    const matchesCategory =
+      selectedCategory === 'すべて' ||
+      item.category === selectedCategory
+
+    const matchesChapter =
+      selectedChapter === 'すべて' ||
+      item.chapter === selectedChapter
+
+    return matchesCategory && matchesChapter
+  })
 
   // 表示中の問題がすべて選択されているか
   const allSelected =
@@ -451,27 +477,54 @@ function QuestionList({
       </section>
 
       <section className="list-category-section">
-        <h3>カテゴリー</h3>
+        <h3>教科カテゴリー</h3>
 
         <div className="category-scroll">
           {['すべて', ...categories].map(
             (category) => (
               <button
                 key={category}
+                type="button"
                 className={
                   selectedCategory === category
                     ? 'category-chip active'
                     : 'category-chip'
                 }
-                onClick={() =>
+                onClick={() => {
                   setSelectedCategory(category)
-                }
+                  setSelectedChapter('すべて')
+                }}
               >
                 {category}
               </button>
             )
           )}
         </div>
+
+        <h3 className="chapter-filter-title">章</h3>
+
+        <div className="category-scroll chapter-category-scroll">
+          {['すべて', ...availableChapters].map((chapter) => (
+            <button
+              key={chapter}
+              type="button"
+              className={
+                selectedChapter === chapter
+                  ? 'category-chip active'
+                  : 'category-chip'
+              }
+              onClick={() => setSelectedChapter(chapter)}
+            >
+              {chapter}
+            </button>
+          ))}
+        </div>
+
+        {availableChapters.length === 0 && (
+          <p className="chapter-filter-empty">
+            この教科には章が登録されていない問題があります。
+          </p>
+        )}
       </section>
 
       <section className="question-list-section">
