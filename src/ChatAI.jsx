@@ -2468,7 +2468,7 @@ function ChatAI({
       if (isRecentTrendRequest) {
         await showThinking(
           '学習履歴と出題傾向を分析しています…',
-          'ChatAI.jsx → studyIntelligence.js'
+          'ChatAI.jsx'
         )
         responseMessage = {
           role: 'ai',
@@ -2766,7 +2766,7 @@ function ChatAI({
       ) {
         await showThinking(
           '学習記録から苦手分野を分析しています…',
-          'ChatAI.jsx → studyIntelligence.js'
+          'ChatAI.jsx'
         )
         responseMessage = {
           role: 'ai',
@@ -2785,7 +2785,9 @@ function ChatAI({
       ) {
         await showThinking(
           '学習データと登録問題を集計しています…',
-          'ChatAI.jsx → studyIntelligence.js'
+          lowerMessage.includes('教科別') || lowerMessage.includes('学習結果')
+            ? 'ChatAI.jsx → aiEngine.js'
+            : 'ChatAI.jsx → studyIntelligence.js'
         )
         if (
           lowerMessage.includes('教科別') ||
@@ -2851,9 +2853,14 @@ function ChatAI({
         isExplanationRequest ||
         intent === 'explain'
       ) {
+        const explanationFile = isRegisteredKnowledgeRequest(message)
+          ? 'ChatAI.jsx → knowledgeBase.js / studyIntelligence.js'
+          : isGenericExplanationRequest(message)
+            ? 'ChatAI.jsx'
+            : 'ChatAI.jsx → aiEngine.js'
         await showThinking(
           '質問に関連する知識を確認しています…',
-          'ChatAI.jsx → knowledgeBase.js / aiEngine.js'
+          explanationFile
         )
         if (isRegisteredKnowledgeRequest(message)) {
           // 登録問題について明示的に聞かれた場合だけ検索する。
