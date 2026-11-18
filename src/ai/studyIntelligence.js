@@ -13,10 +13,6 @@ const normalize = (value) => String(value ?? '')
   .replace(/\s+/g, ' ')
   .trim()
 
-const questionKey = (question) => String(
-  question?.cloudId ?? question?.id ?? question?.question ?? ''
-)
-
 const getSubject = (question) => String(
   question?.subject || question?.category || '未分類'
 )
@@ -168,6 +164,12 @@ export function analyzeQuestionBank(questions = []) {
 export function createStudyIntelligenceReport({ memory = {}, records = [], questions = [] } = {}) {
   const profile = analyzeLearningProfile(memory, records)
   const bank = analyzeQuestionBank(questions)
+  const recommendations = []
+  if (profile.weakSubjects.length) recommendations.push(`${profile.weakSubjects[0].subject}を優先して復習する`)
+  if (profile.trend === 'declining') recommendations.push('直近で間違えた問題を解き直し、解説を確認する')
+  if (profile.weakTopics.length) recommendations.push(`「${profile.weakTopics[0].topic}」に関係する問題を重点的に解く`)
+  if (bank.missingExplanations > 0) recommendations.push('解説が登録されていない問題の解説を補う')
+  if (!recommendations.length) recommendations.push('教科を分けて学習記録を増やすと、より細かく分析できる')
   const lines = [
     '🧠 StudyAI 学習インテリジェンスレポート',
     '',
@@ -198,10 +200,13 @@ export function createStudyIntelligenceReport({ memory = {}, records = [], quest
     `・正解未登録：${bank.missingAnswers}問`,
     `・重複の可能性：${bank.duplicateCount}問`,
     '',
+    '【StudyAIからの次の一手】',
+    ...recommendations.map((item) => `・${item}`),
+    '',
     '※このレポートは保存済みの学習記録と登録問題を集計したものだよ。記録が少ない場合は推定を控えているよ。',
   ]
 
-  return { profile, bank, text: lines.join('\n') }
+  return { profile, bank, recommendations, text: lines.join('\\n') }
 }
 
 export function buildEvidencePlan(query, knowledge = [], limit = 5) {
