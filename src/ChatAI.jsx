@@ -32,6 +32,7 @@ import {
   verifyReasonedAnswer,
 } from './ai/reasoningEngine'
 import { playSuccessSound } from './ai/successSound'
+import { detectImprovementOpportunities } from './ai/selfImprovement'
 
 // ===================================
 // 1. 共通ユーティリティ
@@ -2788,6 +2789,8 @@ function ChatAI({
       // Level 3：質問分解・知識照合・回答検証
       // ===================================
 
+      let latestReasoningDiagnostics = null
+
       const createReasonedResponse = async (query) => {
         await showThinking(
           '質問を小さな要素に分解しています…',
@@ -2826,6 +2829,12 @@ function ChatAI({
           answer,
           reasoningPlan
         )
+
+        latestReasoningDiagnostics = {
+          verification,
+          keyTerms: reasoningPlan.keyTerms,
+          evidenceCount: evidence.length,
+        }
 
         console.info('🌱 StudyAI Level 3 思考結果:', {
           intent: reasoningPlan.intent,
@@ -3303,6 +3312,42 @@ function ChatAI({
             '説明したい単元や用語をもう少し具体的に教えてね。'
           )
         )
+
+      const improvementCandidates = detectImprovementOpportunities({
+        query: message,
+        answer: responseMessage?.text,
+        verification: latestReasoningDiagnostics?.verification,
+        keyTerms: latestReasoningDiagnostics?.keyTerms,
+        isExplanationRequest,
+        isUnknownPhrase,
+      })
+
+      if (improvementCandidates.length > 0) {
+        try {
+          const observations = improvementCandidates.map((candidate) => ({
+            user_id: userId,
+            signal_type: candidate.signalType,
+            priority: candidate.priority,
+            title: candidate.title,
+            summary: candidate.summary,
+            metrics: candidate.metrics,
+          }))
+
+          const { error: observationError } = await supabase
+            .from('ai_improvement_observations')
+            .insert(observations)
+
+          if (observationError) throw observationError
+
+          console.info('🌱 Step 4：改善候補を検出・保存したよ！', {
+            count: observations.length,
+            signals: improvementCandidates.map((item) => item.signalType),
+          })
+        } catch (observationError) {
+          // 診断保存の失敗で、通常の回答や会話保存を止めない。
+          console.warn('改善候補の保存をスキップ:', observationError)
+        }
+      }
 
       if (isUnknownPhrase) {
         try {
