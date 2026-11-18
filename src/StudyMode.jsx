@@ -420,7 +420,8 @@ function StudyMode({
     const formatMatch =
       format === 'all' ||
       (format === 'written' && questionType === 'written') ||
-      (format === 'choice' && questionType !== 'written')
+      (format === 'choice' && questionType !== 'written' && questionType !== 'ordering') ||
+      (format === 'ordering' && questionType === 'ordering')
 
     const questionDifficulty =
       q.difficulty || 'normal'
@@ -883,7 +884,8 @@ function StudyMode({
             >
               <option value="all">すべて</option>
               <option value="written">記述式</option>
-              <option value="choice">選択式・並べ替え式</option>
+              <option value="choice">選択式</option>
+              <option value="ordering">並べ替え問題</option>
             </select>
           </div>
 
