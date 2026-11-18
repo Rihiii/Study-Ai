@@ -87,8 +87,10 @@ Deno.serve(async (req) => {
       : []
     const allowLearning = body?.allowLearning !== false
 
-    if (!message) return jsonResponse({ error: "Message is required." }, 400)
-    if (containsPrivateData(message)) {
+    if (body?.mode !== "explanation_grade" && !message) {
+      return jsonResponse({ error: "Message is required." }, 400)
+    }
+    if (body?.mode !== "explanation_grade" && containsPrivateData(message)) {
       return jsonResponse({ error: "個人情報らしい内容は外部AIへ送信しません。", skipped: true }, 400)
     }
 
@@ -98,7 +100,7 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
     })
 
-    // 説明せよ問題の再判定専用モード。キーワード不足時だけ呼び出される。
+    // 説明せよ問題専用モード。キーワードの有無に関係なく毎回採点・解説する。
     if (body?.mode === "explanation_grade") {
       if (!geminiApiKey) {
         return jsonResponse({ error: "GEMINI_API_KEY is not configured." }, 503)
@@ -110,8 +112,8 @@ Deno.serve(async (req) => {
       const userAnswer = typeof body?.userAnswer === "string" ? body.userAnswer.slice(0, 3000) : ""
       const requiredKeywords = cleanStrings(body?.requiredKeywords, 20, 80)
 
-      if (!question || !userAnswer || requiredKeywords.length === 0) {
-        return jsonResponse({ error: "Question, answer and missing keywords are required." }, 400)
+      if (!question || !userAnswer) {
+        return jsonResponse({ error: "Question and user answer are required." }, 400)
       }
       if (containsPrivateData(userAnswer)) {
         return jsonResponse({ error: "個人情報らしい内容は外部AIへ送信しません。", skipped: true }, 400)
@@ -124,12 +126,19 @@ Deno.serve(async (req) => {
 問題が要求する重要な内容が、同義語・自然な言い換えを含めて実際に説明されている場合は正解にできます。
 重要な内容が欠けている、科学的・事実的な誤りがある、または質問に答えていない場合は不正解にしてください。
 不足キーワードは「文字列がない」だけでなく、その概念自体が説明されていない場合に限ってください。
-判断に迷う場合は不正解にしてください。部分点は扱わず、true/falseで明確に判定してください。
+回答に実際に書かれている内容を正確に読み取り、書いてあることを「一切触れていない」と誤認しないでください。
+正しく説明できている点、足りない点、誤っている点を区別してください。
+解説は中高生にも分かる自然な日本語で、なぜその判定なのか、どう直せばよいかまで具体的に説明してください。
+正解の場合も、回答のどこが良かったか、さらに正確にするにはどうすればよいかを解説してください。
+部分点は扱わず、true/falseで明確に判定してください。
 回答は次のJSONだけにしてください：
 {
   "is_correct": true,
-  "reason": "判定理由を中高生にも分かる日本語で簡潔に",
+  "reason": "正誤の理由。実際の回答内容に即して具体的に",
+  "understood_points": "正しく説明できている内容",
   "missing_keywords": ["意味として欠けている重要語句。正解なら空配列"],
+  "explanation": "学習者向けの詳しい解説",
+  "improved_answer": "より良い解答例",
   "confidence": "high"
 }
 
@@ -203,7 +212,10 @@ Deno.serve(async (req) => {
         success: true,
         isCorrect,
         reason,
+        understoodPoints: typeof gradingResult.understood_points === "string" ? gradingResult.understood_points.trim().slice(0, 1000) : "",
         missingKeywords: isCorrect ? [] : missingKeywords,
+        explanation: typeof gradingResult.explanation === "string" ? gradingResult.explanation.trim().slice(0, 2400) : "",
+        improvedAnswer: typeof gradingResult.improved_answer === "string" ? gradingResult.improved_answer.trim().slice(0, 1800) : "",
         confidence,
         reviewedBy: "gemini",
       })
