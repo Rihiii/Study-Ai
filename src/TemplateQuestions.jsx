@@ -559,7 +559,9 @@ function TemplateQuestions({
                         >
                           {q.type === 'written'
                             ? '✏️ 記述'
-                            : '🔘 選択'}
+                            : q.type === 'ordering'
+                              ? '↕️ 並べ替え'
+                              : '🔘 選択'}
                         </span>
                       </div>
 
