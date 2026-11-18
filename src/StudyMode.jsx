@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import './StudyMode.css'
+import { gradeExplanationAnswer } from './ai/explanationGrader'
 
 const QUESTION_COUNTS = [5, 10, 20, 30, 50, 100]
 
@@ -420,6 +421,7 @@ function StudyMode({
     const formatMatch =
       format === 'all' ||
       (format === 'written' && questionType === 'written') ||
+      (format === 'explain' && questionType === 'explain') ||
       (format === 'choice' && questionType !== 'written' && questionType !== 'ordering') ||
       (format === 'ordering' && questionType === 'ordering')
 
@@ -453,6 +455,10 @@ function StudyMode({
   const orderedItems = type === 'ordering'
     ? (Array.isArray(currentAnswer.orderedItems) ? currentAnswer.orderedItems : [])
     : []
+
+  const explanationGrade = type === 'explain'
+    ? gradeExplanationAnswer(currentQuestion, userAnswer)
+    : null
 
   // 正誤判定
   const isCorrect = (() => {
@@ -884,6 +890,7 @@ function StudyMode({
             >
               <option value="all">すべて</option>
               <option value="written">記述式</option>
+              <option value="explain">説明せよ問題</option>
               <option value="choice">選択式</option>
               <option value="ordering">並べ替え問題</option>
             </select>
@@ -1156,9 +1163,9 @@ function StudyMode({
         )}
 
         {/* 記述問題 */}
-        {type === 'written' ? (
+        {type === 'written' || type === 'explain' ? (
           <div className="study-input-area">
-            <p>あなたの答え</p>
+            <p>{type === 'explain' ? '説明を文章で入力しよう' : 'あなたの答え'}</p>
 
             <textarea
               value={userAnswer}
@@ -1296,7 +1303,7 @@ function StudyMode({
             onClick={handleCheck}
             disabled={
               saving ||
-              (type === 'written'
+              (type === 'written' || type === 'explain'
                 ? !userAnswer.trim()
                 : type === 'ordering'
                   ? orderedItems.length !== (currentQuestion.options || []).length
@@ -1317,7 +1324,7 @@ function StudyMode({
 
             <p>正しい答え</p>
 
-            {type === 'written' ? (
+            {type === 'written' || type === 'explain' ? (
               <strong>{currentQuestion.answer}</strong>
             ) : type === 'ordering' ? (
               <strong>{(currentQuestion.correctOrder || []).join(' → ')}</strong>
@@ -1327,6 +1334,14 @@ function StudyMode({
                   .map((index) => currentQuestion.options[index])
                   .join('、')}
               </strong>
+            )}
+
+            {type === 'explain' && !isCorrect && explanationGrade?.reason && (
+              <div className="study-explanation">
+                <h4>❗ 間違った理由</h4>
+                <p>{explanationGrade.reason}</p>
+                <p>不足していたキーワード：{explanationGrade.missingKeywords.join('、')}</p>
+              </div>
             )}
 
             {/* 解説 */}
