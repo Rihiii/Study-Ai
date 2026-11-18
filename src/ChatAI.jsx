@@ -3234,6 +3234,87 @@ function ChatAI({
           )
         }
 
+        // 保存済み問題がない場合、直近の学習話題を引き継いでGeminiに問題を生成してもらう。
+        if (foundQuestions.length === 0 && !isWeaknessReview) {
+          const recentStudyContext = messages
+            .slice(-8)
+            .map((item) => {
+              const role = item?.role === 'ai' ? 'StudyAI' : 'ユーザー'
+              const text = typeof item?.text === 'string' ? item.text : ''
+              return text ? `${role}：${text.slice(0, 500)}` : ''
+            })
+            .filter(Boolean)
+            .join('\\n')
+            .slice(-2400)
+
+          const physicsContext = [message, recentStudyContext].join(' ')
+          const isPhysicsContext =
+            requestedSubjects.includes('物理') ||
+            /物理|熱|比熱|熱容量|熱伝導|対流|熱放射|潜熱|熱膨張/.test(physicsContext)
+
+          if (isPhysicsContext) {
+            await showThinking(
+              '保存済み問題が見つからないため、Geminiに物理の問題を作ってもらっています…',
+              'ChatAI.jsx → Supabase Edge Function → Gemini'
+            )
+
+            try {
+              const { data: generatedResult, error: generatedError } =
+                await supabase.functions.invoke('studyai-gemini-assistant', {
+                  body: {
+                    mode: 'generate_questions',
+                    message: '物理の問題を出して',
+                    subject: '物理',
+                    topic: /熱|比熱|熱容量|熱伝導|対流|熱放射|潜熱|熱膨張/.test(physicsContext) ? '熱' : '',
+                    count: Math.min(requestedCount, 5),
+                    studyContext: recentStudyContext,
+                  },
+                })
+
+              if (generatedError) throw generatedError
+
+              const generatedItems = Array.isArray(generatedResult?.questions)
+                ? generatedResult.questions
+                : []
+
+              foundQuestions = generatedItems
+                .filter((item) =>
+                  typeof item?.question === 'string' &&
+                  item.question.trim() &&
+                  typeof item?.answer === 'string' &&
+                  item.answer.trim()
+                )
+                .slice(0, requestedCount)
+                .map((item, index) => ({
+                  id: `gemini-phy-${Date.now()}-${index}`,
+                  category: '物理',
+                  chapter: generatedResult.topic || (/熱/.test(physicsContext) ? '熱' : 'AI生成'),
+                  unit: generatedResult.topic || (/熱/.test(physicsContext) ? '熱' : 'AI生成'),
+                  type: 'explain',
+                  question: item.question.trim(),
+                  options: [],
+                  answer: item.answer.trim(),
+                  correctAnswers: [],
+                  explanation: typeof item.explanation === 'string' ? item.explanation.trim() : '',
+                  requiredKeywords: Array.isArray(item.required_keywords) ? item.required_keywords : [],
+                  keywordAliases: item.keyword_aliases && typeof item.keyword_aliases === 'object' ? item.keyword_aliases : {},
+                  difficulty: ['basic', 'standard', 'advanced'].includes(item.difficulty) ? item.difficulty : 'standard',
+                  generatedBy: 'gemini',
+                }))
+
+              if (foundQuestions.length > 0) {
+                console.info('🌱 Geminiが保存済み問題の不足を補って問題を生成:', {
+                  subject: '物理',
+                  topic: generatedResult.topic || null,
+                  count: foundQuestions.length,
+                })
+              }
+            } catch (generationError) {
+              console.error('Geminiの問題生成に失敗:', generationError)
+            }
+          }
+        }
+
         if (foundQuestions.length > 0) {
           lastShownQuestionsRef.current =
             foundQuestions
