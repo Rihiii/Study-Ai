@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
     const geminiApiKey = Deno.env.get("GEMINI_API_KEY")
-    const geminiModel = Deno.env.get("GEMINI_MODEL") || "gemini-3.1-flash-lite"
+    const geminiModel = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite"
 
     if (!supabaseUrl || !anonKey || !serviceRoleKey) {
       return jsonResponse({ error: "Supabase server configuration is incomplete." }, 500)
