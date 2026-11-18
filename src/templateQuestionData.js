@@ -3295,6 +3295,14 @@ export const difficultyById = {
 // ==========================================
 
 const getChapterInfo = (question) => {
+  // 登録時に手動指定された章があれば、教科に関係なく優先する
+  if (typeof question.chapter === 'string' && question.chapter.trim()) {
+    return {
+      chapter: question.chapter.trim(),
+      unit: question.unit || question.chapter.trim(),
+    }
+  }
+
   const id = String(question.id || '')
   const number = Number(id.split('-')[1] || 0)
 
