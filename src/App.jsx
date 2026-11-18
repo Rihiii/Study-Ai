@@ -11,6 +11,7 @@ import BulkQuestionRegister from './BulkQuestionRegister'
 import WeakQuestions from './WeakQuestions'
 import ChatAI from './ChatAI'
 import TemplateQuestions from './TemplateQuestions'
+import { analyzeImprovementObservations } from './ai/selfImprovement'
 
 const HOST_ACCOUNT_EMAIL = '23j116@kaetsuariake.ed.jp'
 
@@ -374,6 +375,158 @@ function AiReportsPage({ reports, loading, error, onBack, onRefresh }) {
 }
 
 // ===================================
+// 自己改善分析（ホストアカウント専用）
+// ===================================
+function SelfImprovementPage({ userId, onBack }) {
+  const [observations, setObservations] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    if (!userId) return
+
+    let cancelled = false
+
+    const loadObservations = async () => {
+      setLoading(true)
+      setError('')
+
+      const { data, error: loadError } = await supabase
+        .from('ai_improvement_observations')
+        .select('id, signal_type, priority, title, summary, metrics, status, created_at')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(500)
+
+      if (cancelled) return
+
+      if (loadError) {
+        console.error('自己改善データの読み込みに失敗:', loadError)
+        setError(loadError.message)
+        setObservations([])
+      } else {
+        setObservations(data || [])
+      }
+
+      setLoading(false)
+    }
+
+    loadObservations()
+
+    return () => {
+      cancelled = true
+    }
+  }, [userId, refreshKey])
+
+  const analysis = analyzeImprovementObservations(observations)
+  const highPriorityTotal = analysis.reduce(
+    (total, item) => total + item.highCount,
+    0
+  )
+  const openTotal = analysis.reduce(
+    (total, item) => total + item.openCount,
+    0
+  )
+
+  return (
+    <main className="main-content ai-reports-page self-improvement-page">
+      <section className="ai-reports-heading">
+        <div>
+          <span className="welcome-label">STEP 4 / STAGE 2</span>
+          <h2>自己改善分析</h2>
+          <p>蓄積された診断結果を集計し、改善の優先順位と具体策を提案します。</p>
+        </div>
+        <span className="ai-reports-icon">🌱</span>
+      </section>
+
+      <div className="ai-reports-actions">
+        <button type="button" className="ai-reports-back" onClick={onBack}>
+          ← ホームに戻る
+        </button>
+        <button
+          type="button"
+          className="ai-reports-refresh"
+          onClick={() => setRefreshKey((value) => value + 1)}
+          disabled={loading}
+        >
+          {loading ? '読込中...' : '↻ 分析を更新'}
+        </button>
+      </div>
+
+      {loading ? (
+        <section className="ai-reports-state">改善候補を分析しています...</section>
+      ) : error ? (
+        <section className="ai-reports-state ai-reports-error">
+          データを読み込めませんでした。
+          <p>{error}</p>
+        </section>
+      ) : (
+        <>
+          <section className="self-improvement-stats">
+            <article>
+              <span>検出した改善候補</span>
+              <strong>{observations.length}<small>件</small></strong>
+            </article>
+            <article>
+              <span>優先度：高</span>
+              <strong>{highPriorityTotal}<small>件</small></strong>
+            </article>
+            <article>
+              <span>確認が必要</span>
+              <strong>{openTotal}<small>件</small></strong>
+            </article>
+          </section>
+
+          {analysis.length === 0 ? (
+            <section className="ai-reports-state">
+              <span>🌿</span>
+              <strong>まだ分析できる改善候補がありません</strong>
+              <p>AIが改善候補を検出すると、ここに集計と改善案が表示されます。</p>
+            </section>
+          ) : (
+            <section className="self-improvement-list">
+              <h3>改善提案</h3>
+              {analysis.map((item) => (
+                <article className="self-improvement-card" key={item.signalType}>
+                  <div className="self-improvement-card-top">
+                    <span className={`self-improvement-priority ${item.recommendationPriority}`}>
+                      {item.recommendationPriority === 'high'
+                        ? '優先度：高'
+                        : item.recommendationPriority === 'medium'
+                          ? '優先度：中'
+                          : '優先度：通常'}
+                    </span>
+                    <strong>{item.count}件検出</strong>
+                  </div>
+                  <h4>{item.label}</h4>
+                  <p>{item.cause}</p>
+                  <div className="self-improvement-action">
+                    <strong>改善案</strong>
+                    <p>{item.action}</p>
+                  </div>
+                  <div className="self-improvement-meta">
+                    高優先度 {item.highCount}件 ・ 未解決 {item.openCount}件
+                    {item.latestAt
+                      ? ` ・ 最終検出 ${new Date(item.latestAt).toLocaleString('ja-JP')}`
+                      : ''}
+                  </div>
+                </article>
+              ))}
+            </section>
+          )}
+
+          <section className="self-improvement-safety">
+            <strong>安全設計</strong>
+            <p>この画面の改善案は診断データから作った提案です。コードの変更や公開環境への反映は自動では行いません。内容を確認してから人が採用します。</p>
+          </section>
+        </>
+      )}
+    </main>
+  )
+}
+
+// ===================================
 // メインアプリ
 // ===================================
 function App() {
@@ -395,6 +548,7 @@ function App() {
       ai: 7,
       templates: 8,
       aiReports: 9,
+      selfImprovement: 10,
     }
 
     if (nextPage === page) return
@@ -1522,6 +1676,18 @@ function App() {
   }
 
   // ---------------------------------
+  // 自己改善分析（ホストアカウント専用）
+  // ---------------------------------
+  else if (page === 'selfImprovement' && isHostAccount) {
+    pageContent = (
+      <SelfImprovementPage
+        userId={session.user.id}
+        onBack={() => navigateTo('home')}
+      />
+    )
+  }
+
+  // ---------------------------------
   // テンプレ問題
   // ---------------------------------
   else if (page === 'templates') {
@@ -1865,6 +2031,20 @@ function App() {
                   <span className="menu-title">AI報告</span>
                   <span className="menu-description">
                     AIが知らないフレーズを確認
+                  </span>
+                  <span className="menu-arrow">›</span>
+                </button>
+              )}
+
+              {isHostAccount && (
+                <button
+                  className="menu-card host-report-menu"
+                  onClick={() => navigateTo('selfImprovement')}
+                >
+                  <span className="menu-icon">🌱</span>
+                  <span className="menu-title">自己改善分析</span>
+                  <span className="menu-description">
+                    AIの弱点を分析して改善案を確認
                   </span>
                   <span className="menu-arrow">›</span>
                 </button>
