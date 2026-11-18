@@ -2820,6 +2820,23 @@ function ChatAI({
 
       const lowerMessage = normalizeText(message)
 
+      // 「文字で解きたい」は、直近の会話で物理・熱を扱っている場合、
+      // 数値計算なしの熱分野・記述式問題を出す専用リクエストとして扱う。
+      const hasRecentHeatContext = messages
+        .slice(-8)
+        .some((item) =>
+          /物理|熱|比熱|熱容量|熱伝導|対流|熱放射|潜熱|熱平衡/.test(
+            normalizeText(item?.text || '')
+          )
+        )
+
+      const isTextOnlyHeatRequest =
+        lowerMessage.includes('文字で解きたい') &&
+        (
+          /物理|熱|比熱|熱容量|熱伝導|対流|熱放射|潜熱|熱平衡/.test(lowerMessage) ||
+          hasRecentHeatContext
+        )
+
       const isQuestionFollowUp =
         parsedRequest.intent === 'follow_up' &&
         Boolean(
@@ -2844,7 +2861,8 @@ function ChatAI({
       const questionCommand =
         parsedRequest.intent === 'question' ||
         isQuestionFollowUp ||
-        isQuestionCommand(message)
+        isQuestionCommand(message) ||
+        isTextOnlyHeatRequest
 
       const isExplanationRequest =
         lowerMessage.includes('解説') ||
@@ -3060,10 +3078,12 @@ function ChatAI({
             : []
 
         const requestedSubjects =
-          getRequestedSubjects(
-            message,
-            parsedSubjects
-          )
+          isTextOnlyHeatRequest
+            ? ['物理']
+            : getRequestedSubjects(
+                message,
+                parsedSubjects
+              )
 
         const requestedCount = Math.min(
           50,
@@ -3089,7 +3109,29 @@ function ChatAI({
         let foundQuestions = []
         let weaknessReviewSubjects = []
 
-        if (isWeaknessReview) {
+        if (isTextOnlyHeatRequest) {
+          const heatQuestions = questions.filter((question) =>
+            question?.category === '物理' &&
+            question?.chapter === '熱' &&
+            question?.type === 'explain'
+          )
+
+          const unseenHeatQuestions = heatQuestions.filter((question) =>
+            !shownQuestionIdsRef.current.has(getQuestionKey(question))
+          )
+
+          foundQuestions = shuffleQuestions(
+            unseenHeatQuestions.length > 0
+              ? unseenHeatQuestions
+              : heatQuestions
+          ).slice(0, requestedCount)
+
+          console.log('📝 物理・熱の文字回答モード:', {
+            registeredHeatQuestions: heatQuestions.length,
+            selectedQuestions: foundQuestions.length,
+          })
+
+        } else if (isWeaknessReview) {
           const {
             weakSubjects,
             analysis,
