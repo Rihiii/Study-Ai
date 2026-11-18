@@ -1536,3 +1536,33 @@ body.host-account-body input[type="range"] {
     font-size: 21px;
   }
 }
+
+
+/* STEP 4 / STAGE 3：改善案の評価とコード生成仕様書 */
+.self-improvement-evaluation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.self-improvement-evaluation span{padding:8px 6px;border-radius:10px;background:#f7f3ff;color:#8066a5;font-size:10px;text-align:center}
+.self-improvement-evaluation strong{display:block;margin-top:4px;color:#54258f;font-size:12px}
+.self-improvement-targets{margin-top:10px;color:#8066a5;font-size:10px;line-height:1.6;overflow-wrap:anywhere}
+.self-improvement-generate{width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-size:12px;font-weight:800}
+.self-improvement-generate:disabled{opacity:.55}
+.self-improvement-warning{padding:12px;border:1px solid #f1d4a5;border-radius:12px;background:#fff9eb;color:#805b20;font-size:12px;line-height:1.6}
+.self-improvement-warning p{margin:5px 0;overflow-wrap:anywhere}
+.self-improvement-proposals{display:flex;flex-direction:column;gap:10px}
+.self-improvement-proposals>h3{margin:4px 0;color:#54258f;font-size:16px}
+.self-improvement-empty{padding:14px;border:1px dashed #d9c9f2;border-radius:12px;color:#8066a5;font-size:12px}
+.self-improvement-proposal{padding:14px;border:1px solid #e8def8;border-radius:15px;background:#fff}
+.self-improvement-proposal h4{margin:11px 0 6px;color:#54258f;font-size:14px}
+.self-improvement-proposal>p{color:#6d587f;font-size:12px;line-height:1.6}
+.self-improvement-detail{margin-top:12px;padding:11px;border-radius:11px;background:#faf8ff;color:#6d587f;font-size:11px;line-height:1.7;overflow-wrap:anywhere}
+.self-improvement-detail strong{display:block;margin-top:8px;color:#6d28d9}
+.self-improvement-detail strong:first-child{margin-top:0}
+.self-improvement-detail p{margin:3px 0 7px}
+.self-improvement-detail ol,.self-improvement-detail ul{margin:5px 0 8px;padding-left:19px}
+.self-improvement-code-prompt{margin-top:10px;padding:10px;border:1px solid #e8def8;border-radius:11px;color:#6d28d9;font-size:11px}
+.self-improvement-code-prompt summary{font-weight:800;cursor:pointer}
+.self-improvement-code-prompt pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;border-radius:8px;background:#f7f3ff;color:#49345f;font-size:10px;line-height:1.6}
+.self-improvement-code-prompt button,.self-improvement-review-actions button{padding:9px 11px;border:1px solid #dfd1f6;border-radius:9px;background:#eee5ff;color:#6d28d9;font-size:11px;font-weight:700}
+.self-improvement-review-actions{display:flex;gap:8px;margin-top:11px}
+.self-improvement-review-actions button:first-child{flex:1;background:#6d28d9;color:#fff}
+.self-improvement-approved-note{margin:10px 0 0;color:#6d28d9;font-size:11px;font-weight:700}
+@media(max-width:380px){.self-improvement-evaluation{gap:4px}.self-improvement-evaluation span{padding:7px 3px;font-size:9px}.self-improvement-evaluation strong{font-size:11px}}
