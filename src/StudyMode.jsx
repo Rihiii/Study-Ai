@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import './StudyMode.css'
 import { gradeExplanationAnswer } from './ai/explanationGrader'
+import { isWrittenAnswerCorrect } from './ai/aiEngine'
 import { playSuccessSound } from './ai/successSound'
 
 const QUESTION_COUNTS = [5, 10, 20, 30, 50, 100]
@@ -466,9 +467,9 @@ function StudyMode({
     if (!currentQuestion) return false
 
     if (type === 'written') {
-      return (
-        userAnswer.trim().replace(/\s/g, '') ===
-        (currentQuestion.answer || '').trim().replace(/\s/g, '')
+      return isWrittenAnswerCorrect(
+        userAnswer,
+        currentQuestion.answer
       )
     }
 
