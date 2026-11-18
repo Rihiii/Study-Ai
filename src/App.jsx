@@ -438,19 +438,22 @@ function SelfImprovementPage({ userId, onBack }) {
       ])
 
       if (cancelled) return
+      const loadedObservations = observationResult.data || []
+      const loadedProposals = proposalResult.data || []
+
       if (observationResult.error) {
         console.error('自己改善データの読み込みに失敗:', observationResult.error)
         setError(observationResult.error.message)
         setObservations([])
       } else {
-        setObservations(observationResult.data || [])
+        setObservations(loadedObservations)
       }
       if (proposalResult.error) {
         console.error('改善案の読み込みに失敗:', proposalResult.error)
         setProposalError(proposalResult.error.message)
         setProposals([])
       } else {
-        setProposals(proposalResult.data || [])
+        setProposals(loadedProposals)
       }
       if (codeDraftResult.error) {
         console.error('コード案の読み込みに失敗:', codeDraftResult.error)
@@ -460,6 +463,62 @@ function SelfImprovementPage({ userId, onBack }) {
         setCodeDrafts(codeDraftResult.data || [])
         setCodeDraftError('')
       }
+
+      // 改善候補から、まだ存在しない提案を自動作成する。
+      // 既存のdraft/approved提案は再作成せず、GitHubのコードは変更しない。
+      if (!observationResult.error && !proposalResult.error) {
+        const groups = analyzeImprovementObservations(loadedObservations)
+        const automaticallyCreated = []
+
+        for (const group of groups) {
+          const alreadyExists = loadedProposals.some((proposal) =>
+            proposal.signal_type === group.signalType &&
+            ['draft', 'approved'].includes(proposal.status)
+          )
+          if (alreadyExists) continue
+
+          const draft = buildImprovementProposal(group)
+          if (!draft) continue
+
+          const { data: createdProposal, error: createError } = await supabase
+            .from('ai_improvement_proposals')
+            .insert({
+              user_id: userId,
+              signal_type: draft.signalType,
+              title: draft.title,
+              priority: draft.priority,
+              impact_score: draft.impactScore,
+              confidence: draft.confidence,
+              risk_level: draft.riskLevel,
+              risk_reason: draft.riskReason,
+              target_files: draft.targetFiles,
+              summary: draft.summary,
+              implementation_plan: draft.implementationPlan,
+              test_plan: draft.testPlan,
+              code_generation_prompt: draft.codeGenerationPrompt,
+              status: 'draft',
+            })
+            .select('id, signal_type, title, priority, impact_score, confidence, risk_level, risk_reason, target_files, summary, implementation_plan, test_plan, code_generation_prompt, status, created_at')
+            .single()
+
+          if (cancelled) return
+          if (createError) {
+            console.warn('改善案の自動作成をスキップ:', createError.message)
+            continue
+          }
+
+          if (createdProposal) {
+            automaticallyCreated.push(createdProposal)
+            loadedProposals.push(createdProposal)
+          }
+        }
+
+        if (automaticallyCreated.length > 0 && !cancelled) {
+          setProposals([...automaticallyCreated, ...(proposalResult.data || [])])
+          console.info('🌱 改善案を自動生成しました。', { count: automaticallyCreated.length })
+        }
+      }
+
       setLoading(false)
     }
 
@@ -635,7 +694,7 @@ function SelfImprovementPage({ userId, onBack }) {
     if (insertError) {
       console.error('コード案の保存に失敗:', insertError)
       setCodeDraftError(insertError.message)
-      alert('コード案を保存できませんでした。Stage 4のSQLが実行済みか確認してね。')
+      alert('コード案を保存できませんでした。コード案保存用のSQLが実行済みか確認してね。')
     } else {
       setCodeDrafts((current) => [data, ...current])
       setProposedCode('')
@@ -679,6 +738,51 @@ function SelfImprovementPage({ userId, onBack }) {
     setProposals((current) => current.map((item) =>
       item.id === proposal.id ? { ...item, status: nextStatus } : item
     ))
+
+    // 承認された改善案から、対応する補助コード候補を自動生成して保存する。
+    // これは統合前の断片であり、既存ファイルやGitHubへは適用しない。
+    if (nextStatus === 'approved') {
+      const hasDraft = codeDrafts.some((draft) => draft.proposal_id === proposal.id)
+      if (!hasDraft) {
+        try {
+          const approvedProposal = { ...proposal, status: 'approved' }
+          const targetPath = Array.isArray(proposal.target_files) ? proposal.target_files[0] : ''
+          if (!targetPath) throw new Error('改善案に対象ファイルがありません。')
+
+          const candidate = generateImprovementCodeCandidate(approvedProposal, targetPath)
+          const validationReport = {
+            valid: true,
+            status: 'caution',
+            blockingIssues: [],
+            warnings: [candidate.warning],
+            mode: candidate.mode,
+            functionName: candidate.functionName,
+            integrationNotes: candidate.integrationNotes,
+            note: '補助コード断片の生成確認です。既存ファイルへの統合・ビルド・実機テストは未実施です。',
+          }
+
+          const { data: savedDraft, error: draftError } = await supabase
+            .from('ai_improvement_code_drafts')
+            .insert({
+              user_id: userId,
+              proposal_id: proposal.id,
+              file_path: targetPath,
+              proposed_code: candidate.code,
+              validation_status: 'caution',
+              validation_report: validationReport,
+              status: 'draft',
+            })
+            .select('id, proposal_id, file_path, proposed_code, validation_status, validation_report, status, created_at')
+            .single()
+
+          if (draftError) throw draftError
+          if (savedDraft) setCodeDrafts((current) => [savedDraft, ...current])
+        } catch (generationError) {
+          console.warn('承認後のコード候補自動生成をスキップ:', generationError)
+          setCodeDraftError(generationError.message || 'コード候補の自動生成に失敗しました。')
+        }
+      }
+    }
   }
 
   const statusLabel = {
@@ -692,7 +796,7 @@ function SelfImprovementPage({ userId, onBack }) {
     <main className="main-content ai-reports-page self-improvement-page">
       <section className="ai-reports-heading">
         <div>
-          <span className="welcome-label">STEP 4 / STAGE 3–4</span>
+          <span className="welcome-label">自動学習・自己改善システム</span>
           <h2>改善案の評価・コード生成</h2>
           <p>改善案を評価し、承認された案からファイル別の修正版コードを作成・検証します。</p>
         </div>
@@ -801,7 +905,7 @@ function SelfImprovementPage({ userId, onBack }) {
 
 
           <section className="self-improvement-code-understanding">
-            <h3>STEP 4 / STAGE 5：既存コード理解エンジン</h3>
+            <h3>既存コード理解エンジン</h3>
             <p>JavaScript / JSXを実行せずに解析し、関数・クラス・Hooks・import / export・呼び出し・ファイル依存関係を整理します。</p>
             <label htmlFor="understanding-file-path">ファイルパス</label>
             <input id="understanding-file-path" value={understandingFilePath} onChange={(event) => setUnderstandingFilePath(event.target.value)} placeholder="src/App.jsx" />
@@ -850,7 +954,7 @@ function SelfImprovementPage({ userId, onBack }) {
           </section>
 
           <section className="self-improvement-development-reasoning">
-            <h3>STEP 4 / STAGE 6：開発推論エンジン</h3>
+            <h3>開発推論エンジン</h3>
             <p>コード理解レポートを根拠に、依存関係・ファイル構成・保守性・テスト不足の可能性をルールベースで分析します。コードは変更しません。</p>
             {!understandingReport ? (
               <div className="self-improvement-empty">先に「既存コード理解エンジン」で複数ファイルを解析してください。</div>
@@ -918,7 +1022,7 @@ function SelfImprovementPage({ userId, onBack }) {
           </section>
 
           <section className="self-improvement-code-generation">
-            <h3>STEP 4 / STAGE 4：修正版コードの生成・検証</h3>
+            <h3>コード生成・検証エンジン</h3>
             <p>承認済みの改善案からファイル別の生成指示を作り、生成された完全版コードを保存します。</p>
             <div className="self-improvement-approved-list">
               {proposals.filter((proposal) => proposal.status === 'approved').length === 0 ? (
