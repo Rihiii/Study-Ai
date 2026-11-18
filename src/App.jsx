@@ -12,6 +12,7 @@ import BulkQuestionRegister from './BulkQuestionRegister'
 import WeakQuestions from './WeakQuestions'
 import ChatAI from './ChatAI'
 import TemplateQuestions from './TemplateQuestions'
+import CapabilityDevelopmentCenter from './components/CapabilityDevelopmentCenter'
 import { analyzeImprovementObservations, buildImprovementProposal } from './ai/selfImprovement'
 import {
   analyzeJavaScript,
@@ -822,6 +823,12 @@ function SelfImprovementPage({ userId, onBack }) {
             <article><span>優先度：高</span><strong>{highPriorityTotal}<small>件</small></strong></article>
             <article><span>保存した改善案</span><strong>{proposals.length}<small>件</small></strong></article>
           </section>
+
+          <CapabilityDevelopmentCenter
+            proposals={proposals}
+            codeDrafts={codeDrafts}
+            onApproveDraft={(draft) => handleCodeDraftStatus(draft, 'approved')}
+          />
 
           {proposalError && <section className="self-improvement-warning">改善案データの確認・保存に問題があります。<p>{proposalError}</p><small>改善候補の集計は引き続き表示しています。</small></section>}
 
