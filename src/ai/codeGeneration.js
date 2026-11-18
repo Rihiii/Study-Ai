@@ -510,6 +510,67 @@ export function validateGeneratedCode({ filePath, proposedCode, allowedPaths = [
   }
 }
 
+
+/**
+ * Parser capability self-test. These samples are parsed, never executed.
+ * This verifies syntax support, not the runtime correctness of user code.
+ */
+export function runCodeGenerationSelfTests() {
+  const tick = String.fromCharCode(96)
+  const templateSample = "const message = " + tick + "hello " + "$" + "{user.name}" + tick + ";"
+  const cases = [
+    {
+      name: '基本構文・分割代入・スプレッド・Null合体',
+      code: "const { name, ...rest } = user;\\nconst list = [...items, 3];\\nconst label = name ?? 'guest';",
+    },
+    {
+      name: '関数・アロー関数・async / await・ジェネレーター',
+      code: "function sum(a = 0, ...values) { return values.reduce((x, y) => x + y, a); }\\nconst load = async () => await Promise.resolve(sum(1, 2, 3));\\nfunction* sequence() { yield 1; yield* [2, 3]; }",
+    },
+    {
+      name: 'クラス・継承・private field・static block',
+      code: "class Box extends Base { #value = 1; static { this.kind = 'box'; } get value() { return this.#value; } }",
+    },
+    {
+      name: '条件分岐・ループ・例外処理',
+      code: "try { for (const item of items) { if (item) continue; } } catch (error) { throw error; } finally { cleanup(); }",
+    },
+    {
+      name: 'import / export・dynamic import',
+      code: "import main, { helper as assist } from './helper.js';\\nexport const result = assist(main);\\nexport default result;\\nconst lazy = import('./lazy.js');",
+    },
+    {
+      name: 'JSX・Fragment・式の埋め込み',
+      code: "const view = <><Card title='ok' /><span>{count ?? 0}</span></>;",
+    },
+    {
+      name: 'テンプレートリテラル・正規表現・optional chaining',
+      code: templateSample + "\\nconst match = /study/i.test(user?.name ?? '');",
+    },
+    {
+      name: 'for / for...in / while / switch',
+      code: "for (let i = 0; i < 2; i++) {}\\nfor (const key in object) {}\\nwhile (ready) { break; }\\nswitch (value) { case 1: break; default: break; }",
+    },
+  ]
+
+  const results = cases.map((test) => {
+    try {
+      const analysis = analyzeJavaScript(test.code)
+      return { name: test.name, passed: analysis.validSyntax, nodeCount: analysis.nodeCount, error: null }
+    } catch (error) {
+      return { name: test.name, passed: false, nodeCount: 0, error: error.message }
+    }
+  })
+
+  return {
+    passed: results.filter((item) => item.passed).length,
+    failed: results.filter((item) => !item.passed).length,
+    total: results.length,
+    results,
+    note: '構文を解析するテストです。コードを実行したり、動作の正しさを保証したりするものではありません。',
+  }
+}
+
 export const codeGenerationEngine = {
   parseJavaScript,
   analyzeJavaScript,
