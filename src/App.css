@@ -1593,3 +1593,157 @@ body {
     padding-bottom: calc(7px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* STEP 4 / STAGE 4：コード生成・検証ワークスペース */
+.self-improvement-code-generation,
+.self-improvement-code-drafts {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 14px;
+  border: 1px solid #cfe8d9;
+  border-radius: 16px;
+  background: #f7fcf8;
+}
+.self-improvement-code-generation h3,
+.self-improvement-code-drafts h3 {
+  margin: 0;
+  color: #176b45;
+  font-size: 15px;
+}
+.self-improvement-code-generation > p,
+.self-improvement-code-drafts > p {
+  margin: 0;
+  color: #547263;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.self-improvement-approved-list,
+.self-improvement-code-drafts {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.self-improvement-approved-list article,
+.self-improvement-code-drafts article {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px;
+  border: 1px solid #d8eadf;
+  border-radius: 12px;
+  background: #fff;
+  color: #315d46;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.self-improvement-approved-list article button,
+.self-improvement-prompt-copy,
+.self-improvement-save-code {
+  padding: 11px;
+  border: 0;
+  border-radius: 10px;
+  background: #218653;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+.self-improvement-code-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid #cfe8d9;
+  border-radius: 13px;
+  background: #fff;
+}
+.self-improvement-code-editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #176b45;
+  font-size: 13px;
+}
+.self-improvement-code-editor-heading button {
+  padding: 6px 9px;
+  border: 1px solid #cfe8d9;
+  border-radius: 8px;
+  background: #f1faf4;
+  color: #176b45;
+  font-size: 10px;
+}
+.self-improvement-code-editor p,
+.self-improvement-code-editor small,
+.self-improvement-code-drafts small {
+  margin: 0;
+  color: #607b6b;
+  font-size: 10px;
+  line-height: 1.7;
+}
+.self-improvement-code-editor label {
+  color: #176b45;
+  font-size: 11px;
+  font-weight: 800;
+}
+.self-improvement-code-editor select,
+.self-improvement-code-editor textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  border: 1px solid #cfe1d5;
+  border-radius: 9px;
+  background: #fbfefc;
+  color: #243b2e;
+  font-size: 12px;
+}
+.self-improvement-code-editor textarea {
+  min-height: 220px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  line-height: 1.5;
+  resize: vertical;
+}
+.self-improvement-code-editor select:focus,
+.self-improvement-code-editor textarea:focus {
+  outline: 2px solid #9ed1b1;
+  border-color: #218653;
+}
+.self-improvement-save-code:disabled {
+  opacity: .5;
+}
+.self-improvement-code-drafts article pre {
+  max-height: 320px;
+  overflow: auto;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f4faf6;
+  color: #294b37;
+  font-size: 10px;
+  white-space: pre;
+}
+.self-improvement-code-drafts article details summary {
+  color: #176b45;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.self-improvement-code-error {
+  margin: 0;
+  color: #b5472e;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.self-improvement-code-drafts .self-improvement-review-actions {
+  flex-wrap: wrap;
+}
+@media(max-width:380px) {
+  .self-improvement-code-generation,
+  .self-improvement-code-drafts {
+    padding: 11px;
+  }
+  .self-improvement-code-editor textarea {
+    min-height: 180px;
+    font-size: 10px;
+  }
+}
