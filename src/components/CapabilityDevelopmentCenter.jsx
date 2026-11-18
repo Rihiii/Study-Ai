@@ -8,6 +8,7 @@ function getStatusLabel(status) {
   if (status === 'approved') return '承認済み'
   if (status === 'reviewed') return '確認済み'
   if (status === 'rejected') return '却下'
+  if (status === 'blocked') return '検査で停止'
   if (status === 'ready') return '静的検査通過'
   if (status === 'caution') return '要確認'
   return '確認待ち'
