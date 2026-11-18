@@ -102,35 +102,108 @@ function getEvidenceText(item) {
   ].filter(Boolean).join(' ')
 }
 
+const SUBJECT_DOMAINS = {
+  mathematics: [
+    '数学', '算数', '代数', '幾何', '関数', '方程式', '不等式',
+    '二次関数', '一次関数', '微分', '積分', '確率', '図形',
+    '三角比', '三角関数', '平方根', '因数分解', 'ベクトル',
+  ],
+  biology: [
+    '生物', '細胞', '免疫', '遺伝', 'ホルモン', '神経', '生態系',
+    '光合成', '呼吸', '消化', '血液', '内分泌', '染色体',
+  ],
+  chemistry: [
+    '化学', '原子', '分子', 'イオン', '化学反応', '酸化', '還元',
+    '中和', '電池', '化学式', ' mol ', '濃度',
+  ],
+  physics: [
+    '物理', '力学', '運動', '速度', '加速度', '電流', '電圧',
+    '抵抗', '波', '光', '音', '圧力', 'エネルギー',
+  ],
+  geography: [
+    '地理', '気候', '地形', '人口', '貿易', '農業', '工業',
+    '大陸', '国', '地域', '地図',
+  ],
+  history: [
+    '歴史', '時代', '幕府', '戦争', '条約', '改革', '文明',
+    '文化', '政治', '年号',
+  ],
+  english: [
+    '英語', '英文法', '英単語', '現在完了', '過去形', '不定詞',
+    '動名詞', '関係代名詞', '受動態', '比較級',
+  ],
+}
+
+function detectSubjectDomain(value) {
+  const text = compact(value)
+  if (!text) return null
+
+  const matches = Object.entries(SUBJECT_DOMAINS)
+    .map(([domain, keywords]) => ({
+      domain,
+      score: keywords.reduce((count, keyword) => {
+        const normalizedKeyword = compact(keyword)
+        return count + (normalizedKeyword && text.includes(normalizedKeyword) ? 1 : 0)
+      }, 0),
+    }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+
+  if (matches.length === 0) return null
+  if (matches.length > 1 && matches[0].score === matches[1].score) return null
+  return matches[0].domain
+}
+
+function getItemDomain(item) {
+  const category = String(item?.subject || item?.category || '')
+  return detectSubjectDomain(category) || detectSubjectDomain(
+    [item?.question, item?.answer].filter(Boolean).join(' ')
+  )
+}
+
 export function rankReasoningEvidence(plan, knowledge = [], limit = 4) {
   const safeKnowledge = Array.isArray(knowledge) ? knowledge : []
   const terms = Array.isArray(plan?.keyTerms) ? plan.keyTerms : []
+  const requestedDomain = detectSubjectDomain(plan?.query || '')
 
   if (terms.length === 0) return []
 
-  return safeKnowledge
+  const ranked = safeKnowledge
     .map((item) => {
+      const itemDomain = getItemDomain(item)
+
+      // 質問で教科が特定できる場合、別教科の知識は候補から除外する。
+      if (requestedDomain && itemDomain && requestedDomain !== itemDomain) {
+        return null
+      }
+
       const sourceText = normalize(getEvidenceText(item))
       const questionText = normalize(item?.question)
+      const explanationText = normalize(item?.explanation)
       const matchedTerms = terms.filter((term) =>
         sourceText.includes(normalize(term))
       )
       const questionMatches = terms.filter((term) =>
         questionText.includes(normalize(term))
       )
+      const explanationMatches = terms.filter((term) =>
+        explanationText.includes(normalize(term))
+      )
 
       const coverage = matchedTerms.length / Math.max(terms.length, 1)
       const questionCoverage = questionMatches.length / Math.max(terms.length, 1)
+      const explanationCoverage = explanationMatches.length / Math.max(terms.length, 1)
       const exactPhraseBonus =
         plan.normalizedQuery &&
         sourceText.includes(plan.normalizedQuery)
-          ? 0.35
+          ? 0.4
           : 0
 
       const score = Math.min(
         1,
-        coverage * 0.65 +
-        questionCoverage * 0.25 +
+        coverage * 0.35 +
+        questionCoverage * 0.4 +
+        explanationCoverage * 0.25 +
         exactPhraseBonus
       )
 
@@ -140,14 +213,28 @@ export function rankReasoningEvidence(plan, knowledge = [], limit = 4) {
         coverage,
         matchedTerms,
         questionMatches,
+        explanationMatches,
+        itemDomain,
+        requestedDomain,
+        confidence: score >= 0.65 ? 'high' : score >= 0.45 ? 'medium' : 'low',
       }
     })
-    .filter((entry) => entry.score > 0)
+    .filter(Boolean)
+    // 一致度が低いだけの候補は、関連知識として表示しない。
+    .filter((entry) =>
+      entry.score >= 0.45 &&
+      (
+        entry.questionMatches.length >= 1 ||
+        entry.explanationMatches.length >= 2 ||
+        entry.score >= 0.75
+      )
+    )
     .sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score
-      return b.matchedTerms.length - a.matchedTerms.length
+      return b.questionMatches.length - a.questionMatches.length
     })
-    .slice(0, Math.max(0, Math.min(10, Number(limit) || 4)))
+
+  return ranked.slice(0, Math.max(0, Math.min(10, Number(limit) || 4)))
 }
 
 function shorten(value, maxLength = 240) {
