@@ -426,9 +426,11 @@ function SelfImprovementPage({ userId, onBack }) {
       setProposalError('')
 
       const [observationResult, proposalResult, codeDraftResult] = await Promise.all([
+        // ホスト専用ページで、全ユーザーの非機密な診断シグナルを集計する。
+        // 生の会話本文はこのテーブルに保存していない。
         supabase.from('ai_improvement_observations')
-          .select('id, signal_type, priority, title, summary, metrics, status, created_at')
-          .eq('user_id', userId).order('created_at', { ascending: false }).limit(500),
+          .select('id, user_id, signal_type, priority, title, summary, metrics, status, created_at')
+          .order('created_at', { ascending: false }).limit(2000),
         supabase.from('ai_improvement_proposals')
           .select('id, signal_type, title, priority, impact_score, confidence, risk_level, risk_reason, target_files, summary, implementation_plan, test_plan, code_generation_prompt, status, created_at')
           .eq('user_id', userId).order('created_at', { ascending: false }).limit(100),
