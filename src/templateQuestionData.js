@@ -2679,7 +2679,7 @@ export const templateQuestions = [
     explanation: '獲得免疫は抗原特異性をもち、免疫記憶が形成される。体液性免疫では抗体が働く。',
     imageUrl: '/images/immune/innate-acquired-immunity.png',
     imageCaption: '自然免疫と獲得免疫'
-  }
+  },
 
 
 
