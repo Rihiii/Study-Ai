@@ -486,3 +486,22 @@ body.host-account-body .study-ordering-complete { color: #6d28d9; }
   .study-ordering-controls { gap: 3px; }
   .study-ordering-controls button { width: 28px; height: 30px; }
 }
+
+
+/* 23j116専用：学習画面・並べ替え問題の残存グリーンを紫に統一 */
+body.host-account-body .study-ordering-section { border-color:#e0d3f6 !important; background:#fcfaff !important; }
+body.host-account-body .study-ordering-section h3,
+body.host-account-body .study-ordering-add,
+body.host-account-body .study-ordering-complete { color:#6d28d9 !important; }
+body.host-account-body .study-ordering-answer { border-color:#c4a8ef !important; background:#f8f4ff !important; }
+body.host-account-body .study-ordering-empty,
+body.host-account-body .study-ordering-hint { color:#917fa9 !important; }
+body.host-account-body .study-ordering-item { border-color:#d8c4f4 !important; background:#fff !important; }
+body.host-account-body .study-ordering-number { background:#eee5ff !important; color:#6d28d9 !important; }
+body.host-account-body .study-ordering-text { color:#35234f !important; }
+body.host-account-body .study-ordering-controls button { border-color:#e0d3f6 !important; background:#f8f4ff !important; color:#6d28d9 !important; }
+body.host-account-body .study-ordering-chip { border-color:#e0d3f6 !important; background:#fff !important; color:#35234f !important; }
+body.host-account-body .study-option.selected,
+body.host-account-body .study-option.correct-option-result { border-color:#8b5cf6 !important; background:#f0e9ff !important; color:#5b21b6 !important; }
+body.host-account-body .study-result.correct { background:#f0e9ff !important; border-left-color:#8b5cf6 !important; color:#5b21b6 !important; }
+body.host-account-body .study-progress-fill { background:linear-gradient(90deg,#a78bfa,#6d28d9) !important; }
