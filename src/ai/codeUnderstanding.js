@@ -55,6 +55,32 @@ function getMemberName(node) {
   return ''
 }
 
+function buildFunctionCallGraph(ast, knownFunctions) {
+  const graph = new Map(knownFunctions.map((item) => [item.name, new Set()]))
+  function visit(node, owner = '') {
+    if (!isNode(node)) return
+    let currentOwner = owner
+    if (node.type === 'FunctionDeclaration' && node.id?.name) currentOwner = node.id.name
+    if (node.type === 'VariableDeclarator' && node.init &&
+      ['ArrowFunctionExpression', 'FunctionExpression'].includes(node.init.type)) {
+      const localName = namesFromPattern(node.id)[0] || owner
+      visit(node.init, localName)
+      return
+    }
+    if (currentOwner && (node.type === 'CallExpression' || node.type === 'OptionalCallExpression')) {
+      const target = memberName(node.callee).split('.').pop()
+      if (target && graph.has(currentOwner) && graph.has(target)) graph.get(currentOwner).add(target)
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (['loc','start','end','extra','leadingComments','trailingComments','innerComments','tokens','comments'].includes(key)) continue
+      if (Array.isArray(value)) value.forEach((item) => visit(item, currentOwner))
+      else if (isNode(value)) visit(value, currentOwner)
+    }
+  }
+  visit(ast)
+  return [...graph.entries()].map(([functionName, calls]) => ({ functionName, calls: [...calls] }))
+}
+
 function inferFileRole(path, summary) {
   const lower = String(path || '').toLowerCase()
   if (/\.css$/.test(lower)) return 'スタイルシート'
@@ -172,10 +198,7 @@ export function analyzeSourceFile({ path, source } = {}) {
   const reactComponents = functions
     .filter((item) => /^[A-Z]/.test(item.name) && (jsxCount > 0 || [...jsxElements].length > 0))
     .map((item) => item.name)
-  const functionCallGraph = functions.map((item) => ({
-    functionName: item.name,
-    calls: calls.filter((call) => functionNames.has(call.callee.split('.').pop())).map((call) => call.callee),
-  }))
+  const functionCallGraph = buildFunctionCallGraph(ast, functions)
   const externalReferences = [...usedIdentifiers]
     .filter((name) => !localBindings.has(name) && !BUILTIN_GLOBALS.has(name))
     .sort()
