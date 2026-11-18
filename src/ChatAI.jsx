@@ -12,8 +12,9 @@ import {
   analyzeKnowledge,
 } from './ai/knowledgeBase'
 import {
-  processLearningMessage,
-} from './ai/learningService'
+  runAutonomousIntelligenceCycle,
+  scheduleAutonomousHistoryLearning,
+} from './ai/autonomousIntelligence'
 import {
   searchPersonalKnowledge,
 } from './ai/autonomousLearning'
@@ -751,6 +752,13 @@ function ChatAI({
     initialMessage,
   ])
 
+  const messagesRef = useRef(messages)
+  const historyLearningUserRef = useRef(null)
+
+  useEffect(() => {
+    messagesRef.current = messages
+  }, [messages])
+
   const [isLoadingMessages, setIsLoadingMessages] =
     useState(true)
 
@@ -874,6 +882,26 @@ function ChatAI({
       isMounted = false
     }
   }, [userId])
+
+  // 読み込んだ本人の会話履歴を、アプリが利用可能な間に少しずつ個人学習へ反映する。
+  // 履歴全文を共有せず、抽出した学習メモだけを本人のpersonal_knowledgeへ保存する。
+  useEffect(() => {
+    if (!userId || isLoadingMessages) return
+    if (historyLearningUserRef.current === userId) return
+
+    historyLearningUserRef.current = userId
+    const cancelHistoryLearning = scheduleAutonomousHistoryLearning({
+      messages: messagesRef.current,
+      maxPairs: 12,
+      onProgress: ({ processed, total }) => {
+        if (processed === total && total > 0) {
+          console.info('🌱 過去の会話から個人用学習メモを整理しました。', { processed, total })
+        }
+      },
+    })
+
+    return cancelHistoryLearning
+  }, [userId, isLoadingMessages])
 
   // ===================================
   // 9. 長期記憶を読み込む
@@ -2638,39 +2666,8 @@ function ChatAI({
       return
     }
 
-    // ===================================
-    // 自律学習：会話から候補を抽出して保存
-    // ===================================
-
-    // 学習処理はチャット本体と分離して実行する。
-    // 保存に失敗しても通常の回答処理には影響させない。
-    processLearningMessage(message)
-      .then((result) => {
-        if (result?.success) {
-          if (result.savedCount > 0) {
-            console.log(
-              '🌱 自律学習：知識を保存したよ！',
-              result
-            )
-          } else {
-            console.log(
-              '🌱 自律学習：今回のメッセージに保存候補はなかったよ。'
-            )
-          }
-        } else {
-          console.warn(
-            '自律学習の保存結果:',
-            result
-          )
-        }
-      })
-      .catch((error) => {
-        console.error(
-          '自律学習処理に失敗したけれど、チャットは続行するよ:',
-          error
-        )
-      })
-
+    // 会話の回答が完成した後に、質問と回答をまとめて自律学習へ渡す。
+    // これにより、単なる質問文だけでなく復習用メモ候補も作成できる。
     try {
       const parsedRequest =
         parseJapaneseRequest(message, messages) || {}
@@ -3396,6 +3393,27 @@ function ChatAI({
           )
         }
       }
+
+      // ===================================
+      // 自律知能：会話から個人用知識を自動整理
+      // ===================================
+      // 生の会話履歴を他ユーザーへ共有せず、本人の個人知識だけを更新する。
+      void runAutonomousIntelligenceCycle({
+        userMessage: message,
+        assistantMessage: responseMessage?.text || '',
+      }).then((learningResult) => {
+        if (learningResult?.savedKnowledge || learningResult?.explicitLearning?.savedCount > 0) {
+          console.info('🌱 自律知能：会話から学習メモを更新しました。', {
+            savedKnowledge: learningResult.savedKnowledge,
+            explicitSavedCount: learningResult.explicitLearning?.savedCount || 0,
+          })
+        }
+        if (learningResult?.errors?.length) {
+          console.warn('自律学習の一部をスキップしました。', learningResult.errors)
+        }
+      }).catch((learningError) => {
+        console.warn('自律学習をスキップしました。チャット回答は維持します。', learningError)
+      })
 
       // すぐに回答できた場合だけ、思考表示を最低700ms保つ。
       const minimumThinkingMs = 700
