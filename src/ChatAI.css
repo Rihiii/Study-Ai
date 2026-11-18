@@ -299,3 +299,21 @@
   line-height: 0;
   vertical-align: super;
 }
+
+
+/* 23j116専用：AIチャット内に残る緑色アクセントを紫に統一 */
+body.host-account-body .chat-back,
+body.host-account-body .chat-avatar,
+body.host-account-body .chat-small-avatar { background:#eee5ff !important; color:#6d28d9 !important; }
+body.host-account-body .chat-header-info strong { color:#54258f !important; }
+body.host-account-body .chat-message.user .chat-bubble,
+body.host-account-body .chat-input-area button { background:#6d28d9 !important; color:#fff !important; }
+body.host-account-body .chat-input-area input { border-color:#dfd1f6 !important; background:#fcfaff !important; color:#35234f !important; caret-color:#7c3aed !important; }
+body.host-account-body .chat-input-area input:focus,
+body.host-account-body .ai-written-input:focus { border-color:#8b5cf6 !important; }
+body.host-account-body .ai-written-input { border-color:#dfd1f6 !important; background:#fcfaff !important; color:#35234f !important; }
+body.host-account-body .ai-explanation { border-color:#dfd1f6 !important; background:#f0e9ff !important; color:#35234f !important; }
+body.host-account-body .ai-explanation strong,
+body.host-account-body .chat-quick-heading { color:#6d28d9 !important; }
+body.host-account-body .chat-quick-actions button { border-color:#dfd1f6 !important; background:#f7f3ff !important; color:#6d28d9 !important; }
+body.host-account-body .chat-quick-actions button:hover:not(:disabled) { background:#eee5ff !important; }
