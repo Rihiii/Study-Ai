@@ -22,14 +22,14 @@ function normalizePhrase(value: string) {
 }
 
 function containsPrivateData(value: string) {
+  const normalized = value.normalize("NFKC")
   return [
     /\b[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}\b/,
     /(?:password|パスワード|暗証番号)\s*[:：=]?\s*\S+/i,
     /\b\d{10,}\b/,
-    /(?:電話番号|携帯番号)\s*[:：=]?\s*[0-9０-９-]{8,}/,
-  ].some((pattern) => pattern.test(value))
+    /(?:電話番号|携帯番号)\s*[:：=]?\s*[0-9-]{8,}/,
+  ].some((pattern) => pattern.test(normalized))
 }
-
 function cleanStrings(value: unknown, maxItems = 8, maxLength = 80) {
   if (!Array.isArray(value)) return []
   return [...new Set(value
