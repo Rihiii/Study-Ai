@@ -1068,7 +1068,91 @@ function ChatAI({
     return map
   }, [questions])
 
-  // 学習履歴に保存されたIDの形式揺れを吸収して問題データを取得する。
+  // 過去の出題チャットに保存された問題データを使い、
+  // 古い問題IDと現在登録されている問題を問題文ベースで照合する。
+  // 同じ問題文が複数ある場合は誤紐付けを防ぐため照合しない。
+  const archivedQuestionAliases = useMemo(() => {
+    const createSignature = (question, includeDetails = true) => {
+      const prompt = normalizeText(question?.question || '')
+      if (!prompt) return ''
+
+      const category = normalizeCategory(
+        question?.category || question?.subject || ''
+      )
+      const options = Array.isArray(question?.options)
+        ? question.options.map((option) => normalizeText(option)).join('|')
+        : ''
+      const answer = normalizeText(question?.answer || '')
+
+      return includeDetails
+        ? `${category}::${prompt}::${options}::${answer}`
+        : `${category}::${prompt}`
+    }
+
+    const currentByDetailedSignature = new Map()
+    const currentByPromptSignature = new Map()
+
+    const addCandidate = (map, signature, question) => {
+      if (!signature) return
+      const candidates = map.get(signature) || []
+      candidates.push(question)
+      map.set(signature, candidates)
+    }
+
+    questions.forEach((question) => {
+      addCandidate(
+        currentByDetailedSignature,
+        createSignature(question, true),
+        question
+      )
+      addCandidate(
+        currentByPromptSignature,
+        createSignature(question, false),
+        question
+      )
+    })
+
+    const aliases = new Map()
+
+    messages.forEach((message) => {
+      if (message?.type !== 'questions' || !Array.isArray(message.questions)) return
+
+      message.questions.forEach((archivedQuestion) => {
+        const identifiers = [
+          archivedQuestion?.cloudId,
+          archivedQuestion?.id,
+          archivedQuestion?.questionId,
+          archivedQuestion?.question_id,
+        ].filter((value) => value !== null && value !== undefined && String(value).trim())
+
+        if (!identifiers.length) return
+
+        const detailedMatches =
+          currentByDetailedSignature.get(createSignature(archivedQuestion, true)) || []
+        const promptMatches =
+          currentByPromptSignature.get(createSignature(archivedQuestion, false)) || []
+
+        // 詳細一致を優先。詳細一致が一意でなければ、問題文一致も一意の場合のみ採用。
+        const matchedQuestion = detailedMatches.length === 1
+          ? detailedMatches[0]
+          : detailedMatches.length === 0 && promptMatches.length === 1
+            ? promptMatches[0]
+            : null
+
+        if (!matchedQuestion) return
+
+        identifiers.forEach((identifier) => {
+          const key = String(identifier).trim()
+          aliases.set(key, matchedQuestion)
+          aliases.set(key.toLowerCase(), matchedQuestion)
+        })
+      })
+    })
+
+    return aliases
+  }, [questions, messages])
+
+  // 学習履歴に保存されたIDを、現在の問題ID・過去の出題データの順に照合する。
   const getLinkedQuestion = (record) => {
     const identifiers = [
       record?.question_id,
@@ -1086,7 +1170,9 @@ function ChatAI({
 
       const linked =
         questionMap.get(key) ||
-        questionMap.get(key.toLowerCase())
+        questionMap.get(key.toLowerCase()) ||
+        archivedQuestionAliases.get(key) ||
+        archivedQuestionAliases.get(key.toLowerCase())
 
       if (linked) return linked
     }
@@ -1674,9 +1760,18 @@ function ChatAI({
 
     // 学習履歴を使い、間違いが多い問題を優先する。
     // 未回答問題も候補に残し、同じ問題ばかりにならないようにする。
+    const recordsWithCurrentQuestionIds = studyRecords.map((record) => {
+      const linkedQuestion = getLinkedQuestion(record)
+      const currentQuestionId = linkedQuestion?.cloudId ?? linkedQuestion?.id
+
+      return currentQuestionId != null
+        ? { ...record, question_id: String(currentQuestionId) }
+        : record
+    })
+
     const adaptivePool = rankAdaptiveQuestions(
       pool,
-      studyRecords,
+      recordsWithCurrentQuestionIds,
       pool.length
     )
 
@@ -1695,17 +1790,16 @@ function ChatAI({
     let correct = 0
 
     studyRecords.forEach((record) => {
-      const question = questionMap.get(
-        String(record.question_id)
-      )
+      const question = getLinkedQuestion(record)
 
       if (!question) return
 
       const subject =
         getQuestionCategory(question) || '未分類'
 
+      // 古いIDで記録された回答も、現在の問題IDにまとめて集計する。
       const questionId = String(
-        record.question_id
+        question.cloudId ?? question.id ?? record.question_id
       )
 
       if (!subjectStats[subject]) {
