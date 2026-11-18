@@ -92,7 +92,7 @@ function isStudyQuestion(query) {
 
 function isUsableAnswer(answer) {
   const text = normalize(answer)
-  if (text.length < 80 || text.length > 10000) return false
+  if (text.length < 60 || text.length > 10000) return false
   if (containsSensitivePattern(text)) return false
   if (GENERIC_ANSWER_MARKERS.some((marker) => text.includes(marker))) return false
   if (/^(?:もちろん|はい|いいえ|わかった|了解)[！!。\s]*$/u.test(text)) return false
