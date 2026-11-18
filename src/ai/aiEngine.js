@@ -537,57 +537,47 @@ export function detectDifficulty(message) {
 function isQuestionRequest(message) {
   const text = compactText(message)
 
+  // 出題を明確に断っている場合は、出題依頼として扱わない。
+  const isNegated =
+    /(?:問題|クイズ|出題|テスト|練習|演習).{0,16}(?:出さないで|出さなくていい|出すな|作らないで|いらない|不要|やめて)/.test(text) ||
+    /(?:出題|問題作成|テスト).{0,10}(?:しないで|しなくていい|しなくてよい)/.test(text)
+
+  if (isNegated) return false
+
   const questionWords = [
-    '問題',
-    'クイズ',
-    '出題',
-    'テスト',
-    '練習',
+    '問題', 'クイズ', '出題', 'テスト', '練習', '演習',
+    '小テスト', '確認テスト', '確認問題', '模擬試験',
+    '模試', 'ドリル', '一問一答', '腕試し', '実力試し',
   ]
 
   const actionWords = [
-    '出して',
-    'だして',
-    'ちょうだい',
-    'ください',
-    'お願い',
-    '作って',
-    'つくって',
-    '作成',
-    '解きたい',
-    'やりたい',
-    '挑戦したい',
-    '出題して',
+    '出して', 'だして', 'ちょうだい', 'ください', 'お願い',
+    '作って', 'つくって', '作成', '解きたい', '解かせて',
+    'やりたい', 'したい', 'させて', '取り組みたい',
+    '挑戦したい', '受けたい', '始めたい', '出題して',
+    '試したい', '練習させて',
   ]
 
-  const hasQuestionWord = containsAny(
-    text,
-    questionWords
-  )
+  // 「腕試ししたい」など、問題という単語を使わない自然な依頼。
+  const implicitPracticePhrases = [
+    '腕試ししたい', '実力を試したい', '実力試したい',
+    '理解度を確認したい', '理解度チェック', '力試ししたい',
+    '問題に挑戦したい', '問題に取り組みたい',
+    '何か解きたい', '何問か解きたい', 'テストして',
+    'テストしてほしい', '小テストして', '模試を受けたい',
+    '演習したい', '演習をしたい', '練習問題に取り組みたい',
+  ]
 
-  const hasCount =
-    /(?:\d{1,3}|[一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])問/.test(
-      text
-    )
-
-  const hasActionWord = containsAny(
-    text,
-    actionWords
-  )
-
-  if (
-    (!hasQuestionWord && !hasCount) ||
-    !hasActionWord
-  ) {
-    return false
+  if (containsAny(text, implicitPracticePhrases)) {
+    return true
   }
 
-  const isOnlyNegative =
-    /(?:問題|クイズ|出題|テスト|練習).{0,12}(?:出さないで|出さなくていい|出すな|作らないで)/.test(
-      text
-    )
+  const hasQuestionWord = containsAny(text, questionWords)
+  const hasCount =
+    /(?:\d{1,3}|[一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])問/.test(text)
+  const hasActionWord = containsAny(text, actionWords)
 
-  return !isOnlyNegative
+  return (hasQuestionWord || hasCount) && hasActionWord
 }
 
 // ===================================
