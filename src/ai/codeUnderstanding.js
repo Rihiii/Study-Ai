@@ -24,13 +24,13 @@ function isNode(value) {
   return Boolean(value && typeof value === 'object' && typeof value.type === 'string')
 }
 
-function walk(node, visitor, parent = null, parentKey = '') {
+function walk(node, visitor, parent = null) {
   if (!isNode(node)) return
-  visitor(node, parent, parentKey)
+  visitor(node, parent)
   for (const [key, value] of Object.entries(node)) {
     if (['loc','start','end','extra','leadingComments','trailingComments','innerComments','tokens','comments'].includes(key)) continue
-    if (Array.isArray(value)) value.forEach((item) => walk(item, visitor, node, key))
-    else if (isNode(value)) walk(value, visitor, node, key)
+    if (Array.isArray(value)) value.forEach((item) => walk(item, visitor, node))
+    else if (isNode(value)) walk(value, visitor, node)
   }
 }
 
@@ -112,13 +112,11 @@ export function analyzeSourceFile({ path, source } = {}) {
   const calls = []
   const jsxElements = new Set()
   const hooks = new Set()
-  const identifiers = new Set()
   const localBindings = new Set()
   const usedIdentifiers = new Set()
-  const functionNames = new Set()
   let jsxCount = 0
 
-  walk(ast, (node, parent, parentKey) => {
+  walk(ast, (node, parent) => {
     if (node.type === 'VariableDeclarator') {
       const names = getPatternNames(node.id)
       names.forEach((name) => localBindings.add(name))
@@ -130,7 +128,6 @@ export function analyzeSourceFile({ path, source } = {}) {
           params: (node.init.params || []).flatMap((item) => getPatternNames(item)),
           line: node.loc?.start.line ?? null,
         })
-        functionNames.add(name)
       }
     } else if (node.type === 'FunctionDeclaration') {
       const name = node.id?.name || '(anonymous)'
@@ -140,7 +137,6 @@ export function analyzeSourceFile({ path, source } = {}) {
         params: (node.params || []).flatMap((item) => getPatternNames(item)),
         line: node.loc?.start.line ?? null,
       })
-      functionNames.add(name)
     } else if (node.type === 'ClassDeclaration' || node.type === 'ClassExpression') {
       const name = node.id?.name || '(anonymous)'
       if (node.id?.name) localBindings.add(node.id.name)
@@ -182,7 +178,6 @@ export function analyzeSourceFile({ path, source } = {}) {
       if (name?.type === 'JSXIdentifier' && /^[A-Z]/.test(name.name)) jsxElements.add(name.name)
       else if (name?.type === 'JSXMemberExpression') jsxElements.add(getMemberName(name))
     } else if (node.type === 'Identifier') {
-      identifiers.add(node.name)
       if (parent?.type === 'CallExpression' && parent.callee === node) return
       if (parent?.type === 'OptionalCallExpression' && parent.callee === node) return
       if (parent?.type === 'MemberExpression' && parent.property === node && !parent.computed) return
