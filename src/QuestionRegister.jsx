@@ -9,6 +9,7 @@ function QuestionRegister({ onSave, onBack }) {
   const [type, setType] = useState('written')
   const [difficulty, setDifficulty] = useState('normal')
   const [answer, setAnswer] = useState('')
+  const [requiredKeywordsText, setRequiredKeywordsText] = useState('')
   const [explanation, setExplanation] = useState('')
   const [options, setOptions] = useState(['', '', '', ''])
   const [correctAnswers, setCorrectAnswers] = useState([])
@@ -56,12 +57,18 @@ function QuestionRegister({ onSave, onBack }) {
       return
     }
 
-    if (type === 'written' && !answer.trim()) {
-      alert('答えを入力してね！')
+    if ((type === 'written' || type === 'explain') && !answer.trim()) {
+      alert(type === 'explain' ? '模範解答を入力してね！' : '答えを入力してね！')
       return
     }
 
-    if (type !== 'written') {
+    const requiredKeywords = requiredKeywordsText.split(/[\\n,、]/).map((item) => item.trim()).filter(Boolean)
+    if (type === 'explain' && requiredKeywords.length === 0) {
+      alert('必須キーワードを1つ以上入力してね！')
+      return
+    }
+
+    if (type !== 'written' && type !== 'explain') {
       if (options.some((option) => !option.trim())) {
         alert('4つの選択肢をすべて入力してね！')
         return
@@ -86,15 +93,17 @@ function QuestionRegister({ onSave, onBack }) {
       type,
       difficulty,
       answer:
-        type === 'written'
+        type === 'written' || type === 'explain'
           ? answer.trim()
           : options[correctAnswers[0]],
       options:
-        type === 'written'
+        type === 'written' || type === 'explain'
           ? []
           : options.map((option) => option.trim()),
       correctAnswers:
-        type === 'written' ? [] : correctAnswers,
+        type === 'written' || type === 'explain' ? [] : correctAnswers,
+      requiredKeywords: type === 'explain' ? requiredKeywords : [],
+      keywordAliases: {},
       explanation: explanation.trim(),
     }
 
@@ -114,6 +123,7 @@ function QuestionRegister({ onSave, onBack }) {
     setType('written')
     setDifficulty('normal')
     setAnswer('')
+    setRequiredKeywordsText('')
     setExplanation('')
     setOptions(['', '', '', ''])
     setCorrectAnswers([])
@@ -157,6 +167,14 @@ function QuestionRegister({ onSave, onBack }) {
               onClick={() => setType('written')}
             >
               ✏️ 記述
+            </button>
+
+            <button
+              type="button"
+              className={type === 'explain' ? 'selected' : ''}
+              onClick={() => setType('explain')}
+            >
+              🧠 説明せよ
             </button>
 
             <button
@@ -268,17 +286,31 @@ function QuestionRegister({ onSave, onBack }) {
           </p>
         </div>
 
-        {type === 'written' ? (
+        {type === 'written' || type === 'explain' ? (
+          <>
           <div className="form-section">
-            <label>答え</label>
+            <label>{type === 'explain' ? '模範解答' : '答え'}</label>
 
             <textarea
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
-              placeholder="答えを入力してね"
+              placeholder={type === 'explain' ? '説明の模範解答を入力してね' : '答えを入力してね'}
               required
             />
           </div>
+          {type === 'explain' && (
+            <div className="form-section">
+              <label>必須キーワード（1行に1つ）</label>
+              <textarea
+                value={requiredKeywordsText}
+                onChange={(e) => setRequiredKeywordsText(e.target.value)}
+                placeholder={'例：\\n光エネルギー\\n二酸化炭素\\n水\\n養分'}
+                required
+              />
+              <p className="register-help">回答にすべてのキーワードが含まれていれば正解。1つでも不足すると不正解になり、不足したキーワードごとに理由を表示するよ。</p>
+            </div>
+          )}
+          </>
         ) : (
           <div className="form-section">
             <label>選択肢</label>
