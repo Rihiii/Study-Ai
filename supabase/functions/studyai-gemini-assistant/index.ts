@@ -149,54 +149,104 @@ Deno.serve(async (req) => {
 【生徒の解答】\n${userAnswer}
 `
 
-      const controller = new AbortController()
-      const timeout = setTimeout(() => controller.abort(), 20000)
-      let gradingResponse: Response
-      try {
-        gradingResponse = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-goog-api-key": geminiApiKey,
-            },
-            body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ text: gradingPrompt }] }],
-              generationConfig: {
-                temperature: 0,
-                maxOutputTokens: 350,
-                responseMimeType: "application/json",
+      let gradingResult: any = null
+      let lastFailure = "unknown"
+      // 解説を含むJSONが途中で切れないよう、十分な出力枠を確保して最大2回試す。
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 25000)
+        let gradingResponse: Response
+        try {
+          gradingResponse = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": geminiApiKey,
               },
-            }),
-            signal: controller.signal,
-          },
-        )
-      } finally {
-        clearTimeout(timeout)
+              body: JSON.stringify({
+                contents: [{ role: "user", parts: [{ text: gradingPrompt }] }],
+                generationConfig: {
+                  temperature: 0,
+                  maxOutputTokens: 1400,
+                  responseMimeType: "application/json",
+                },
+              }),
+              signal: controller.signal,
+            },
+          )
+        } catch (fetchError) {
+          lastFailure = fetchError instanceof Error && fetchError.name === "AbortError"
+            ? "provider_timeout"
+            : "provider_network_error"
+          console.error("Gemini explanation grading network failure:", lastFailure, String(fetchError).slice(0, 500))
+          if (attempt === 2) {
+            return jsonResponse({ error: "Gemini grading service could not be reached.", code: lastFailure, retryable: true }, 502)
+          }
+          await new Promise((resolve) => setTimeout(resolve, 700))
+          continue
+        } finally {
+          clearTimeout(timeout)
+        }
+
+        if (!gradingResponse.ok) {
+          const providerError = await gradingResponse.text()
+          let providerCode = "GEMINI_PROVIDER_ERROR"
+          try {
+            const parsedError = JSON.parse(providerError)
+            providerCode = String(parsedError?.error?.status || parsedError?.error?.code || providerCode)
+          } catch { /* keep generic provider code */ }
+          console.error("Gemini explanation grading provider error:", JSON.stringify({
+            status: gradingResponse.status,
+            providerCode,
+            body: providerError.slice(0, 1200),
+            attempt,
+            model: geminiModel,
+          }))
+          const retryable = gradingResponse.status === 429 || gradingResponse.status >= 500
+          if (retryable && attempt < 2) {
+            await new Promise((resolve) => setTimeout(resolve, 900))
+            continue
+          }
+          const responseStatus = gradingResponse.status === 429 ? 429 : 502
+          return jsonResponse({
+            error: "Gemini grading request failed.",
+            code: providerCode,
+            providerStatus: gradingResponse.status,
+            retryable,
+          }, responseStatus)
+        }
+
+        const gradingData = await gradingResponse.json()
+        const candidate = gradingData?.candidates?.[0]
+        const gradingText = candidate?.content?.parts
+          ?.map((part: any) => typeof part?.text === "string" ? part.text : "")
+          .join("")
+          .trim()
+        try {
+          gradingResult = JSON.parse(gradingText || "")
+          if (typeof gradingResult?.is_correct === "boolean") break
+          lastFailure = "invalid_json_schema"
+        } catch {
+          lastFailure = candidate?.finishReason === "MAX_TOKENS"
+            ? "response_truncated"
+            : "invalid_json"
+        }
+        console.warn("Gemini explanation grading response invalid:", JSON.stringify({
+          attempt,
+          finishReason: candidate?.finishReason || null,
+          failure: lastFailure,
+          textLength: gradingText?.length || 0,
+        }))
+        if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 500))
       }
-
-      if (!gradingResponse.ok) {
-        const providerError = await gradingResponse.text()
-        console.error("Gemini explanation grading failed:", gradingResponse.status, providerError.slice(0, 1000))
-        return jsonResponse({ error: "Gemini grading request failed." }, 502)
-      }
-
-      const gradingData = await gradingResponse.json()
-      const gradingText = gradingData?.candidates?.[0]?.content?.parts
-        ?.map((part: any) => typeof part?.text === "string" ? part.text : "")
-        .join("")
-        .trim()
-
-      let gradingResult: any
-      try {
-        gradingResult = JSON.parse(gradingText || "")
-      } catch {
-        return jsonResponse({ error: "Gemini grading response could not be parsed." }, 502)
-      }
-
-      if (typeof gradingResult?.is_correct !== "boolean") {
-        return jsonResponse({ error: "Gemini did not return a valid grading verdict." }, 502)
+      if (!gradingResult || typeof gradingResult?.is_correct !== "boolean") {
+        return jsonResponse({
+          error: "Gemini grading response was incomplete or invalid.",
+          code: lastFailure,
+          retryable: true,
+        }, 502)
       }
 
       const confidence = ["high", "medium", "low"].includes(gradingResult.confidence)
