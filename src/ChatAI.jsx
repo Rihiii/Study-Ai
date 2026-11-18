@@ -38,6 +38,20 @@ const normalizeText = (value) =>
 const normalizeAnswer = (value) =>
   normalizeText(value).trim()
 
+
+// 勉強と関係のない露骨な下ネタ・性的な誘いは通常処理に渡さない。
+// 性教育など、学習目的が明確な質問は通常どおり扱う。
+const isInappropriateOffTopicMessage = (message) => {
+  const text = normalizeText(message)
+
+  const educationalContext =
+    /性教育|生殖|受精|妊娠|避妊|性感染症|性に関する学習|性的同意|保健の授業/.test(text)
+
+  if (educationalContext) return false
+
+  return /下ネタ|エロい|エロ|えっち|エッチ|セックス|ちんこ|ちんぽ|まんこ|おっぱい|乳首|フェラ|クンニ|自慰|オナニー|ポルノ|アダルト動画|av女優|av男優|hentai|porn/.test(text)
+}
+
 const MATH_CATEGORIES = [
   '数1',
   '数2',
@@ -2304,8 +2318,61 @@ function ChatAI({
 
     await showThinking(
       'メッセージの内容を分析しています…',
-      'ChatAI.jsx → aiEngine.js'
+      'ChatAI.jsx'
     )
+
+    const userMessage = {
+      role: 'user',
+      text: message,
+    }
+
+    // 勉強と関係のない下ネタは、知識学習・通常回答・未対応フレーズ報告へ渡さない。
+    if (isInappropriateOffTopicMessage(message)) {
+      const responseMessage = {
+        role: 'ai',
+        text:
+          'StudyAIは、ピュアな勉強用アシスタントだよ！🌱\\n' +
+          'そのような内容には反応しないように制限されているよ！！！\\n\\n' +
+          '勉強に関する質問なら、いつでも答えるよ！',
+      }
+
+      try {
+        const { error } = await supabase
+          .from('chat_messages')
+          .insert([
+            {
+              user_id: userId,
+              role: 'user',
+              content: userMessage.text,
+              metadata: null,
+            },
+            {
+              user_id: userId,
+              role: 'assistant',
+              content: responseMessage.text,
+              metadata: null,
+            },
+          ])
+
+        if (error) throw error
+
+        setMessages((prev) => [
+          ...prev,
+          userMessage,
+          responseMessage,
+        ])
+        setInput('')
+      } catch (error) {
+        console.error('メッセージ保存に失敗:', error)
+        alert('メッセージを保存できませんでした。\\n' + error.message)
+      } finally {
+        setIsSending(false)
+        setThinkingStatus('')
+        setThinkingFile('')
+      }
+
+      return
+    }
 
     // ===================================
     // 自律学習：会話から候補を抽出して保存
@@ -2339,11 +2406,6 @@ function ChatAI({
           error
         )
       })
-
-    const userMessage = {
-      role: 'user',
-      text: message,
-    }
 
     try {
       const parsedRequest =
