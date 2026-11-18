@@ -469,7 +469,22 @@ function SelfImprovementPage({ userId, onBack }) {
     setProposalError('')
     const { data, error: insertError } = await supabase
       .from('ai_improvement_proposals')
-      .insert({ user_id: userId, ...draft, status: 'draft' })
+      .insert({
+        user_id: userId,
+        signal_type: draft.signalType,
+        title: draft.title,
+        priority: draft.priority,
+        impact_score: draft.impactScore,
+        confidence: draft.confidence,
+        risk_level: draft.riskLevel,
+        risk_reason: draft.riskReason,
+        target_files: draft.targetFiles,
+        summary: draft.summary,
+        implementation_plan: draft.implementationPlan,
+        test_plan: draft.testPlan,
+        code_generation_prompt: draft.codeGenerationPrompt,
+        status: 'draft',
+      })
       .select('id, signal_type, title, priority, impact_score, confidence, risk_level, risk_reason, target_files, summary, implementation_plan, test_plan, code_generation_prompt, status, created_at')
       .single()
 
