@@ -781,7 +781,7 @@ function SelfImprovementPage({ userId, onBack }) {
                 </div>
                 <p>①対象ファイルを選び、②指示文をコピーしてコード生成を依頼し、③返ってきた完全版コードを貼り付けて保存してね。</p>
                 <label htmlFor="improvement-code-path">対象ファイル</label>
-                <select id="improvement-code-path" value={selectedCodePath} onChange={(event) => setSelectedCodePath(event.target.value)}>
+                <select id="improvement-code-path" value={selectedCodePath} onChange={(event) => { setSelectedCodePath(event.target.value); setProposedCode(''); setCodeCandidateInfo(null); setCodeAnalysis(null); setCodeAnalysisError('') }}>
                   {(activeProposal.target_files || []).map((path) => <option key={path} value={path}>{path}</option>)}
                 </select>
                 <button
