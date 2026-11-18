@@ -3244,7 +3244,7 @@ function ChatAI({
               return text ? `${role}：${text.slice(0, 500)}` : ''
             })
             .filter(Boolean)
-            .join('\\n')
+            .join('\n')
             .slice(-2400)
 
           const physicsContext = [message, recentStudyContext].join(' ')
@@ -3332,6 +3332,10 @@ function ChatAI({
               '数値計算なしの、物理「熱」の記述問題を選んだよ！🌡️\n' +
               '公式に数値を当てはめる問題ではなく、熱の仕組みや理由を文章で説明する問題だよ。\n\n' +
               '答えは自分の言葉で文章にして入力してね！'
+          } else if (foundQuestions.some((question) => question.generatedBy === 'gemini')) {
+            resultText =
+              `保存済みの問題が見つからなかったので、Geminiが物理「${foundQuestions[0]?.chapter || '学習中の単元'}」の問題を新しく作成したよ！🤖🌱\\n` +
+              `今回は${foundQuestions.length}問だよ。答えは文章で入力してね！`
           } else if (isWeaknessReview) {
             resultText =
               `🎯 苦手分野から復習問題を選んだよ！🌱\n\n` +
