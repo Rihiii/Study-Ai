@@ -521,11 +521,11 @@ export function runCodeGenerationSelfTests() {
   const cases = [
     {
       name: '基本構文・分割代入・スプレッド・Null合体',
-      code: "const { name, ...rest } = user;\\nconst list = [...items, 3];\\nconst label = name ?? 'guest';",
+      code: "const { name, ...rest } = user;\nconst list = [...items, 3];\nconst label = name ?? 'guest';",
     },
     {
       name: '関数・アロー関数・async / await・ジェネレーター',
-      code: "function sum(a = 0, ...values) { return values.reduce((x, y) => x + y, a); }\\nconst load = async () => await Promise.resolve(sum(1, 2, 3));\\nfunction* sequence() { yield 1; yield* [2, 3]; }",
+      code: "function sum(a = 0, ...values) { return values.reduce((x, y) => x + y, a); }\nconst load = async () => await Promise.resolve(sum(1, 2, 3));\nfunction* sequence() { yield 1; yield* [2, 3]; }",
     },
     {
       name: 'クラス・継承・private field・static block',
@@ -537,7 +537,7 @@ export function runCodeGenerationSelfTests() {
     },
     {
       name: 'import / export・dynamic import',
-      code: "import main, { helper as assist } from './helper.js';\\nexport const result = assist(main);\\nexport default result;\\nconst lazy = import('./lazy.js');",
+      code: "import main, { helper as assist } from './helper.js';\nexport const result = assist(main);\nexport default result;\nconst lazy = import('./lazy.js');",
     },
     {
       name: 'JSX・Fragment・式の埋め込み',
@@ -545,11 +545,11 @@ export function runCodeGenerationSelfTests() {
     },
     {
       name: 'テンプレートリテラル・正規表現・optional chaining',
-      code: templateSample + "\\nconst match = /study/i.test(user?.name ?? '');",
+      code: templateSample + "\nconst match = /study/i.test(user?.name ?? '');",
     },
     {
       name: 'for / for...in / while / switch',
-      code: "for (let i = 0; i < 2; i++) {}\\nfor (const key in object) {}\\nwhile (ready) { break; }\\nswitch (value) { case 1: break; default: break; }",
+      code: "for (let i = 0; i < 2; i++) {}\nfor (const key in object) {}\nwhile (ready) { break; }\nswitch (value) { case 1: break; default: break; }",
     },
   ]
 
@@ -583,5 +583,6 @@ export const codeGenerationEngine = {
   applySafeSourceEdits,
   createCodeGenerationDraft,
   validateGeneratedCode,
+  runCodeGenerationSelfTests,
   buildFileGenerationPrompt,
 }
