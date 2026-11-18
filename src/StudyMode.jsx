@@ -8,6 +8,7 @@ const QUESTION_COUNTS = [5, 10, 20, 30, 50, 100]
 const EMPTY_ANSWER = {
   userAnswer: '',
   selectedOptions: [],
+  orderedItems: [],
   checked: false,
   recordSaved: false,
 }
@@ -28,10 +29,17 @@ function shuffle(array) {
 function shuffleQuestionOptions(question) {
   if (
     !question ||
-    (question.type !== 'single' && question.type !== 'multiple') ||
     !Array.isArray(question.options) ||
     question.options.length < 2
   ) {
+    return question
+  }
+
+  if (question.type === 'ordering') {
+    return { ...question, options: shuffle(question.options) }
+  }
+
+  if (question.type !== 'single' && question.type !== 'multiple') {
     return question
   }
 
@@ -442,6 +450,9 @@ function StudyMode({
 
   const currentQuestion = studyQuestions[currentIndex]
   const type = currentQuestion?.type || 'written'
+  const orderedItems = type === 'ordering'
+    ? (Array.isArray(currentAnswer.orderedItems) ? currentAnswer.orderedItems : [])
+    : []
 
   // 正誤判定
   const isCorrect = (() => {
@@ -450,26 +461,20 @@ function StudyMode({
     if (type === 'written') {
       return (
         userAnswer.trim().replace(/\s/g, '') ===
-        (currentQuestion.answer || '')
-          .trim()
-          .replace(/\s/g, '')
+        (currentQuestion.answer || '').trim().replace(/\s/g, '')
       )
     }
 
-    const correct = [
-      ...(currentQuestion.correctAnswers || []),
-    ].sort((a, b) => a - b)
+    if (type === 'ordering') {
+      const correctOrder = currentQuestion.correctOrder || []
+      return correctOrder.length === orderedItems.length &&
+        correctOrder.every((item, index) => item === orderedItems[index])
+    }
 
-    const selected = [
-      ...selectedOptions,
-    ].sort((a, b) => a - b)
-
-    return (
-      correct.length === selected.length &&
-      correct.every(
-        (value, index) => value === selected[index]
-      )
-    )
+    const correct = [...(currentQuestion.correctAnswers || [])].sort((a, b) => a - b)
+    const selected = [...selectedOptions].sort((a, b) => a - b)
+    return correct.length === selected.length &&
+      correct.every((value, index) => value === selected[index])
   })()
 
   // 出題日時の記録
@@ -707,6 +712,42 @@ function StudyMode({
       [currentIndex]: {
         ...(prev[currentIndex] || EMPTY_ANSWER),
         selectedOptions: newOptions,
+      },
+    }))
+  }
+
+  // 並べ替え問題：語群から解答欄へ追加
+  const addOrderingItem = (item, targetIndex = orderedItems.length) => {
+    if (checked || orderedItems.includes(item)) return
+    const nextItems = [...orderedItems]
+    nextItems.splice(Math.max(0, Math.min(targetIndex, nextItems.length)), 0, item)
+    setAnswersByQuestion((prev) => ({
+      ...prev,
+      [currentIndex]: { ...(prev[currentIndex] || EMPTY_ANSWER), orderedItems: nextItems },
+    }))
+  }
+
+  // 並べ替え問題：解答欄内の項目を移動
+  const moveOrderingItem = (fromIndex, toIndex) => {
+    if (checked || fromIndex < 0 || toIndex < 0 ||
+      fromIndex >= orderedItems.length || toIndex >= orderedItems.length ||
+      fromIndex === toIndex) return
+    const nextItems = [...orderedItems]
+    const [movedItem] = nextItems.splice(fromIndex, 1)
+    nextItems.splice(toIndex, 0, movedItem)
+    setAnswersByQuestion((prev) => ({
+      ...prev,
+      [currentIndex]: { ...(prev[currentIndex] || EMPTY_ANSWER), orderedItems: nextItems },
+    }))
+  }
+
+  const removeOrderingItem = (item) => {
+    if (checked) return
+    setAnswersByQuestion((prev) => ({
+      ...prev,
+      [currentIndex]: {
+        ...(prev[currentIndex] || EMPTY_ANSWER),
+        orderedItems: orderedItems.filter((value) => value !== item),
       },
     }))
   }
