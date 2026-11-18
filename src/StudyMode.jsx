@@ -386,23 +386,22 @@ function StudyMode({
     ),
   ]
 
-  // 選択カテゴリーに属する章を取得
+  // 選択した教科に属する章だけを取得（問題一覧と同じ仕様）
   const chapters = [
     ...new Set(
       questions
         .filter((q) => {
-          const questionCategory =
-            q.category || '未分類'
+          const questionCategory = q.category || '未分類'
 
           return (
             category === 'すべて' ||
             questionCategory === category
           )
         })
-        .map((q) => q.chapter)
-        .filter((item) => item && item.trim())
+        .map((q) => (typeof q.chapter === 'string' ? q.chapter.trim() : ''))
+        .filter((item) => item && item !== '未分類')
     ),
-  ]
+  ].sort((a, b) => a.localeCompare(b, 'ja'))
 
   // 出題可能な問題を絞り込む
   const availableQuestions = questions.filter((q) => {
