@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
       ? body.conversation.slice(-6).map((item: any) => ({
           role: item?.role === "ai" || item?.role === "assistant" ? "assistant" : "user",
           text: typeof item?.text === "string" ? item.text.slice(0, 700) : "",
-        })).filter((item: any) => item.text)
+        })).filter((item: any) => item.text && !containsPrivateData(item.text))
       : []
     const allowLearning = body?.allowLearning !== false
 
