@@ -13,6 +13,7 @@ import WeakQuestions from './WeakQuestions'
 import ChatAI from './ChatAI'
 import TemplateQuestions from './TemplateQuestions'
 import { analyzeImprovementObservations, buildImprovementProposal } from './ai/selfImprovement'
+import { buildFileGenerationPrompt, validateGeneratedCode } from './ai/codeGeneration'
 
 const HOST_ACCOUNT_EMAIL = '23j116@kaetsuariake.ed.jp'
 
@@ -381,6 +382,12 @@ function AiReportsPage({ reports, loading, error, onBack, onRefresh }) {
 function SelfImprovementPage({ userId, onBack }) {
   const [observations, setObservations] = useState([])
   const [proposals, setProposals] = useState([])
+  const [codeDrafts, setCodeDrafts] = useState([])
+  const [activeProposal, setActiveProposal] = useState(null)
+  const [selectedCodePath, setSelectedCodePath] = useState('')
+  const [proposedCode, setProposedCode] = useState('')
+  const [savingCodeDraft, setSavingCodeDraft] = useState(false)
+  const [codeDraftError, setCodeDraftError] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [proposalError, setProposalError] = useState('')
@@ -396,12 +403,15 @@ function SelfImprovementPage({ userId, onBack }) {
       setError('')
       setProposalError('')
 
-      const [observationResult, proposalResult] = await Promise.all([
+      const [observationResult, proposalResult, codeDraftResult] = await Promise.all([
         supabase.from('ai_improvement_observations')
           .select('id, signal_type, priority, title, summary, metrics, status, created_at')
           .eq('user_id', userId).order('created_at', { ascending: false }).limit(500),
         supabase.from('ai_improvement_proposals')
           .select('id, signal_type, title, priority, impact_score, confidence, risk_level, risk_reason, target_files, summary, implementation_plan, test_plan, code_generation_prompt, status, created_at')
+          .eq('user_id', userId).order('created_at', { ascending: false }).limit(100),
+        supabase.from('ai_improvement_code_drafts')
+          .select('id, proposal_id, file_path, proposed_code, validation_status, validation_report, status, created_at')
           .eq('user_id', userId).order('created_at', { ascending: false }).limit(100),
       ])
 
@@ -419,6 +429,14 @@ function SelfImprovementPage({ userId, onBack }) {
         setProposals([])
       } else {
         setProposals(proposalResult.data || [])
+      }
+      if (codeDraftResult.error) {
+        console.error('コード案の読み込みに失敗:', codeDraftResult.error)
+        setCodeDraftError(codeDraftResult.error.message)
+        setCodeDrafts([])
+      } else {
+        setCodeDrafts(codeDraftResult.data || [])
+        setCodeDraftError('')
       }
       setLoading(false)
     }
@@ -463,6 +481,75 @@ function SelfImprovementPage({ userId, onBack }) {
       setProposals((current) => [data, ...current])
     }
     setSavingSignal('')
+  }
+
+
+  const handleStartCodeGeneration = (proposal) => {
+    if (proposal.status !== 'approved') {
+      alert('先に改善案の「実装準備を承認」を行ってね。')
+      return
+    }
+    const paths = Array.isArray(proposal.target_files) ? proposal.target_files : []
+    if (!paths.length) return alert('対象ファイルが登録されていません。')
+    setActiveProposal(proposal)
+    setSelectedCodePath(paths[0])
+    setProposedCode('')
+    setCodeDraftError('')
+  }
+
+  const handleSaveCodeDraft = async () => {
+    if (!activeProposal || !userId || savingCodeDraft) return
+    const validation = validateGeneratedCode({
+      filePath: selectedCodePath,
+      proposedCode,
+      allowedPaths: activeProposal.target_files || [],
+    })
+    if (!validation.valid) {
+      alert('コード案を保存できません。\\n' + validation.blockingIssues.join('\\n'))
+      return
+    }
+    setSavingCodeDraft(true)
+    setCodeDraftError('')
+    const { data, error: insertError } = await supabase
+      .from('ai_improvement_code_drafts')
+      .insert({
+        user_id: userId,
+        proposal_id: activeProposal.id,
+        file_path: selectedCodePath,
+        proposed_code: proposedCode,
+        validation_status: validation.status,
+        validation_report: validation,
+        status: 'draft',
+      })
+      .select('id, proposal_id, file_path, proposed_code, validation_status, validation_report, status, created_at')
+      .single()
+    if (insertError) {
+      console.error('コード案の保存に失敗:', insertError)
+      setCodeDraftError(insertError.message)
+      alert('コード案を保存できませんでした。Stage 4のSQLが実行済みか確認してね。')
+    } else {
+      setCodeDrafts((current) => [data, ...current])
+      setProposedCode('')
+      alert('コード案を保存したよ！まだ元のファイルには反映されていません。')
+    }
+    setSavingCodeDraft(false)
+  }
+
+  const handleCodeDraftStatus = async (draft, nextStatus) => {
+    const labels = { reviewed: '確認済み', approved: 'コード案を承認', rejected: '却下' }
+    if (!window.confirm('このコード案を「' + labels[nextStatus] + '」にしますか？\\n\\nGitHubのファイルは変更されません。')) return
+    const { error: updateError } = await supabase
+      .from('ai_improvement_code_drafts')
+      .update({ status: nextStatus })
+      .eq('id', draft.id)
+      .eq('user_id', userId)
+    if (updateError) {
+      alert('状態を更新できませんでした: ' + updateError.message)
+      return
+    }
+    setCodeDrafts((current) => current.map((item) =>
+      item.id === draft.id ? { ...item, status: nextStatus } : item
+    ))
   }
 
   const handleProposalStatus = async (proposal, nextStatus) => {
@@ -599,6 +686,80 @@ function SelfImprovementPage({ userId, onBack }) {
                   </div>
                 )}
                 {proposal.status === 'approved' && <p className="self-improvement-approved-note">承認済み。コード変更はまだ行われていません。</p>}
+              </article>
+            ))}
+          </section>
+
+
+          <section className="self-improvement-code-generation">
+            <h3>STEP 4 / STAGE 4：修正版コードの生成・検証</h3>
+            <p>承認済みの改善案からファイル別の生成指示を作り、生成された完全版コードを保存します。</p>
+            <div className="self-improvement-approved-list">
+              {proposals.filter((proposal) => proposal.status === 'approved').length === 0 ? (
+                <p>コード生成を始めるには、先に改善案を承認してください。</p>
+              ) : proposals.filter((proposal) => proposal.status === 'approved').map((proposal) => (
+                <article key={proposal.id}>
+                  <strong>{proposal.title}</strong>
+                  <span>{(proposal.target_files || []).length}ファイルが対象</span>
+                  <button type="button" onClick={() => handleStartCodeGeneration(proposal)}>この改善案のコード生成を開始</button>
+                </article>
+              ))}
+            </div>
+            {activeProposal && (
+              <div className="self-improvement-code-editor">
+                <div className="self-improvement-code-editor-heading">
+                  <strong>コード生成ワークスペース</strong>
+                  <button type="button" onClick={() => setActiveProposal(null)}>閉じる</button>
+                </div>
+                <p>①対象ファイルを選び、②指示文をコピーしてコード生成を依頼し、③返ってきた完全版コードを貼り付けて保存してね。</p>
+                <label htmlFor="improvement-code-path">対象ファイル</label>
+                <select id="improvement-code-path" value={selectedCodePath} onChange={(event) => setSelectedCodePath(event.target.value)}>
+                  {(activeProposal.target_files || []).map((path) => <option key={path} value={path}>{path}</option>)}
+                </select>
+                <button type="button" className="self-improvement-prompt-copy" onClick={() => {
+                  const prompt = buildFileGenerationPrompt(activeProposal, selectedCodePath)
+                  if (!navigator.clipboard?.writeText) {
+                    alert('コピー機能が使えません。表示した指示文を長押ししてコピーしてね。')
+                    return
+                  }
+                  navigator.clipboard.writeText(prompt)
+                    .then(() => alert('このファイル専用のコード生成指示をコピーしたよ！'))
+                    .catch(() => alert('コピーできませんでした。もう一度試してね。'))
+                }}>このファイルのコード生成指示をコピー</button>
+                <details className="self-improvement-code-prompt">
+                  <summary>生成指示の内容を確認</summary>
+                  <pre>{buildFileGenerationPrompt(activeProposal, selectedCodePath)}</pre>
+                </details>
+                <label htmlFor="improvement-generated-code">生成された完全版コード</label>
+                <textarea id="improvement-generated-code" value={proposedCode} onChange={(event) => setProposedCode(event.target.value)} placeholder="生成されたファイル全体のコードを貼り付けてね。コードフェンスや説明文は含めないでね。" rows={12} spellCheck={false} />
+                <button type="button" className="self-improvement-save-code" onClick={handleSaveCodeDraft} disabled={savingCodeDraft || !proposedCode.trim()}>
+                  {savingCodeDraft ? '検査・保存中...' : 'コード案を簡易検査して保存'}
+                </button>
+                {codeDraftError && <p className="self-improvement-code-error">{codeDraftError}</p>}
+                <small>簡易検査は入力形式の確認です。構文・ビルド・実機動作を保証するものではありません。</small>
+              </div>
+            )}
+          </section>
+
+          <section className="self-improvement-code-drafts">
+            <h3>保存したコード案</h3>
+            {codeDrafts.length === 0 ? <p>まだコード案はありません。</p> : codeDrafts.map((draft) => (
+              <article key={draft.id}>
+                <div className="self-improvement-card-top">
+                  <strong>{draft.file_path}</strong>
+                  <span>{draft.status === 'approved' ? 'コード案承認済み' : draft.status === 'reviewed' ? '確認済み' : draft.status === 'rejected' ? '却下' : '確認待ち'}</span>
+                </div>
+                <p>簡易検査：{draft.validation_status === 'ready' ? '形式チェック通過' : draft.validation_status === 'caution' ? '要確認' : '問題あり'}</p>
+                <details><summary>保存されたコードを表示</summary><pre>{draft.proposed_code}</pre></details>
+                {draft.validation_report?.note && <small>{draft.validation_report.note}</small>}
+                {draft.status === 'draft' && (
+                  <div className="self-improvement-review-actions">
+                    <button type="button" onClick={() => handleCodeDraftStatus(draft, 'reviewed')}>確認済みにする</button>
+                    <button type="button" onClick={() => handleCodeDraftStatus(draft, 'approved')}>コード案を承認</button>
+                    <button type="button" onClick={() => handleCodeDraftStatus(draft, 'rejected')}>却下</button>
+                  </div>
+                )}
+                {draft.status === 'approved' && <p className="self-improvement-approved-note">コード案は承認済み。GitHubの元ファイルにはまだ反映されていません。</p>}
               </article>
             ))}
           </section>
