@@ -434,3 +434,34 @@
   font-size: 12px;
   line-height: 1.6;
 }
+
+
+/* 23j116専用：問題一覧・編集画面の紫テーマ最終上書き */
+body.host-account-body .list-page { background:#f7f3ff !important; color:#35234f !important; }
+body.host-account-body .list-header h2,
+body.host-account-body .list-category-section h3,
+body.host-account-body .list-section-heading h3,
+body.host-account-body .list-empty h3 { color:#54258f !important; }
+body.host-account-body .list-intro { background:linear-gradient(120deg,#54258f,#8b5cf6) !important; color:#fff !important; }
+body.host-account-body .list-count { background:#eee5ff !important; color:#6d28d9 !important; }
+body.host-account-body .category-chip,
+body.host-account-body .list-page .category-chip { border-color:#dfd1f6 !important; background:#fff !important; color:#6d28d9 !important; }
+body.host-account-body .category-chip.active,
+body.host-account-body .list-page .category-chip.active { border-color:#6d28d9 !important; background:#6d28d9 !important; color:#fff !important; }
+body.host-account-body .question-category { background:#f0e9ff !important; color:#6d28d9 !important; }
+body.host-account-body .question-expand,
+body.host-account-body .question-answer-area strong { color:#6d28d9 !important; }
+body.host-account-body .question-edit-form { background:#fcfaff !important; border-color:#dfd1f6 !important; }
+body.host-account-body .question-edit-form h3,
+body.host-account-body .question-edit-form label { color:#54258f !important; }
+body.host-account-body .question-edit-form textarea,
+body.host-account-body .question-edit-form select,
+body.host-account-body .question-edit-form input[type="text"] { background:#fcfaff !important; border-color:#dfd1f6 !important; color:#35234f !important; }
+body.host-account-body .edit-option-row input[type="checkbox"] { accent-color:#7c3aed !important; }
+body.host-account-body .edit-option-row button,
+body.host-account-body .edit-add-option,
+body.host-account-body .question-edit-button,
+body.host-account-body .edit-save { background:#eee5ff !important; border-color:#dfd1f6 !important; color:#6d28d9 !important; }
+body.host-account-body .edit-save { background:#6d28d9 !important; color:#fff !important; }
+body.host-account-body .list-page .chapter-filter-title { color:#54258f !important; }
+body.host-account-body .list-page .chapter-filter-empty { color:#917fa9 !important; }
