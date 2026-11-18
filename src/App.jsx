@@ -22,6 +22,7 @@ import {
   generateImprovementCodeCandidate,
 } from './ai/codeGeneration'
 import { analyzeSourceFile, analyzeProjectSources } from './ai/codeUnderstanding'
+import { buildDevelopmentReasoningReport, validateDevelopmentReasoningReport, runDevelopmentReasoningSelfTests } from './ai/developmentReasoning'
 
 const HOST_ACCOUNT_EMAIL = '23j116@kaetsuariake.ed.jp'
 
@@ -406,6 +407,9 @@ function SelfImprovementPage({ userId, onBack }) {
   const [understandingReport, setUnderstandingReport] = useState(null)
   const [understandingError, setUnderstandingError] = useState('')
   const [understandingLoading, setUnderstandingLoading] = useState(false)
+  const [developmentReasoningReport, setDevelopmentReasoningReport] = useState(null)
+  const [developmentReasoningTests, setDevelopmentReasoningTests] = useState(null)
+  const [developmentReasoningError, setDevelopmentReasoningError] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [proposalError, setProposalError] = useState('')
@@ -537,6 +541,9 @@ function SelfImprovementPage({ userId, onBack }) {
         }
       }
       setUnderstandingReport(report)
+      setDevelopmentReasoningError('')
+      setDevelopmentReasoningReport(buildDevelopmentReasoningReport(report))
+      setDevelopmentReasoningTests(runDevelopmentReasoningSelfTests())
     } catch (error) {
       setUnderstandingError(error.message || 'コード理解に失敗しました。')
     } finally {
@@ -840,6 +847,74 @@ function SelfImprovementPage({ userId, onBack }) {
                 <strong>解析上の注意</strong><ul>{understandingReport.limitations.map((item) => <li key={item}>{item}</li>)}</ul>
               </div>
             )}
+          </section>
+
+          <section className="self-improvement-development-reasoning">
+            <h3>STEP 4 / STAGE 6：開発推論エンジン</h3>
+            <p>コード理解レポートを根拠に、依存関係・ファイル構成・保守性・テスト不足の可能性をルールベースで分析します。コードは変更しません。</p>
+            {!understandingReport ? (
+              <div className="self-improvement-empty">先に「既存コード理解エンジン」で複数ファイルを解析してください。</div>
+            ) : developmentReasoningError ? (
+              <p className="self-improvement-code-error">{developmentReasoningError}</p>
+            ) : developmentReasoningReport ? (
+              <>
+                <div className="self-improvement-evaluation">
+                  <span>解析ファイル<strong>{developmentReasoningReport.metrics.analyzedFiles}</strong></span>
+                  <span>改善候補<strong>{developmentReasoningReport.metrics.findings}</strong></span>
+                  <span>優先度：高<strong>{developmentReasoningReport.metrics.high}</strong></span>
+                  <span>循環依存<strong>{developmentReasoningReport.metrics.dependencyCycles}</strong></span>
+                  <span>未解決import<strong>{developmentReasoningReport.metrics.unresolvedImports}</strong></span>
+                </div>
+                <p>{developmentReasoningReport.summary}</p>
+                {developmentReasoningReport.findings.length === 0 ? (
+                  <div className="self-improvement-empty">現在のルールでは明確な改善候補を検出しませんでした。問題が存在しないことを保証するものではありません。</div>
+                ) : (
+                  <div className="self-improvement-development-findings">
+                    {developmentReasoningReport.findings.map((finding) => (
+                      <article className="self-improvement-development-finding" key={finding.id}>
+                        <div className="self-improvement-card-top">
+                          <span className={`self-improvement-priority ${finding.priority}`}>優先度：{finding.priority === 'high' ? '高' : finding.priority === 'medium' ? '中' : '通常'}</span>
+                          <span>{finding.category}</span>
+                        </div>
+                        <h4>{finding.title}</h4>
+                        <p>{finding.summary}</p>
+                        <strong>検出根拠</strong>
+                        <ul>{finding.evidence.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                        <strong>推奨する対応</strong>
+                        <p>{finding.recommendation}</p>
+                        <details>
+                          <summary>実装手順・確認テスト</summary>
+                          <strong>実装手順</strong>
+                          <ol>{finding.implementationSteps.map((step, index) => <li key={index}>{step}</li>)}</ol>
+                          <strong>確認テスト</strong>
+                          <ul>{finding.tests.map((test, index) => <li key={index}>{test}</li>)}</ul>
+                          <p>対象ファイル：{finding.affectedFiles.join(' / ') || '特定なし'}</p>
+                          <p>信頼度：{finding.confidence === 'high' ? '高' : finding.confidence === 'medium' ? '中' : '低'} ・ リスク：{finding.risk === 'high' ? '高' : finding.risk === 'medium' ? '中' : '低'}</p>
+                        </details>
+                      </article>
+                    ))}
+                  </div>
+                )}
+                <div className="self-improvement-code-analysis">
+                  <strong>推論エンジン自己テスト</strong>
+                  {developmentReasoningTests && (
+                    <p>{developmentReasoningTests.passed}/{developmentReasoningTests.total} 件成功 ・ 失敗 {developmentReasoningTests.failed}件</p>
+                  )}
+                  <button type="button" className="self-improvement-prompt-copy" onClick={() => {
+                    const result = runDevelopmentReasoningSelfTests()
+                    setDevelopmentReasoningTests(result)
+                  }}>自己テストを再実行</button>
+                  {developmentReasoningTests?.results?.map((test) => (
+                    <p key={test.name}>{test.passed ? '✓' : '✕'} {test.name}{test.error ? '：' + test.error : ''}</p>
+                  ))}
+                  <p>{validateDevelopmentReasoningReport(developmentReasoningReport).note}</p>
+                </div>
+                <details className="self-improvement-code-prompt">
+                  <summary>このエンジンの制約</summary>
+                  <ul>{developmentReasoningReport.limitations.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                </details>
+              </>
+            ) : null}
           </section>
 
           <section className="self-improvement-code-generation">
