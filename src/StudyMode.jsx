@@ -422,7 +422,7 @@ function StudyMode({
       format === 'all' ||
       (format === 'written' && questionType === 'written') ||
       (format === 'explain' && questionType === 'explain') ||
-      (format === 'choice' && questionType !== 'written' && questionType !== 'ordering') ||
+      (format === 'choice' && questionType !== 'written' && questionType !== 'explain' && questionType !== 'ordering') ||
       (format === 'ordering' && questionType === 'ordering')
 
     const questionDifficulty =
