@@ -3406,6 +3406,7 @@ function ChatAI({
           responseMessage.text.includes(
             '説明したい単元や用語をもう少し具体的に教えてね。'
           )
+          )
         )
 
       const improvementCandidates = detectImprovementOpportunities({
