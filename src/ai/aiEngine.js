@@ -32,6 +32,35 @@ export function normalizeText(message) {
     .trim()
 }
 
+// 記述問題の正解表記に付いた略称・補足（例：甲状腺刺激ホルモン（TSH））を
+// 別表記としても認める。括弧内外のどちらかが一致すれば正解とする。
+export function isWrittenAnswerCorrect(userAnswer, correctAnswer) {
+  const normalizeForComparison = (value) =>
+    String(value ?? '')
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\s　]/g, '')
+      .replace(/[！!？?。、,.「」『』（）()【】［］\[\]・:：]/g, '')
+
+  const getVariants = (value) => {
+    const raw = String(value ?? '').normalize('NFKC').trim()
+    if (!raw) return []
+
+    const variants = [normalizeForComparison(raw)]
+    const suffix = raw.match(/^(.*?)\s*\(([^()]+)\)\s*$/)
+
+    if (suffix) {
+      variants.push(normalizeForComparison(suffix[1]))
+      variants.push(normalizeForComparison(suffix[2]))
+    }
+
+    return [...new Set(variants.filter(Boolean))]
+  }
+
+  const accepted = new Set(getVariants(correctAnswer))
+  return getVariants(userAnswer).some((variant) => accepted.has(variant))
+}
+
 function compactText(message) {
   return normalizeText(message).replace(/\s+/g, '')
 }
