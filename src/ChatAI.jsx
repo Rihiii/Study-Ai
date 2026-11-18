@@ -1031,20 +1031,34 @@ function ChatAI({
     [questions]
   )
 
-  const questionMap = useMemo(
-    () =>
-      new Map(
-        questions.map((question, index) => [
-          String(
-            question.cloudId ??
-            question.id ??
-            index
-          ),
-          question,
-        ])
-      ),
-    [questions]
-  )
+  // クラウドIDと元の問題IDの両方で検索できるようにする。
+  // 旧形式の学習記録には question.id、新形式には question.cloudId が
+  // 保存されている場合があるため、片方だけをキーにしない。
+  const questionMap = useMemo(() => {
+    const map = new Map()
+
+    questions.forEach((question, index) => {
+      const identifiers = [
+        question?.cloudId,
+        question?.id,
+        question?.questionId,
+        question?.question_id,
+      ]
+
+      identifiers.forEach((identifier) => {
+        if (identifier === null || identifier === undefined) return
+        const key = String(identifier).trim()
+        if (key) map.set(key, question)
+      })
+
+      // IDがない特殊な問題だけ、配列位置を補助キーにする。
+      if (identifiers.every((identifier) => identifier == null)) {
+        map.set(String(index), question)
+      }
+    })
+
+    return map
+  }, [questions])
 
   // ===================================
   // 12. 教科名からカテゴリーを取得
