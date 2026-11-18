@@ -317,3 +317,30 @@ body.host-account-body .ai-explanation strong,
 body.host-account-body .chat-quick-heading { color:#6d28d9 !important; }
 body.host-account-body .chat-quick-actions button { border-color:#dfd1f6 !important; background:#f7f3ff !important; color:#6d28d9 !important; }
 body.host-account-body .chat-quick-actions button:hover:not(:disabled) { background:#eee5ff !important; }
+
+
+/* AIが処理している段階を示すインジケーター */
+.chat-thinking-message { max-width: 92%; }
+.chat-thinking-bubble {
+  min-width: 210px;
+  background: #f7fcf8 !important;
+  border: 1px solid #cfe8d6 !important;
+  color: #315b41 !important;
+}
+.chat-thinking-title { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.chat-thinking-file { margin-top: 5px; color: #789080; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.chat-thinking-dots { display: inline-flex; align-items: center; gap: 3px; }
+.chat-thinking-dots i {
+  width: 4px; height: 4px; border-radius: 50%; background: currentColor;
+  opacity: .35; animation: chat-thinking-pulse 1.1s infinite ease-in-out;
+}
+.chat-thinking-dots i:nth-child(2) { animation-delay: .15s; }
+.chat-thinking-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes chat-thinking-pulse {
+  0%, 60%, 100% { opacity: .3; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+body.host-account-body .chat-thinking-bubble {
+  background: #f7f3ff !important; border-color: #dfd1f6 !important; color: #54258f !important;
+}
+body.host-account-body .chat-thinking-file { color: #8066a0; }
