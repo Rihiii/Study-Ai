@@ -1,6 +1,7 @@
 
 import './App.css'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from './supabase'
 
 import Auth from './Auth'
@@ -2175,12 +2176,14 @@ function App() {
         </div>
       </div>
 
-      {page !== 'ai' && (
-        <BottomNav
-          page={page}
-          navigateTo={navigateTo}
-        />
-      )}
+      {page !== 'ai' &&
+        createPortal(
+          <BottomNav
+            page={page}
+            navigateTo={navigateTo}
+          />,
+          document.body
+        )}
     </>
   )
 }
