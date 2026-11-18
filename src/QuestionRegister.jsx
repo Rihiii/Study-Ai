@@ -62,7 +62,7 @@ function QuestionRegister({ onSave, onBack }) {
       return
     }
 
-    const requiredKeywords = requiredKeywordsText.split(/[\\n,、]/).map((item) => item.trim()).filter(Boolean)
+    const requiredKeywords = requiredKeywordsText.split(/[\n,、]/).map((item) => item.trim()).filter(Boolean)
     if (type === 'explain' && requiredKeywords.length === 0) {
       alert('必須キーワードを1つ以上入力してね！')
       return
@@ -304,7 +304,7 @@ function QuestionRegister({ onSave, onBack }) {
               <textarea
                 value={requiredKeywordsText}
                 onChange={(e) => setRequiredKeywordsText(e.target.value)}
-                placeholder={'例：\\n光エネルギー\\n二酸化炭素\\n水\\n養分'}
+                placeholder={'例：\n光エネルギー\n二酸化炭素\n水\n養分'}
                 required
               />
               <p className="register-help">回答にすべてのキーワードが含まれていれば正解。1つでも不足すると不正解になり、不足したキーワードごとに理由を表示するよ。</p>
