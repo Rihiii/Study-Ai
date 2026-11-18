@@ -3110,8 +3110,8 @@ export const templateQuestions = [
         "ぶどう糖"
       ],
       "肝臓": [
-        "肝",
-        "liver"
+        "liver",
+        "肝細胞"
       ],
       "グリコーゲン": [
         "糖原"
