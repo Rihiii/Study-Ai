@@ -2104,17 +2104,17 @@ function ChatAI({
       `${advice}\n\n` +
       `「苦手分野の復習問題を出して」と送ると、` +
       `苦手な教科から復習問題を出題できるよ！` +
-      `\\n\\n【単元・知識ごとの分析】\\n` +
+      `\n\n【単元・知識ごとの分析】\n` +
       (intelligenceProfile.weakTopics.length
         ? intelligenceProfile.weakTopics.slice(0, 5).map((item) =>
             `・${item.topic}：不正解に関連した回数 ${item.mistakes}回`
-          ).join('\\n')
+          ).join('\n')
         : '・単元を特定するには、もう少し学習記録が必要だよ。') +
-      `\\n\\n【復習を優先したい問題】\\n` +
+      `\n\n【復習を優先したい問題】\n` +
       (intelligenceProfile.reviewQueue.length
         ? intelligenceProfile.reviewQueue.slice(0, 4).map((item) =>
             `・${item.question || '問題文なし'}（正答率${item.accuracy}%／${item.total}回回答）`
-          ).join('\\n')
+          ).join('\n')
         : '・今の記録からは優先問題を特定できなかったよ。')
     )
   }
