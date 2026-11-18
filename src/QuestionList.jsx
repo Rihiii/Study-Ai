@@ -241,12 +241,17 @@ function QuestionList({
   const getTypeLabel = (type) => {
     if (type === 'single') return '単一選択'
     if (type === 'multiple') return '複数選択'
+    if (type === 'ordering') return '語群並べ替え'
     return '記述問題'
   }
 
   const getCorrectAnswer = (item) => {
     if (item.type === 'written' || !item.type) {
       return item.answer
+    }
+
+    if (item.type === 'ordering') {
+      return (item.correctOrder || []).join(' → ')
     }
 
     return (item.correctAnswers || [])
