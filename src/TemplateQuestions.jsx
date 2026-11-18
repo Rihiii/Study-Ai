@@ -557,11 +557,13 @@ function TemplateQuestions({
                             fontSize: '12px',
                           }}
                         >
-                          {q.type === 'written'
-                            ? '✏️ 記述'
-                            : q.type === 'ordering'
-                              ? '↕️ 並べ替え'
-                              : '🔘 選択'}
+                          {q.type === 'explain'
+                            ? '🧠 説明せよ'
+                            : q.type === 'written'
+                              ? '✏️ 記述'
+                              : q.type === 'ordering'
+                                ? '↕️ 並べ替え'
+                                : '🔘 選択'}
                         </span>
                       </div>
 
