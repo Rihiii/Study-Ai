@@ -657,6 +657,10 @@ function ChatAI({
 
   const [isSending, setIsSending] = useState(false)
 
+  // 実際に進行している処理段階をチャット画面へ表示する。
+  const [thinkingStatus, setThinkingStatus] = useState('')
+  const [thinkingFile, setThinkingFile] = useState('')
+
   const [longTermMemory, setLongTermMemory] =
     useState(createEmptyMemory())
 
@@ -2291,6 +2295,17 @@ function ChatAI({
     }
 
     setIsSending(true)
+    const thinkingStartedAt = Date.now()
+    const showThinking = async (status, file) => {
+      setThinkingStatus(status)
+      setThinkingFile(file)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+
+    await showThinking(
+      'メッセージの内容を分析しています…',
+      'ChatAI.jsx → aiEngine.js'
+    )
 
     // ===================================
     // 自律学習：会話から候補を抽出して保存
@@ -2399,6 +2414,10 @@ function ChatAI({
         !isLatestAnsweredRequest &&
         !isCurrentQuestionRequest
       ) {
+        await showThinking(
+          '保存済みの個人知識を検索しています…',
+          'ChatAI.jsx → autonomousLearning.js'
+        )
         try {
           const memoryResult = await searchPersonalKnowledge({
             query: message,
@@ -2447,6 +2466,10 @@ function ChatAI({
       // ===================================
 
       if (isRecentTrendRequest) {
+        await showThinking(
+          '学習履歴と出題傾向を分析しています…',
+          'ChatAI.jsx → studyIntelligence.js'
+        )
         responseMessage = {
           role: 'ai',
           text: createRecentLearningTrendResponse(),
@@ -2464,6 +2487,10 @@ function ChatAI({
           isCurrentQuestionRequest
         )
       ) {
+        await showThinking(
+          '直近の問題と解説データを確認しています…',
+          'ChatAI.jsx'
+        )
         const targetQuestion =
           isLatestAnsweredRequest
             ? latestAnsweredQuestion
@@ -2491,6 +2518,10 @@ function ChatAI({
         questionCommand ||
         isWeaknessReview
       ) {
+        await showThinking(
+          '条件に合う問題と関連データを検索しています…',
+          'ChatAI.jsx → knowledgeBase.js'
+        )
         const parsedSubjects =
           Array.isArray(parsedRequest.subjects)
             ? parsedRequest.subjects
@@ -2733,6 +2764,10 @@ function ChatAI({
         lowerMessage.includes('苦手') ||
         lowerMessage.includes('弱点')
       ) {
+        await showThinking(
+          '学習記録から苦手分野を分析しています…',
+          'ChatAI.jsx → studyIntelligence.js'
+        )
         responseMessage = {
           role: 'ai',
           text: createWeaknessResponse(message),
@@ -2748,6 +2783,10 @@ function ChatAI({
         lowerMessage.includes('正答率') ||
         lowerMessage.includes('成績')
       ) {
+        await showThinking(
+          '学習データと登録問題を集計しています…',
+          'ChatAI.jsx → studyIntelligence.js'
+        )
         if (
           lowerMessage.includes('教科別') ||
           lowerMessage.includes('学習結果')
@@ -2812,6 +2851,10 @@ function ChatAI({
         isExplanationRequest ||
         intent === 'explain'
       ) {
+        await showThinking(
+          '質問に関連する知識を確認しています…',
+          'ChatAI.jsx → knowledgeBase.js / aiEngine.js'
+        )
         if (isRegisteredKnowledgeRequest(message)) {
           // 登録問題について明示的に聞かれた場合だけ検索する。
           responseMessage = {
@@ -2856,6 +2899,10 @@ function ChatAI({
       // ===================================
 
       else {
+        await showThinking(
+          '回答を組み立てています…',
+          'ChatAI.jsx → aiEngine.js'
+        )
         responseMessage = {
           role: 'ai',
           text: generateResponse(message, {
@@ -2931,6 +2978,14 @@ function ChatAI({
         }
       }
 
+      // すぐに回答できた場合だけ、思考表示を最低700ms保つ。
+      const minimumThinkingMs = 700
+      const remainingThinkingMs = minimumThinkingMs - (Date.now() - thinkingStartedAt)
+      if (remainingThinkingMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, remainingThinkingMs))
+      }
+      await showThinking('回答を仕上げています…', 'ChatAI.jsx')
+
       // ===================================
       // 31. Supabaseに会話を保存
       // ===================================
@@ -2986,6 +3041,8 @@ function ChatAI({
       )
     } finally {
       setIsSending(false)
+      setThinkingStatus('')
+      setThinkingFile('')
     }
   }
 
@@ -3081,6 +3138,23 @@ function ChatAI({
             </div>
           </div>
         ))}
+
+        {isSending && (
+          <div className="chat-message ai chat-thinking-message">
+            <div className="chat-small-avatar">✨</div>
+            <div className="chat-bubble chat-thinking-bubble" aria-live="polite">
+              <div className="chat-thinking-title">
+                {thinkingStatus || '考えています…'}
+                <span className="chat-thinking-dots" aria-hidden="true">
+                  <i /> <i /> <i />
+                </span>
+              </div>
+              <div className="chat-thinking-file">
+                使用中の処理：{thinkingFile || 'ChatAI.jsx'}
+              </div>
+            </div>
+          </div>
+        )}
 
         <div ref={bottomRef} />
 
