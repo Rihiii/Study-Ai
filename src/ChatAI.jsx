@@ -25,6 +25,7 @@ import {
 import './ChatAI.css'
 import MathText from './components/MathText'
 import { gradeExplanationAnswer } from './ai/explanationGrader'
+import { playSuccessSound } from './ai/successSound'
 
 // ===================================
 // 1. 共通ユーティリティ
@@ -480,6 +481,10 @@ function QuestionCard({
       if (error) throw error
 
       setSubmitted(true)
+
+      if (isCorrect) {
+        playSuccessSound()
+      }
 
       const submittedAnswer = isWritten
         ? writtenAnswer.trim()
