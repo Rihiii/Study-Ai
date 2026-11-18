@@ -2,7 +2,7 @@
 const normalize = (value) => String(value ?? '')
   .normalize('NFKC')
   .toLowerCase()
-  .replace(/[\\s　、。.,，．・:：;；!！?？「」『』（）()【】]/g, '');
+  .replace(/[\s　、。.,，．・:：;；!！?？「」『』（）()【】]/g, '');
 
 export function gradeExplanationAnswer(question, userAnswer) {
   const answer = normalize(userAnswer);
