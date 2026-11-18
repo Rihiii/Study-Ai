@@ -21,6 +21,7 @@ import {
   validateGeneratedCode,
   generateImprovementCodeCandidate,
 } from './ai/codeGeneration'
+import { analyzeSourceFile, analyzeProjectSources } from './ai/codeUnderstanding'
 
 const HOST_ACCOUNT_EMAIL = '23j116@kaetsuariake.ed.jp'
 
@@ -399,6 +400,12 @@ function SelfImprovementPage({ userId, onBack }) {
   const [codeAnalysisError, setCodeAnalysisError] = useState('')
   const [codeCandidateInfo, setCodeCandidateInfo] = useState(null)
   const [generatingCodeCandidate, setGeneratingCodeCandidate] = useState(false)
+  const [understandingFilePath, setUnderstandingFilePath] = useState('src/App.jsx')
+  const [understandingSource, setUnderstandingSource] = useState('')
+  const [understandingProjectJson, setUnderstandingProjectJson] = useState('')
+  const [understandingReport, setUnderstandingReport] = useState(null)
+  const [understandingError, setUnderstandingError] = useState('')
+  const [understandingLoading, setUnderstandingLoading] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [proposalError, setProposalError] = useState('')
@@ -509,6 +516,33 @@ function SelfImprovementPage({ userId, onBack }) {
     setSavingSignal('')
   }
 
+
+  const handleUnderstandSource = () => {
+    setUnderstandingLoading(true)
+    setUnderstandingError('')
+    setUnderstandingReport(null)
+    try {
+      let report
+      if (understandingProjectJson.trim()) {
+        report = analyzeProjectSources(JSON.parse(understandingProjectJson))
+      } else {
+        const fileReport = analyzeSourceFile({ path: understandingFilePath, source: understandingSource })
+        report = {
+          valid: true, fileCount: 1, totalLines: fileReport.lineCount,
+          totalFunctions: fileReport.functions.length, totalImports: fileReport.imports.length,
+          totalExports: fileReport.exports.length, dependencyEdges: [], unresolvedLocalImports: [],
+          centralFiles: [{ path: fileReport.path, role: fileReport.role, imports: fileReport.imports.length, importedBy: 0, dependencies: fileReport.imports.filter((x) => x.source.startsWith('.')).length, functions: fileReport.functions.length, exports: fileReport.exports.length }],
+          files: [fileReport],
+          limitations: ['ASTに基づく静的解析であり、コードを実行していません。','1ファイル解析では他ファイルとの依存関係を照合できません。','ファイルの役割はパス名と構文特徴からの推定です。'],
+        }
+      }
+      setUnderstandingReport(report)
+    } catch (error) {
+      setUnderstandingError(error.message || 'コード理解に失敗しました。')
+    } finally {
+      setUnderstandingLoading(false)
+    }
+  }
 
   const handleStartCodeGeneration = (proposal) => {
     if (proposal.status !== 'approved') {
@@ -758,6 +792,55 @@ function SelfImprovementPage({ userId, onBack }) {
             ))}
           </section>
 
+
+          <section className="self-improvement-code-understanding">
+            <h3>STEP 4 / STAGE 5：既存コード理解エンジン</h3>
+            <p>JavaScript / JSXを実行せずに解析し、関数・クラス・Hooks・import / export・呼び出し・ファイル依存関係を整理します。</p>
+            <label htmlFor="understanding-file-path">ファイルパス</label>
+            <input id="understanding-file-path" value={understandingFilePath} onChange={(event) => setUnderstandingFilePath(event.target.value)} placeholder="src/App.jsx" />
+            <label htmlFor="understanding-source">解析するソースコード（1ファイル）</label>
+            <textarea id="understanding-source" value={understandingSource} onChange={(event) => { setUnderstandingSource(event.target.value); setUnderstandingProjectJson(''); setUnderstandingReport(null) }} placeholder="既存ファイルのコード全文を貼り付けてね。" rows={10} spellCheck={false} />
+            <details className="self-improvement-code-prompt">
+              <summary>複数ファイルをまとめて解析する</summary>
+              <p>JSON配列で各要素にpathとsourceを指定します。最大80ファイル、合計1,200,000文字です。</p>
+              <pre>{'[{"path":"src/App.jsx","source":"..."}]'}</pre>
+              <textarea value={understandingProjectJson} onChange={(event) => { setUnderstandingProjectJson(event.target.value); setUnderstandingReport(null) }} placeholder='[{"path":"src/App.jsx","source":"ファイル全文"},{"path":"src/ai/aiEngine.js","source":"ファイル全文"}]' rows={8} spellCheck={false} />
+            </details>
+            <button type="button" className="self-improvement-prompt-copy" onClick={handleUnderstandSource} disabled={understandingLoading || (!understandingSource.trim() && !understandingProjectJson.trim())}>
+              {understandingLoading ? 'コードを解析中...' : '既存コードを解析・理解する'}
+            </button>
+            {understandingError && <p className="self-improvement-code-error">{understandingError}</p>}
+            {understandingReport && (
+              <div className="self-improvement-code-analysis">
+                <strong>コード理解レポート</strong>
+                <div className="self-improvement-evaluation">
+                  <span>ファイル<strong>{understandingReport.fileCount}</strong></span>
+                  <span>合計行数<strong>{understandingReport.totalLines}</strong></span>
+                  <span>関数<strong>{understandingReport.totalFunctions}</strong></span>
+                  <span>import<strong>{understandingReport.totalImports}</strong></span>
+                  <span>export<strong>{understandingReport.totalExports}</strong></span>
+                  <span>依存リンク<strong>{understandingReport.dependencyEdges.length}</strong></span>
+                </div>
+                <strong>ファイルの役割・依存関係</strong>
+                <ul>{understandingReport.centralFiles.map((file) => <li key={file.path}><b>{file.path}</b>：{file.role} / 依存先{file.dependencies}件 / 参照元{file.importedBy}件</li>)}</ul>
+                {understandingReport.dependencyEdges.length > 0 && <details><summary>ファイル間の依存リンク</summary><ul>{understandingReport.dependencyEdges.map((edge, index) => <li key={edge.from + edge.to + index}>{edge.from} → {edge.to}</li>)}</ul></details>}
+                {understandingReport.unresolvedLocalImports.length > 0 && <details><summary>解析対象に含まれていないローカルimport</summary><ul>{understandingReport.unresolvedLocalImports.map((item, index) => <li key={item.from + item.source + index}>{item.from} → {item.source}（候補：{item.expectedPath}）</li>)}</ul></details>}
+                {understandingReport.files.map((file) => (
+                  <details key={file.path}>
+                    <summary>{file.path}：{file.role}</summary>
+                    <p>{file.summary}</p>
+                    <strong>関数・メソッド</strong><ul>{file.functions.map((item, index) => <li key={item.name + index}>{item.name}（{item.kind}{item.async ? ' / async' : ''}）</li>)}</ul>
+                    <strong>Reactコンポーネント</strong><p>{file.reactComponents.join('、') || '検出なし'}</p>
+                    <strong>React Hooks</strong><p>{file.hooks.join('、') || '検出なし'}</p>
+                    <strong>import</strong><ul>{file.imports.map((item, index) => <li key={item.source + index}>{item.source}（{item.specifiers.map((x) => x.local).join('、')}）</li>)}</ul>
+                    <strong>export</strong><p>{file.exports.map((x) => x.kind + ': ' + x.names.join('、')).join(' / ') || '検出なし'}</p>
+                    <strong>外部参照候補</strong><p>{file.externalReferences.slice(0, 50).join('、') || '検出なし'}</p>
+                  </details>
+                ))}
+                <strong>解析上の注意</strong><ul>{understandingReport.limitations.map((item) => <li key={item}>{item}</li>)}</ul>
+              </div>
+            )}
+          </section>
 
           <section className="self-improvement-code-generation">
             <h3>STEP 4 / STAGE 4：修正版コードの生成・検証</h3>
