@@ -2848,7 +2848,7 @@ function ChatAI({
               retrievedEducationalKnowledge.map((item, index) =>
                 `・${index + 1}. ${item.title}\n${item.extract}\n参考：${item.url}`
               ).join('\n\n') +
-              '\n\n※外部の参考情報だよ。学校の教科書・配布資料と照らし合わせて確認してね。'
+              '\n\n※Wikipediaの参考情報（CC BY-SA 4.0）だよ。学校の教科書・配布資料と照らし合わせて確認してね。'
             )
           : ''
 
