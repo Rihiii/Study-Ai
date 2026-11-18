@@ -599,6 +599,9 @@ function StudyMode({
             user_id: userId,
             question_id: currentQuestion.cloudId || null,
             is_correct: isCorrect,
+            // 問題本体を回答時点のスナップショットとして保存する。
+            // 後から問題を編集・削除しても、学習分析で元の内容を参照できる。
+            question_snapshot: currentQuestion,
           })
 
         if (error) {
