@@ -972,10 +972,10 @@ function QuestionList({
                               <>
                                 <label>必須キーワード（1行に1つ）</label>
                                 <textarea
-                                  value={(editData.requiredKeywords || []).join('\\n')}
-                                  onChange={(e) => changeField('requiredKeywords', e.target.value.split(/[\\n,、]/).map((item) => item.trim()).filter(Boolean))}
+                                  value={(editData.requiredKeywords || []).join('\n')}
+                                  onChange={(e) => changeField('requiredKeywords', e.target.value.split(/[\n,、]/).map((item) => item.trim()).filter(Boolean))}
                                   rows={4}
-                                  placeholder={'光エネルギー\\n二酸化炭素\\n水\\n養分'}
+                                  placeholder={'光エネルギー\n二酸化炭素\n水\n養分'}
                                 />
                               </>
                             )}
