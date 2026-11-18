@@ -261,21 +261,21 @@ export function createStudyIntelligenceReport({ memory = {}, records = [], quest
   if (!recommendations.length) recommendations.push('教科・単元を分けて学習記録を増やすと、さらに細かく分析できる')
 
   const subjectLines = profile.subjects.length
-    ? profile.subjects.map((item) => `・${item.subject}：${item.accuracy}%（${item.correct}/${item.total}問）`).join('\\n')
+    ? profile.subjects.map((item) => `・${item.subject}：${item.accuracy}%（${item.correct}/${item.total}問）`).join('\n')
     : '・まだ十分な学習記録がありません'
 
   const topicLines = profile.weakTopics.length
-    ? profile.weakTopics.slice(0, 6).map((item) => `・${item.topic}：不正解に関連した回数 ${item.mistakes}回`).join('\\n')
+    ? profile.weakTopics.slice(0, 6).map((item) => `・${item.topic}：不正解に関連した回数 ${item.mistakes}回`).join('\n')
     : '・単元を特定できる記録がまだありません'
 
   const questionLines = profile.reviewQueue.length
     ? profile.reviewQueue.slice(0, 5).map((item) =>
         `・${item.question || '問題文なし'}（${item.subject}／正答率${item.accuracy}%／${item.total}回回答）`
-      ).join('\\n')
+      ).join('\n')
     : '・優先して復習する問題はまだ特定できません'
 
   const repeatedLines = profile.repeatedMistakes.length
-    ? profile.repeatedMistakes.map((item) => `・${item.question || item.questionId}：${item.incorrect}回間違い`).join('\\n')
+    ? profile.repeatedMistakes.map((item) => `・${item.question || item.questionId}：${item.incorrect}回間違い`).join('\n')
     : '・同じ問題で繰り返し間違えた記録はまだありません'
 
   const confidenceText = profile.confidence === 'high' ? '十分な記録があります'
