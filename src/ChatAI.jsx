@@ -1573,7 +1573,7 @@ function ChatAI({
       pool.length
     )
 
-    return shuffleQuestions(adaptivePool).slice(0, limit)
+    return adaptivePool.slice(0, limit)
   }
 
   // ===================================
