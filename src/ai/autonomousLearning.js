@@ -115,7 +115,7 @@ const KNOWLEDGE_DOMAINS = {
 }
 
 function detectKnowledgeDomain(value) {
-  const text = String(value ?? '').normalize('NFKC').toLowerCase().replace(/[\\s　]/g, '')
+  const text = String(value ?? '').normalize('NFKC').toLowerCase().replace(/\s|　/g, '')
   const matches = Object.entries(KNOWLEDGE_DOMAINS)
     .map(([domain, words]) => ({
       domain,
