@@ -472,8 +472,7 @@ function SelfImprovementPage({ userId, onBack }) {
 
         for (const group of groups) {
           const alreadyExists = loadedProposals.some((proposal) =>
-            proposal.signal_type === group.signalType &&
-            ['draft', 'approved'].includes(proposal.status)
+            proposal.signal_type === group.signalType
           )
           if (alreadyExists) continue
 
