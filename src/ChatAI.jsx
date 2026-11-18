@@ -1053,10 +1053,13 @@ function ChatAI({
       identifiers.forEach((identifier) => {
         if (identifier === null || identifier === undefined) return
         const key = String(identifier).trim()
-        if (key) map.set(key, question)
+        if (!key) return
+
+        // UUIDの大文字・小文字や余分な空白の違いを吸収する。
+        map.set(key, question)
+        map.set(key.toLowerCase(), question)
       })
 
-      // IDがない特殊な問題だけ、配列位置を補助キーにする。
       if (identifiers.every((identifier) => identifier == null)) {
         map.set(String(index), question)
       }
@@ -1064,6 +1067,32 @@ function ChatAI({
 
     return map
   }, [questions])
+
+  // 学習履歴に保存されたIDの形式揺れを吸収して問題データを取得する。
+  const getLinkedQuestion = (record) => {
+    const identifiers = [
+      record?.question_id,
+      record?.questionId,
+      record?.question?.cloudId,
+      record?.question?.id,
+      record?.questionData?.cloudId,
+      record?.questionData?.id,
+    ]
+
+    for (const identifier of identifiers) {
+      if (identifier === null || identifier === undefined) continue
+      const key = String(identifier).trim()
+      if (!key) continue
+
+      const linked =
+        questionMap.get(key) ||
+        questionMap.get(key.toLowerCase())
+
+      if (linked) return linked
+    }
+
+    return record?.questionData || record?.question || null
+  }
 
   // ===================================
   // 12. 教科名からカテゴリーを取得
@@ -1998,14 +2027,14 @@ function ChatAI({
     const intelligenceProfile = analyzeLearningProfile(
       longTermMemory,
       studyRecords.map((record) => {
-        const linkedQuestion = questionMap.get(String(record.question_id))
+        const linkedQuestion = getLinkedQuestion(record)
         return {
           ...record,
-          question: linkedQuestion?.question || '',
-          subject: linkedQuestion ? getQuestionCategory(linkedQuestion) : '未分類',
+          question: linkedQuestion?.question || record.question || record.question_text || '',
+          subject: linkedQuestion ? getQuestionCategory(linkedQuestion) : (record.subject || record.category || '未分類'),
           questionData: linkedQuestion || null,
-          difficulty: linkedQuestion?.difficulty || '未設定',
-          type: linkedQuestion?.type || '未設定',
+          difficulty: linkedQuestion?.difficulty || record.difficulty || '未設定',
+          type: linkedQuestion?.type || record.type || '未設定',
         }
       })
     )
@@ -2948,18 +2977,16 @@ function ChatAI({
           const intelligenceReport = createStudyIntelligenceReport({
             memory: longTermMemory,
             records: studyRecords.map((record) => {
-              const linkedQuestion = questionMap.get(
-                String(record.question_id)
-              )
+              const linkedQuestion = getLinkedQuestion(record)
               return {
                 ...record,
-                question: linkedQuestion?.question || '',
+                question: linkedQuestion?.question || record.question || record.question_text || '',
                 subject: linkedQuestion
                   ? getQuestionCategory(linkedQuestion)
-                  : '未分類',
+                  : (record.subject || record.category || '未分類'),
                 questionData: linkedQuestion || null,
-                difficulty: linkedQuestion?.difficulty || '未設定',
-                type: linkedQuestion?.type || '未設定',
+                difficulty: linkedQuestion?.difficulty || record.difficulty || '未設定',
+                type: linkedQuestion?.type || record.type || '未設定',
               }
             }),
             questions,
