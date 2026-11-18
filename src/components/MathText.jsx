@@ -1,7 +1,7 @@
 import React from 'react'
 
 const MATH_EXPRESSION_PATTERN =
-  /(?:[0-9]+[A-Za-z𝑎-𝑧][23]|[A-Za-z0-9𝑎-𝑧𝑨-𝒁]+(?:\s*[=+\-×÷*/^²³≠≤≥<>′']\s*[A-Za-z0-9𝑎-𝑧𝑨-𝒁()[\]{}²³√]+)+)/g
+  /(?:[0-9]+[A-Za-z𝑎-𝑧][23]|[A-Za-z0-9𝑎-𝑧𝑨-𝒁]+(?:\s*[=+\-×÷*/^²³≠≤≥<>′']\s*[A-Za-z0-9𝑎-𝑧𝑨-𝒁(){}²³√]+)+)/g
 
 const LATEX_REPLACEMENTS = [
   [/\\times\b/g, '×'],
