@@ -50,10 +50,9 @@ export function analyzeLearningProfile(memory = {}, records = []) {
 
   const getTopicLabels = (record) => {
     const question = record?.questionData || record
-    const explicit = [
+    const detailedLabels = [
       question?.topic,
       question?.unit,
-      question?.chapter,
       question?.subCategory,
       question?.sub_category,
       ...(Array.isArray(question?.tags) ? question.tags : []),
@@ -62,8 +61,28 @@ export function analyzeLearningProfile(memory = {}, records = []) {
       .flat()
       .map((value) => String(value ?? '').trim())
       .filter(Boolean)
-    if (explicit.length) return [...new Set(explicit)].slice(0, 8)
-    return extractTerms(record?.question || record?.question_text || '').slice(0, 8)
+
+    // 「第4章：〇〇」のような章タイトルは、細かな単元名と二重集計しない。
+    const sourceLabels = detailedLabels.length
+      ? detailedLabels
+      : [question?.chapter].filter(Boolean)
+
+    const labels = sourceLabels.flatMap((value) =>
+      String(value)
+        .replace(/^第\s*[0-9０-９一二三四五六七八九十]+\s*章\s*[:：]?\s*/, '')
+        .split(/[・、,，/／|｜]+/)
+        .map((part) => part.trim())
+        .filter(Boolean)
+    )
+
+    const unique = new Map()
+    labels.forEach((label) => {
+      const key = normalize(label)
+      if (key && !unique.has(key)) unique.set(key, label)
+    })
+
+    if (unique.size) return [...unique.values()].slice(0, 8)
+    return extractTerms(record?.question || record?.question_text || question?.question || '').slice(0, 8)
   }
 
   safeRecords.forEach((record) => {
@@ -94,10 +113,10 @@ export function analyzeLearningProfile(memory = {}, records = []) {
       if (!questionStats.has(questionId)) {
         questionStats.set(questionId, {
           questionId,
-          question: String(record?.question || record?.question_text || record?.questionData?.question || ''),
+          question: '',
           subject,
-          difficulty: String(record?.difficulty || record?.questionData?.difficulty || '未設定'),
-          type: String(record?.type || record?.questionData?.type || '未設定'),
+          difficulty: '未設定',
+          type: '未設定',
           total: 0,
           correct: 0,
           incorrect: 0,
@@ -106,6 +125,24 @@ export function analyzeLearningProfile(memory = {}, records = []) {
         })
       }
       const stats = questionStats.get(questionId)
+      const resolvedQuestion = record?.questionData || {}
+      const resolvedText = String(
+        record?.question ||
+        record?.question_text ||
+        resolvedQuestion?.question ||
+        ''
+      ).trim()
+
+      // 同じ問題の最初の記録に問題データがなくても、
+      // 後続の記録で紐付けられたら問題文などを補完する。
+      if (!stats.question && resolvedText) stats.question = resolvedText
+      if (stats.subject === '未分類' && subject !== '未分類') stats.subject = subject
+      if (stats.difficulty === '未設定') {
+        stats.difficulty = String(record?.difficulty || resolvedQuestion?.difficulty || '未設定')
+      }
+      if (stats.type === '未設定') {
+        stats.type = String(record?.type || resolvedQuestion?.type || '未設定')
+      }
       stats.total += 1
       if (correct) stats.correct += 1
       else stats.incorrect += 1
