@@ -3335,9 +3335,9 @@ function ChatAI({
             }))
             .filter((item) =>
               item.text &&
-              !/\\b[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}\\b/.test(item.text) &&
-              !/(?:password|パスワード|暗証番号)\\s*[:：=]?\\s*\\S+/i.test(item.text) &&
-              !/\\b\\d{10,}\\b/.test(item.text)
+              !/\b[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}\b/.test(item.text) &&
+              !/(?:password|パスワード|暗証番号)\s*[:：=]?\s*\\S+/i.test(item.text) &&
+              !/\b\\d{10,}\b/.test(item.text)
             )
 
           const { data: geminiResult, error: geminiError } =
