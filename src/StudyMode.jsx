@@ -14,6 +14,7 @@ const EMPTY_ANSWER = {
   orderedItems: [],
   checked: false,
   recordSaved: false,
+  geminiExplanationGrade: null,
 }
 
 function shuffle(array) {
@@ -462,6 +463,10 @@ function StudyMode({
     ? gradeExplanationAnswer(currentQuestion, userAnswer)
     : null
 
+  // Geminiの採点結果があれば優先し、なければ従来のローカル判定を使う。
+  const displayedExplanationGrade =
+    currentAnswer.geminiExplanationGrade || explanationGrade
+
   // 正誤判定
   const isCorrect = (() => {
     if (!currentQuestion) return false
@@ -473,7 +478,12 @@ function StudyMode({
       )
     }
 
-    if (type === 'explain') return explanationGrade?.isCorrect === true
+    if (type === 'explain') {
+      return (
+        currentAnswer.geminiExplanationGrade?.isCorrect ??
+        explanationGrade?.isCorrect
+      ) === true
+    }
 
     if (type === 'ordering') {
       const correctOrder = currentQuestion.correctOrder || []
@@ -592,6 +602,113 @@ function StudyMode({
     setSaving(true)
 
     try {
+      let finalIsCorrect = isCorrect
+      let finalExplanationGrade =
+        currentAnswer.geminiExplanationGrade || explanationGrade
+      let geminiDiagnostic = null
+
+      // 説明せよ問題は、キーワード判定だけでなく毎回Geminiにも採点させる。
+      // Geminiが利用できない場合は従来のローカル判定へフォールバックする。
+      if (
+        type === 'explain' &&
+        !currentAnswer.geminiExplanationGrade
+      ) {
+        geminiDiagnostic = {
+          questionType: String(currentQuestion?.type ?? 'undefined'),
+          isExplanation: true,
+          branchEntered: true,
+          invocationStarted: true,
+          invocationCompleted: false,
+          resultValid: false,
+          outcome: 'invoking',
+          recordedAt: new Date().toISOString(),
+          invocationStartedAt: new Date().toISOString(),
+        }
+
+        console.info('[StudyAI診断] StudyModeからGemini説明問題採点を開始')
+
+        try {
+          const { data: reviewResult, error: reviewError } =
+            await supabase.functions.invoke(
+              'studyai-gemini-assistant',
+              {
+                body: {
+                  mode: 'explanation_grade',
+                  question: String(currentQuestion.question || '').slice(0, 1800),
+                  referenceAnswer: String(currentQuestion.answer || '').slice(0, 1800),
+                  explanation: String(currentQuestion.explanation || '').slice(0, 1800),
+                  requiredKeywords: explanationGrade?.missingKeywords || [],
+                  userAnswer: String(userAnswer || '').trim().slice(0, 3000),
+                },
+              }
+            )
+
+          geminiDiagnostic = {
+            ...geminiDiagnostic,
+            invocationCompleted: true,
+            invocationCompletedAt: new Date().toISOString(),
+            responseSuccess: reviewResult?.success === true,
+            responseHasBooleanGrade: typeof reviewResult?.isCorrect === 'boolean',
+          }
+
+          if (reviewError) throw reviewError
+
+          if (
+            reviewResult?.success === true &&
+            typeof reviewResult.isCorrect === 'boolean'
+          ) {
+            finalIsCorrect = reviewResult.isCorrect
+            finalExplanationGrade = {
+              ...(explanationGrade || {}),
+              isCorrect: reviewResult.isCorrect,
+              aiReviewed: true,
+              reason: reviewResult.reason || explanationGrade?.reason || '',
+              missingKeywords: Array.isArray(reviewResult.missingKeywords)
+                ? reviewResult.missingKeywords
+                : (explanationGrade?.missingKeywords || []),
+              understoodPoints: reviewResult.understoodPoints || '',
+              feedback: reviewResult.feedback || '',
+              aiExplanation: reviewResult.explanation || '',
+              improvedAnswer: reviewResult.improvedAnswer || '',
+              confidence: reviewResult.confidence || '',
+            }
+
+            geminiDiagnostic = {
+              ...geminiDiagnostic,
+              resultValid: true,
+              outcome: 'gemini_success',
+            }
+
+            console.info('[StudyAI診断] StudyModeのGemini採点に成功', {
+              isCorrect: reviewResult.isCorrect,
+              confidence: reviewResult.confidence || null,
+            })
+          } else {
+            throw new Error('Geminiから有効な採点結果が返されませんでした。')
+          }
+        } catch (reviewError) {
+          finalIsCorrect = explanationGrade?.isCorrect === true
+          finalExplanationGrade = {
+            ...(explanationGrade || {}),
+            aiReviewed: false,
+            aiError: String(reviewError?.message || reviewError || 'Unknown error').slice(0, 240),
+          }
+
+          geminiDiagnostic = {
+            ...geminiDiagnostic,
+            outcome: 'gemini_fallback',
+            errorName: String(reviewError?.name || 'Error').slice(0, 80),
+            errorMessage: String(reviewError?.message || reviewError || 'Unknown error').slice(0, 240),
+            errorStatus: reviewError?.status || null,
+          }
+
+          console.error('StudyModeのGemini採点に失敗。ローカル判定へ戻します:', {
+            message: reviewError?.message || String(reviewError),
+            status: reviewError?.status || null,
+          })
+        }
+      }
+
       // 学習記録がまだ保存されていない場合のみ登録
       if (!currentAnswer.recordSaved) {
         const { error } = await supabase
@@ -599,10 +716,14 @@ function StudyMode({
           .insert({
             user_id: userId,
             question_id: currentQuestion.cloudId || null,
-            is_correct: isCorrect,
-            // 問題本体を回答時点のスナップショットとして保存する。
-            // 後から問題を編集・削除しても、学習分析で元の内容を参照できる。
-            question_snapshot: currentQuestion,
+            is_correct: finalIsCorrect,
+            // 説明問題はGemini呼び出し診断も含めて回答時点の状態を保存する。
+            question_snapshot: type === 'explain'
+              ? {
+                  ...currentQuestion,
+                  _studyAiGeminiDiagnostics: geminiDiagnostic,
+                }
+              : currentQuestion,
           })
 
         if (error) {
@@ -618,23 +739,24 @@ function StudyMode({
 
           return
         }
-
-        // 学習記録の保存成功を記録
-        // 進捗保存に失敗して再試行しても重複登録しない
-        setAnswersByQuestion((prev) => ({
-          ...prev,
-          [currentIndex]: {
-            ...(prev[currentIndex] || EMPTY_ANSWER),
-            recordSaved: true,
-          },
-        }))
       }
+
+      // 学習記録とGemini採点結果を保存済み状態にする。
+      // 進捗保存に失敗して再試行しても、Gemini採点や記録登録を重複させない。
+      setAnswersByQuestion((prev) => ({
+        ...prev,
+        [currentIndex]: {
+          ...(prev[currentIndex] || EMPTY_ANSWER),
+          recordSaved: true,
+          geminiExplanationGrade: finalExplanationGrade,
+        },
+      }))
 
       // App.jsx側に正誤結果を通知
       if (onAnswerSaved) {
         const result = await onAnswerSaved(
           currentQuestion,
-          isCorrect
+          finalIsCorrect
         )
 
         // falseが返った場合は進捗保存失敗として扱う
@@ -653,10 +775,11 @@ function StudyMode({
           ...(prev[currentIndex] || EMPTY_ANSWER),
           checked: true,
           recordSaved: true,
+          geminiExplanationGrade: finalExplanationGrade,
         },
       }))
 
-      if (isCorrect) {
+      if (finalIsCorrect) {
         playSuccessSound()
         setCorrectCount((prev) => prev + 1)
       }
@@ -1344,11 +1467,56 @@ function StudyMode({
               </strong>
             )}
 
-            {type === 'explain' && !isCorrect && explanationGrade?.reason && (
+            {type === 'explain' && displayedExplanationGrade && (
               <div className="study-explanation">
-                <h4>❗ 間違った理由</h4>
-                <p>{explanationGrade.reason}</p>
-                <p>不足していたキーワード：{explanationGrade.missingKeywords.join('、')}</p>
+                <h4>
+                  {displayedExplanationGrade.aiReviewed
+                    ? '🤖 Gemini AIの採点・解説'
+                    : '📝 採点結果（ローカル判定）'}
+                </h4>
+
+                {displayedExplanationGrade.understoodPoints && (
+                  <>
+                    <strong>理解できていた点</strong>
+                    <p>{displayedExplanationGrade.understoodPoints}</p>
+                  </>
+                )}
+
+                {displayedExplanationGrade.reason && (
+                  <>
+                    <strong>判定理由</strong>
+                    <p>{displayedExplanationGrade.reason}</p>
+                  </>
+                )}
+
+                {Array.isArray(displayedExplanationGrade.missingKeywords) &&
+                  displayedExplanationGrade.missingKeywords.length > 0 && (
+                    <p>
+                      不足していたキーワード：
+                      {displayedExplanationGrade.missingKeywords.join('、')}
+                    </p>
+                  )}
+
+                {displayedExplanationGrade.aiExplanation && (
+                  <>
+                    <strong>詳しい解説</strong>
+                    <p>{displayedExplanationGrade.aiExplanation}</p>
+                  </>
+                )}
+
+                {displayedExplanationGrade.improvedAnswer && (
+                  <>
+                    <strong>解答例</strong>
+                    <p>{displayedExplanationGrade.improvedAnswer}</p>
+                  </>
+                )}
+
+                {!displayedExplanationGrade.aiReviewed &&
+                  displayedExplanationGrade.aiError && (
+                    <small>
+                      Geminiに接続できなかったため、従来のキーワード判定を使用しました。
+                    </small>
+                  )}
               </div>
             )}
 
