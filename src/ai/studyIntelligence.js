@@ -292,8 +292,14 @@ export function createStudyIntelligenceReport({ memory = {}, records = [], quest
   if (bank.missingExplanations > 0) recommendations.push('解説が登録されていない問題の解説を補う')
   if (!recommendations.length) recommendations.push('教科・単元を分けて学習記録を増やすと、さらに細かく分析できる')
 
+  const masteryLabels = {
+    mastered: '定着傾向',
+    developing: '習得途中',
+    'needs-review': '復習優先',
+    insufficient: '記録不足',
+  }
   const subjectLines = profile.subjects.length
-    ? profile.subjects.map((item) => `・${item.subject}：${item.accuracy}%（${item.correct}/${item.total}問）`).join('\n')
+    ? profile.subjects.map((item) => `・${item.subject}：${item.accuracy}%（${item.correct}/${item.total}問／${masteryLabels[item.mastery]}）`).join('\n')
     : '・まだ十分な学習記録がありません'
 
   const topicLines = profile.weakTopics.length
