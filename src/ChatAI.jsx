@@ -6,6 +6,7 @@ import {
   parseJapaneseRequest,
   isWrittenAnswerCorrect,
 } from './ai/aiEngine'
+import { searchEducationalKnowledge } from './ai/educationKnowledge'
 import {
   createKnowledgeBase,
   searchKnowledgeDetailed,
@@ -2812,6 +2813,25 @@ function ChatAI({
           'reasoningEngine.js → aiEngine.js'
         )
 
+        // 学習用語の説明・短い用語質問では、外部の参考知識も検索する。
+        // 外部APIが停止していても独自AIの回答はそのまま継続する。
+        let retrievedEducationalKnowledge = []
+        const queryIntent = analyzeIntent(query)
+        const shouldSearchEducationalKnowledge =
+          queryIntent === 'explain' ||
+          (queryIntent === 'general' && String(query).trim().length <= 60)
+
+        if (shouldSearchEducationalKnowledge) {
+          await showThinking(
+            '学校学習に関係する参考知識を検索しています…',
+            'ChatAI.jsx → educationKnowledge.js'
+          )
+          retrievedEducationalKnowledge = await searchEducationalKnowledge(
+            query,
+            { limit: 3 }
+          )
+        }
+
         const draft = generateResponse(query, {
           longTermMemory,
           personalKnowledge: retrievedPersonalKnowledge,
@@ -2821,6 +2841,18 @@ function ChatAI({
         const answer = appendPersonalKnowledge(
           attachReasoningEvidence(draft, evidence)
         )
+
+        const educationalReferenceText = retrievedEducationalKnowledge.length
+          ? (
+              '\n\n📚 【関連する学習参考情報】\n' +
+              retrievedEducationalKnowledge.map((item, index) =>
+                `・${index + 1}. ${item.title}\n${item.extract}\n参考：${item.url}`
+              ).join('\n\n') +
+              '\n\n※外部の参考情報だよ。学校の教科書・配布資料と照らし合わせて確認してね。'
+            )
+          : ''
+
+        const answerWithEducationalKnowledge = answer + educationalReferenceText
 
         const verification = verifyReasonedAnswer(
           answer,
@@ -2841,7 +2873,7 @@ function ChatAI({
           verification,
         })
 
-        return answer
+        return answerWithEducationalKnowledge
       }
 
       let responseMessage
