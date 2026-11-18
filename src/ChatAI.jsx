@@ -16,6 +16,11 @@ import {
 import {
   searchPersonalKnowledge,
 } from './ai/autonomousLearning'
+import {
+  createStudyIntelligenceReport,
+  rankAdaptiveQuestions,
+  buildEvidencePlan,
+} from './ai/studyIntelligence'
 import './ChatAI.css'
 import MathText from './components/MathText'
 
@@ -1560,7 +1565,15 @@ function ChatAI({
       })
     }
 
-    return shuffleQuestions(pool).slice(0, limit)
+    // 学習履歴を使い、間違いが多い問題を優先する。
+    // 未回答問題も候補に残し、同じ問題ばかりにならないようにする。
+    const adaptivePool = rankAdaptiveQuestions(
+      pool,
+      studyRecords,
+      pool.length
+    )
+
+    return shuffleQuestions(adaptivePool).slice(0, limit)
   }
 
   // ===================================
@@ -2730,17 +2743,17 @@ function ChatAI({
             )
             .join('\n')
 
+          const intelligenceReport = createStudyIntelligenceReport({
+            memory: longTermMemory,
+            records: studyRecords,
+            questions,
+          })
+
           responseMessage = {
             role: 'ai',
             text:
-              `📚 【登録問題の分析】\n\n` +
-              `・総問題数：${knowledgeAnalysis.totalQuestions}問\n` +
-              `・記述式：${knowledgeAnalysis.writtenQuestions}問\n` +
-              `・選択式：${knowledgeAnalysis.choiceQuestions}問\n` +
-              `・解説の登録率：${knowledgeAnalysis.explanationCoverage}%\n` +
-              `・解説がない問題：${knowledgeAnalysis.missingExplanations}問\n` +
-              `・正解が未登録の問題：${knowledgeAnalysis.missingAnswers}問\n\n` +
-              `【教科別の登録数】\n` +
+              intelligenceReport.text +
+              `\n\n【教科別の登録数】\n` +
               `${subjectText || 'まだ問題が登録されていないよ'}\n\n` +
               `━━━━━━━━━━━━━━\n\n` +
               createLearningResponse(message),
