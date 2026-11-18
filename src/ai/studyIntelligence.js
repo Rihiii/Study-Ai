@@ -351,15 +351,28 @@ export function createStudyIntelligenceReport({ memory = {}, records = [], quest
     ? profile.questionTypeStats.map((item) => `・${item.name}：正答率${item.accuracy}%（${item.total}問）`).join('\n')
     : '・問題形式データがありません'
 
-  const questionLines = profile.reviewQueue.length
-    ? profile.reviewQueue.slice(0, 5).map((item) =>
-        `・${item.question || '問題文なし'}（${item.subject}／正答率${item.accuracy}%／${item.total}回回答）`
-      ).join('\n')
-    : '・優先して復習する問題はまだ特定できません'
+  // 問題文を取得できたものだけ表示し、内部IDやUUIDは画面に出さない。
+  const visibleReviewQuestions = profile.reviewQueue
+    .filter((item) => String(item.question || '').trim())
 
-  const repeatedLines = profile.repeatedMistakes.length
-    ? profile.repeatedMistakes.map((item) => `・${item.question || item.questionId}：${item.incorrect}回間違い`).join('\n')
-    : '・同じ問題で繰り返し間違えた記録はまだありません'
+  const questionLines = visibleReviewQuestions.length
+    ? visibleReviewQuestions.slice(0, 5).map((item) =>
+        `・${item.question}（${item.subject}／正答率${item.accuracy}%／${item.total}回回答）`
+      ).join('\n')
+    : profile.reviewQueue.length
+      ? '・問題データとの紐づけを確認できない記録があります。問題一覧を再読み込みしてね。'
+      : '・優先して復習する問題はまだ特定できません'
+
+  const visibleRepeatedMistakes = profile.repeatedMistakes
+    .filter((item) => String(item.question || '').trim())
+
+  const repeatedLines = visibleRepeatedMistakes.length
+    ? visibleRepeatedMistakes.map((item) =>
+        `・${item.question}：${item.incorrect}回間違い`
+      ).join('\n')
+    : profile.repeatedMistakes.length
+      ? '・繰り返し間違えた記録はあるけれど、問題文を取得できないものがあります。'
+      : '・同じ問題で繰り返し間違えた記録はまだありません'
 
   const confidenceText = profile.confidence === 'high' ? '十分な記録があります'
     : profile.confidence === 'medium' ? '傾向を見始められる記録があります'
