@@ -583,9 +583,9 @@ function SelfImprovementPage({ userId, onBack }) {
     <main className="main-content ai-reports-page self-improvement-page">
       <section className="ai-reports-heading">
         <div>
-          <span className="welcome-label">STEP 4 / STAGE 3</span>
-          <h2>改善案の評価・生成</h2>
-          <p>改善の効果とリスクを評価し、コード修正の仕様書を作成します。</p>
+          <span className="welcome-label">STEP 4 / STAGE 3–4</span>
+          <h2>改善案の評価・コード生成</h2>
+          <p>改善案を評価し、承認された案からファイル別の修正版コードを作成・検証します。</p>
         </div>
         <span className="ai-reports-icon">🧠</span>
       </section>
@@ -766,7 +766,7 @@ function SelfImprovementPage({ userId, onBack }) {
 
           <section className="self-improvement-safety">
             <strong>安全設計・重要</strong>
-            <p>この段階で作成するのは、対象ファイル・実装計画・テスト条件をまとめたコード生成仕様書です。実際のソースコード変更、GitHubへの反映、公開環境へのデプロイは行いません。承認後に最新コードを確認し、修正コード案を別工程で作成します。</p>
+            <p>この段階では修正版コード案を生成・保存し、形式の簡易検査と人間による確認を行います。保存・承認してもGitHubの元ファイルは変更されず、公開環境にも反映されません。構文検証・ビルド・実機テストは別途必要です。</p>
           </section>
         </>
       )}
