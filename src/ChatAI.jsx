@@ -582,7 +582,11 @@ function QuestionCard({
             throw new Error('Geminiから有効な採点結果が返されませんでした。')
           }
         } catch (reviewError) {
-          console.warn('説明せよ問題のGemini採点・解説に失敗。ローカル判定へ戻します:', reviewError)
+          console.error('説明せよ問題のGemini採点・解説に失敗。ローカル判定へ戻します:', {
+            message: reviewError?.message || String(reviewError),
+            context: reviewError?.context || null,
+            status: reviewError?.status || null,
+          })
         }
       }
 
