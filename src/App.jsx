@@ -11,7 +11,7 @@ import BulkQuestionRegister from './BulkQuestionRegister'
 import WeakQuestions from './WeakQuestions'
 import ChatAI from './ChatAI'
 import TemplateQuestions from './TemplateQuestions'
-import { analyzeImprovementObservations } from './ai/selfImprovement'
+import { analyzeImprovementObservations, buildImprovementProposal } from './ai/selfImprovement'
 
 const HOST_ACCOUNT_EMAIL = '23j116@kaetsuariake.ed.jp'
 
@@ -379,146 +379,232 @@ function AiReportsPage({ reports, loading, error, onBack, onRefresh }) {
 // ===================================
 function SelfImprovementPage({ userId, onBack }) {
   const [observations, setObservations] = useState([])
+  const [proposals, setProposals] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [proposalError, setProposalError] = useState('')
+  const [savingSignal, setSavingSignal] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
     if (!userId) return
-
     let cancelled = false
 
-    const loadObservations = async () => {
+    const loadData = async () => {
       setLoading(true)
       setError('')
+      setProposalError('')
 
-      const { data, error: loadError } = await supabase
-        .from('ai_improvement_observations')
-        .select('id, signal_type, priority, title, summary, metrics, status, created_at')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-        .limit(500)
+      const [observationResult, proposalResult] = await Promise.all([
+        supabase.from('ai_improvement_observations')
+          .select('id, signal_type, priority, title, summary, metrics, status, created_at')
+          .eq('user_id', userId).order('created_at', { ascending: false }).limit(500),
+        supabase.from('ai_improvement_proposals')
+          .select('id, signal_type, title, priority, impact_score, confidence, risk_level, risk_reason, target_files, summary, implementation_plan, test_plan, code_generation_prompt, status, created_at')
+          .eq('user_id', userId).order('created_at', { ascending: false }).limit(100),
+      ])
 
       if (cancelled) return
-
-      if (loadError) {
-        console.error('自己改善データの読み込みに失敗:', loadError)
-        setError(loadError.message)
+      if (observationResult.error) {
+        console.error('自己改善データの読み込みに失敗:', observationResult.error)
+        setError(observationResult.error.message)
         setObservations([])
       } else {
-        setObservations(data || [])
+        setObservations(observationResult.data || [])
       }
-
+      if (proposalResult.error) {
+        console.error('改善案の読み込みに失敗:', proposalResult.error)
+        setProposalError(proposalResult.error.message)
+        setProposals([])
+      } else {
+        setProposals(proposalResult.data || [])
+      }
       setLoading(false)
     }
 
-    loadObservations()
-
-    return () => {
-      cancelled = true
-    }
+    loadData()
+    return () => { cancelled = true }
   }, [userId, refreshKey])
 
   const analysis = analyzeImprovementObservations(observations)
-  const highPriorityTotal = analysis.reduce(
-    (total, item) => total + item.highCount,
-    0
-  )
-  const openTotal = analysis.reduce(
-    (total, item) => total + item.openCount,
-    0
-  )
+  const highPriorityTotal = analysis.reduce((total, item) => total + item.highCount, 0)
+
+  const handleGenerateProposal = async (group) => {
+    if (!userId || savingSignal) return
+    const existing = proposals.find((proposal) =>
+      proposal.signal_type === group.signalType &&
+      ['draft', 'approved'].includes(proposal.status)
+    )
+    if (existing) {
+      alert('この種類の改善案はすでに保存されています。下の一覧を確認してね。')
+      return
+    }
+
+    const draft = buildImprovementProposal(group)
+    if (!draft) {
+      alert('この改善候補に対応する改善案を作成できませんでした。')
+      return
+    }
+
+    setSavingSignal(group.signalType)
+    setProposalError('')
+    const { data, error: insertError } = await supabase
+      .from('ai_improvement_proposals')
+      .insert({ user_id: userId, ...draft, status: 'draft' })
+      .select('id, signal_type, title, priority, impact_score, confidence, risk_level, risk_reason, target_files, summary, implementation_plan, test_plan, code_generation_prompt, status, created_at')
+      .single()
+
+    if (insertError) {
+      console.error('改善案の保存に失敗:', insertError)
+      setProposalError(insertError.message)
+      alert('改善案を保存できませんでした。SQLテーブルの作成状態を確認してね。')
+    } else {
+      setProposals((current) => [data, ...current])
+    }
+    setSavingSignal('')
+  }
+
+  const handleProposalStatus = async (proposal, nextStatus) => {
+    const label = nextStatus === 'approved' ? '実装準備を承認' : '却下'
+    if (!window.confirm(`「${proposal.title}」を「${label}」にしますか？\n\nこの操作でコードは変更されません。`)) return
+
+    const { error: updateError } = await supabase
+      .from('ai_improvement_proposals')
+      .update({ status: nextStatus })
+      .eq('id', proposal.id)
+      .eq('user_id', userId)
+
+    if (updateError) {
+      console.error('改善案の状態更新に失敗:', updateError)
+      alert('状態を更新できませんでした: ' + updateError.message)
+      return
+    }
+    setProposals((current) => current.map((item) =>
+      item.id === proposal.id ? { ...item, status: nextStatus } : item
+    ))
+  }
+
+  const statusLabel = {
+    draft: '確認待ち',
+    approved: '実装準備を承認済み',
+    rejected: '却下',
+    applied: '実装済み',
+  }
 
   return (
     <main className="main-content ai-reports-page self-improvement-page">
       <section className="ai-reports-heading">
         <div>
-          <span className="welcome-label">STEP 4 / STAGE 2</span>
-          <h2>自己改善分析</h2>
-          <p>蓄積された診断結果を集計し、改善の優先順位と具体策を提案します。</p>
+          <span className="welcome-label">STEP 4 / STAGE 3</span>
+          <h2>改善案の評価・生成</h2>
+          <p>改善の効果とリスクを評価し、コード修正の仕様書を作成します。</p>
         </div>
-        <span className="ai-reports-icon">🌱</span>
+        <span className="ai-reports-icon">🧠</span>
       </section>
 
       <div className="ai-reports-actions">
-        <button type="button" className="ai-reports-back" onClick={onBack}>
-          ← ホームに戻る
-        </button>
-        <button
-          type="button"
-          className="ai-reports-refresh"
-          onClick={() => setRefreshKey((value) => value + 1)}
-          disabled={loading}
-        >
+        <button type="button" className="ai-reports-back" onClick={onBack}>← ホームに戻る</button>
+        <button type="button" className="ai-reports-refresh" onClick={() => setRefreshKey((value) => value + 1)} disabled={loading || Boolean(savingSignal)}>
           {loading ? '読込中...' : '↻ 分析を更新'}
         </button>
       </div>
 
       {loading ? (
-        <section className="ai-reports-state">改善候補を分析しています...</section>
+        <section className="ai-reports-state">改善データを読み込んでいます...</section>
       ) : error ? (
-        <section className="ai-reports-state ai-reports-error">
-          データを読み込めませんでした。
-          <p>{error}</p>
-        </section>
+        <section className="ai-reports-state ai-reports-error">診断データを読み込めませんでした。<p>{error}</p></section>
       ) : (
         <>
           <section className="self-improvement-stats">
-            <article>
-              <span>検出した改善候補</span>
-              <strong>{observations.length}<small>件</small></strong>
-            </article>
-            <article>
-              <span>優先度：高</span>
-              <strong>{highPriorityTotal}<small>件</small></strong>
-            </article>
-            <article>
-              <span>確認が必要</span>
-              <strong>{openTotal}<small>件</small></strong>
-            </article>
+            <article><span>検出した改善候補</span><strong>{observations.length}<small>件</small></strong></article>
+            <article><span>優先度：高</span><strong>{highPriorityTotal}<small>件</small></strong></article>
+            <article><span>保存した改善案</span><strong>{proposals.length}<small>件</small></strong></article>
           </section>
 
+          {proposalError && <section className="self-improvement-warning">改善案データの確認・保存に問題があります。<p>{proposalError}</p><small>改善候補の集計は引き続き表示しています。</small></section>}
+
           {analysis.length === 0 ? (
-            <section className="ai-reports-state">
-              <span>🌿</span>
-              <strong>まだ分析できる改善候補がありません</strong>
-              <p>AIが改善候補を検出すると、ここに集計と改善案が表示されます。</p>
-            </section>
+            <section className="ai-reports-state"><span>🌿</span><strong>まだ分析できる改善候補がありません</strong><p>AIが改善候補を検出すると、ここに評価結果が表示されます。</p></section>
           ) : (
             <section className="self-improvement-list">
-              <h3>改善提案</h3>
-              {analysis.map((item) => (
-                <article className="self-improvement-card" key={item.signalType}>
-                  <div className="self-improvement-card-top">
-                    <span className={`self-improvement-priority ${item.recommendationPriority}`}>
-                      {item.recommendationPriority === 'high'
-                        ? '優先度：高'
-                        : item.recommendationPriority === 'medium'
-                          ? '優先度：中'
-                          : '優先度：通常'}
-                    </span>
-                    <strong>{item.count}件検出</strong>
-                  </div>
-                  <h4>{item.label}</h4>
-                  <p>{item.cause}</p>
-                  <div className="self-improvement-action">
-                    <strong>改善案</strong>
-                    <p>{item.action}</p>
-                  </div>
-                  <div className="self-improvement-meta">
-                    高優先度 {item.highCount}件 ・ 未解決 {item.openCount}件
-                    {item.latestAt
-                      ? ` ・ 最終検出 ${new Date(item.latestAt).toLocaleString('ja-JP')}`
-                      : ''}
-                  </div>
-                </article>
-              ))}
+              <h3>改善候補の評価</h3>
+              {analysis.map((item) => {
+                const alreadyCreated = proposals.some((proposal) =>
+                  proposal.signal_type === item.signalType && ['draft', 'approved'].includes(proposal.status)
+                )
+                const draft = buildImprovementProposal(item)
+                return (
+                  <article className="self-improvement-card" key={item.signalType}>
+                    <div className="self-improvement-card-top">
+                      <span className={`self-improvement-priority ${item.recommendationPriority}`}>
+                        {item.recommendationPriority === 'high' ? '優先度：高' : item.recommendationPriority === 'medium' ? '優先度：中' : '優先度：通常'}
+                      </span>
+                      <strong>{item.count}件検出</strong>
+                    </div>
+                    <h4>{item.label}</h4>
+                    <p>{item.cause}</p>
+                    <div className="self-improvement-action"><strong>期待する効果</strong><p>{draft?.summary || item.action}</p></div>
+                    <div className="self-improvement-evaluation">
+                      <span>影響度スコア<strong>{draft?.impactScore ?? 0}/100</strong></span>
+                      <span>リスク<strong>{draft?.riskLevel === 'high' ? '高' : draft?.riskLevel === 'medium' ? '中' : '低'}</strong></span>
+                      <span>評価信頼度<strong>{draft?.confidence === 'high' ? '高' : draft?.confidence === 'medium' ? '中' : '低'}</strong></span>
+                    </div>
+                    <div className="self-improvement-meta">高優先度 {item.highCount}件 ・ 未解決 {item.openCount}件{item.latestAt ? ` ・ 最終検出 ${new Date(item.latestAt).toLocaleString('ja-JP')}` : ''}</div>
+                    <div className="self-improvement-targets">対象候補：{draft?.targetFiles.join(' / ')}</div>
+                    <button type="button" className="self-improvement-generate" onClick={() => handleGenerateProposal(item)} disabled={alreadyCreated || Boolean(savingSignal)}>
+                      {savingSignal === item.signalType ? '作成・保存中...' : alreadyCreated ? '改善案を作成済み' : '修正案・コード生成仕様書を作成'}
+                    </button>
+                  </article>
+                )
+              })}
             </section>
           )}
 
+          <section className="self-improvement-proposals">
+            <h3>保存した修正案</h3>
+            {proposals.length === 0 ? (
+              <p className="self-improvement-empty">まだ修正案はありません。上のボタンから作成できます。</p>
+            ) : proposals.map((proposal) => (
+              <article className="self-improvement-proposal" key={proposal.id}>
+                <div className="self-improvement-card-top">
+                  <span className={`self-improvement-priority ${proposal.priority}`}>優先度：{proposal.priority === 'high' ? '高' : proposal.priority === 'medium' ? '中' : '通常'}</span>
+                  <strong>{statusLabel[proposal.status] || proposal.status}</strong>
+                </div>
+                <h4>{proposal.title}</h4>
+                <p>{proposal.summary}</p>
+                <div className="self-improvement-detail">
+                  <strong>対象ファイル</strong><p>{(proposal.target_files || []).join(' / ')}</p>
+                  <strong>リスク評価：{proposal.risk_level === 'high' ? '高' : proposal.risk_level === 'medium' ? '中' : '低'}</strong><p>{proposal.risk_reason}</p>
+                  <strong>実装計画</strong><ol>{(proposal.implementation_plan || []).map((step, index) => <li key={index}>{step}</li>)}</ol>
+                  <strong>確認テスト</strong><ul>{(proposal.test_plan || []).map((test, index) => <li key={index}>{test}</li>)}</ul>
+                </div>
+                <details className="self-improvement-code-prompt">
+                  <summary>コード生成仕様書を表示</summary>
+                  <pre>{proposal.code_generation_prompt}</pre>
+                  <button type="button" onClick={() => {
+                    if (!navigator.clipboard?.writeText) {
+                      alert('コピー機能が使えません。仕様書を長押ししてコピーしてね。')
+                      return
+                    }
+                    navigator.clipboard.writeText(proposal.code_generation_prompt)
+                      .then(() => alert('仕様書をコピーしました。'))
+                      .catch(() => alert('コピーできませんでした。長押ししてコピーしてね。'))
+                  }}>仕様書をコピー</button>
+                </details>
+                {proposal.status === 'draft' && (
+                  <div className="self-improvement-review-actions">
+                    <button type="button" onClick={() => handleProposalStatus(proposal, 'approved')}>実装準備を承認</button>
+                    <button type="button" onClick={() => handleProposalStatus(proposal, 'rejected')}>却下</button>
+                  </div>
+                )}
+                {proposal.status === 'approved' && <p className="self-improvement-approved-note">承認済み。コード変更はまだ行われていません。</p>}
+              </article>
+            ))}
+          </section>
+
           <section className="self-improvement-safety">
-            <strong>安全設計</strong>
-            <p>この画面の改善案は診断データから作った提案です。コードの変更や公開環境への反映は自動では行いません。内容を確認してから人が採用します。</p>
+            <strong>安全設計・重要</strong>
+            <p>この段階で作成するのは、対象ファイル・実装計画・テスト条件をまとめたコード生成仕様書です。実際のソースコード変更、GitHubへの反映、公開環境へのデプロイは行いません。承認後に最新コードを確認し、修正コード案を別工程で作成します。</p>
           </section>
         </>
       )}
