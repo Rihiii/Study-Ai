@@ -590,7 +590,7 @@ function App() {
 
         supabase
           .from('study_records')
-          .select('question_id, is_correct, created_at')
+          .select('question_id, is_correct, created_at, question_snapshot')
           .eq('user_id', userId)
           .not('question_id', 'is', null)
           .order('created_at', { ascending: true }),
