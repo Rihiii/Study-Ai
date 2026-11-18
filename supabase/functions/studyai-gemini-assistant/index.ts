@@ -98,6 +98,117 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
     })
 
+    // 説明せよ問題の再判定専用モード。キーワード不足時だけ呼び出される。
+    if (body?.mode === "explanation_grade") {
+      if (!geminiApiKey) {
+        return jsonResponse({ error: "GEMINI_API_KEY is not configured." }, 503)
+      }
+
+      const question = typeof body?.question === "string" ? body.question.slice(0, 1800) : ""
+      const referenceAnswer = typeof body?.referenceAnswer === "string" ? body.referenceAnswer.slice(0, 1800) : ""
+      const explanation = typeof body?.explanation === "string" ? body.explanation.slice(0, 1800) : ""
+      const userAnswer = typeof body?.userAnswer === "string" ? body.userAnswer.slice(0, 3000) : ""
+      const requiredKeywords = cleanStrings(body?.requiredKeywords, 20, 80)
+
+      if (!question || !userAnswer || requiredKeywords.length === 0) {
+        return jsonResponse({ error: "Question, answer and missing keywords are required." }, 400)
+      }
+      if (containsPrivateData(userAnswer)) {
+        return jsonResponse({ error: "個人情報らしい内容は外部AIへ送信しません。", skipped: true }, 400)
+      }
+
+      const gradingPrompt = `
+あなたは中高生向け学習アプリStudyAIの厳格で公平な採点者です。
+説明せよ問題の解答を意味で採点してください。単語が完全一致しないことだけを理由に不正解にしてはいけません。
+一方、解答に書かれていない知識を推測して補ってはいけません。
+問題が要求する重要な内容が、同義語・自然な言い換えを含めて実際に説明されている場合は正解にできます。
+重要な内容が欠けている、科学的・事実的な誤りがある、または質問に答えていない場合は不正解にしてください。
+不足キーワードは「文字列がない」だけでなく、その概念自体が説明されていない場合に限ってください。
+判断に迷う場合は不正解にしてください。部分点は扱わず、true/falseで明確に判定してください。
+回答は次のJSONだけにしてください：
+{
+  "is_correct": true,
+  "reason": "判定理由を中高生にも分かる日本語で簡潔に",
+  "missing_keywords": ["意味として欠けている重要語句。正解なら空配列"],
+  "confidence": "high"
+}
+
+【問題】\n${question}
+【模範解答】\n${referenceAnswer}
+【解説】\n${explanation || "なし"}
+【ローカル判定で不足したキーワード】\n${requiredKeywords.join("、")}
+【生徒の解答】\n${userAnswer}
+`
+
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 20000)
+      let gradingResponse: Response
+      try {
+        gradingResponse = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": geminiApiKey,
+            },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: gradingPrompt }] }],
+              generationConfig: {
+                temperature: 0,
+                maxOutputTokens: 350,
+                responseMimeType: "application/json",
+              },
+            }),
+            signal: controller.signal,
+          },
+        )
+      } finally {
+        clearTimeout(timeout)
+      }
+
+      if (!gradingResponse.ok) {
+        const providerError = await gradingResponse.text()
+        console.error("Gemini explanation grading failed:", gradingResponse.status, providerError.slice(0, 1000))
+        return jsonResponse({ error: "Gemini grading request failed." }, 502)
+      }
+
+      const gradingData = await gradingResponse.json()
+      const gradingText = gradingData?.candidates?.[0]?.content?.parts
+        ?.map((part: any) => typeof part?.text === "string" ? part.text : "")
+        .join("")
+        .trim()
+
+      let gradingResult: any
+      try {
+        gradingResult = JSON.parse(gradingText || "")
+      } catch {
+        return jsonResponse({ error: "Gemini grading response could not be parsed." }, 502)
+      }
+
+      if (typeof gradingResult?.is_correct !== "boolean") {
+        return jsonResponse({ error: "Gemini did not return a valid grading verdict." }, 502)
+      }
+
+      const confidence = ["high", "medium", "low"].includes(gradingResult.confidence)
+        ? gradingResult.confidence
+        : "low"
+      const isCorrect = gradingResult.is_correct === true && confidence !== "low"
+      const reason = typeof gradingResult.reason === "string"
+        ? gradingResult.reason.trim().slice(0, 700)
+        : "解答の内容を十分に確認できなかったため、今回は不正解と判定したよ。"
+      const missingKeywords = cleanStrings(gradingResult.missing_keywords, 12, 80)
+
+      return jsonResponse({
+        success: true,
+        isCorrect,
+        reason,
+        missingKeywords: isCorrect ? [] : missingKeywords,
+        confidence,
+        reviewedBy: "gemini",
+      })
+    }
+
     // 同じフレーズ・別名が既に学習済みなら Gemini を呼ばずに返す。
     if (allowLearning && !contextual && normalized.length >= 2) {
       const { data: exact } = await adminClient
@@ -161,10 +272,11 @@ Deno.serve(async (req) => {
   "response_rule": "今後このフレーズや同じ意図の表現が来たとき、StudyAIがどう解釈し、どう返すかを示す短いルール",
   "trigger_phrases": ["同じ意図を表す別表現を最大6個。各表現は短く"],
   "keywords": ["重要語句を最大8個"],
-  "is_educational": true,
+  "is_reusable": true,
   "confidence": "high または medium または low"
 }
 
+is_reusable は、学校学習の知識だけでなく「ねえねえ」への自然な返事など、個人の事情に依存しない一般的な会話ルールにも true を設定してください。
 会話履歴：
 ${recentContext || "（履歴なし）"}
 
@@ -240,12 +352,12 @@ ${message}
       .map((item) => normalizePhrase(item))
       .filter((item) => item.length >= 2)
     const keywords = cleanStrings(result.keywords, 8, 40)
-    const isEducational = result.is_educational === true
+    const isReusable = result.is_reusable === true || result.is_educational === true
 
     let learned = false
     // 個人の会話文脈に依存する追質問や非学習の会話は共有知識に保存しない。
     // 教育・一般知識のフレーズだけを全ユーザー共通の辞書として蓄積する。
-    if (allowLearning && !contextual && isEducational && responseRule && normalized.length >= 2) {
+    if (allowLearning && !contextual && isReusable && responseRule && normalized.length >= 2) {
       const { error: saveError } = await adminClient
         .from("studyai_phrase_knowledge")
         .upsert({
