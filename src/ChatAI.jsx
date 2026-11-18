@@ -3058,10 +3058,13 @@ function ChatAI({
   // ===================================
 
   useEffect(() => {
+    // メッセージだけでなく、思考中表示の出現・文言変更時も
+    // チャット最下部まで自動スクロールする。
     bottomRef.current?.scrollIntoView({
       behavior: 'smooth',
+      block: 'end',
     })
-  }, [messages])
+  }, [messages, isSending, thinkingStatus, thinkingFile])
 
   // ===================================
   // 33. 画面表示
