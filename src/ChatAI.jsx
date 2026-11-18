@@ -2845,6 +2845,7 @@ function ChatAI({
       }
 
       let responseMessage
+      let usedGeminiForUnknownPhrase = false
 
       // ===================================
       // 1. 最近の学習傾向分析
@@ -3293,15 +3294,112 @@ function ChatAI({
       }
 
       // ===================================
+      // Gemini：未知フレーズの回答と知識化
+      // ===================================
+
+      const isGenericFallback =
+        responseMessage?.role === 'ai' &&
+        typeof responseMessage.text === 'string' &&
+        (
+          responseMessage.text.includes(
+            '質問の内容に合わせて、できるだけわかりやすく答えるよ！'
+          ) ||
+          responseMessage.text.includes(
+            '説明したい単元や用語をもう少し具体的に教えてね。'
+          )
+        )
+
+      const isContextlessExplanation = isGenericExplanationRequest(message)
+
+      if (isGenericFallback || isContextlessExplanation) {
+        usedGeminiForUnknownPhrase = isGenericFallback
+
+        await showThinking(
+          '質問の意図と会話の流れを確認しています…',
+          'ChatAI.jsx → Supabase Edge Function → Gemini'
+        )
+
+        try {
+          // 必要最小限の直近会話だけを渡し、トークン消費を抑える。
+          // 個人情報らしい行は送信前に除外する。
+          const safeConversation = messages
+            .slice(-4)
+            .filter((item) =>
+              item?.role === 'user' ||
+              item?.role === 'ai' ||
+              item?.role === 'assistant'
+            )
+            .map((item) => ({
+              role: item.role,
+              text: String(item.text || '').slice(0, 400),
+            }))
+            .filter((item) =>
+              item.text &&
+              !/\\b[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}\\b/.test(item.text) &&
+              !/(?:password|パスワード|暗証番号)\\s*[:：=]?\\s*\\S+/i.test(item.text) &&
+              !/\\b\\d{10,}\\b/.test(item.text)
+            )
+
+          const { data: geminiResult, error: geminiError } =
+            await supabase.functions.invoke(
+              'studyai-gemini-assistant',
+              {
+                body: {
+                  message,
+                  conversation: safeConversation,
+                  allowLearning: !isContextlessExplanation,
+                },
+              }
+            )
+
+          if (geminiError) throw geminiError
+
+          if (
+            geminiResult?.success &&
+            typeof geminiResult.answer === 'string' &&
+            geminiResult.answer.trim()
+          ) {
+            responseMessage = {
+              ...responseMessage,
+              role: 'ai',
+              text: geminiResult.answer.trim(),
+            }
+
+            console.info('🌱 Gemini回答を取得:', {
+              cached: geminiResult.cached === true,
+              learned: geminiResult.learned === true,
+              confidence: geminiResult.confidence || null,
+            })
+          } else {
+            throw new Error(
+              geminiResult?.error || 'Geminiから回答を取得できませんでした。'
+            )
+          }
+        } catch (geminiError) {
+          console.warn('Gemini補助を利用できませんでした:', geminiError)
+
+          responseMessage = {
+            ...responseMessage,
+            role: 'ai',
+            text: isContextlessExplanation
+              ? 'どの内容を詳しく知りたい？直前の話の続きなら、そのまま説明するよ。'
+              : 'その表現はまだうまく判断できなかったよ。別の言い方でもう一度送ってみてね。',
+          }
+        }
+      }
+
+      // ===================================
       // 未対応フレーズをログイン中のアカウントへ報告
       // ===================================
 
       // AIが一般的な確認文しか返せなかった場合を、
       // 現時点での「未対応フレーズ」として扱う。
       const isUnknownPhrase =
-        responseMessage?.role === 'ai' &&
-        typeof responseMessage.text === 'string' &&
+        usedGeminiForUnknownPhrase ||
         (
+          responseMessage?.role === 'ai' &&
+          typeof responseMessage.text === 'string' &&
+          (
           responseMessage.text.includes(
             '質問の内容に合わせて、できるだけわかりやすく答えるよ！'
           ) ||
