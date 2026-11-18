@@ -415,3 +415,22 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* 教科に連動する章フィルター */
+.list-page .chapter-filter-title {
+  margin-top: 16px;
+  margin-bottom: 8px;
+  color: #24583e;
+  font-size: 14px;
+}
+
+.list-page .chapter-category-scroll {
+  padding-bottom: 8px;
+}
+
+.list-page .chapter-filter-empty {
+  margin: 4px 0 0;
+  color: #829187;
+  font-size: 12px;
+  line-height: 1.6;
+}
