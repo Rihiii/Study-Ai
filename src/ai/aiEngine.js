@@ -1586,6 +1586,18 @@ function generateResponseDraft(message, context = {}) {
       return 'differentiation'
     }
 
+    if (containsAny(text, ['免疫', '抗体', '抗原', 'b細胞', 't細胞', '形質細胞'])) {
+      return 'immune_system'
+    }
+
+    if (containsAny(text, ['細胞', '細胞膜', '細胞核', 'ミトコンドリア'])) {
+      return 'cell_biology'
+    }
+
+    if (containsAny(text, ['遺伝', 'dna', '遺伝子', '染色体'])) {
+      return 'genetics'
+    }
+
     if (text.includes('二次関数')) return 'quadratic_function'
     if (text.includes('一次関数')) return 'linear_function'
     return null
@@ -1611,6 +1623,41 @@ function generateResponseDraft(message, context = {}) {
       )
 
     case 'explain':
+      if (explanationTopic === 'immune_system') {
+        return (
+          '## 免疫の基本\n\n' +
+          '免疫は、体内に入ってきた病原体などの異物を見分け、排除して体を守るしくみだよ。\n\n' +
+          '### 1. 抗原と抗体\n' +
+          '・抗原：免疫反応を引き起こす異物の目印となる物質。\n' +
+          '・抗体：特定の抗原に結びつくタンパク質。抗原に結合して、異物の排除を助けるよ。\n\n' +
+          '### 2. 抗体をつくる細胞\n' +
+          '抗原を認識したB細胞は活性化し、形質細胞へ分化する。形質細胞が抗体を大量につくって分泌するよ。\n\n' +
+          '### 3. 具体的な流れ\n' +
+          '① 病原体などの抗原が体内に入る。\n' +
+          '② B細胞がその抗原を認識し、活性化する。\n' +
+          '③ B細胞の一部が形質細胞になる。\n' +
+          '④ 形質細胞が抗体をつくり、抗原に結合する。\n\n' +
+          '### 覚えておこう\n' +
+          '抗体を実際につくるのはB細胞そのものではなく、B細胞から分化した形質細胞だよ。'
+        )
+      }
+
+      if (explanationTopic === 'cell_biology') {
+        return (
+          '## 細胞の基本\n\n' +
+          '細胞は生物の体をつくる基本単位だよ。細胞膜が内外を分け、細胞質にはさまざまな細胞小器官があるよ。\n\n' +
+          '具体的な細胞小器官や働きを知りたい場合は、名称を指定してくれれば順番に説明するね。'
+        )
+      }
+
+      if (explanationTopic === 'genetics') {
+        return (
+          '## 遺伝の基本\n\n' +
+          '遺伝は、親のもつ遺伝情報が子に受け継がれることだよ。DNAの一部にあたる遺伝子には、体の特徴などに関係する情報が含まれているよ。\n\n' +
+          '染色体はDNAとタンパク質などからできていて、遺伝情報を細胞内にまとめているよ。'
+        )
+      }
+
       if (explanationTopic === 'differentiation') {
         return (
           '## 微分の基本\n\n' +
