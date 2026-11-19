@@ -38,6 +38,27 @@ export async function askGeminiMentor({ domain = 'overall', diagnostics, existin
   return saved
 }
 
+export async function challengeGeminiMentorLesson(lessonRow) {
+  if (!lessonRow?.id || !lessonRow?.lesson) throw new Error('反論対象の教えがありません。')
+  const { data, error } = await supabase.functions.invoke('studyai-gemini-mentor', {
+    body: { mode: 'challenge', lesson: { title: lessonRow.title, domain: lessonRow.domain, lesson: lessonRow.lesson, critique: lessonRow.critique || '' } },
+  })
+  if (error) throw error
+  if (!data?.success || !data?.challenge) throw new Error(data?.error || '自動反論を作成できませんでした。')
+  const { data: userData, error: userError } = await supabase.auth.getUser()
+  if (userError) throw userError
+  if (!userData.user) throw new Error('ログインしてください。')
+  const challenge = data.challenge
+  const nextCritique = ['【StudyAI自動反論】', challenge.position || '', '', '【根拠・前提の確認】', ...(challenge.evidence_checks || []), '', '【反例・失敗条件】', ...(challenge.counterexamples || []), '', '【暫定判断】', challenge.verdict + '：' + (challenge.verdict_reason || ''), '', '【次の検証】', ...(challenge.tests || []), '', '【自動返信】', challenge.reply || ''].join('\n').slice(0, 2500)
+  const { data: saved, error: saveError } = await supabase.from('studyai_mentor_lessons').update({
+    critique: nextCritique,
+    outcome: { ...(lessonRow.outcome && typeof lessonRow.outcome === 'object' ? lessonRow.outcome : {}), automatedChallenge: challenge, challengeModel: data.model || 'Gemini', challengedAt: new Date().toISOString() },
+    updated_at: new Date().toISOString(),
+  }).eq('id', lessonRow.id).eq('user_id', userData.user.id).select('*').single()
+  if (saveError) throw saveError
+  return saved
+}
+
 export async function listGeminiMentorLessons(limit = 20) {
   const { data, error } = await supabase.from('studyai_mentor_lessons')
     .select('*').order('created_at', { ascending: false }).limit(Math.min(50, Math.max(1, limit)))
