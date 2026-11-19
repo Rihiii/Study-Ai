@@ -2397,3 +2397,64 @@ body {
     transform: none !important;
   }
 }
+
+
+/* Liquid Glass：より弾む移動と、指に追従するタブ選択 */
+.bottom-nav {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.nav-selection-glass {
+  transition:
+    transform 760ms cubic-bezier(0.16, 1.72, 0.28, 1),
+    scale 420ms cubic-bezier(0.2, 1.65, 0.35, 1),
+    border-radius 360ms cubic-bezier(0.2, 1.4, 0.35, 1),
+    filter 360ms ease;
+  scale: 1 1;
+  transform-origin: center;
+}
+
+.bottom-nav.is-dragging .nav-selection-glass {
+  transition:
+    transform 55ms linear,
+    scale 120ms cubic-bezier(0.2, 1.4, 0.35, 1),
+    border-radius 160ms ease,
+    filter 160ms ease;
+  scale: 1.07 0.94;
+  filter: saturate(1.22) brightness(1.025);
+  border-radius: 23px;
+}
+
+.bottom-nav.is-dragging .nav-item {
+  transition:
+    color 90ms ease,
+    transform 120ms ease,
+    filter 120ms ease;
+}
+
+.bottom-nav.is-dragging .nav-item.active .nav-item-icon {
+  transform: translateY(-2px) scale(1.13);
+}
+
+.nav-item:active {
+  transform: scale(1.11, 0.80) rotate(-1deg);
+  transition:
+    transform 90ms cubic-bezier(0.2, 1.8, 0.35, 1),
+    color 120ms ease,
+    filter 120ms ease;
+}
+
+.nav-item:active .nav-item-icon {
+  transform: scale(0.82, 1.18) translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-selection-glass,
+  .bottom-nav.is-dragging .nav-selection-glass,
+  .nav-item:active {
+    transition: none !important;
+    scale: 1 1 !important;
+  }
+}
