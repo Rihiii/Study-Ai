@@ -1,6 +1,6 @@
 
 import './App.css'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from './supabase'
 
@@ -124,15 +124,85 @@ function BottomNav({ page, navigateTo }) {
     { id: 'weak', icon: '📕', label: '苦手' },
     { id: 'mypage', icon: '👤', label: 'マイページ' },
   ]
+  const navRef = useRef(null)
+  const pointerRef = useRef(null)
+  const pointerStartRef = useRef(null)
+  const draggingRef = useRef(false)
+  const suppressClickRef = useRef(false)
+  const [isDragging, setIsDragging] = useState(false)
   const activeIndex = tabs.findIndex((tab) => tab.id === page)
 
+  const selectFromPosition = (clientX) => {
+    const nav = navRef.current
+    if (!nav) return
+    const rect = nav.getBoundingClientRect()
+    const horizontalInset = 8
+    const usableWidth = rect.width - horizontalInset * 2
+    if (usableWidth <= 0) return
+    const position = Math.max(0, Math.min(usableWidth - 0.01, clientX - rect.left - horizontalInset))
+    const index = Math.max(0, Math.min(tabs.length - 1, Math.floor(position / (usableWidth / tabs.length))))
+    if (tabs[index].id !== page) navigateTo(tabs[index].id)
+  }
+
+  const handlePointerDown = (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    pointerRef.current = event.pointerId
+    pointerStartRef.current = { x: event.clientX, y: event.clientY }
+    draggingRef.current = false
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      // Pointer capture is not available in every embedded browser.
+    }
+    selectFromPosition(event.clientX)
+  }
+
+  const handlePointerMove = (event) => {
+    if (pointerRef.current !== event.pointerId) return
+    const start = pointerStartRef.current
+    if (start && Math.abs(event.clientX - start.x) > 5) {
+      if (!draggingRef.current) {
+        draggingRef.current = true
+        setIsDragging(true)
+      }
+    }
+    if (draggingRef.current) {
+      selectFromPosition(event.clientX)
+    }
+  }
+
+  const finishPointer = (event) => {
+    if (pointerRef.current !== event.pointerId) return
+    if (draggingRef.current) suppressClickRef.current = true
+    pointerRef.current = null
+    pointerStartRef.current = null
+    draggingRef.current = false
+    setIsDragging(false)
+  }
+
+  const handleClickCapture = (event) => {
+    if (!suppressClickRef.current) return
+    suppressClickRef.current = false
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
   return (
-    <nav className="bottom-nav" aria-label="メインナビゲーション">
+    <nav
+      ref={navRef}
+      className={`bottom-nav ${isDragging ? 'is-dragging' : ''}`}
+      aria-label="メインナビゲーション"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishPointer}
+      onPointerCancel={finishPointer}
+      onClickCapture={handleClickCapture}
+    >
       {activeIndex >= 0 && (
         <span
           className="nav-selection-glass"
           aria-hidden="true"
-          style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          style={{ transform: `translate3d(${activeIndex * 100}%, 0, 0)` }}
         />
       )}
       {tabs.map((tab) => (
