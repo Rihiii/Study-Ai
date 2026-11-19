@@ -7,10 +7,13 @@ async function trackedGeminiRequest(args: {
   model: string;
   prompt: string;
   imagePart?: { inlineData: { mimeType: string; data: string } };
+  fileParts?: Array<{ inlineData: { mimeType: string; data: string } }>;
   generationConfig: Record<string, unknown>;
   timeoutMs?: number;
 }) {
-  const estimatedInputTokens = Math.max(1, Math.ceil(args.prompt.length / 3.5)) + (args.imagePart ? 300 : 0);
+  const estimatedInputTokens = Math.max(1, Math.ceil(args.prompt.length / 3.5)) +
+    (args.imagePart ? 300 : 0) +
+    (args.fileParts || []).reduce((total, part) => total + (part.inlineData.mimeType === "application/pdf" ? 1200 : 300), 0);
   const { data: reservation, error: reserveError } = await args.adminClient.rpc(
     "reserve_gemini_api_request",
     {
@@ -39,7 +42,7 @@ async function trackedGeminiRequest(args: {
           "x-goog-api-key": Deno.env.get("GEMINI_API_KEY") || "",
         },
         body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: args.prompt }, ...(args.imagePart ? [args.imagePart] : [])] }],
+          contents: [{ role: "user", parts: [{ text: args.prompt }, ...(args.imagePart ? [args.imagePart] : []), ...(args.fileParts || [])] }],
           generationConfig: args.generationConfig,
         }),
         signal: controller.signal,
@@ -176,6 +179,27 @@ Deno.serve(async (req) => {
     const imageMimeType = typeof body?.image?.mimeType === "string" ? body.image.mimeType : ""
     if (imageData && (!["image/jpeg", "image/png", "image/webp"].includes(imageMimeType) || imageData.length > 850000 || !/^[A-Za-z0-9+/]+=*$/.test(imageData))) return jsonResponse({ error: "画像形式または画像サイズが上限を超えています。" }, 400)
     const imagePart = imageData ? { inlineData: { mimeType: imageMimeType, data: imageData } } : undefined
+
+    const generationFiles = Array.isArray(body?.files) ? body.files.slice(0, 3) : []
+    const generationFileParts: Array<{ inlineData: { mimeType: string; data: string } }> = []
+    const generationFileNames: string[] = []
+    let totalGenerationFileBytes = 0
+    for (const file of generationFiles) {
+      const mimeType = typeof file?.mimeType === "string" ? file.mimeType : ""
+      const data = typeof file?.data === "string" ? file.data : ""
+      const name = typeof file?.name === "string" ? file.name.trim().slice(0, 120) : "添付ファイル"
+      const allowedMime = ["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(mimeType)
+      const maxEncodedLength = mimeType === "application/pdf" ? 7000000 : 850000
+      if (!allowedMime || !data || data.length > maxEncodedLength || !/^[A-Za-z0-9+/]+=*$/.test(data)) {
+        return jsonResponse({ error: "添付ファイルの形式またはサイズが上限を超えています。画像または5MB以下のPDFを選択してください。" }, 400)
+      }
+      totalGenerationFileBytes += data.length
+      if (totalGenerationFileBytes > 7500000) {
+        return jsonResponse({ error: "添付ファイルの合計サイズが大きすぎます。ファイル数やサイズを減らしてください。" }, 400)
+      }
+      generationFileParts.push({ inlineData: { mimeType, data } })
+      generationFileNames.push(name)
+    }
 
     if (body?.mode !== "explanation_grade" && !message) {
       return jsonResponse({ error: "Message is required." }, 400)
@@ -371,18 +395,25 @@ Deno.serve(async (req) => {
       const topic = typeof body?.topic === "string" ? body.topic.trim().slice(0, 80) : ""
       const requestedCount = Math.max(1, Math.min(5, Number(body?.count) || 3))
       const rawStudyContext = typeof body?.studyContext === "string" ? body.studyContext.slice(0, 2400) : ""
+      const rawSourceText = typeof body?.sourceText === "string" ? body.sourceText.slice(0, 12000) : ""
+      if (containsPrivateData(rawSourceText)) {
+        return jsonResponse({ error: "資料のテキストに個人情報らしい内容が含まれています。個人情報を除いてから再度お試しください。" }, 400)
+      }
       const studyContext = containsPrivateData(rawStudyContext) ? "" : rawStudyContext
+      const sourceText = rawSourceText
+      const sourceNames = generationFileNames.join("、")
 
-      const generationPrompt = `
+      const generationPrompt = \`
 あなたは中高生向け学習アプリStudyAIの問題作成者です。
-指定された教科・単元と直近の学習会話を参考に、解答可能で正確な練習問題を作成してください。
-問題は必ず指定教科の内容にし、直近の会話に単元が示されていればその単元を優先してください。
-「熱」の単元では数値計算・公式への代入・計算問題を一切作らず、仕組みや理由を文章で説明する記述問題だけを作成してください。
-問題文は「説明せよ」「理由を述べよ」など、文章で答えられる形にしてください。
-模範解答は必要な因果関係や重要語句を含む、簡潔で正確な文章にしてください。
-解説は中高生にも理解できる自然な日本語にしてください。
-各問題の難易度は basic / standard / advanced のいずれかにしてください。
-指定数を超えず、重複した問題を作らないでください。
+添付された写真・PDF・テキスト資料を最優先の根拠として読み取り、資料に書かれている範囲から正確な問題を作ってください。
+画像やPDF内の文字・図・表・計算式も確認してください。判読できない内容は推測せず、資料から確実に読み取れる内容だけを使ってください。
+指定教科・単元に合わせ、同じ内容を問う重複問題を避けてください。
+問題は暗記・復習に使える短く明確な「説明せよ」「何か答えよ」「理由を述べよ」形式にしてください。
+模範解答は必要な因果関係と重要語句を含め、資料の範囲内で正確にしてください。
+解説は中高生にも分かる自然な日本語で、答えの理由を簡潔に説明してください。
+採点用の required_keywords は解答に不可欠な語句を2〜6個設定し、keyword_aliases には自然な同義語だけを設定してください。
+難易度は basic / standard / advanced のいずれかにしてください。
+指定数を超えず、問題ごとに異なる観点を扱ってください。
 次のJSONだけを返してください。Markdownやコードフェンスは禁止です。
 {
   "topic": "単元名",
@@ -391,20 +422,22 @@ Deno.serve(async (req) => {
       "question": "問題文",
       "answer": "模範解答",
       "explanation": "解説",
-      "required_keywords": ["採点に必要な重要語句"],
-      "keyword_aliases": {"重要語句": ["同義語", "言い換え"]},
+      "required_keywords": ["必須語句1", "必須語句2"],
+      "keyword_aliases": {"必須語句1": ["同義語"]},
       "difficulty": "basic"
     }
   ]
 }
 
-教科：${subject}
-単元の指定：${topic || "直近の学習会話から判断"}
-作成数：${requestedCount}問
+教科：\${subject}
+単元：\${topic || "資料の内容から判断"}
+作成数：\${requestedCount}問
+添付ファイル名：\${sourceNames || "なし"}
+テキスト資料：
+\${sourceText || "（テキスト資料なし。添付画像・PDFを読み取ってください。）"}
 直近の学習会話：
-${studyContext || "単元の指定に従ってください。"}
-`
-
+\${studyContext || "（なし）"}
+\`
       const controller = new AbortController()
       const timeout = setTimeout(() => controller.abort(), 25000)
       let generationResponse: Response
@@ -415,8 +448,9 @@ ${studyContext || "単元の指定に従ってください。"}
           feature: "question_generation",
           model: geminiModel,
           prompt: generationPrompt,
-          generationConfig: { temperature: 0.35, maxOutputTokens: 1100, responseMimeType: "application/json" },
-          timeoutMs: 25000,
+          fileParts: generationFileParts,
+          generationConfig: { temperature: 0.3, maxOutputTokens: 2400, responseMimeType: "application/json" },
+          timeoutMs: 45000,
         });
         if (trackedCall.blocked) {
           const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable";
