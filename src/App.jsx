@@ -136,13 +136,13 @@ function BottomNav({ page, navigateTo }) {
   // 通常のタップ・ページ変更時だけ、選択位置へバネで着地させる。
   // ドラッグ中はReactの再描画を介さず、ガラスを指の座標へ直接追従させる。
   useLayoutEffect(() => {
-    if (draggingRef.current || activeIndex < 0) return
+    if (draggingRef.current || isDragging || activeIndex < 0) return
     const nav = navRef.current
     const glass = glassRef.current
     if (!nav || !glass) return
     const itemWidth = (nav.getBoundingClientRect().width - 16) / tabs.length
     glass.style.transform = `translate3d(${activeIndex * itemWidth}px, 0, 0)`
-  }, [activeIndex])
+  }, [activeIndex, isDragging])
 
   const getPosition = (clientX) => {
     const nav = navRef.current
