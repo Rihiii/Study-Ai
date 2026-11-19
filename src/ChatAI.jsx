@@ -3061,7 +3061,7 @@ function ChatAI({
       // ===================================
 
       if (imageToSend) {
-        await showThinking('添付資料をGeminiに送信しています…', 'ChatAI.jsx → Supabase Edge Function → Gemini')
+        await showThinking('添付資料をGeminiに送信しています…', 'StudyAI → AIエンジン')
         const attachmentBody = imageToSend.kind === 'image'
           ? { image: { mimeType: imageToSend.mimeType, data: imageToSend.base64 } }
           : imageToSend.kind === 'pdf'
@@ -3096,7 +3096,7 @@ function ChatAI({
 
       else if (isDirectProblemSolveRequest) {
         await showThinking(
-          '送ってくれた問題文をGeminiで解析・計算しています…',
+          'AIエンジンが解析しています…',
           'ChatAI.jsx → Supabase Edge Function → Gemini'
         )
 
