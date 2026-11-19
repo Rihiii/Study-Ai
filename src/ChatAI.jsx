@@ -3164,6 +3164,7 @@ function ChatAI({
           const providerStatus = Number(providerFailure?.providerStatus || 0)
           const responseStatus = Number(solveError?.context?.status || 0)
           const errorCode = String(providerFailure?.code || '')
+          const failureCode = String(providerFailure?.failureCode || '')
 
           let failureText =
             '問題文は受け取れたけれど、Gemini APIから解答を取得できなかったよ。少し時間をおいて、もう一度試してね。'
@@ -3179,11 +3180,13 @@ function ChatAI({
             failureText =
               'StudyAIのAPI使用量管理に接続できなかったよ。安全のためGeminiへの送信を停止したので、少し時間をおいて再試行してね。'
           } else if (
+            errorCode === 'GEMINI_UPSTREAM_UNAVAILABLE' ||
             providerStatus === 503 ||
             [502, 503, 504].includes(responseStatus)
           ) {
-            failureText =
-              'Gemini側で一時的な混雑が続いているよ。StudyAIは別モデルへの切り替えも試したけれど、今回は解答を取得できなかったよ。少し時間をおいて再試行してね。'
+            failureText = failureCode === 'TIMEOUT'
+              ? 'Geminiの応答に時間がかかり、複数モデルへの切り替え後も時間内に回答を取得できなかったよ。少し待ってから再試行してね。'
+              : 'Geminiの複数モデルへの接続を試したけれど、今回は応答を取得できなかったよ。Google側の一時的な混雑・障害の可能性があるよ。少し待ってから再試行してね。'
           }
 
           responseMessage = {
