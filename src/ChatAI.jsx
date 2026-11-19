@@ -35,6 +35,7 @@ import {
 } from './ai/reasoningEngine'
 import { playSuccessSound } from './ai/successSound'
 import { detectImprovementOpportunities } from './ai/selfImprovement'
+import { resolveActiveStructuredSkill } from './ai/skillRuntime'
 
 // ===================================
 // 1. 共通ユーティリティ
@@ -2997,12 +2998,39 @@ function ChatAI({
 
       let responseMessage
       let usedGeminiForUnknownPhrase = false
+      let matchedStructuredSkill = null
+
+      // 安全に承認された構造化スキルだけを、通常チャットの回答前に照合する。
+      // 出題・採点・解説・学習履歴分析の既存ルートには割り込まない。
+      if (
+        !questionCommand &&
+        !isExplanationRequest &&
+        !isRecentTrendRequest &&
+        !isWeaknessReview &&
+        !isLatestAnsweredRequest &&
+        !isCurrentQuestionRequest
+      ) {
+        try {
+          matchedStructuredSkill = await resolveActiveStructuredSkill(message)
+        } catch (skillError) {
+          console.warn('構造化スキルの照合をスキップ:', skillError)
+        }
+      }
 
       // ===================================
       // 1. 最近の学習傾向分析
       // ===================================
 
-      if (isRecentTrendRequest) {
+      if (matchedStructuredSkill) {
+        responseMessage = {
+          role: 'ai',
+          text: matchedStructuredSkill.response,
+        }
+        console.info('🌱 StudyAI構造化スキルを適用:', {
+          skillKey: matchedStructuredSkill.skillKey,
+          version: matchedStructuredSkill.version,
+        })
+      } else if (isRecentTrendRequest) {
         await showThinking(
           '学習履歴と出題傾向を分析しています…',
           'ChatAI.jsx'
