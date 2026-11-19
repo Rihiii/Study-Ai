@@ -2881,7 +2881,7 @@ function App() {
                   onClick={() => navigateTo('geminiUsage')}
                 >
                   <span className="menu-icon">📊</span>
-                  <span className="menu-title">Gemini API管理</span>
+                  <span className="menu-title">AI API管理</span>
                   <span className="menu-description">
                     使用回数・残量・エラーを確認
                   </span>
