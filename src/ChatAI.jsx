@@ -2930,6 +2930,12 @@ function ChatAI({
         lowerMessage.includes(normalizeText(word))
       )
 
+      // 数値・条件を含む具体的な計算問題は、直前のAI出題カードではなく
+      // 今回ユーザーが送った問題文そのものをGeminiに解かせる。
+      const isDirectProblemSolveRequest =
+        /(?:求めよ|求めて|計算して|計算せよ|解決して|解いて|解き方を教えて|答えを出して)/.test(lowerMessage) &&
+        /[0-9０-９]|画素|fps|ビット|byte|バイト|mb|gb|kg|cm|m\/s|％|%/.test(lowerMessage)
+
       // 保存済みの個人知識を、質問への回答前に検索する。
       // 問題出題や直近問題の解説では既存処理を優先する。
       let retrievedPersonalKnowledge = []
@@ -3084,7 +3090,77 @@ function ChatAI({
       }
 
       // ===================================
-      // 2. 問題の解説
+      // 2. ユーザーが直接入力した計算問題をGeminiで解く
+      //    直前のAI出題カードを解説対象として誤選択しない。
+      // ===================================
+
+      else if (isDirectProblemSolveRequest) {
+        await showThinking(
+          '送ってくれた問題文をGeminiで解析・計算しています…',
+          'ChatAI.jsx → Supabase Edge Function → Gemini'
+        )
+
+        const safeConversation = messages
+          .slice(-6)
+          .filter((item) =>
+            item?.type !== 'questions' &&
+            (item?.role === 'user' || item?.role === 'ai' || item?.role === 'assistant')
+          )
+          .map((item) => ({
+            role: item.role,
+            text: String(item.text || '').slice(0, 500),
+          }))
+          .filter((item) =>
+            item.text &&
+            !/\\b[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}\\b/.test(item.text) &&
+            !/(?:password|パスワード|暗証番号)\\s*[:：=]?\\s*\\S+/i.test(item.text) &&
+            !/\\b\\d{10,}\\b/.test(item.text)
+          )
+
+        try {
+          const { data: solveResult, error: solveError } =
+            await supabase.functions.invoke('studyai-gemini-assistant', {
+              body: {
+                message,
+                conversation: safeConversation,
+                allowLearning: false,
+              },
+            })
+
+          if (solveError) throw solveError
+          if (
+            !solveResult?.success ||
+            typeof solveResult.answer !== 'string' ||
+            !solveResult.answer.trim()
+          ) {
+            throw new Error(
+              solveResult?.error || 'Geminiから解答を取得できませんでした。'
+            )
+          }
+
+          responseMessage = {
+            role: 'ai',
+            text: solveResult.answer.trim(),
+          }
+
+          console.info('🌱 具体的な計算問題をGeminiで解答:', {
+            messageLength: message.length,
+            conversationCount: safeConversation.length,
+            cached: solveResult.cached === true,
+          })
+        } catch (solveError) {
+          console.error('計算問題のGemini解答に失敗:', solveError)
+          responseMessage = {
+            role: 'ai',
+            text:
+              '問題文は受け取れたけれど、Gemini APIから解答を取得できなかったよ。\\n' +
+              'APIの利用上限・接続状況を確認して、もう一度試してね。',
+          }
+        }
+      }
+
+      // ===================================
+      // 3. 問題の解説（登録済み・直近の学習問題）
       // ===================================
 
       else if (
