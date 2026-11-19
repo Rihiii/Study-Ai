@@ -5159,6 +5159,478 @@ export const templateQuestions = [
     explanation: '転送時間＝データ量÷転送速度なので、24÷6＝4秒。', difficulty: 'easy'
   },
 
+  {
+    id: "phy-013",
+    category: "物理",
+    type: "written",
+    chapter: "熱",
+    unit: "絶対温度",
+    question: "セルシウス温度が27℃のとき、絶対温度は何Kか。",
+    options: [],
+    answer: "300K",
+    correctAnswers: [],
+    explanation: "T＝t＋273。27＋273＝300K。",
+    difficulty: "basic"
+  },
+  {
+    id: "phy-014",
+    category: "物理",
+    type: "written",
+    chapter: "熱",
+    unit: "比熱の計算",
+    question: "質量50gの銅を400Kから550Kまで温めた。比熱を0.45J/(g・K)とすると、吸収した熱量は何Jか。",
+    options: [],
+    answer: "3375J",
+    correctAnswers: [],
+    explanation: "Q＝mcΔT。50×0.45×150＝3375J。",
+    difficulty: "normal"
+  },
+  {
+    id: "phy-015",
+    category: "物理",
+    type: "written",
+    chapter: "熱",
+    unit: "熱容量の計算",
+    question: "熱容量が200J/Kの物体の温度を5K上昇させるには、何Jの熱量が必要か。",
+    options: [],
+    answer: "1000J",
+    correctAnswers: [],
+    explanation: "Q＝CΔT。200×5＝1000J。",
+    difficulty: "basic"
+  },
+  {
+    id: "phy-016",
+    category: "物理",
+    type: "written",
+    chapter: "熱",
+    unit: "比熱の計算",
+    question: "質量100gの物体に840Jの熱量を与えたところ、温度が20K上昇した。この物体の比熱は何J/(g・K)か。",
+    options: [],
+    answer: "0.42J/(g・K)",
+    correctAnswers: [],
+    explanation: "c＝Q/(mΔT)。840÷2000＝0.42J/(g・K)。",
+    difficulty: "normal"
+  },
+  {
+    id: "phy-017",
+    category: "物理",
+    type: "written",
+    chapter: "熱",
+    unit: "熱量保存",
+    question: "80℃の水100gと20℃の水100gを混ぜた。外部への熱の移動がないとすると、熱平衡後の温度は何℃か。",
+    options: [],
+    answer: "50℃",
+    correctAnswers: [],
+    explanation: "同じ水で質量も等しいため、(80＋20)÷2＝50℃。",
+    difficulty: "normal"
+  },
+  {
+    id: "phy-018",
+    category: "物理",
+    type: "written",
+    chapter: "熱",
+    unit: "潜熱の計算",
+    question: "0℃の氷200gをすべて融解させる。融解熱を334J/gとすると、必要な熱量は何Jか。",
+    options: [],
+    answer: "66800J",
+    correctAnswers: [],
+    explanation: "Q＝mL。200×334＝66800J。",
+    difficulty: "normal"
+  },
+  {
+    id: "phy-019",
+    category: "物理",
+    type: "single",
+    chapter: "熱",
+    unit: "熱の伝わり方",
+    question: "熱伝導・対流・熱放射のうち、物質がなくても熱を伝えるものはどれか。",
+    options: [
+      "熱伝導",
+      "対流",
+      "熱放射",
+      "熱伝導と対流"
+    ],
+    answer: "熱放射",
+    correctAnswers: [
+      2
+    ],
+    explanation: "熱放射は電磁波で伝わるため、真空中でも伝わる。",
+    difficulty: "basic"
+  },
+  {
+    id: "phy-020",
+    category: "物理",
+    type: "single",
+    chapter: "熱",
+    unit: "水の性質",
+    question: "水の密度が最も大きくなる温度はどれか。",
+    options: [
+      "0℃",
+      "2℃",
+      "4℃",
+      "100℃"
+    ],
+    answer: "4℃",
+    correctAnswers: [
+      2
+    ],
+    explanation: "水は約4℃で密度が最大になる。",
+    difficulty: "basic"
+  },
+  {
+    id: "phy-021",
+    category: "物理",
+    type: "explain",
+    chapter: "熱力学",
+    unit: "熱力学第一法則",
+    question: "熱力学第一法則とはどのような法則か。内部エネルギーと熱・仕事の関係を使って説明せよ。",
+    options: [],
+    answer: "気体の内部エネルギーの変化は、外部からされた仕事と吸収した熱量の和に等しい。",
+    correctAnswers: [],
+    explanation: "ΔU＝W＋Q。Wは外部からされた仕事、Qは吸収した熱量。",
+    difficulty: "normal",
+    requiredKeywords: [
+      "内部エネルギー",
+      "仕事",
+      "熱量",
+      "和"
+    ]
+  },
+  {
+    id: "phy-022",
+    category: "物理",
+    type: "written",
+    chapter: "熱力学",
+    unit: "熱力学第一法則の計算",
+    question: "気体が外部から100Jの仕事をされ、さらに250Jの熱を吸収した。内部エネルギーは何J変化したか。",
+    options: [],
+    answer: "350J増加",
+    correctAnswers: [],
+    explanation: "ΔU＝100＋250＝350J。",
+    difficulty: "normal"
+  },
+  {
+    id: "phy-023",
+    category: "物理",
+    type: "written",
+    chapter: "熱力学",
+    unit: "熱力学第一法則の計算",
+    question: "気体が300Jの熱を吸収しながら、外部に180Jの仕事をした。内部エネルギーは何J変化したか。",
+    options: [],
+    answer: "120J増加",
+    correctAnswers: [],
+    explanation: "ΔU＝300−180＝120J。",
+    difficulty: "normal"
+  },
+  {
+    id: "phy-024",
+    category: "物理",
+    type: "written",
+    chapter: "熱力学",
+    unit: "熱効率",
+    question: "熱機関が600Jの熱量を受け取り、そのうち180Jを仕事に利用した。熱効率は何％か。",
+    options: [],
+    answer: "30%",
+    correctAnswers: [],
+    explanation: "180÷600×100＝30%。",
+    difficulty: "normal"
+  },
+  {
+    id: "phy-025",
+    category: "物理",
+    type: "single",
+    chapter: "エネルギーと仕事",
+    unit: "エネルギー保存",
+    question: "エネルギー保存の法則について正しいものはどれか。",
+    options: [
+      "エネルギーは使用すると必ず消滅する。",
+      "エネルギーは形を変えても総量は保存される。",
+      "熱エネルギーは他のエネルギーに変化しない。",
+      "運動エネルギーだけが保存される。"
+    ],
+    answer: "エネルギーは形を変えても総量は保存される。",
+    correctAnswers: [
+      1
+    ],
+    explanation: "エネルギーは形を変えても全体の総量は保存される。",
+    difficulty: "basic"
+  },
+  {
+    id: "phy-026",
+    category: "物理",
+    type: "explain",
+    chapter: "エネルギーと仕事",
+    unit: "エネルギー変換",
+    question: "自動車がブレーキをかけると、運動エネルギーの一部はどのようなエネルギーに変化するか。原因も説明せよ。",
+    options: [],
+    answer: "摩擦によって運動エネルギーの一部が熱エネルギーに変化する。",
+    correctAnswers: [],
+    explanation: "ブレーキの摩擦で運動エネルギーの一部が熱エネルギーに変わる。",
+    difficulty: "normal",
+    requiredKeywords: [
+      "摩擦",
+      "運動エネルギー",
+      "熱エネルギー"
+    ]
+  },
+  {
+    id: "phy-027",
+    category: "物理",
+    type: "written",
+    chapter: "エネルギーと仕事",
+    unit: "仕事の計算",
+    question: "物体に20Nの力を加え、力の向きに3m移動させた。物体にした仕事は何Jか。",
+    options: [],
+    answer: "60J",
+    correctAnswers: [],
+    explanation: "W＝Fs。20×3＝60J。",
+    difficulty: "basic"
+  },
+  {
+    id: "phy-028",
+    category: "物理",
+    type: "single",
+    chapter: "エネルギーと仕事",
+    unit: "力学的エネルギー",
+    question: "摩擦や空気抵抗がない場合、物体が高い位置から落下するときの力学的エネルギーについて正しいものはどれか。",
+    options: [
+      "位置エネルギーと運動エネルギーの合計は一定である。",
+      "位置エネルギーだけが増加する。",
+      "運動エネルギーは常に0である。",
+      "力学的エネルギーは時間とともに消滅する。"
+    ],
+    answer: "位置エネルギーと運動エネルギーの合計は一定である。",
+    correctAnswers: [
+      0
+    ],
+    explanation: "摩擦や空気抵抗がなければ力学的エネルギーは保存される。",
+    difficulty: "normal"
+  },
+  {
+    id: "phy-029",
+    category: "物理",
+    type: "written",
+    chapter: "エネルギーと仕事",
+    unit: "仕事率",
+    question: "600Jの仕事を10秒間で行った。仕事率は何Wか。",
+    options: [],
+    answer: "60W",
+    correctAnswers: [],
+    explanation: "P＝W/t。600÷10＝60W。",
+    difficulty: "basic"
+  },
+  {
+    id: "phy-030",
+    category: "物理",
+    type: "explain",
+    chapter: "エネルギーと仕事",
+    unit: "エネルギー変換",
+    question: "電球に電流を流したとき、電気エネルギーは主にどのようなエネルギーに変換されるか説明せよ。",
+    options: [],
+    answer: "電気エネルギーは光エネルギーや熱エネルギーに変換される。",
+    correctAnswers: [],
+    explanation: "電球では電気エネルギーが光や熱に変換される。",
+    difficulty: "basic",
+    requiredKeywords: [
+      "電気エネルギー",
+      "光エネルギー",
+      "熱エネルギー"
+    ]
+  },
+  {
+    id: "phy-031",
+    category: "物理",
+    type: "written",
+    chapter: "波",
+    unit: "波の基本用語",
+    question: "振動が周囲に次々と伝わっていく現象を何というか。",
+    options: [],
+    answer: "波",
+    correctAnswers: [],
+    explanation: "波とは振動が周囲に伝わっていく現象である。",
+    difficulty: "basic"
+  },
+  {
+    id: "phy-032",
+    category: "物理",
+    type: "single",
+    chapter: "波",
+    unit: "横波",
+    question: "横波の特徴として正しいものはどれか。",
+    options: [
+      "振動方向と波の進行方向が平行である。",
+      "振動方向と波の進行方向が垂直である。",
+      "物質そのものが波と同じ速度で移動する。",
+      "振動せずに波だけが伝わる。"
+    ],
+    answer: "振動方向と波の進行方向が垂直である。",
+    correctAnswers: [
+      1
+    ],
+    explanation: "横波では振動方向と進行方向が垂直になる。",
+    difficulty: "basic"
+  },
+  {
+    id: "phy-033",
+    category: "物理",
+    type: "single",
+    chapter: "波",
+    unit: "縦波",
+    question: "縦波の特徴として正しいものはどれか。",
+    options: [
+      "振動方向と波の進行方向が垂直である。",
+      "振動方向と波の進行方向が平行である。",
+      "媒質が上下方向にしか振動しない。",
+      "波の進行方向に媒質が移動し続ける。"
+    ],
+    answer: "振動方向と波の進行方向が平行である。",
+    correctAnswers: [
+      1
+    ],
+    explanation: "縦波では媒質が進行方向と平行に振動する。",
+    difficulty: "basic"
+  },
+  {
+    id: "phy-034",
+    category: "物理",
+    type: "written",
+    chapter: "波",
+    unit: "縦波の基本用語",
+    question: "縦波で媒質が密集している部分と、まばらになっている部分をそれぞれ何というか。",
+    options: [],
+    answer: "密集している部分は密部、まばらな部分は疎部",
+    correctAnswers: [],
+    explanation: "密集部分を密部、まばらな部分を疎部という。",
+    difficulty: "basic"
+  },
+  {
+    id: "phy-035",
+    category: "物理",
+    type: "written",
+    chapter: "波",
+    unit: "波の基本用語",
+    question: "波の振幅とは何を表す量か。",
+    options: [],
+    answer: "振動の中心からの最大変位",
+    correctAnswers: [],
+    explanation: "振幅は振動の中心からの最大変位である。",
+    difficulty: "basic"
+  },
+  {
+    id: "phy-036",
+    category: "物理",
+    type: "written",
+    chapter: "波",
+    unit: "周期と振動数",
+    question: "ある波の周期が0.5秒である。この波の振動数は何Hzか。",
+    options: [],
+    answer: "2Hz",
+    correctAnswers: [],
+    explanation: "f＝1/T。1÷0.5＝2Hz。",
+    difficulty: "normal"
+  },
+  {
+    id: "phy-037",
+    category: "物理",
+    type: "written",
+    chapter: "波",
+    unit: "波の速さ",
+    question: "波長が2m、振動数が3Hzの波がある。この波の速さは何m/sか。",
+    options: [],
+    answer: "6m/s",
+    correctAnswers: [],
+    explanation: "v＝λf。2×3＝6m/s。",
+    difficulty: "normal"
+  },
+  {
+    id: "phy-038",
+    category: "物理",
+    type: "explain",
+    chapter: "波",
+    unit: "y-xグラフ",
+    question: "y-xグラフは、波のどのような状態を表すグラフか説明せよ。",
+    options: [],
+    answer: "ある瞬間における位置による媒質の変位を表したグラフである。",
+    correctAnswers: [],
+    explanation: "y-xグラフは横軸が位置、縦軸が変位であり、ある瞬間の波の形を表す。",
+    difficulty: "basic",
+    requiredKeywords: [
+      "ある瞬間",
+      "位置",
+      "変位"
+    ]
+  },
+  {
+    id: "phy-039",
+    category: "物理",
+    type: "explain",
+    chapter: "波",
+    unit: "y-tグラフ",
+    question: "y-tグラフは、波のどのような状態を表すグラフか説明せよ。",
+    options: [],
+    answer: "ある位置における媒質の変位が時間とともにどう変化するかを表すグラフである。",
+    correctAnswers: [],
+    explanation: "y-tグラフは横軸が時間、縦軸が変位であり、ある位置の媒質の振動を表す。",
+    difficulty: "basic",
+    requiredKeywords: [
+      "ある位置",
+      "変位",
+      "時間",
+      "変化"
+    ]
+  },
+  {
+    id: "phy-040",
+    category: "物理",
+    type: "single",
+    chapter: "波",
+    unit: "グラフの読み取り",
+    question: "y-xグラフとy-tグラフについて、正しい説明はどれか。",
+    options: [
+      "どちらも横軸は時間を表す。",
+      "y-xグラフの横軸は位置、y-tグラフの横軸は時間を表す。",
+      "y-xグラフの横軸は振動数を表す。",
+      "y-tグラフから波長を直接読み取ることができる。"
+    ],
+    answer: "y-xグラフの横軸は位置、y-tグラフの横軸は時間を表す。",
+    correctAnswers: [
+      1
+    ],
+    explanation: "y-xは位置と変位、y-tは時間と変位の関係を表す。",
+    difficulty: "basic"
+  },
+  {
+    id: "phy-041",
+    category: "物理",
+    type: "written",
+    chapter: "波",
+    unit: "グラフから波の速さ",
+    question: "y-xグラフから波長が1.2m、y-tグラフから周期が0.4秒と読み取れた。この波の速さは何m/sか。",
+    options: [],
+    answer: "3m/s",
+    correctAnswers: [],
+    explanation: "f＝1/0.4＝2.5Hz。v＝1.2×2.5＝3m/s。",
+    difficulty: "hard"
+  },
+  {
+    id: "phy-042",
+    category: "物理",
+    type: "explain",
+    chapter: "波",
+    unit: "媒質の振動と波の進行",
+    question: "波が伝わるとき、媒質そのものは波と一緒に遠くまで移動するのか。媒質の振動と波の進行方向に注目して説明せよ。",
+    options: [],
+    answer: "媒質そのものが波と一緒に移動するのではなく、その場で振動しながら振動の状態が周囲へ伝わっていく。",
+    correctAnswers: [],
+    explanation: "波は振動の状態が伝わる現象であり、媒質そのものが波と一緒に移動するわけではない。",
+    difficulty: "normal",
+    requiredKeywords: [
+      "媒質",
+      "振動",
+      "移動",
+      "伝わる"
+    ]
+  },
 ]
 
 
@@ -5614,6 +6086,37 @@ export const difficultyById = {
   'info-116': 'normal',
   'info-117': 'normal',
   'info-118': 'normal',
+  // 物理：期末追加演習
+  'phy-013': 'basic',
+  'phy-014': 'normal',
+  'phy-015': 'basic',
+  'phy-016': 'normal',
+  'phy-017': 'normal',
+  'phy-018': 'normal',
+  'phy-019': 'basic',
+  'phy-020': 'basic',
+  'phy-021': 'normal',
+  'phy-022': 'normal',
+  'phy-023': 'normal',
+  'phy-024': 'normal',
+  'phy-025': 'basic',
+  'phy-026': 'normal',
+  'phy-027': 'basic',
+  'phy-028': 'normal',
+  'phy-029': 'basic',
+  'phy-030': 'basic',
+  'phy-031': 'basic',
+  'phy-032': 'basic',
+  'phy-033': 'basic',
+  'phy-034': 'basic',
+  'phy-035': 'basic',
+  'phy-036': 'normal',
+  'phy-037': 'normal',
+  'phy-038': 'basic',
+  'phy-039': 'basic',
+  'phy-040': 'basic',
+  'phy-041': 'hard',
+  'phy-042': 'normal',
 }
 
 // ==========================================
