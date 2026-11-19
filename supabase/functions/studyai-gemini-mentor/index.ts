@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
     const domain = clean(body.domain, 80) || "overall"
     const diagnostics = clean(body.diagnostics, 7000)
     const existingLessons = Array.isArray(body.existingLessons) ? body.existingLessons.slice(0, 12) : []
-    if (body?.mode !== "challenge" && (!diagnostics || privateData(diagnostics))) return json({ error: "分析データが空、または個人情報を含むため送信できません。" }, 400)
+    if (!["challenge", "improvement_plan"].includes(body?.mode) && (!diagnostics || privateData(diagnostics))) return json({ error: "分析データが空、または個人情報を含むため送信できません。" }, 400)
 
     if (body?.mode === "challenge") {
       const lesson = body?.lesson && typeof body.lesson === "object" ? body.lesson : {}
@@ -166,7 +166,8 @@ Deno.serve(async (req) => {
     if (body?.mode === "improvement_plan") {
       const lesson = body?.lesson && typeof body.lesson === "object" ? body.lesson : {};
       const challenge = body?.challenge && typeof body.challenge === "object" ? body.challenge : {};
-      const lessonText = clean(lesson.lesson, 3500);
+      const lessonContent = typeof lesson.lesson === "string" ? lesson.lesson : lesson.lesson && typeof lesson.lesson === "object" && typeof lesson.lesson.lesson === "string" ? lesson.lesson.lesson : "";
+      const lessonText = clean(lessonContent, 3500);
       const challengeText = JSON.stringify(challenge).slice(0, 5000);
       if (!clean(lesson.title, 160) || !lessonText || !challenge.verdict || privateData(lessonText) || privateData(challengeText)) return json({ error: "改善計画の材料が不足しているか、個人情報が含まれています。" }, 400);
       const planPrompt = [
