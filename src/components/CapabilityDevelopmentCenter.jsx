@@ -208,6 +208,8 @@ export default function CapabilityDevelopmentCenter({
         </div>
       </section>
 
+      <StructuredSkillLab />
+
       <div className="capability-center-stats">
         <article><span>改善案</span><strong>{stats.proposals}</strong></article>
         <article><span>コード案</span><strong>{stats.drafts}</strong></article>
