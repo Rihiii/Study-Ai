@@ -1,0 +1,43 @@
+name: StudyAI isolated intent-routing PoC
+
+on:
+  push:
+    branches:
+      - poc/lightweight-embedding-routing
+    paths:
+      - "poc/intent-routing/**"
+      - ".github/workflows/intent-routing-poc.yml"
+      - "src/ai/aiEngine.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install isolated PoC dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r poc/intent-routing/requirements.txt
+      - name: Run offline intent benchmark
+        run: python poc/intent-routing/benchmark.py
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: studyai-intent-routing-poc-report
+          path: poc/intent-routing/latest-report.json
+          if-no-files-found: error
+          retention-days: 14
