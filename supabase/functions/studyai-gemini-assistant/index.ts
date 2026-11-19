@@ -403,7 +403,7 @@ Deno.serve(async (req) => {
       const sourceText = rawSourceText
       const sourceNames = generationFileNames.join("、")
 
-      const generationPrompt = \`
+      const generationPrompt = `
 あなたは中高生向け学習アプリStudyAIの問題作成者です。
 添付された写真・PDF・テキスト資料を最優先の根拠として読み取り、資料に書かれている範囲から正確な問題を作ってください。
 画像やPDF内の文字・図・表・計算式も確認してください。判読できない内容は推測せず、資料から確実に読み取れる内容だけを使ってください。
@@ -429,15 +429,15 @@ Deno.serve(async (req) => {
   ]
 }
 
-教科：\${subject}
-単元：\${topic || "資料の内容から判断"}
-作成数：\${requestedCount}問
-添付ファイル名：\${sourceNames || "なし"}
+教科：${subject}
+単元：${topic || "資料の内容から判断"}
+作成数：${requestedCount}問
+添付ファイル名：${sourceNames || "なし"}
 テキスト資料：
-\${sourceText || "（テキスト資料なし。添付画像・PDFを読み取ってください。）"}
+${sourceText || "（テキスト資料なし。添付画像・PDFを読み取ってください。）"}
 直近の学習会話：
-\${studyContext || "（なし）"}
-\`
+${studyContext || "（なし）"}
+`
       const controller = new AbortController()
       const timeout = setTimeout(() => controller.abort(), 25000)
       let generationResponse: Response
