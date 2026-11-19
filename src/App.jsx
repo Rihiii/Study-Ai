@@ -131,6 +131,7 @@ function BottomNav({ page, navigateTo }) {
   const draggingRef = useRef(false)
   const suppressClickRef = useRef(false)
   const [isDragging, setIsDragging] = useState(false)
+  const [isPressed, setIsPressed] = useState(false)
   const activeIndex = tabs.findIndex((tab) => tab.id === page)
 
   // 通常のタップ・ページ変更時だけ、選択位置へバネで着地させる。
@@ -159,6 +160,7 @@ function BottomNav({ page, navigateTo }) {
     if (event.pointerType === 'mouse' && event.button !== 0) return
     pointerRef.current = event.pointerId
     pointerStartRef.current = { x: event.clientX, y: event.clientY }
+    setIsPressed(true)
     draggingRef.current = false
     try {
       event.currentTarget.setPointerCapture(event.pointerId)
@@ -209,6 +211,7 @@ function BottomNav({ page, navigateTo }) {
     pointerStartRef.current = null
     draggingRef.current = false
     setIsDragging(false)
+    setIsPressed(false)
   }
 
   const handleClickCapture = (event) => {
@@ -221,7 +224,7 @@ function BottomNav({ page, navigateTo }) {
   return (
     <nav
       ref={navRef}
-      className={`bottom-nav ${isDragging ? 'is-dragging' : ''}`}
+      className={`bottom-nav ${isPressed ? 'is-pressed' : ''} ${isDragging ? 'is-dragging' : ''}`}
       aria-label="メインナビゲーション"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
