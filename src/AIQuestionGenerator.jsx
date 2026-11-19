@@ -8,18 +8,33 @@ const MAX_PDF_BYTES = 5 * 1024 * 1024
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024
 const MAX_TEXT_CHARS = 12000
 
-function readFileAsBase64(file) {
+function readFileAsBase64(file, timeoutMs = 30000) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
+    let settled = false
+    const finish = (callback, value) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      callback(value)
+    }
+    const timer = setTimeout(() => {
+      try { reader.abort() } catch {}
+      finish(reject, new Error('ファイルの読み込みに時間がかかりすぎています。iPhoneの「ファイル」アプリでPDFを端末内にダウンロードしてから、もう一度選択してください。'))
+    }, timeoutMs)
     reader.onload = () => {
       const value = String(reader.result || '')
       const comma = value.indexOf(',')
-      if (comma < 0) return reject(new Error('ファイルを読み込めませんでした。'))
-      resolve(value.slice(comma + 1))
+      if (comma < 0) return finish(reject, new Error('ファイルを読み込めませんでした。'))
+      finish(resolve, value.slice(comma + 1))
     }
-    reader.onerror = () => reject(new Error('ファイルの読み込み中にエラーが発生しました。もう一度選択してください。'))
-    reader.onabort = () => reject(new Error('ファイルの読み込みが中断されました。もう一度選択してください。'))
-    reader.readAsDataURL(file)
+    reader.onerror = () => finish(reject, new Error('ファイルの読み込み中にエラーが発生しました。もう一度選択してください。'))
+    reader.onabort = () => finish(reject, new Error('ファイルの読み込みが中断されました。もう一度選択してください。'))
+    try {
+      reader.readAsDataURL(file)
+    } catch {
+      finish(reject, new Error('このファイルを読み込めませんでした。端末に保存してから、もう一度選択してください。'))
+    }
   })
 }
 
@@ -44,17 +59,46 @@ async function prepareImage(file) {
   return { name: file.name || 'photo.jpg', mimeType: 'image/jpeg', data, kind: 'image' }
 }
 
-async function hasPdfSignature(file) {
+function hasPdfSignatureFromBase64(data) {
   try {
-    const header = new Uint8Array(await file.slice(0, 1024).arrayBuffer())
-    const signature = [0x25, 0x50, 0x44, 0x46, 0x2D] // %PDF-
-    for (let offset = 0; offset <= Math.min(header.length - signature.length, 1024 - signature.length); offset += 1) {
-      if (signature.every((byte, index) => header[offset + index] === byte)) return true
-    }
-    return false
+    // PDFヘッダーは通常ファイル先頭にある。先頭約1KBだけをデコードして確認する。
+    return atob(String(data || '').slice(0, 1400)).includes('%PDF-')
   } catch {
     return false
   }
+}
+
+function readPdfHeader(file, timeoutMs = 10000) {
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    let settled = false
+    const finish = (value) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(value)
+    }
+    const timer = setTimeout(() => {
+      try { reader.abort() } catch {}
+      finish(false)
+    }, timeoutMs)
+    reader.onload = () => {
+      try {
+        const bytes = new Uint8Array(reader.result || new ArrayBuffer(0))
+        const header = new TextDecoder().decode(bytes)
+        finish(header.includes('%PDF-'))
+      } catch {
+        finish(false)
+      }
+    }
+    reader.onerror = () => finish(false)
+    reader.onabort = () => finish(false)
+    try {
+      reader.readAsArrayBuffer(file.slice(0, 1024))
+    } catch {
+      finish(false)
+    }
+  })
 }
 
 async function prepareFile(file) {
@@ -67,10 +111,18 @@ async function prepareFile(file) {
   if (mimeType.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(lowerName)) return prepareImage(file)
 
   const looksLikePdf = mimeType === 'application/pdf' || lowerName.endsWith('.pdf')
-  const hasPdfMagic = await hasPdfSignature(file)
-  if (looksLikePdf || hasPdfMagic) {
+  if (looksLikePdf) {
     if (file.size > MAX_PDF_BYTES) throw new Error('PDFは1ファイル5MB以下にしてください。')
-    if (!hasPdfMagic) throw new Error('PDFとして選択されましたが、ファイルの内容をPDFとして確認できませんでした。ファイルが破損していないか確認してください。')
+    // PDF候補は一度だけ読み込み、そのデータからPDFヘッダーを検証する。
+    const data = await readFileAsBase64(file)
+    if (!hasPdfSignatureFromBase64(data)) {
+      throw new Error('PDFとして選択されましたが、ファイルの内容をPDFとして確認できませんでした。ファイルが破損していないか確認してください。')
+    }
+    return { name, mimeType: 'application/pdf', data, kind: 'pdf' }
+  }
+  // iPhoneなどで拡張子・MIME情報が欠ける場合は、FileReaderで先頭部分を確認する。
+  if (await readPdfHeader(file)) {
+    if (file.size > MAX_PDF_BYTES) throw new Error('PDFは1ファイル5MB以下にしてください。')
     return { name, mimeType: 'application/pdf', data: await readFileAsBase64(file), kind: 'pdf' }
   }
   if (mimeType.startsWith('text/') || /\.(txt|md|csv)$/i.test(lowerName)) {
