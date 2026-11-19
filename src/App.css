@@ -3178,3 +3178,28 @@ body.host-account-body .bottom-nav .nav-selection-glass {
     background: rgba(125, 132, 140, 0.20) !important;
   }
 }
+
+
+/* Increase the neutral-gray tint across the full bottom navigation dock. */
+.bottom-nav,
+body.host-account-body .bottom-nav {
+  background: rgba(126, 132, 140, 0.19) !important;
+  border: 1px solid rgba(105, 112, 120, 0.24) !important;
+  box-shadow:
+    0 10px 28px rgba(45, 50, 56, 0.055),
+    0 2px 7px rgba(45, 50, 56, 0.025),
+    inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(108%) !important;
+  backdrop-filter: blur(16px) saturate(108%) !important;
+}
+
+/* Keep the selected capsule in the same gray family, slightly more visible. */
+.bottom-nav .nav-selection-glass,
+body.host-account-body .bottom-nav .nav-selection-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(115, 121, 129, 0.23),
+    rgba(135, 141, 149, 0.17)
+  ) !important;
+  border-color: rgba(100, 107, 115, 0.23) !important;
+}
