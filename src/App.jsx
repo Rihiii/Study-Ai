@@ -2372,7 +2372,7 @@ function App() {
   }
 
   // ---------------------------------
-  // Gemini問題生成
+  // StudyAI問題作成
   // ---------------------------------
   else if (page === 'aiGenerate') {
     pageContent = (
@@ -2699,7 +2699,7 @@ function App() {
                 onClick={() => navigateTo('aiGenerate')}
               >
                 <span className="menu-icon">🧠</span>
-                <span className="menu-title">AIで問題を作成</span>
+                <span className="menu-title">StudyAIに問題を作ってもらう</span>
                 <span className="menu-description">
                   写真・PDF・資料から問題を自動生成
                 </span>
