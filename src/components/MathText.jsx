@@ -61,7 +61,7 @@ function normalizeLatex(value) {
   }
 
   result = result.replace(/\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, '$1⁄$2')
-  result = result.replace(/([A-Za-z𝑎-𝑧])([23])(?=\s|[+\-=),.;]|$)/g, '$1^$2')
+  result = result.replace(/([A-Za-z𝑎-𝑧])([23])(?=\s|[+\-=),.;]|$)/gu, '$1^$2')
 
   return result
 }
