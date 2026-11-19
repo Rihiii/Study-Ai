@@ -1469,11 +1469,7 @@ function StudyMode({
 
             {type === 'explain' && displayedExplanationGrade && (
               <div className="study-explanation">
-                <h4>
-                  {displayedExplanationGrade.aiReviewed
-                    ? '🤖 Gemini AIの採点・解説'
-                    : '📝 採点結果（ローカル判定）'}
-                </h4>
+                <h4>解説</h4>
 
                 {displayedExplanationGrade.understoodPoints && (
                   <>
