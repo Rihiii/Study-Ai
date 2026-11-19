@@ -3060,7 +3060,7 @@ function ChatAI({
           ? { image: { mimeType: imageToSend.mimeType, data: imageToSend.base64 } }
           : imageToSend.kind === 'pdf'
             ? { files: [{ name: imageToSend.name, mimeType: imageToSend.mimeType, data: imageToSend.base64 }] }
-            : { sourceText: '【' + imageToSend.name + '】\\n' + imageToSend.text }
+            : { sourceText: '【' + imageToSend.name + '】\n' + imageToSend.text }
         const { data: imageResult, error: imageError } = await supabase.functions.invoke('studyai-gemini-assistant', {
           body: {
             message: message || (imageToSend.kind === 'image'
