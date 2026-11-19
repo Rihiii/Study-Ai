@@ -9,6 +9,7 @@ import QuestionRegister from './QuestionRegister'
 import QuestionList from './QuestionList'
 import StudyMode from './StudyMode'
 import BulkQuestionRegister from './BulkQuestionRegister'
+import AIQuestionGenerator from './AIQuestionGenerator'
 import WeakQuestions from './WeakQuestions'
 import ChatAI from './ChatAI'
 import TemplateQuestions from './TemplateQuestions'
@@ -37,6 +38,7 @@ console.log('StudyAI コンポーネント確認:', {
   QuestionList: typeof QuestionList,
   StudyMode: typeof StudyMode,
   BulkQuestionRegister: typeof BulkQuestionRegister,
+  AIQuestionGenerator: typeof AIQuestionGenerator,
   WeakQuestions: typeof WeakQuestions,
   ChatAI: typeof ChatAI,
   TemplateQuestions: typeof TemplateQuestions,
@@ -1203,6 +1205,7 @@ function App() {
       bulk: 6,
       ai: 7,
       templates: 8,
+      aiGenerate: 9,
       aiReports: 9,
       selfImprovement: 10,
       geminiUsage: 11,
@@ -2369,6 +2372,19 @@ function App() {
   }
 
   // ---------------------------------
+  // Gemini問題生成
+  // ---------------------------------
+  else if (page === 'aiGenerate') {
+    pageContent = (
+      <AIQuestionGenerator
+        onBack={() => navigateTo('home')}
+        onSave={handleSave}
+        onAdded={() => navigateTo('list')}
+      />
+    )
+  }
+
+  // ---------------------------------
   // AIアシスタント
   // ---------------------------------
   else if (page === 'ai') {
@@ -2674,6 +2690,18 @@ function App() {
                 <span className="menu-title">テンプレ問題</span>
                 <span className="menu-description">
                   収録された問題を追加する
+                </span>
+                <span className="menu-arrow">›</span>
+              </button>
+
+              <button
+                className="menu-card ai-menu"
+                onClick={() => navigateTo('aiGenerate')}
+              >
+                <span className="menu-icon">🧠</span>
+                <span className="menu-title">AIで問題を作成</span>
+                <span className="menu-description">
+                  写真・PDF・資料から問題を自動生成
                 </span>
                 <span className="menu-arrow">›</span>
               </button>
