@@ -180,6 +180,11 @@ Deno.serve(async (req) => {
     if (imageData && (!["image/jpeg", "image/png", "image/webp"].includes(imageMimeType) || imageData.length > 850000 || !/^[A-Za-z0-9+/]+=*$/.test(imageData))) return jsonResponse({ error: "画像形式または画像サイズが上限を超えています。" }, 400)
     const imagePart = imageData ? { inlineData: { mimeType: imageMimeType, data: imageData } } : undefined
 
+    const rawDocumentText = typeof body?.sourceText === "string" ? body.sourceText.slice(0, 12000) : ""
+    if (rawDocumentText && containsPrivateData(rawDocumentText)) {
+      return jsonResponse({ error: "添付テキストに個人情報らしい内容が含まれています。個人情報を除いてから再度お試しください。" }, 400)
+    }
+    const documentText = rawDocumentText
     const generationFiles = Array.isArray(body?.files) ? body.files.slice(0, 3) : []
     const generationFileParts: Array<{ inlineData: { mimeType: string; data: string } }> = []
     const generationFileNames: string[] = []
@@ -566,6 +571,8 @@ ${studyContext || "（なし）"}
     const prompt = `
 あなたはStudyAIの学習アシスタントです。
 ${imagePart ? "添付画像を必ず確認し、写っている文字・図・問題を読み取って回答してください。判読できない箇所は推測せず、その旨を伝えてください。" : ""}
+${generationFileParts.length ? "添付PDFを必ず確認し、本文・図・表・問題を読み取って回答してください。判読できない箇所は推測しないでください。" : ""}
+${documentText ? "添付テキスト資料：\\n" + documentText : ""}
 ユーザーの最新メッセージに対し、定型的な前置きや「詳しく説明してもらってもいいかな？」のような不要な確認を避け、意図を読み取って直接回答してください。
 直前の会話がある場合は、その話題を引き継いでください。「詳しく説明して」「それは？」などの短い追質問でも、会話履歴から対象を推定して回答してください。
 会話履歴から対象を特定できない場合だけ、短い確認を一つ返してください。
@@ -603,6 +610,7 @@ ${message}
         model: geminiModel,
         prompt: prompt,
         imagePart,
+        fileParts: generationFileParts,
         generationConfig: { temperature: 0.2, maxOutputTokens: 650, responseMimeType: "application/json" },
         timeoutMs: 25000,
       });
