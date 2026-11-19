@@ -1,6 +1,6 @@
 
 import './App.css'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from './supabase'
 
@@ -117,47 +117,140 @@ const buildWeakQuestions = (questions, progressMap, history = []) => {
 // 下部ナビゲーション
 // ===================================
 function BottomNav({ page, navigateTo }) {
+  const tabs = [
+    { id: 'home', icon: '⌂', label: 'ホーム' },
+    { id: 'list', icon: '📚', label: '問題' },
+    { id: 'study', icon: '🧠', label: '暗記' },
+    { id: 'weak', icon: '📕', label: '苦手' },
+    { id: 'mypage', icon: '👤', label: 'マイページ' },
+  ]
+  const navRef = useRef(null)
+  const glassRef = useRef(null)
+  const pointerRef = useRef(null)
+  const pointerStartRef = useRef(null)
+  const draggingRef = useRef(false)
+  const suppressClickRef = useRef(false)
+  const [isDragging, setIsDragging] = useState(false)
+  const [isPressed, setIsPressed] = useState(false)
+  const activeIndex = tabs.findIndex((tab) => tab.id === page)
+
+  // 通常のタップ・ページ変更時だけ、選択位置へバネで着地させる。
+  // ドラッグ中はReactの再描画を介さず、ガラスを指の座標へ直接追従させる。
+  useLayoutEffect(() => {
+    if (draggingRef.current || isDragging || activeIndex < 0) return
+    const nav = navRef.current
+    const glass = glassRef.current
+    if (!nav || !glass) return
+    const itemWidth = (nav.getBoundingClientRect().width - 16) / tabs.length
+    glass.style.transform = `translate3d(${activeIndex * itemWidth}px, 0, 0)`
+  }, [activeIndex, isDragging])
+
+  const getPosition = (clientX) => {
+    const nav = navRef.current
+    if (!nav) return null
+    const rect = nav.getBoundingClientRect()
+    const itemWidth = (rect.width - 16) / tabs.length
+    if (itemWidth <= 0) return null
+    const x = Math.max(0, Math.min(itemWidth * (tabs.length - 1), clientX - rect.left - 8 - itemWidth / 2))
+    const index = Math.max(0, Math.min(tabs.length - 1, Math.floor((x + itemWidth / 2) / itemWidth)))
+    return { x, index, itemWidth }
+  }
+
+  const handlePointerDown = (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    pointerRef.current = event.pointerId
+    pointerStartRef.current = { x: event.clientX, y: event.clientY }
+    setIsPressed(true)
+    draggingRef.current = false
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      // Pointer capture is not available in every embedded browser.
+    }
+  }
+
+  const handlePointerMove = (event) => {
+    if (pointerRef.current !== event.pointerId) return
+    const start = pointerStartRef.current
+    if (!start) return
+    const deltaX = event.clientX - start.x
+    const deltaY = event.clientY - start.y
+    if (!draggingRef.current && Math.abs(deltaX) > 5 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) {
+      draggingRef.current = true
+      setIsDragging(true)
+      // ドラッグ開始位置から連続追従を開始。最初のフレームで飛ばないようにする。
+      const initial = getPosition(start.x)
+      if (initial && glassRef.current) {
+        glassRef.current.style.transform = `translate3d(${initial.x}px, 0, 0)`
+      }
+    }
+    if (!draggingRef.current) return
+
+    const position = getPosition(event.clientX)
+    if (!position) return
+
+    // 1px単位で追従。タブ境界を越えたときだけ画面を切り替える。
+    if (glassRef.current) {
+      glassRef.current.style.transform = `translate3d(${position.x}px, 0, 0)`
+    }
+    if (tabs[position.index].id !== page) {
+      navigateTo(tabs[position.index].id)
+    }
+  }
+
+  const finishPointer = (event) => {
+    if (pointerRef.current !== event.pointerId) return
+    if (draggingRef.current) {
+      suppressClickRef.current = true
+      const position = getPosition(event.clientX)
+      if (position && tabs[position.index].id !== page) {
+        navigateTo(tabs[position.index].id)
+      }
+    }
+    pointerRef.current = null
+    pointerStartRef.current = null
+    draggingRef.current = false
+    setIsDragging(false)
+    setIsPressed(false)
+  }
+
+  const handleClickCapture = (event) => {
+    if (!suppressClickRef.current) return
+    suppressClickRef.current = false
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
   return (
-    <nav className="bottom-nav">
-      <button
-        className={`nav-item ${page === 'home' ? 'active' : ''}`}
-        onClick={() => navigateTo('home')}
-      >
-        <span>⌂</span>
-        <small>ホーム</small>
-      </button>
-
-      <button
-        className={`nav-item ${page === 'list' ? 'active' : ''}`}
-        onClick={() => navigateTo('list')}
-      >
-        <span>📚</span>
-        <small>問題</small>
-      </button>
-
-      <button
-        className={`nav-item ${page === 'study' ? 'active' : ''}`}
-        onClick={() => navigateTo('study')}
-      >
-        <span>🧠</span>
-        <small>暗記</small>
-      </button>
-
-      <button
-        className={`nav-item ${page === 'weak' ? 'active' : ''}`}
-        onClick={() => navigateTo('weak')}
-      >
-        <span>📕</span>
-        <small>苦手</small>
-      </button>
-
-      <button
-        className={`nav-item ${page === 'mypage' ? 'active' : ''}`}
-        onClick={() => navigateTo('mypage')}
-      >
-        <span>👤</span>
-        <small>マイページ</small>
-      </button>
+    <nav
+      ref={navRef}
+      className={`bottom-nav ${isPressed ? 'is-pressed' : ''} ${isDragging ? 'is-dragging' : ''}`}
+      aria-label="メインナビゲーション"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishPointer}
+      onPointerCancel={finishPointer}
+      onClickCapture={handleClickCapture}
+    >
+      {activeIndex >= 0 && (
+        <span
+          ref={glassRef}
+          className="nav-selection-glass"
+          aria-hidden="true"
+        />
+      )}
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          className={`nav-item ${page === tab.id ? 'active' : ''}`}
+          onClick={() => navigateTo(tab.id)}
+          aria-current={page === tab.id ? 'page' : undefined}
+        >
+          <span className="nav-item-icon">{tab.icon}</span>
+          <small>{tab.label}</small>
+        </button>
+      ))}
     </nav>
   )
 }
