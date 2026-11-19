@@ -6,11 +6,10 @@ async function trackedGeminiRequest(args: {
   feature: string;
   model: string;
   prompt: string;
-  imagePart?: { inlineData: { mimeType: string; data: string } };
   generationConfig: Record<string, unknown>;
   timeoutMs?: number;
 }) {
-  const estimatedInputTokens = Math.max(1, Math.ceil(args.prompt.length / 3.5)) + (args.imagePart ? 300 : 0);
+  const estimatedInputTokens = Math.max(1, Math.ceil(args.prompt.length / 3.5));
   const { data: reservation, error: reserveError } = await args.adminClient.rpc(
     "reserve_gemini_api_request",
     {
@@ -39,7 +38,7 @@ async function trackedGeminiRequest(args: {
           "x-goog-api-key": Deno.env.get("GEMINI_API_KEY") || "",
         },
         body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: args.prompt }, ...(args.imagePart ? [args.imagePart] : [])] }],
+          contents: [{ role: "user", parts: [{ text: args.prompt }] }],
           generationConfig: args.generationConfig,
         }),
         signal: controller.signal,
@@ -172,10 +171,6 @@ Deno.serve(async (req) => {
         })).filter((item: any) => item.text && !containsPrivateData(item.text))
       : []
     const allowLearning = body?.allowLearning !== false
-    const imageData = typeof body?.image?.data === "string" ? body.image.data : ""
-    const imageMimeType = typeof body?.image?.mimeType === "string" ? body.image.mimeType : ""
-    if (imageData && (!["image/jpeg", "image/png", "image/webp"].includes(imageMimeType) || imageData.length > 850000 || !/^[A-Za-z0-9+/]+=*$/.test(imageData))) return jsonResponse({ error: "画像形式または画像サイズが上限を超えています。" }, 400)
-    const imagePart = imageData ? { inlineData: { mimeType: imageMimeType, data: imageData } } : undefined
 
     if (body?.mode !== "explanation_grade" && !message) {
       return jsonResponse({ error: "Message is required." }, 400)
@@ -531,7 +526,6 @@ ${studyContext || "単元の指定に従ってください。"}
 
     const prompt = `
 あなたはStudyAIの学習アシスタントです。
-${imagePart ? "添付画像を必ず確認し、写っている文字・図・問題を読み取って回答してください。判読できない箇所は推測せず、その旨を伝えてください。" : ""}
 ユーザーの最新メッセージに対し、定型的な前置きや「詳しく説明してもらってもいいかな？」のような不要な確認を避け、意図を読み取って直接回答してください。
 直前の会話がある場合は、その話題を引き継いでください。「詳しく説明して」「それは？」などの短い追質問でも、会話履歴から対象を推定して回答してください。
 会話履歴から対象を特定できない場合だけ、短い確認を一つ返してください。
@@ -568,7 +562,6 @@ ${message}
         feature: "chat_assistant",
         model: geminiModel,
         prompt: prompt,
-        imagePart,
         generationConfig: { temperature: 0.2, maxOutputTokens: 650, responseMimeType: "application/json" },
         timeoutMs: 25000,
       });
