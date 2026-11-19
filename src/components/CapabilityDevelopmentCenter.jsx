@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabase'
-import { askGeminiMentor, challengeGeminiMentorLesson, listGeminiMentorLessons, reviewGeminiMentorLesson } from '../ai/geminiMentor'
+import { askGeminiMentor, challengeGeminiMentorLesson, generateGeminiMentorImprovementPlan, listGeminiMentorLessons, reviewGeminiMentorLesson } from '../ai/geminiMentor'
 import {
   runCodeGenerationSelfTests,
   validateGeneratedCode,
@@ -40,6 +40,7 @@ export default function CapabilityDevelopmentCenter({
   const [mentorLessons, setMentorLessons] = useState([])
   const [mentorLoading, setMentorLoading] = useState(false)
   const [challengingLessonId, setChallengingLessonId] = useState('')
+  const [planningLessonId, setPlanningLessonId] = useState('')
   const [mentorError, setMentorError] = useState('')
   const [mentorDomain, setMentorDomain] = useState('overall')
   const [mentorCritiques, setMentorCritiques] = useState({})
@@ -113,6 +114,34 @@ export default function CapabilityDevelopmentCenter({
       setChallengingLessonId('')
     }
   }
+
+  const runImprovementPlan = async (lesson) => {
+    if (!lesson?.id || planningLessonId) return
+    setPlanningLessonId(lesson.id)
+    setMentorError('')
+    try {
+      const updated = await generateGeminiMentorImprovementPlan(lesson)
+      setMentorLessons((rows) => rows.map((row) => row.id === updated.id ? updated : row))
+    } catch (error) {
+      setMentorError(error.message || '改善計画の生成に失敗しました。')
+    } finally {
+      setPlanningLessonId('')
+    }
+  }
+
+  const updateImprovementPlanDecision = async (lesson, decision) => {
+    try {
+      const updated = await reviewGeminiMentorLesson(lesson.id, {
+        status: decision === 'testing' ? 'testing' : decision === 'rejected' ? 'rejected' : 'provisionally_adopted',
+        critique: mentorCritiques[lesson.id] ?? lesson.critique ?? '',
+        outcome: { ...(lesson.outcome && typeof lesson.outcome === 'object' ? lesson.outcome : {}), observation: mentorOutcomes[lesson.id] || lesson.outcome?.observation || '', improvementPlanApproval: decision, improvementPlanDecisionAt: new Date().toISOString() },
+      })
+      setMentorLessons((rows) => rows.map((row) => row.id === updated.id ? updated : row))
+    } catch (error) {
+      setMentorError(error.message || '改善計画の判断を保存できませんでした。')
+    }
+  }
+
   const updateMentorStatus = async (lesson, status) => {
     try {
       const updated = await reviewGeminiMentorLesson(lesson.id, {
@@ -225,6 +254,29 @@ export default function CapabilityDevelopmentCenter({
               {Array.isArray(lesson.counterarguments) && <><b>StudyAIが疑うべき点</b><ul>{lesson.counterarguments.map((v, i) => <li key={i}>{v}</li>)}</ul></>}
               {Array.isArray(lesson.experiments) && <><b>検証実験</b>{lesson.experiments.map((v, i) => <p key={i} style={{ margin: '6px 0' }}>仮説：{v.hypothesis}<br />方法：{v.method}<br />指標：{v.metric}<br />採用条件：{v.success_criteria}</p>)}</>}
               <button type="button" onClick={() => runAutomaticChallenge(item)} disabled={Boolean(challengingLessonId)} style={{ marginTop: 8 }}>{challengingLessonId === item.id ? 'StudyAIが反論を検証中...' : 'StudyAIに自動反論・返信を作らせる'}</button>
+
+              <button type="button" onClick={() => runImprovementPlan(item)} disabled={Boolean(planningLessonId) || !item.outcome?.automatedChallenge} style={{ margin: '8px 6px 0 0' }}>{planningLessonId === item.id ? '反論を踏まえて改善計画を作成中...' : '反論から改善計画を自動生成'}</button>
+              {item.outcome?.improvementPlan && (
+                <section style={{ marginTop: 12, padding: 12, borderRadius: 10, background: '#f2faf4', border: '1px solid #cfe8d8' }}>
+                  <strong>🧭 {item.outcome.improvementPlan.title}</strong>
+                  <p>{item.outcome.improvementPlan.objective}</p>
+                  <b>変更候補・実施手順</b>
+                  <ul>{[...(item.outcome.improvementPlan.changes || []), ...(item.outcome.improvementPlan.steps || [])].map((v, i) => <li key={i}>{v}</li>)}</ul>
+                  <b>比較テスト・評価指標</b>
+                  <ul>{[...(item.outcome.improvementPlan.tests || []), ...(item.outcome.improvementPlan.metrics || [])].map((v, i) => <li key={i}>{v}</li>)}</ul>
+                  <b>採用条件</b>
+                  <ul>{(item.outcome.improvementPlan.acceptance_criteria || []).map((v, i) => <li key={i}>{v}</li>)}</ul>
+                  <p><b>リスク：</b>{(item.outcome.improvementPlan.risks || []).join(' / ') || '未記載'}</p>
+                  <p><b>失敗時の戻し方：</b>{item.outcome.improvementPlan.rollback}</p>
+                  <small>確信度：{item.outcome.improvementPlan.confidence || '不明'} ・ 判断：{item.outcome.improvementPlanApproval || '未判断'}</small>
+                  <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginTop: 8 }}>
+                    <button type="button" onClick={() => updateImprovementPlanDecision(item, 'testing')}>検証に進める</button>
+                    <button type="button" onClick={() => updateImprovementPlanDecision(item, 'provisionally_adopted')}>改善計画を暫定承認</button>
+                    <button type="button" onClick={() => updateImprovementPlanDecision(item, 'rejected')}>今回は見送る</button>
+                  </div>
+                  <small>※計画への承認です。コード変更・デプロイ・能力の有効化は行いません。</small>
+                </section>
+              )}
               <label style={{ display: 'block', marginTop: 10, fontSize: 13 }}>StudyAIからの反論・疑問</label>
               <textarea value={mentorCritiques[item.id] ?? item.critique ?? ''} onChange={(event) => setMentorCritiques((rows) => ({ ...rows, [item.id]: event.target.value }))} rows={2} style={{ width: '100%', marginTop: 5, padding: 9, borderRadius: 8, border: '1px solid #cbd5ce' }} placeholder="根拠が弱い点、適用できない条件、別の仮説など..." />
               <label style={{ display: 'block', marginTop: 8, fontSize: 13 }}>実験結果・観察メモ</label>
