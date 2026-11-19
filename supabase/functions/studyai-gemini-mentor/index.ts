@@ -125,6 +125,38 @@ Deno.serve(async (req) => {
     const existingLessons = Array.isArray(body.existingLessons) ? body.existingLessons.slice(0, 12) : []
     if (!diagnostics || privateData(diagnostics)) return json({ error: "分析データが空、または個人情報を含むため送信できません。" }, 400)
 
+    if (body?.mode === "challenge") {
+      const lesson = body?.lesson && typeof body.lesson === "object" ? body.lesson : {}
+      const title = clean(lesson.title, 160)
+      const lessonText = clean(lesson.lesson, 3500)
+      const previousCritique = clean(lesson.critique, 1200)
+      if (!title || !lessonText || privateData(lessonText) || privateData(previousCritique)) return json({ error: "反論対象が空、または個人情報を含むため処理できません。" }, 400)
+      const challengePrompt = [
+        "あなたはStudyAIの独立した反証・検証担当です。次のGeminiメンターの提案を、賛成することを目的にせず疑って検討してください。",
+        "前提・根拠不足・適用範囲・反例・失敗条件を具体的に指摘してください。ただし反対自体を目的にせず、妥当なら妥当と認めてください。",
+        "未確認の事実や実験結果を捏造せず、推測と確認済み事項を区別してください。コード変更やテスト実行をしたと主張してはいけません。",
+        "最後にユーザーへ返す自然な日本語の返信を作成してください。JSONだけを返してください。",
+        JSON.stringify({ position: "StudyAIの暫定的な立場", evidence_checks: ["根拠・前提の点検"], counterexamples: ["反例・失敗条件"], verdict: "support|revise|reject|insufficient_evidence", verdict_reason: "判断理由", tests: ["次の比較テスト"], reply: "ユーザーへの返信", confidence: "high|medium|low" }),
+        "提案タイトル: " + title,
+        "提案領域: " + (clean(lesson.domain, 80) || "overall"),
+        "Geminiメンターの提案: " + lessonText,
+        "これまでの反論: " + (previousCritique || "なし"),
+      ].join("\n")
+      const trackedCall = await trackedGeminiRequest({ adminClient, userId: user.id, feature: "mentor_counterargument", model, prompt: challengePrompt, generationConfig: { temperature: 0.2, maxOutputTokens: 1500, responseMimeType: "application/json" }, timeoutMs: 30000 })
+      if (trackedCall.blocked) {
+        const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable"
+        return json({ error: managerUnavailable ? "Gemini使用量管理に接続できません。" : "StudyAIのGemini利用上限に達しました。", code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT", quota: trackedCall.quota }, managerUnavailable ? 503 : 429)
+      }
+      if (!trackedCall.response.ok) return json({ error: "StudyAIの反論生成に失敗しました。", providerStatus: trackedCall.response.status }, 502)
+      const result = await trackedCall.response.json()
+      const raw = result?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("").trim()
+      let challenge: any
+      try { challenge = JSON.parse(raw || "") } catch { return json({ error: "自動反論をJSONとして読み取れませんでした。" }, 502) }
+      const verdicts = ["support", "revise", "reject", "insufficient_evidence"]
+      if (!challenge?.position || !challenge?.reply || !verdicts.includes(challenge.verdict)) return json({ error: "自動反論の回答形式が不完全です。" }, 502)
+      const cleanList = (value: unknown) => Array.isArray(value) ? value.filter((v: any) => typeof v === "string").slice(0, 5).map((v: string) => clean(v, 220)) : []
+      return json({ success: true, model, challenge: { position: clean(challenge.position, 700), evidence_checks: cleanList(challenge.evidence_checks), counterexamples: cleanList(challenge.counterexamples), verdict: challenge.verdict, verdict_reason: clean(challenge.verdict_reason, 500), tests: cleanList(challenge.tests), reply: clean(challenge.reply, 900), confidence: ["high", "medium", "low"].includes(challenge.confidence) ? challenge.confidence : "low" } })
+    }
     const prompt = `
 あなたはStudyAIの技術・学習設計メンターです。StudyAIの独自JavaScriptエンジンを全面的に育てるため、分析・推論・記憶・学習者モデル・出題生成・弱点検出・自己評価・安全性・評価設計について具体的に教えてください。
 ただし、あなたの提案は絶対的な正解ではありません。StudyAIはあなたの提案を疑い、反証し、実測して採否を決めます。
