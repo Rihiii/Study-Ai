@@ -68,7 +68,7 @@ function buildFunctionCallGraph(ast, knownFunctions) {
       return
     }
     if (currentOwner && (node.type === 'CallExpression' || node.type === 'OptionalCallExpression')) {
-      const target = memberName(node.callee).split('.').pop()
+      const target = getMemberName(node.callee).split('.').pop()
       if (target && graph.has(currentOwner) && graph.has(target)) graph.get(currentOwner).add(target)
     }
     for (const [key, value] of Object.entries(node)) {
