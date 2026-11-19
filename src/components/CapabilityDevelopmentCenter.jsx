@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabase'
-import { askGeminiMentor, listGeminiMentorLessons, reviewGeminiMentorLesson } from '../ai/geminiMentor'
+import { askGeminiMentor, challengeGeminiMentorLesson, listGeminiMentorLessons, reviewGeminiMentorLesson } from '../ai/geminiMentor'
 import {
   runCodeGenerationSelfTests,
   validateGeneratedCode,
@@ -39,6 +39,7 @@ export default function CapabilityDevelopmentCenter({
   const [activeTab, setActiveTab] = useState('overview')
   const [mentorLessons, setMentorLessons] = useState([])
   const [mentorLoading, setMentorLoading] = useState(false)
+  const [challengingLessonId, setChallengingLessonId] = useState('')
   const [mentorError, setMentorError] = useState('')
   const [mentorDomain, setMentorDomain] = useState('overall')
   const [mentorCritiques, setMentorCritiques] = useState({})
@@ -98,6 +99,20 @@ export default function CapabilityDevelopmentCenter({
     }
   }
 
+  const runAutomaticChallenge = async (lesson) => {
+    if (!lesson?.id || challengingLessonId) return
+    setChallengingLessonId(lesson.id)
+    setMentorError('')
+    try {
+      const updated = await challengeGeminiMentorLesson(lesson)
+      setMentorLessons((rows) => rows.map((row) => row.id === updated.id ? updated : row))
+      setMentorCritiques((rows) => ({ ...rows, [updated.id]: updated.critique || '' }))
+    } catch (error) {
+      setMentorError(error.message || 'StudyAIの自動反論に失敗しました。')
+    } finally {
+      setChallengingLessonId('')
+    }
+  }
   const updateMentorStatus = async (lesson, status) => {
     try {
       const updated = await reviewGeminiMentorLesson(lesson.id, {
@@ -209,6 +224,7 @@ export default function CapabilityDevelopmentCenter({
               {Array.isArray(lesson.alternatives) && <><b>別の考え方</b><ul>{lesson.alternatives.map((v, i) => <li key={i}>{v}</li>)}</ul></>}
               {Array.isArray(lesson.counterarguments) && <><b>StudyAIが疑うべき点</b><ul>{lesson.counterarguments.map((v, i) => <li key={i}>{v}</li>)}</ul></>}
               {Array.isArray(lesson.experiments) && <><b>検証実験</b>{lesson.experiments.map((v, i) => <p key={i} style={{ margin: '6px 0' }}>仮説：{v.hypothesis}<br />方法：{v.method}<br />指標：{v.metric}<br />採用条件：{v.success_criteria}</p>)}</>}
+              <button type="button" onClick={() => runAutomaticChallenge(item)} disabled={Boolean(challengingLessonId)} style={{ marginTop: 8 }}>{challengingLessonId === item.id ? 'StudyAIが反論を検証中...' : 'StudyAIに自動反論・返信を作らせる'}</button>
               <label style={{ display: 'block', marginTop: 10, fontSize: 13 }}>StudyAIからの反論・疑問</label>
               <textarea value={mentorCritiques[item.id] ?? item.critique ?? ''} onChange={(event) => setMentorCritiques((rows) => ({ ...rows, [item.id]: event.target.value }))} rows={2} style={{ width: '100%', marginTop: 5, padding: 9, borderRadius: 8, border: '1px solid #cbd5ce' }} placeholder="根拠が弱い点、適用できない条件、別の仮説など..." />
               <label style={{ display: 'block', marginTop: 8, fontSize: 13 }}>実験結果・観察メモ</label>
