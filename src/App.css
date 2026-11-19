@@ -2458,3 +2458,41 @@ body {
     scale: 1 1 !important;
   }
 }
+
+
+/* Liquid Glass v2：指に連続追従し、リリース時だけ自然なスプリングで着地 */
+.nav-selection-glass {
+  transition:
+    transform 720ms cubic-bezier(0.18, 1.48, 0.32, 1),
+    border-radius 420ms cubic-bezier(0.2, 1.2, 0.3, 1),
+    filter 360ms ease;
+  will-change: transform, border-radius, filter;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.bottom-nav.is-dragging .nav-selection-glass {
+  transition: none !important;
+  border-radius: 24px;
+  filter: saturate(1.16) brightness(1.035);
+  transform-origin: center;
+}
+
+.bottom-nav.is-dragging .nav-item {
+  transition: color 100ms ease, filter 100ms ease;
+}
+
+.bottom-nav.is-dragging .nav-item.active .nav-item-icon {
+  transform: translateY(-1px) scale(1.08);
+}
+
+/* 画面切替によるレイアウト再計算を抑え、ガラス移動をGPU合成に寄せる */
+.nav-selection-glass {
+  contain: paint;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-selection-glass {
+    transition: none !important;
+  }
+}
