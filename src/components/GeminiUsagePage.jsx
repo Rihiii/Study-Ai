@@ -109,7 +109,7 @@ export default function GeminiUsagePage({ onBack }) {
         .gemini-usage-event { padding:11px 0; border-bottom:1px solid #edf1ee; font-size:12px; }
         .gemini-usage-event:last-child { border-bottom:0; }
         .gemini-usage-event-top { display:flex; justify-content:space-between; gap:8px; margin-bottom:5px; }
-        .gemini-usage-event small { color:#78867e; }
+        .gemini-usage-event small { color:#78867e; }\n        .gemini-usage-event-provider { display:flex; align-items:center; gap:8px; margin:3px 0 5px; font-size:12px; color:#53645a; overflow-wrap:anywhere; }\n        .gemini-usage-provider { border-radius:99px; padding:3px 8px; font-size:10px; background:#eaf5ee; color:#237448; }\n        .gemini-usage-provider.groq { background:#f1edff; color:#6846a8; }\n        .gemini-usage-provider.gemini { background:#e8f3ff; color:#2868a7; }
         .gemini-usage-pill { border-radius:99px; padding:3px 8px; background:#edf4ef; color:#39704e; font-weight:700; white-space:nowrap; }
         .gemini-usage-pill.error,.gemini-usage-pill.blocked { background:#fff0ed; color:#b84c3e; }
         .gemini-usage-note { color:#718078; font-size:11px; line-height:1.6; margin:10px 0 0; }
@@ -119,8 +119,8 @@ export default function GeminiUsagePage({ onBack }) {
       <section className="gemini-usage-heading">
         <div>
           <span className="welcome-label">HOST TOOLS</span>
-          <h2>Gemini API管理</h2>
-          <p>StudyAI全体のGemini利用量を自動記録・制御します。</p>
+          <h2>AI API管理</h2>
+          <p>Gemini・Groqの利用量をプロバイダー別に記録・確認します。</p>
         </div>
         <span className="gemini-usage-icon">📊</span>
       </section>
@@ -133,7 +133,7 @@ export default function GeminiUsagePage({ onBack }) {
       </div>
 
       {loading ? (
-        <section className="gemini-usage-state">Gemini API使用量を読み込んでいます...</section>
+        <section className="gemini-usage-state">AI API使用量を読み込んでいます...</section>
       ) : error ? (
         <section className="gemini-usage-state">
           <strong>使用量を取得できませんでした</strong>
@@ -161,9 +161,22 @@ export default function GeminiUsagePage({ onBack }) {
             <article className="gemini-usage-stat">
               <span>成功 / 失敗 / 上限停止</span>
               <strong>{number(today.success)} / {number(today.errors)} / {number(today.blocked)}</strong>
-              <small>米国太平洋時間で日次集計</small>
+              <small>日本時間の午前0:00にリセット</small>
             </article>
           </div>
+
+          <section className="gemini-usage-section">
+            <h3>プロバイダー別の利用状況（本日）</h3>
+            {(summary.providers || []).length === 0 ? (
+              <p className="gemini-usage-note">本日のAPI利用記録はまだありません。</p>
+            ) : (summary.providers || []).map((provider) => (
+              <div className="gemini-usage-feature" key={provider.provider}>
+                <span>{provider.provider === 'groq' ? 'Groq' : 'Gemini'}</span>
+                <b>{number(provider.requests)}回（成功 {number(provider.success)} / 失敗 {number(provider.errors)} / 上限停止 {number(provider.blocked)}）</b>
+              </div>
+            ))}
+            <p className="gemini-usage-note">日次集計・リクエスト上限は日本時間の午前0:00に切り替わります。</p>
+          </section>
 
           <section className="gemini-usage-section">
             <h3>利用上限と安全マージン</h3>
@@ -197,7 +210,12 @@ export default function GeminiUsagePage({ onBack }) {
                     {STATUS_LABELS[event.status] || event.status}
                   </span>
                 </div>
-                <div>{event.model}</div>
+                <div className="gemini-usage-event-provider">
+                  <strong className={'gemini-usage-provider ' + (event.provider === 'groq' ? 'groq' : 'gemini')}>
+                    {event.provider === 'groq' ? 'Groq' : 'Gemini'}
+                  </strong>
+                  <span>{String(event.model || '').replace(/^groq:/i, '')}</span>
+                </div>
                 <small>{new Date(event.created_at).toLocaleString('ja-JP')} · 入力 {number(event.prompt_tokens)} / 出力 {number(event.output_tokens)} tokens{event.provider_status ? ' · HTTP ' + event.provider_status : ''}{event.error_code ? ' · ' + event.error_code : ''}</small>
               </article>
             ))}
