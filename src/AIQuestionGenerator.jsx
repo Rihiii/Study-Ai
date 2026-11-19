@@ -209,12 +209,12 @@ function AIQuestionGenerator({ onBack, onSave, onAdded }) {
     <main className="ai-question-page">
       <header className="ai-question-header">
         <button type="button" onClick={onBack} aria-label="戻る">←</button>
-        <div><span className="ai-question-eyebrow">GEMINI QUESTION BUILDER</span><h2>AIで問題を作成</h2></div>
+        <div><span className="ai-question-eyebrow">STUDYAI QUESTION BUILDER</span><h2>StudyAIで問題を作成</h2></div>
       </header>
 
       <section className="ai-question-intro">
         <div className="ai-question-intro-icon">✦</div>
-        <div><h3>資料から、自分専用の問題集を作ろう</h3><p>写真やPDF、テキスト資料を読み取って、暗記・記述で解ける問題をGeminiが作成します。</p></div>
+        <div><h3>資料から、自分専用の問題集を作ろう</h3><p>写真やPDF、テキスト資料を読み取って、暗記・記述で解ける問題をStudyAIが作成します。</p></div>
       </section>
 
       <section className="ai-question-panel">
@@ -253,7 +253,7 @@ function AIQuestionGenerator({ onBack, onSave, onAdded }) {
         </div>
 
         <button type="button" className="ai-question-generate-button" onClick={generateQuestions} disabled={isGenerating || isReadingFiles || !category}>
-          {isGenerating ? '✦ Geminiが資料を分析・問題を作成中…' : '✦ Geminiに問題を作ってもらう'}
+          {isGenerating ? '✦ StudyAIが資料を分析・問題を作成中…' : '✦ StudyAIに問題を作ってもらう'}
         </button>
       </section>
 
