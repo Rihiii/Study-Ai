@@ -2225,3 +2225,175 @@ body {
   .capability-center-stats article span { font-size: 8px; }
   .capability-center-stats article strong { font-size: 19px; }
 }
+
+
+/* ==============================
+   iOS Liquid Glass風・下部ナビゲーション
+   ============================== */
+.app:not(.ai-page) {
+  padding-bottom: calc(104px + env(safe-area-inset-bottom));
+}
+
+.bottom-nav {
+  position: fixed !important;
+  inset: auto 12px calc(8px + env(safe-area-inset-bottom)) !important;
+  width: min(calc(100% - 24px), 456px) !important;
+  max-width: 456px !important;
+  height: 66px !important;
+  box-sizing: border-box;
+  margin: 0 auto !important;
+  padding: 6px 8px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 25px;
+  background: rgba(246, 252, 248, 0.70);
+  box-shadow:
+    0 10px 34px rgba(25, 65, 43, 0.13),
+    0 2px 8px rgba(25, 65, 43, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  backdrop-filter: blur(26px) saturate(185%);
+  transform: translateZ(0) !important;
+  -webkit-transform: translateZ(0) !important;
+  z-index: 2147483000 !important;
+  flex: none !important;
+  transition:
+    background 260ms ease,
+    box-shadow 260ms ease,
+    border-color 260ms ease;
+}
+
+.nav-selection-glass {
+  position: absolute;
+  z-index: -1;
+  top: 5px;
+  bottom: 5px;
+  left: 8px;
+  width: calc((100% - 16px) / 5);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: 20px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.88),
+    rgba(222, 244, 230, 0.66)
+  );
+  box-shadow:
+    0 3px 12px rgba(36, 105, 68, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition:
+    transform 560ms cubic-bezier(0.22, 1.35, 0.36, 1),
+    border-radius 320ms ease,
+    filter 320ms ease;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.nav-item {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 20%;
+  min-width: 0 !important;
+  height: 100%;
+  padding: 5px 1px 4px;
+  border: 0;
+  border-radius: 18px;
+  outline: none;
+  background: transparent;
+  color: rgba(70, 99, 81, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transform: translateZ(0) scale(1);
+  transform-origin: center;
+  transition:
+    color 240ms ease,
+    transform 420ms cubic-bezier(0.2, 1.4, 0.35, 1),
+    filter 240ms ease;
+  cursor: pointer;
+}
+
+.nav-item-icon {
+  display: block;
+  font-size: 20px;
+  line-height: 1.15;
+  transform-origin: center;
+  transition: transform 420ms cubic-bezier(0.2, 1.4, 0.35, 1);
+}
+
+.nav-item small {
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
+  transition:
+    transform 300ms cubic-bezier(0.2, 1.3, 0.35, 1),
+    opacity 220ms ease;
+}
+
+.nav-item.active {
+  color: #176b45;
+}
+
+.nav-item.active .nav-item-icon {
+  transform: translateY(-1px) scale(1.06);
+}
+
+.nav-item:active {
+  transform: scale(1.075, 0.86) rotate(-0.7deg);
+  filter: saturate(1.18);
+  transition-duration: 110ms;
+}
+
+.nav-item:active .nav-item-icon {
+  transform: scale(0.88, 1.12);
+}
+
+.nav-item:focus-visible {
+  outline: 2px solid rgba(38, 145, 91, 0.72);
+  outline-offset: -3px;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-nav {
+    background: rgba(246, 252, 248, 0.96);
+  }
+}
+
+@media (max-width: 360px) {
+  .bottom-nav {
+    inset-inline: 8px !important;
+    width: calc(100% - 16px) !important;
+    height: 62px !important;
+  }
+
+  .nav-item-icon {
+    font-size: 18px;
+  }
+
+  .nav-item small {
+    font-size: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-selection-glass,
+  .nav-item,
+  .nav-item-icon,
+  .nav-item small,
+  .bottom-nav {
+    transition: none !important;
+  }
+
+  .nav-item:active {
+    transform: none !important;
+  }
+}
