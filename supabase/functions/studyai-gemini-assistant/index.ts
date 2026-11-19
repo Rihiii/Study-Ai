@@ -201,10 +201,10 @@ Deno.serve(async (req) => {
       generationFileNames.push(name)
     }
 
-    if (body?.mode !== "explanation_grade" && !message) {
+    if (body?.mode !== "explanation_grade" && body?.mode !== "generate_questions" && !message) {
       return jsonResponse({ error: "Message is required." }, 400)
     }
-    if (body?.mode !== "explanation_grade" && containsPrivateData(message)) {
+    if (body?.mode !== "explanation_grade" && body?.mode !== "generate_questions" && containsPrivateData(message)) {
       return jsonResponse({ error: "個人情報らしい内容は外部AIへ送信しません。", skipped: true }, 400)
     }
 
