@@ -1,7 +1,9 @@
 import React from 'react'
 
+// Gemini may return a mixture of LaTeX commands, Unicode mathematical
+// alphabets, and ordinary text. Normalize the common notation before parsing.
 const MATH_EXPRESSION_PATTERN =
-  /(?:[0-9]+[A-Za-z𝑥][23]|[A-Za-z0-9𝑎𝑏𝑐𝑑𝑒𝑓𝑔𝒉𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧]+(?:\s*[=+\-×÷*/^²³≠≤≥<>′']\s*[A-Za-z0-9𝑎𝑏𝑐𝑑𝑒𝑓𝑔𝒉𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧(){}²³√]+)+)/g
+  /(?:[0-9]+[A-Za-z𝑎-𝑧][23]|[A-Za-z0-9𝑎-𝑧α-ωΑ-Ω]+(?:\s*[=+\-×÷*/^²³≠≤≥<>′']\s*[A-Za-z0-9𝑎-𝑧α-ωΑ-Ω(){}²³√⁄]+)+)/g
 
 const LATEX_REPLACEMENTS = [
   [/\\times\b/g, '×'],
@@ -12,8 +14,27 @@ const LATEX_REPLACEMENTS = [
   [/\\leq\b|\\le\b/g, '≤'],
   [/\\geq\b|\\ge\b/g, '≥'],
   [/\\rightarrow\b|\\to\b/g, '→'],
+  [/\\leftarrow\b/g, '←'],
   [/\\pi\b/g, 'π'],
   [/\\infty\b/g, '∞'],
+  [/\\alpha\b/g, 'α'],
+  [/\\beta\b/g, 'β'],
+  [/\\gamma\b/g, 'γ'],
+  [/\\delta\b/g, 'δ'],
+  [/\\epsilon\b/g, 'ε'],
+  [/\\theta\b/g, 'θ'],
+  [/\\lambda\b/g, 'λ'],
+  [/\\mu\b/g, 'μ'],
+  [/\\rho\b/g, 'ρ'],
+  [/\\sigma\b/g, 'σ'],
+  [/\\phi\b/g, 'φ'],
+  [/\\omega\b/g, 'ω'],
+  [/\\Delta\b/g, 'Δ'],
+  [/\\Gamma\b/g, 'Γ'],
+  [/\\Theta\b/g, 'Θ'],
+  [/\\Lambda\b/g, 'Λ'],
+  [/\\Sigma\b/g, 'Σ'],
+  [/\\Omega\b/g, 'Ω'],
   [/\\sqrt\s*\{([^{}]+)\}/g, '√($1)'],
   [/\\left\b|\\right\b/g, ''],
   [/\\,/g, ' '],
@@ -33,14 +54,14 @@ const ITALIC_VARIABLES = {
 }
 
 function normalizeLatex(value) {
-  let result = String(value ?? '').trim()
+  let result = String(value ?? '')
 
   for (const [pattern, replacement] of LATEX_REPLACEMENTS) {
     result = result.replace(pattern, replacement)
   }
 
   result = result.replace(/\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, '$1⁄$2')
-  result = result.replace(/([A-Za-z𝑥])([23])(?=\s|[+\-=),.;]|$)/g, '$1^$2')
+  result = result.replace(/([A-Za-z𝑎-𝑧])([23])(?=\s|[+\-=),.;]|$)/g, '$1^$2')
 
   return result
 }
@@ -80,14 +101,15 @@ function MathExpression({ value }) {
 }
 
 function renderPlainText(value, keyPrefix) {
+  const normalized = normalizeLatex(value)
   const pieces = []
   const expressionPattern = new RegExp(MATH_EXPRESSION_PATTERN.source, 'g')
   let lastIndex = 0
   let match
 
-  while ((match = expressionPattern.exec(value)) !== null) {
+  while ((match = expressionPattern.exec(normalized)) !== null) {
     if (match.index > lastIndex) {
-      pieces.push(value.slice(lastIndex, match.index))
+      pieces.push(normalized.slice(lastIndex, match.index))
     }
 
     pieces.push(
@@ -99,8 +121,8 @@ function renderPlainText(value, keyPrefix) {
     lastIndex = match.index + match[0].length
   }
 
-  if (lastIndex < value.length || pieces.length === 0) {
-    pieces.push(value.slice(lastIndex))
+  if (lastIndex < normalized.length || pieces.length === 0) {
+    pieces.push(normalized.slice(lastIndex))
   }
 
   return pieces
