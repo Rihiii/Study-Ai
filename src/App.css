@@ -3053,3 +3053,43 @@ body.host-account-body .nav-selection-glass {
     background: rgba(190, 194, 199, 0.88) !important;
   }
 }
+
+
+/* Liquid Glass v11: make the ENTIRE navigation dock visibly neutral gray. */
+.bottom-nav,
+body.host-account-body .bottom-nav {
+  background: rgba(132, 138, 145, 0.24) !important;
+  border: 1px solid rgba(105, 112, 120, 0.28) !important;
+  box-shadow:
+    0 12px 34px rgba(45, 50, 56, 0.075),
+    0 2px 8px rgba(45, 50, 56, 0.035),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+  -webkit-backdrop-filter: blur(48px) saturate(115%) !important;
+  backdrop-filter: blur(48px) saturate(115%) !important;
+}
+
+/* Keep the selected tab subtly distinguishable, using gray rather than green or purple. */
+.nav-selection-glass,
+body.host-account-body .nav-selection-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(245, 246, 247, 0.42),
+    rgba(155, 161, 168, 0.25)
+  ) !important;
+  border: 1px solid rgba(105, 112, 120, 0.26) !important;
+  box-shadow:
+    0 4px 14px rgba(45, 50, 56, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    inset 0 -1px 0 rgba(80, 86, 94, 0.06) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(120%) !important;
+  backdrop-filter: blur(34px) saturate(120%) !important;
+}
+
+.bottom-nav.is-pressed .nav-selection-glass,
+.bottom-nav.is-dragging .nav-selection-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(250, 251, 252, 0.50),
+    rgba(155, 161, 168, 0.32)
+  ) !important;
+}
