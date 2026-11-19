@@ -223,9 +223,8 @@ function BottomNav({ page, navigateTo }) {
       glassRef.current.style.width = `${position.itemWidth}px`
       glassRef.current.style.transform = `translate3d(${position.x}px, 0, 0)`
     }
-    if (tabs[position.index].id !== page) {
-      navigateTo(tabs[position.index].id)
-    }
+    // ドラッグ中は選択インジケーターだけを追従させ、
+    // ページの切り替えは指を離した finishPointer 内で確定する。
   }
 
   const finishPointer = (event) => {
