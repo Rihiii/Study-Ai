@@ -2540,3 +2540,54 @@ body {
     scale: 1 1 !important;
   }
 }
+
+
+/* Liquid Glass v3: increase translucency while preserving legibility */
+.bottom-nav {
+  background: rgba(246, 252, 248, 0.42) !important;
+  border-color: rgba(255, 255, 255, 0.52) !important;
+  box-shadow:
+    0 10px 34px rgba(25, 65, 43, 0.10),
+    0 2px 8px rgba(25, 65, 43, 0.045),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(30px) saturate(190%);
+}
+
+.nav-selection-glass {
+  border-color: rgba(255, 255, 255, 0.62);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.64),
+    rgba(222, 244, 230, 0.40)
+  );
+  box-shadow:
+    0 3px 12px rgba(36, 105, 68, 0.075),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  backdrop-filter: blur(18px) saturate(175%);
+}
+
+/* Keep the same glass transparency in the host purple theme. */
+body.host-account-body .bottom-nav {
+  background: rgba(252, 250, 255, 0.42) !important;
+  border-color: rgba(255, 255, 255, 0.56) !important;
+}
+
+body.host-account-body .nav-selection-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.66),
+    rgba(232, 220, 255, 0.42)
+  );
+  border-color: rgba(255, 255, 255, 0.66);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-nav {
+    background: rgba(246, 252, 248, 0.88) !important;
+  }
+  body.host-account-body .bottom-nav {
+    background: rgba(252, 250, 255, 0.88) !important;
+  }
+}
