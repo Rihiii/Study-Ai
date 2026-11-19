@@ -7,6 +7,7 @@ const FEATURE_LABELS = {
   chat_assistant: 'AIアシスタント',
   mentor_analysis: '自己改善メンター',
   unknown_phrase_analysis: '未知フレーズ分析',
+  groq_connection_test: 'Groq接続テスト',
 }
 
 const STATUS_LABELS = {
@@ -46,6 +47,8 @@ export default function GeminiUsagePage({ onBack }) {
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
+  const [groqTestRunning, setGroqTestRunning] = useState(false)
+  const [groqTestResult, setGroqTestResult] = useState(null)
 
   useEffect(() => {
     let cancelled = false
@@ -70,6 +73,50 @@ export default function GeminiUsagePage({ onBack }) {
   const refresh = () => {
     setRefreshing(true)
     setRefreshKey((value) => value + 1)
+  }
+
+  const runGroqConnectionTest = async () => {
+    if (groqTestRunning) return
+    setGroqTestRunning(true)
+    setGroqTestResult(null)
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke(
+        'studyai-gemini-assistant',
+        { body: { mode: 'groq_connection_test' } }
+      )
+
+      if (invokeError) {
+        let message = invokeError.message || 'Groq接続テストに失敗しました。'
+        const response = invokeError.context
+        if (response && typeof response.clone === 'function') {
+          const payload = await response.clone().json().catch(() => null)
+          if (payload?.error) message = payload.error
+        }
+        setGroqTestResult({
+          success: false,
+          error: message,
+          errorCode: data?.errorCode || null,
+          providerStatus: data?.providerStatus || null,
+        })
+      } else if (!data?.success) {
+        setGroqTestResult({
+          success: false,
+          error: data?.error || 'Groq接続テストに失敗しました。',
+          errorCode: data?.errorCode || null,
+          providerStatus: data?.providerStatus || null,
+        })
+      } else {
+        setGroqTestResult(data)
+      }
+    } catch (testError) {
+      setGroqTestResult({
+        success: false,
+        error: testError?.message || 'Groq接続テスト中に予期しないエラーが発生しました。',
+      })
+    } finally {
+      setGroqTestRunning(false)
+      refresh()
+    }
   }
 
   const limits = summary?.limits || {}
@@ -113,6 +160,15 @@ export default function GeminiUsagePage({ onBack }) {
         .gemini-usage-pill { border-radius:99px; padding:3px 8px; background:#edf4ef; color:#39704e; font-weight:700; white-space:nowrap; }
         .gemini-usage-pill.error,.gemini-usage-pill.blocked { background:#fff0ed; color:#b84c3e; }
         .gemini-usage-note { color:#718078; font-size:11px; line-height:1.6; margin:10px 0 0; }
+        .gemini-groq-test { background:#fff; border:1px solid #d9e9df; border-radius:17px; padding:16px; margin:13px 0; }
+        .gemini-groq-test h3 { margin:0 0 8px; color:#28583e; font-size:16px; }
+        .gemini-groq-test p { margin:0 0 12px; color:#718078; font-size:12px; line-height:1.6; }
+        .gemini-groq-test button { width:100%; border:0; border-radius:12px; padding:13px 16px; background:#218653; color:#fff; font-weight:700; cursor:pointer; }
+        .gemini-groq-test button:disabled { opacity:.6; cursor:wait; }
+        .gemini-groq-test-result { margin-top:12px; padding:12px; border-radius:12px; background:#f3f6f4; color:#405448; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+        .gemini-groq-test-result.success { background:#edf8f0; border:1px solid #cde9d4; color:#1c6942; }
+        .gemini-groq-test-result.error { background:#fff3f1; border:1px solid #f2d6d1; color:#9d4138; }
+        .gemini-groq-test-answer { display:block; margin-top:7px; white-space:pre-wrap; font-weight:700; }
         @media (max-width:360px) { .gemini-usage-grid { grid-template-columns:1fr; } .gemini-usage-meter-foot { flex-direction:column; gap:3px; } }
       `}</style>
 
@@ -131,6 +187,36 @@ export default function GeminiUsagePage({ onBack }) {
           {refreshing ? '更新中...' : '↻ 更新'}
         </button>
       </div>
+
+      <section className="gemini-groq-test">
+        <h3>Groq単独接続テスト</h3>
+        <p>Geminiは呼び出さず、Groqへ直接1回だけ接続します。API利用枠を少量消費し、結果は下の利用履歴に記録されます。</p>
+        <button type="button" onClick={runGroqConnectionTest} disabled={groqTestRunning}>
+          {groqTestRunning ? 'Groqへ接続中...' : 'Groq接続テストを実行'}
+        </button>
+        {groqTestResult && (
+          <div className={'gemini-groq-test-result ' + (groqTestResult.success ? 'success' : 'error')} role="status" aria-live="polite">
+            {groqTestResult.success ? (
+              <>
+                <strong>✓ Groq接続成功</strong>
+                <div>モデル：{groqTestResult.model}</div>
+                <div>HTTP：{groqTestResult.providerStatus}</div>
+                <div>トークン：入力 {number(groqTestResult.usage?.promptTokens)} / 出力 {number(groqTestResult.usage?.completionTokens)}</div>
+                <span className="gemini-groq-test-answer">{groqTestResult.answer}</span>
+                <div>利用履歴を更新しました。</div>
+              </>
+            ) : (
+              <>
+                <strong>Groq接続に失敗しました</strong>
+                <div>{groqTestResult.error}</div>
+                {groqTestResult.errorCode && <div>エラーコード：{groqTestResult.errorCode}</div>}
+                {groqTestResult.providerStatus && <div>HTTP：{groqTestResult.providerStatus}</div>}
+                <div>利用履歴を更新しました。詳細は直近のAPIリクエストを確認してください。</div>
+              </>
+            )}
+          </div>
+        )}
+      </section>
 
       {loading ? (
         <section className="gemini-usage-state">AI API使用量を読み込んでいます...</section>
