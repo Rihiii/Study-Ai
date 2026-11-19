@@ -5047,8 +5047,7 @@ export const templateQuestions = [
     options: ["2の0乗＝1","2の3乗＝8","2の6乗＝64","2の8乗＝128","2の10乗＝1024"], answer: '2の0乗＝1、2の3乗＝8、2の6乗＝64、2の10乗＝1024',
     correctAnswers: [0,1,2,4],
     explanation: '2の8乗は256であり、128は2の7乗である。', difficulty: 'normal'
-  }
-
+  },
 
   // 生物：第2章 肝臓・腎臓の計算演習
   { id: 'bio-189', category: '生物', type: 'written', chapter: '第2章：血糖濃度・肝臓・腎臓', unit: '肝臓の尿素合成・計算',
