@@ -3150,11 +3150,45 @@ function ChatAI({
           })
         } catch (solveError) {
           console.error('計算問題のGemini解答に失敗:', solveError)
+
+          let providerFailure = null
+          try {
+            const errorResponse = solveError?.context
+            if (errorResponse && typeof errorResponse.clone === 'function') {
+              providerFailure = await errorResponse.clone().json()
+            }
+          } catch {
+            providerFailure = null
+          }
+
+          const providerStatus = Number(providerFailure?.providerStatus || 0)
+          const responseStatus = Number(solveError?.context?.status || 0)
+          const errorCode = String(providerFailure?.code || '')
+
+          let failureText =
+            '問題文は受け取れたけれど、Gemini APIから解答を取得できなかったよ。少し時間をおいて、もう一度試してね。'
+
+          if (
+            errorCode === 'STUDYAI_QUOTA_LIMIT' ||
+            providerStatus === 429 ||
+            responseStatus === 429
+          ) {
+            failureText =
+              'StudyAIまたはGeminiの利用上限に達しているよ。利用枠が回復してから、もう一度試してね。'
+          } else if (errorCode === 'STUDYAI_USAGE_MANAGER_UNAVAILABLE') {
+            failureText =
+              'StudyAIのAPI使用量管理に接続できなかったよ。安全のためGeminiへの送信を停止したので、少し時間をおいて再試行してね。'
+          } else if (
+            providerStatus === 503 ||
+            [502, 503, 504].includes(responseStatus)
+          ) {
+            failureText =
+              'Gemini側で一時的な混雑が続いているよ。StudyAIは別モデルへの切り替えも試したけれど、今回は解答を取得できなかったよ。少し時間をおいて再試行してね。'
+          }
+
           responseMessage = {
             role: 'ai',
-            text:
-              '問題文は受け取れたけれど、Gemini APIから解答を取得できなかったよ。\n' +
-              'APIの利用上限・接続状況を確認して、もう一度試してね。',
+            text: failureText,
           }
         }
       }
