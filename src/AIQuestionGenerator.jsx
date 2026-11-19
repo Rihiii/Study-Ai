@@ -17,7 +17,8 @@ function readFileAsBase64(file) {
       if (comma < 0) return reject(new Error('ファイルを読み込めませんでした。'))
       resolve(value.slice(comma + 1))
     }
-    reader.onerror = () => reject(new Error('ファイルを読み込めませんでした。'))
+    reader.onerror = () => reject(new Error('ファイルの読み込み中にエラーが発生しました。もう一度選択してください。'))
+    reader.onabort = () => reject(new Error('ファイルの読み込みが中断されました。もう一度選択してください。'))
     reader.readAsDataURL(file)
   })
 }
@@ -43,13 +44,33 @@ async function prepareImage(file) {
   return { name: file.name || 'photo.jpg', mimeType: 'image/jpeg', data, kind: 'image' }
 }
 
+async function hasPdfSignature(file) {
+  try {
+    const header = new Uint8Array(await file.slice(0, 1024).arrayBuffer())
+    const signature = [0x25, 0x50, 0x44, 0x46, 0x2D] // %PDF-
+    for (let offset = 0; offset <= Math.min(header.length - signature.length, 1024 - signature.length); offset += 1) {
+      if (signature.every((byte, index) => header[offset + index] === byte)) return true
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
 async function prepareFile(file) {
-  const name = String(file.name || 'file').slice(0, 120)
+  const name = String(file?.name || 'file').slice(0, 120)
   const lowerName = name.toLowerCase()
-  const mimeType = file.type || ''
+  const mimeType = String(file?.type || '').toLowerCase()
+  if (!file || !Number.isFinite(file.size) || file.size <= 0) {
+    throw new Error(name + ' は空のファイルか、読み取りできないファイルです。')
+  }
   if (mimeType.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(lowerName)) return prepareImage(file)
-  if (mimeType === 'application/pdf' || lowerName.endsWith('.pdf')) {
+
+  const looksLikePdf = mimeType === 'application/pdf' || lowerName.endsWith('.pdf')
+  const hasPdfMagic = await hasPdfSignature(file)
+  if (looksLikePdf || hasPdfMagic) {
     if (file.size > MAX_PDF_BYTES) throw new Error('PDFは1ファイル5MB以下にしてください。')
+    if (!hasPdfMagic) throw new Error('PDFとして選択されましたが、ファイルの内容をPDFとして確認できませんでした。ファイルが破損していないか確認してください。')
     return { name, mimeType: 'application/pdf', data: await readFileAsBase64(file), kind: 'pdf' }
   }
   if (mimeType.startsWith('text/') || /\.(txt|md|csv)$/i.test(lowerName)) {
@@ -57,7 +78,7 @@ async function prepareFile(file) {
     if (!text.trim()) throw new Error(name + ' から文字を読み取れませんでした。')
     return { name, text, kind: 'text' }
   }
-  throw new Error('対応形式は写真、PDF、TXT、MD、CSVです。Word・PowerPointはPDFに変換して選択してください。')
+  throw new Error('このファイル形式を判定できませんでした。PDFの場合は、ファイル名に.pdfがなくても内容から判定します。対応形式は写真、PDF、TXT、MD、CSVです。')
 }
 
 function mapDifficulty(value) {
