@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { askGeminiMentor, listGeminiMentorLessons, reviewGeminiMentorLesson } from '../ai/geminiMentor'
 import {
   runCodeGenerationSelfTests,
   validateGeneratedCode,
@@ -29,11 +30,67 @@ export default function CapabilityDevelopmentCenter({
   proposals = [],
   codeDrafts = [],
   onApproveDraft,
+  userId,
 }) {
   const [testReport, setTestReport] = useState(null)
   const [draftReports, setDraftReports] = useState({})
   const [running, setRunning] = useState(false)
   const [activeTab, setActiveTab] = useState('overview')
+  const [mentorLessons, setMentorLessons] = useState([])
+  const [mentorLoading, setMentorLoading] = useState(false)
+  const [mentorError, setMentorError] = useState('')
+  const [mentorDomain, setMentorDomain] = useState('overall')
+  const [mentorCritiques, setMentorCritiques] = useState({})
+  const [mentorOutcomes, setMentorOutcomes] = useState({})
+
+  useEffect(() => {
+    let cancelled = false
+    listGeminiMentorLessons(30).then((rows) => {
+      if (!cancelled) setMentorLessons(rows)
+    }).catch((error) => {
+      if (!cancelled) setMentorError(error.message || '教えの読み込みに失敗しました。')
+    })
+    return () => { cancelled = true }
+  }, [userId])
+
+  const requestMentorLesson = async () => {
+    if (mentorLoading) return
+    setMentorLoading(true)
+    setMentorError('')
+    try {
+      const diagnostics = [
+        'StudyAIの現状:',
+        '改善候補: ' + proposals.length + '件',
+        '保存済みコード案: ' + codeDrafts.length + '件',
+        '改善候補の概要: ' + proposals.slice(0, 8).map((item) => item.title + ' / ' + item.summary).join(' | '),
+        'コード案の状態: ' + codeDrafts.slice(0, 8).map((item) => item.file_path + ' / ' + item.validation_status + ' / ' + item.status).join(' | '),
+        '求めること: 分析・推論・記憶・学習・問題生成・自己評価・安全性を横断して改善案を教え、必ず反証と代替案、比較実験を提示する。',
+      ].join('\n')
+      const saved = await askGeminiMentor({
+        domain: mentorDomain,
+        diagnostics,
+        existingLessons: mentorLessons,
+      })
+      setMentorLessons((rows) => [saved, ...rows])
+    } catch (error) {
+      setMentorError(error.message || 'Geminiへの相談に失敗しました。')
+    } finally {
+      setMentorLoading(false)
+    }
+  }
+
+  const updateMentorStatus = async (lesson, status) => {
+    try {
+      const updated = await reviewGeminiMentorLesson(lesson.id, {
+        status,
+        critique: mentorCritiques[lesson.id] || '',
+        outcome: { observation: mentorOutcomes[lesson.id] || '', reviewedAt: new Date().toISOString() },
+      })
+      setMentorLessons((rows) => rows.map((row) => row.id === updated.id ? updated : row))
+    } catch (error) {
+      setMentorError(error.message || '教えの評価を保存できませんでした。')
+    }
+  }
 
   const stats = useMemo(() => {
     const approved = codeDrafts.filter((item) => item.status === 'approved').length
@@ -98,6 +155,58 @@ export default function CapabilityDevelopmentCenter({
         </div>
         <span className="capability-center-icon" aria-hidden="true">🧪</span>
       </header>
+
+      <section style={{ margin: '16px 0', padding: '16px', border: '1px solid #cfe8d8', borderRadius: '16px', background: 'rgba(238, 250, 242, 0.7)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div>
+            <strong>🤖 Geminiメンター｜教えを疑いながら成長する</strong>
+            <p style={{ margin: '6px 0', fontSize: 13 }}>Geminiの提案はすべて仮説。反証・代替案・実験方法も受け取り、採用後も見直せます。</p>
+          </div>
+          <select value={mentorDomain} onChange={(event) => setMentorDomain(event.target.value)} aria-label="相談する領域" style={{ padding: 9, borderRadius: 9 }}>
+            <option value="overall">全面的に教わる</option>
+            <option value="analysis">分析・弱点検出</option>
+            <option value="reasoning">推論・回答構成</option>
+            <option value="memory">記憶・知識管理</option>
+            <option value="learning">学習者モデル</option>
+            <option value="generation">問題生成</option>
+            <option value="evaluation">自己評価・検証</option>
+            <option value="safety">安全性・信頼性</option>
+          </select>
+          <button type="button" onClick={requestMentorLesson} disabled={mentorLoading} className="capability-center-primary">
+            {mentorLoading ? 'Geminiが分析・指導中...' : 'Geminiに新しい教えを求める'}
+          </button>
+        </div>
+        {mentorError && <p role="alert" style={{ color: '#b42318' }}>{mentorError}</p>}
+        <div style={{ display: 'grid', gap: 12, marginTop: 14 }}>
+          {mentorLessons.map((item) => {
+            const lesson = item.lesson || {}
+            const statusLabels = { needs_review: '未検証', testing: '検証中', provisionally_adopted: '暫定採用', verified: '検証済み', rejected: '却下', retest: '再検証' }
+            return <article key={item.id} style={{ padding: 13, borderRadius: 12, background: '#fff', border: '1px solid #dce9df' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <strong>{item.title}</strong><span>{statusLabels[item.status] || item.status}</span>
+              </div>
+              <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.65 }}>{lesson.lesson || '教えの本文を読み込めません。'}</p>
+              {Array.isArray(lesson.principles) && <><b>実践原則</b><ul>{lesson.principles.map((v, i) => <li key={i}>{v}</li>)}</ul></>}
+              {Array.isArray(lesson.alternatives) && <><b>別の考え方</b><ul>{lesson.alternatives.map((v, i) => <li key={i}>{v}</li>)}</ul></>}
+              {Array.isArray(lesson.counterarguments) && <><b>StudyAIが疑うべき点</b><ul>{lesson.counterarguments.map((v, i) => <li key={i}>{v}</li>)}</ul></>}
+              {Array.isArray(lesson.experiments) && <><b>検証実験</b>{lesson.experiments.map((v, i) => <p key={i} style={{ margin: '6px 0' }}>仮説：{v.hypothesis}<br />方法：{v.method}<br />指標：{v.metric}<br />採用条件：{v.success_criteria}</p>)}</>}
+              <label style={{ display: 'block', marginTop: 10, fontSize: 13 }}>StudyAIからの反論・疑問</label>
+              <textarea value={mentorCritiques[item.id] ?? item.critique ?? ''} onChange={(event) => setMentorCritiques((rows) => ({ ...rows, [item.id]: event.target.value }))} rows={2} style={{ width: '100%', marginTop: 5, padding: 9, borderRadius: 8, border: '1px solid #cbd5ce' }} placeholder="根拠が弱い点、適用できない条件、別の仮説など..." />
+              <label style={{ display: 'block', marginTop: 8, fontSize: 13 }}>実験結果・観察メモ</label>
+              <textarea value={mentorOutcomes[item.id] ?? item.outcome?.observation ?? ''} onChange={(event) => setMentorOutcomes((rows) => ({ ...rows, [item.id]: event.target.value }))} rows={2} style={{ width: '100%', marginTop: 5, padding: 9, borderRadius: 8, border: '1px solid #cbd5ce' }} placeholder="従来方式との比較結果、正答率や誤判定の変化など..." />
+              <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginTop: 10 }}>
+                <button type="button" onClick={() => updateMentorStatus(item, 'testing')}>検証する</button>
+                <button type="button" onClick={() => updateMentorStatus(item, 'provisionally_adopted')}>暫定採用</button>
+                <button type="button" onClick={() => updateMentorStatus(item, 'verified')} disabled={!String(mentorOutcomes[item.id] ?? item.outcome?.observation ?? '').trim()}>結果を記録して検証済みにする</button>
+                <button type="button" onClick={() => updateMentorStatus(item, 'retest')}>再検証</button>
+                <button type="button" onClick={() => updateMentorStatus(item, 'rejected')}>却下</button>
+              </div>
+              <small>根拠の強さ：{lesson.evidence_level || '不明'} ・ 教えは固定ルールではありません。</small>
+            </article>
+          })}
+          {mentorLessons.length === 0 && <p style={{ fontSize: 13 }}>まだGeminiからの教えはありません。上のボタンから最初の指導を受けられます。</p>}
+        </div>
+      </section>
 
       <div className="capability-center-stats">
         <article><span>改善案</span><strong>{stats.proposals}</strong></article>
