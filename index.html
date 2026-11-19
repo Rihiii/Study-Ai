@@ -7,6 +7,40 @@
     <title>study-ai</title>
   </head>
   <body>
+<script>
+(function () {
+  var root = null;
+  function showError(title, detail) {
+    try {
+      root = root || document.getElementById('root');
+      if (!root) return;
+      var panel = document.getElementById('studyai-diagnostic-error');
+      if (!panel) {
+        panel = document.createElement('div');
+        panel.id = 'studyai-diagnostic-error';
+        panel.style.cssText = 'position:fixed;inset:0;z-index:2147483647;overflow:auto;background:#fff;color:#222;padding:22px;font:14px/1.6 -apple-system,BlinkMacSystemFont,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere';
+        document.body.appendChild(panel);
+      }
+      panel.textContent = 'StudyAI 起動エラーを検出しました。\\n\\n' + title + '\\n\\n' + String(detail || '詳細なし').slice(0, 5000);
+    } catch (_) {}
+  }
+  window.addEventListener('error', function (event) {
+    showError('JavaScript / ファイル読み込みエラー', event.message || (event.target && (event.target.src || event.target.href)) || '不明なエラー');
+  }, true);
+  window.addEventListener('unhandledrejection', function (event) {
+    var reason = event.reason;
+    showError('未処理の非同期エラー', reason && (reason.stack || reason.message) || reason);
+  });
+  window.addEventListener('studyai-startup-error', function (event) {
+    showError('Reactの描画エラー', event.detail);
+  });
+  window.setTimeout(function () {
+    if (!window.__STUDYAI_MOUNTED__) {
+      showError('起動確認タイムアウト', 'JavaScriptは読み込まれましたが、Reactアプリの起動完了を確認できませんでした。ネットワークまたはモジュール読み込みを確認する必要があります。');
+    }
+  }, 12000);
+})();
+</script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
