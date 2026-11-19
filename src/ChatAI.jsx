@@ -36,6 +36,25 @@ import {
 import { playSuccessSound } from './ai/successSound'
 import { detectImprovementOpportunities } from './ai/selfImprovement'
 
+
+async function prepareChatImage(file) {
+  if (!file || !file.type?.startsWith('image/')) throw new Error('画像ファイルを選択してください。')
+  if (file.size > 12 * 1024 * 1024) throw new Error('画像は12MB以下のものを選択してください。')
+  const bitmap = await createImageBitmap(file)
+  const scale = Math.min(1, 768 / Math.max(bitmap.width, bitmap.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+  const context = canvas.getContext('2d')
+  if (!context) { bitmap.close?.(); throw new Error('画像を処理できませんでした。') }
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  bitmap.close?.()
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.55)
+  const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
+  if (base64.length > 850000) throw new Error('画像を十分に圧縮できませんでした。別の画像を選んでください。')
+  return { dataUrl, base64, mimeType: 'image/jpeg', name: String(file.name || 'image').slice(0, 80) }
+}
+
 // ===================================
 // 1. 共通ユーティリティ
 // ===================================
@@ -921,6 +940,8 @@ function ChatAI({
     useState(true)
 
   const [input, setInput] = useState('')
+  const [selectedImage, setSelectedImage] = useState(null)
+  const imageInputRef = useRef(null)
 
   const [latestAnsweredQuestion, setLatestAnsweredQuestion] =
     useState(null)
@@ -2731,9 +2752,10 @@ function ChatAI({
     const message = String(
       presetMessage ?? input
     ).trim()
+    const imageToSend = presetMessage ? null : selectedImage
 
     if (
-      !message ||
+      (!message && !imageToSend) ||
       isSending ||
       isLoadingMessages ||
       isLoadingMemory
@@ -2761,7 +2783,8 @@ function ChatAI({
 
     const userMessage = {
       role: 'user',
-      text: message,
+      text: message || '写真を送信しました。',
+      ...(imageToSend ? { imageDataUrl: imageToSend.dataUrl } : {}),
     }
 
     // 勉強と関係のない下ネタは、知識学習・通常回答・未対応フレーズ報告へ渡さない。
@@ -2800,6 +2823,8 @@ function ChatAI({
           responseMessage,
         ])
         setInput('')
+      setSelectedImage(null)
+      if (imageInputRef.current) imageInputRef.current.value = ''
       } catch (error) {
         console.error('メッセージ保存に失敗:', error)
         alert('メッセージを保存できませんでした。\n' + error.message)
@@ -3002,7 +3027,18 @@ function ChatAI({
       // 1. 最近の学習傾向分析
       // ===================================
 
-      if (isRecentTrendRequest) {
+      if (imageToSend) {
+        await showThinking('写真をGeminiに送信しています…', 'ChatAI.jsx → Supabase Edge Function → Gemini')
+        const { data: imageResult, error: imageError } = await supabase.functions.invoke('studyai-gemini-assistant', {
+          body: {
+            message: message || '添付した写真の内容を読み取り、学習に役立つように説明してください。',
+            image: { mimeType: imageToSend.mimeType, data: imageToSend.base64 },
+          },
+        })
+        if (imageError) throw imageError
+        if (!imageResult?.success || typeof imageResult.answer !== 'string') throw new Error(imageResult?.error || '写真を読み取れませんでした。')
+        responseMessage = { role: 'ai', text: imageResult.answer.trim() }
+      } else if (isRecentTrendRequest) {
         await showThinking(
           '学習履歴と出題傾向を分析しています…',
           'ChatAI.jsx'
@@ -3914,6 +3950,7 @@ function ChatAI({
             )}
 
             <div className="chat-bubble">
+              {message.imageDataUrl && <img className="chat-attached-image" src={message.imageDataUrl} alt="添付された写真" loading="lazy" />}
               <MathText text={message.text} />
 
               {message.type === 'questions' && (
@@ -4111,10 +4148,30 @@ function ChatAI({
         </div>
       </div>
 
-      <form
-        className="chat-input-area"
-        onSubmit={handleSend}
-      >
+      {selectedImage && (
+        <div className="chat-image-preview">
+          <img src={selectedImage.dataUrl} alt="送信する写真のプレビュー" />
+          <span>{selectedImage.name}</span>
+          <button type="button" aria-label="写真を削除" onClick={() => {
+            setSelectedImage(null)
+            if (imageInputRef.current) imageInputRef.current.value = ''
+          }}>×</button>
+        </div>
+      )}
+      <form className="chat-input-area" onSubmit={handleSend}>
+        <input ref={imageInputRef} className="chat-image-file-input" type="file" accept="image/*" capture="environment"
+          onChange={async (event) => {
+            const file = event.target.files?.[0]
+            if (!file) return
+            try { setSelectedImage(await prepareChatImage(file)) }
+            catch (error) { alert(error.message || '写真を読み込めませんでした。'); event.target.value = '' }
+          }}
+          disabled={isSending || isLoadingMessages || isLoadingMemory}
+        />
+        <button type="button" className="chat-attach-button" aria-label="写真を添付" title="写真を添付"
+          onClick={() => imageInputRef.current?.click()}
+          disabled={isSending || isLoadingMessages || isLoadingMemory}
+        >＋</button>
         <input
           type="text"
           value={input}
@@ -4136,7 +4193,7 @@ function ChatAI({
         <button
           type="submit"
           disabled={
-            !input.trim() ||
+            (!input.trim() && !selectedImage) ||
             isSending ||
             isLoadingMessages ||
             isLoadingMemory
