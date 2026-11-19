@@ -167,8 +167,7 @@ function BottomNav({ page, navigateTo }) {
     const localX = (clientX - navRect.left) / (scaleX || 1) - nav.clientLeft
     const firstItem = items[0]
     const lastItem = items[items.length - 1]
-    const itemWidth = firstItem.offsetWidth
-    if (!itemWidth) return null
+    if (!firstItem || !lastItem) return null
 
     let index = 0
     let nearestDistance = Number.POSITIVE_INFINITY
@@ -181,8 +180,16 @@ function BottomNav({ page, navigateTo }) {
       }
     })
 
+    // 選択中のタブ自身の幅を使い、最後のタブの右端を絶対に越えない。
+    const selectedItem = items[index]
+    const itemWidth = selectedItem?.offsetWidth || firstItem.offsetWidth
+    if (!itemWidth) return null
+
     const minX = firstItem.offsetLeft
-    const maxX = lastItem.offsetLeft
+    const maxX = Math.max(
+      minX,
+      lastItem.offsetLeft + lastItem.offsetWidth - itemWidth
+    )
     const x = Math.max(minX, Math.min(maxX, localX - itemWidth / 2))
     return { x, index, itemWidth }
   }
