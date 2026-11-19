@@ -134,25 +134,56 @@ function BottomNav({ page, navigateTo }) {
   const [isPressed, setIsPressed] = useState(false)
   const activeIndex = tabs.findIndex((tab) => tab.id === page)
 
-  // 通常のタップ・ページ変更時だけ、選択位置へバネで着地させる。
-  // ドラッグ中はReactの再描画を介さず、ガラスを指の座標へ直接追従させる。
-  useLayoutEffect(() => {
-    if (draggingRef.current || isDragging || activeIndex < 0) return
+  // 実際のボタンのレイアウト位置・幅を使い、選択ガラスをぴったり重ねる。
+  // 固定値から幅を推測しないため、端末幅やsafe-areaによるズレを防ぐ。
+  const syncGlassToIndex = (index) => {
     const nav = navRef.current
     const glass = glassRef.current
-    if (!nav || !glass) return
-    const itemWidth = (nav.getBoundingClientRect().width - 16) / tabs.length
-    glass.style.transform = `translate3d(${activeIndex * itemWidth}px, 0, 0)`
+    const items = nav?.querySelectorAll('.nav-item')
+    const item = items?.[index]
+    if (!nav || !glass || !item) return
+
+    glass.style.width = `${item.offsetWidth}px`
+    glass.style.transform = `translate3d(${item.offsetLeft}px, 0, 0)`
+  }
+
+  useLayoutEffect(() => {
+    if (draggingRef.current || isDragging || activeIndex < 0) return
+    syncGlassToIndex(activeIndex)
+
+    const handleResize = () => syncGlassToIndex(activeIndex)
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
   }, [activeIndex, isDragging])
 
   const getPosition = (clientX) => {
     const nav = navRef.current
-    if (!nav) return null
-    const rect = nav.getBoundingClientRect()
-    const itemWidth = (rect.width - 16) / tabs.length
-    if (itemWidth <= 0) return null
-    const x = Math.max(0, Math.min(itemWidth * (tabs.length - 1), clientX - rect.left - 8 - itemWidth / 2))
-    const index = Math.max(0, Math.min(tabs.length - 1, Math.floor((x + itemWidth / 2) / itemWidth)))
+    const glass = glassRef.current
+    const items = nav?.querySelectorAll('.nav-item')
+    if (!nav || !glass || !items?.length) return null
+
+    const navRect = nav.getBoundingClientRect()
+    const scaleX = nav.offsetWidth ? navRect.width / nav.offsetWidth : 1
+    const localX = (clientX - navRect.left) / (scaleX || 1) - nav.clientLeft
+    const firstItem = items[0]
+    const lastItem = items[items.length - 1]
+    const itemWidth = firstItem.offsetWidth
+    if (!itemWidth) return null
+
+    let index = 0
+    let nearestDistance = Number.POSITIVE_INFINITY
+    items.forEach((item, itemIndex) => {
+      const center = item.offsetLeft + item.offsetWidth / 2
+      const distance = Math.abs(localX - center)
+      if (distance < nearestDistance) {
+        nearestDistance = distance
+        index = itemIndex
+      }
+    })
+
+    const minX = firstItem.offsetLeft
+    const maxX = lastItem.offsetLeft
+    const x = Math.max(minX, Math.min(maxX, localX - itemWidth / 2))
     return { x, index, itemWidth }
   }
 
@@ -178,9 +209,9 @@ function BottomNav({ page, navigateTo }) {
     if (!draggingRef.current && Math.abs(deltaX) > 5 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) {
       draggingRef.current = true
       setIsDragging(true)
-      // ドラッグ開始位置から連続追従を開始。最初のフレームで飛ばないようにする。
       const initial = getPosition(start.x)
       if (initial && glassRef.current) {
+        glassRef.current.style.width = `${initial.itemWidth}px`
         glassRef.current.style.transform = `translate3d(${initial.x}px, 0, 0)`
       }
     }
@@ -188,9 +219,8 @@ function BottomNav({ page, navigateTo }) {
 
     const position = getPosition(event.clientX)
     if (!position) return
-
-    // 1px単位で追従。タブ境界を越えたときだけ画面を切り替える。
     if (glassRef.current) {
+      glassRef.current.style.width = `${position.itemWidth}px`
       glassRef.current.style.transform = `translate3d(${position.x}px, 0, 0)`
     }
     if (tabs[position.index].id !== page) {
