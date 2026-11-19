@@ -59,6 +59,27 @@ export async function challengeGeminiMentorLesson(lessonRow) {
   return saved
 }
 
+
+export async function generateGeminiMentorImprovementPlan(lessonRow) {
+  if (!lessonRow?.id || !lessonRow?.lesson) throw new Error('改善計画の対象がありません。')
+  const challenge = lessonRow.outcome?.automatedChallenge
+  if (!challenge) throw new Error('先に自動反論を実行してください。')
+  const { data, error } = await supabase.functions.invoke('studyai-gemini-mentor', {
+    body: { mode: 'improvement_plan', lesson: { title: lessonRow.title, domain: lessonRow.domain, lesson: lessonRow.lesson }, challenge },
+  })
+  if (error) throw error
+  if (!data?.success || !data?.plan) throw new Error(data?.error || '改善計画を作成できませんでした。')
+  const { data: userData, error: userError } = await supabase.auth.getUser()
+  if (userError) throw userError
+  if (!userData.user) throw new Error('ログインしてください。')
+  const { data: saved, error: saveError } = await supabase.from('studyai_mentor_lessons').update({
+    outcome: { ...(lessonRow.outcome && typeof lessonRow.outcome === 'object' ? lessonRow.outcome : {}), improvementPlan: data.plan, improvementPlanModel: data.model || 'Gemini', improvementPlanCreatedAt: new Date().toISOString(), improvementPlanApproval: 'pending' },
+    updated_at: new Date().toISOString(),
+  }).eq('id', lessonRow.id).eq('user_id', userData.user.id).select('*').single()
+  if (saveError) throw saveError
+  return saved
+}
+
 export async function listGeminiMentorLessons(limit = 20) {
   const { data, error } = await supabase.from('studyai_mentor_lessons')
     .select('*').order('created_at', { ascending: false }).limit(Math.min(50, Math.max(1, limit)))
