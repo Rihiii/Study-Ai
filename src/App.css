@@ -3144,3 +3144,37 @@ body.host-account-body .bottom-nav .nav-selection-glass {
     background: rgba(145, 151, 158, 0.18) !important;
   }
 }
+
+
+/* ChatGPT composer-inspired neutral translucent gray selection indicator.
+   Keep the content underneath visible while removing the green/purple tint. */
+.bottom-nav .nav-selection-glass,
+body.host-account-body .bottom-nav .nav-selection-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(110, 116, 124, 0.20),
+    rgba(130, 136, 144, 0.13)
+  ) !important;
+  border: 1px solid rgba(105, 112, 120, 0.20) !important;
+  box-shadow:
+    0 3px 12px rgba(45, 50, 56, 0.035),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(110%) !important;
+  backdrop-filter: blur(14px) saturate(110%) !important;
+}
+
+.bottom-nav.is-pressed .nav-selection-glass,
+.bottom-nav.is-dragging .nav-selection-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(120, 126, 134, 0.24),
+    rgba(135, 141, 149, 0.16)
+  ) !important;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-nav .nav-selection-glass,
+  body.host-account-body .bottom-nav .nav-selection-glass {
+    background: rgba(125, 132, 140, 0.20) !important;
+  }
+}
