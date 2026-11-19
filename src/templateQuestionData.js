@@ -4719,6 +4719,125 @@ export const templateQuestions = [
     explanation: '1,036,800×1,800÷1,024÷1,024＝約1,779.7MB、四捨五入して1,780MB。',
     difficulty: 'advanced'
   }
+,
+  // 情報のデジタル化：追加演習（今回のPDFとの照合・重複除外）
+  {
+    id: 'info-076', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '情報量の単位・換算',
+    question: '3KBは何bitか。1KB＝1,024B、1B＝8bitとして求めよ。',
+    options: [], answer: '24576', correctAnswers: [],
+    explanation: '3×1,024×8＝24,576bit。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-077', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '情報量の単位・換算',
+    question: '2MBは何KBか。資料の単位の関係に従って答えよ。',
+    options: [], answer: '2048', correctAnswers: [],
+    explanation: '1MB＝1,024KBなので、2×1,024＝2,048KB。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-078', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: '指数の計算',
+    question: '2の8乗の値はどれか。',
+    options: ['128', '256', '512', '1024'],
+    answer: '256', correctAnswers: [1],
+    explanation: '2の8乗＝2×2×2×2×2×2×2×2＝256。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-079', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '指数の計算',
+    question: '2の6乗の値を答えよ。',
+    options: [], answer: '64', correctAnswers: [],
+    explanation: '2の6乗＝2×2×2×2×2×2＝64。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-080', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '10進法と2進法の変換',
+    question: '10進法の45を2進法で表せ。',
+    options: [], answer: '101101', correctAnswers: [],
+    explanation: '45を2で割り続けた余りを下から読むと101101。32＋8＋4＋1＝45でも確認できる。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-081', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '10進法と2進法の変換',
+    question: '2進法の11010を10進法で表せ。',
+    options: [], answer: '26', correctAnswers: [],
+    explanation: '1×2の4乗＋1×2の3乗＋0×2の2乗＋1×2の1乗＋0×2の0乗＝16＋8＋2＝26。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-082', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '2進法と16進法の変換',
+    question: '2進法の10111100を16進法で表せ。',
+    options: [], answer: 'BC', correctAnswers: [],
+    explanation: '4ビットずつ区切ると1011と1100。1011はB、1100はCなのでBC。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-083', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '2進法と16進法の変換',
+    question: '16進法の3Fを2進法で表せ。',
+    options: [], answer: '111111', correctAnswers: [],
+    explanation: '3は2進法で11、F（10進法の15）は2進法で1111。つなげると111111。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-084', category: '情報', type: 'explain',
+    chapter: '情報のデジタル化', unit: 'アナログデータとデジタルデータの比較',
+    question: 'アナログデータは複製するたびに劣化しやすい一方、デジタルデータは劣化しにくいという違いを説明せよ。',
+    options: [],
+    answer: 'アナログデータは複製のたびに劣化するが、デジタルデータは数値で表現されているため、複製や伝送をしても劣化しにくい。',
+    requiredKeywords: ['アナログデータ', '複製', '劣化', 'デジタルデータ', '数値'],
+    keywordAliases: {
+      '複製': ['コピー'],
+      '劣化しにくい': ['劣化しづらい', '劣化しない']
+    },
+    correctAnswers: [],
+    explanation: '資料の比較表では、アナログデータは複製のたびに劣化し、デジタルデータは複製や伝送をしても劣化しにくいとされている。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-085', category: '情報', type: 'explain',
+    chapter: '情報のデジタル化', unit: 'アナログデータとデジタルデータの比較',
+    question: 'デジタルデータでは、動画・画像・テキストなどを同じメディアに保存できるのはなぜか。資料の説明に沿って答えよ。',
+    options: [],
+    answer: 'デジタルデータは種類の異なる情報も数値として扱うため、動画・画像・テキストなどを同じメディアに保存できる。',
+    requiredKeywords: ['デジタルデータ', '動画', '画像', 'テキスト', '同じメディア'],
+    keywordAliases: {
+      '同じメディア': ['一つのメディア', '同一の記録媒体']
+    },
+    correctAnswers: [],
+    explanation: '資料の比較表では、デジタルデータは動画・画像・テキストなど、どんな種類のデータでも同じメディアに保存できると示されている。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-086', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '情報量の単位',
+    question: '1PBは何TBか。',
+    options: [], answer: '1024', correctAnswers: [],
+    explanation: '資料の単位表より、1PB＝1,024TB。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-087', category: '情報', type: 'explain',
+    chapter: '情報のデジタル化', unit: '2進法と16進法の変換',
+    question: '2進法から16進法へ変換するとき、2進数を何ビットずつ区切るか。また、その理由も説明せよ。',
+    options: [],
+    answer: '4ビットずつ区切る。16進法の1桁が2進法の4ビットに対応するため、まとめて表すことで桁数を抑えられる。',
+    requiredKeywords: ['4ビット', '16進法', '1桁', '桁数'],
+    keywordAliases: {
+      '4ビット': ['4桁'],
+      '桁数': ['桁']
+    },
+    correctAnswers: [],
+    explanation: '16進法の1桁は2進法の4ビットに対応するため、2進数を4ビットずつ扱うことで桁数を抑えられる。',
+    difficulty: 'advanced'
+  }
 ]
 
 
@@ -5106,6 +5225,18 @@ export const difficultyById = {
   'info-073': 'normal',
   'info-074': 'hard',
   'info-075': 'hard',
+  'info-076': 'normal',
+  'info-077': 'easy',
+  'info-078': 'easy',
+  'info-079': 'easy',
+  'info-080': 'normal',
+  'info-081': 'normal',
+  'info-082': 'hard',
+  'info-083': 'hard',
+  'info-084': 'normal',
+  'info-085': 'normal',
+  'info-086': 'easy',
+  'info-087': 'hard',
 }
 
 // ==========================================
