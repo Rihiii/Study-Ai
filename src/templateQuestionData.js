@@ -5170,7 +5170,7 @@ export const templateQuestions = [
     answer: "300K",
     correctAnswers: [],
     explanation: "T＝t＋273。27＋273＝300K。",
-    difficulty: "basic"
+    difficulty: "easy"
   },
   {
     id: "phy-014",
@@ -5196,7 +5196,7 @@ export const templateQuestions = [
     answer: "1000J",
     correctAnswers: [],
     explanation: "Q＝CΔT。200×5＝1000J。",
-    difficulty: "basic"
+    difficulty: "easy"
   },
   {
     id: "phy-016",
@@ -5255,7 +5255,7 @@ export const templateQuestions = [
       2
     ],
     explanation: "熱放射は電磁波で伝わるため、真空中でも伝わる。",
-    difficulty: "basic"
+    difficulty: "easy"
   },
   {
     id: "phy-020",
@@ -5275,7 +5275,7 @@ export const templateQuestions = [
       2
     ],
     explanation: "水は約4℃で密度が最大になる。",
-    difficulty: "basic"
+    difficulty: "easy"
   },
   {
     id: "phy-021",
@@ -5353,7 +5353,7 @@ export const templateQuestions = [
       1
     ],
     explanation: "エネルギーは形を変えても全体の総量は保存される。",
-    difficulty: "basic"
+    difficulty: "easy"
   },
   {
     id: "phy-026",
@@ -5384,7 +5384,7 @@ export const templateQuestions = [
     answer: "60J",
     correctAnswers: [],
     explanation: "W＝Fs。20×3＝60J。",
-    difficulty: "basic"
+    difficulty: "easy"
   },
   {
     id: "phy-028",
@@ -5417,7 +5417,7 @@ export const templateQuestions = [
     answer: "60W",
     correctAnswers: [],
     explanation: "P＝W/t。600÷10＝60W。",
-    difficulty: "basic"
+    difficulty: "easy"
   },
   {
     id: "phy-030",
@@ -5430,7 +5430,7 @@ export const templateQuestions = [
     answer: "電気エネルギーは光エネルギーや熱エネルギーに変換される。",
     correctAnswers: [],
     explanation: "電球では電気エネルギーが光や熱に変換される。",
-    difficulty: "basic",
+    difficulty: "easy",
     requiredKeywords: [
       "電気エネルギー",
       "光エネルギー",
@@ -5448,7 +5448,7 @@ export const templateQuestions = [
     answer: "波",
     correctAnswers: [],
     explanation: "波とは振動が周囲に伝わっていく現象である。",
-    difficulty: "basic"
+    difficulty: "easy"
   },
   {
     id: "phy-032",
@@ -5468,7 +5468,7 @@ export const templateQuestions = [
       1
     ],
     explanation: "横波では振動方向と進行方向が垂直になる。",
-    difficulty: "basic"
+    difficulty: "easy"
   },
   {
     id: "phy-033",
@@ -5488,7 +5488,7 @@ export const templateQuestions = [
       1
     ],
     explanation: "縦波では媒質が進行方向と平行に振動する。",
-    difficulty: "basic"
+    difficulty: "easy"
   },
   {
     id: "phy-034",
@@ -5501,7 +5501,7 @@ export const templateQuestions = [
     answer: "密集している部分は密部、まばらな部分は疎部",
     correctAnswers: [],
     explanation: "密集部分を密部、まばらな部分を疎部という。",
-    difficulty: "basic"
+    difficulty: "easy"
   },
   {
     id: "phy-035",
@@ -5514,7 +5514,7 @@ export const templateQuestions = [
     answer: "振動の中心からの最大変位",
     correctAnswers: [],
     explanation: "振幅は振動の中心からの最大変位である。",
-    difficulty: "basic"
+    difficulty: "easy"
   },
   {
     id: "phy-036",
@@ -5553,7 +5553,7 @@ export const templateQuestions = [
     answer: "ある瞬間における位置による媒質の変位を表したグラフである。",
     correctAnswers: [],
     explanation: "y-xグラフは横軸が位置、縦軸が変位であり、ある瞬間の波の形を表す。",
-    difficulty: "basic",
+    difficulty: "easy",
     requiredKeywords: [
       "ある瞬間",
       "位置",
@@ -5571,7 +5571,7 @@ export const templateQuestions = [
     answer: "ある位置における媒質の変位が時間とともにどう変化するかを表すグラフである。",
     correctAnswers: [],
     explanation: "y-tグラフは横軸が時間、縦軸が変位であり、ある位置の媒質の振動を表す。",
-    difficulty: "basic",
+    difficulty: "easy",
     requiredKeywords: [
       "ある位置",
       "変位",
@@ -5597,7 +5597,7 @@ export const templateQuestions = [
       1
     ],
     explanation: "y-xは位置と変位、y-tは時間と変位の関係を表す。",
-    difficulty: "basic"
+    difficulty: "easy"
   },
   {
     id: "phy-041",
@@ -6087,34 +6087,34 @@ export const difficultyById = {
   'info-117': 'normal',
   'info-118': 'normal',
   // 物理：期末追加演習
-  'phy-013': 'basic',
+  'phy-013': 'easy',
   'phy-014': 'normal',
-  'phy-015': 'basic',
+  'phy-015': 'easy',
   'phy-016': 'normal',
   'phy-017': 'normal',
   'phy-018': 'normal',
-  'phy-019': 'basic',
-  'phy-020': 'basic',
+  'phy-019': 'easy',
+  'phy-020': 'easy',
   'phy-021': 'normal',
   'phy-022': 'normal',
   'phy-023': 'normal',
   'phy-024': 'normal',
-  'phy-025': 'basic',
+  'phy-025': 'easy',
   'phy-026': 'normal',
-  'phy-027': 'basic',
+  'phy-027': 'easy',
   'phy-028': 'normal',
-  'phy-029': 'basic',
-  'phy-030': 'basic',
-  'phy-031': 'basic',
-  'phy-032': 'basic',
-  'phy-033': 'basic',
-  'phy-034': 'basic',
-  'phy-035': 'basic',
+  'phy-029': 'easy',
+  'phy-030': 'easy',
+  'phy-031': 'easy',
+  'phy-032': 'easy',
+  'phy-033': 'easy',
+  'phy-034': 'easy',
+  'phy-035': 'easy',
   'phy-036': 'normal',
   'phy-037': 'normal',
-  'phy-038': 'basic',
-  'phy-039': 'basic',
-  'phy-040': 'basic',
+  'phy-038': 'easy',
+  'phy-039': 'easy',
+  'phy-040': 'easy',
   'phy-041': 'hard',
   'phy-042': 'normal',
 }
