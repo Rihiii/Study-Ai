@@ -162,6 +162,35 @@ Deno.serve(async (req) => {
       const cleanList = (value: unknown) => Array.isArray(value) ? value.filter((v: any) => typeof v === "string").slice(0, 5).map((v: string) => clean(v, 220)) : []
       return json({ success: true, model, challenge: { position: clean(challenge.position, 700), evidence_checks: cleanList(challenge.evidence_checks), counterexamples: cleanList(challenge.counterexamples), verdict: challenge.verdict, verdict_reason: clean(challenge.verdict_reason, 500), tests: cleanList(challenge.tests), reply: clean(challenge.reply, 900), confidence: ["high", "medium", "low"].includes(challenge.confidence) ? challenge.confidence : "low" } })
     }
+
+    if (body?.mode === "improvement_plan") {
+      const lesson = body?.lesson && typeof body.lesson === "object" ? body.lesson : {};
+      const challenge = body?.challenge && typeof body.challenge === "object" ? body.challenge : {};
+      const lessonText = clean(lesson.lesson, 3500);
+      const challengeText = JSON.stringify(challenge).slice(0, 5000);
+      if (!clean(lesson.title, 160) || !lessonText || !challenge.verdict || privateData(lessonText) || privateData(challengeText)) return json({ error: "改善計画の材料が不足しているか、個人情報が含まれています。" }, 400);
+      const planPrompt = [
+        "あなたはStudyAIの改善計画設計担当です。メンター提案と独立反論の両方を読み、反論で指摘された弱点を解消する、実行可能で小さく検証可能な改善計画を作ってください。",
+        "事実と仮説を区別し、未実施のテストを実施済みと表現しないでください。コードを書いたり変更したりせず、実装前の計画だけを作成してください。",
+        "大規模変更を避け、現状維持との比較、測定指標、成功条件、失敗時のロールバック案を含めてください。JSONのみで回答してください。",
+        JSON.stringify({ title:"改善計画の題名", objective:"解決する問題", changes:["変更候補"], steps:["実施手順"], tests:["比較テスト"], metrics:["測定指標"], acceptance_criteria:["採用条件"], risks:["残るリスク"], rollback:"失敗時の戻し方", scope:"小さく限定した対象", confidence:"high|medium|low" }),
+        "元の提案: " + lesson.title + "\n" + lessonText,
+        "独立反論: " + challengeText,
+      ].join("\n");
+      const trackedCall = await trackedGeminiRequest({ adminClient, userId: user.id, feature: "mentor_improvement_plan", model, prompt: planPrompt, generationConfig: { temperature: 0.2, maxOutputTokens: 1800, responseMimeType: "application/json" }, timeoutMs: 30000 });
+      if (trackedCall.blocked) {
+        const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable";
+        return json({ error: managerUnavailable ? "Gemini使用量管理に接続できません。" : "StudyAIのGemini利用上限に達しました。", code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT", quota: trackedCall.quota }, managerUnavailable ? 503 : 429);
+      }
+      if (!trackedCall.response.ok) return json({ error: "改善計画の生成に失敗しました。", providerStatus: trackedCall.response.status }, 502);
+      const result = await trackedCall.response.json();
+      const raw = result?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("").trim();
+      let plan: any;
+      try { plan = JSON.parse(raw || ""); } catch { return json({ error: "改善計画をJSONとして読み取れませんでした。" }, 502); }
+      if (!plan?.title || !plan?.objective || !plan?.rollback) return json({ error: "改善計画の回答形式が不完全です。" }, 502);
+      const cleanList = (value: unknown) => Array.isArray(value) ? value.filter((v: any) => typeof v === "string").slice(0, 6).map((v: string) => clean(v, 260)) : [];
+      return json({ success: true, model, plan: { title: clean(plan.title, 160), objective: clean(plan.objective, 500), changes: cleanList(plan.changes), steps: cleanList(plan.steps), tests: cleanList(plan.tests), metrics: cleanList(plan.metrics), acceptance_criteria: cleanList(plan.acceptance_criteria), risks: cleanList(plan.risks), rollback: clean(plan.rollback, 500), scope: clean(plan.scope, 240), confidence: ["high", "medium", "low"].includes(plan.confidence) ? plan.confidence : "low" } });
+    }
     const prompt = `
 あなたはStudyAIの技術・学習設計メンターです。StudyAIの独自JavaScriptエンジンを全面的に育てるため、分析・推論・記憶・学習者モデル・出題生成・弱点検出・自己評価・安全性・評価設計について具体的に教えてください。
 ただし、あなたの提案は絶対的な正解ではありません。StudyAIはあなたの提案を疑い、反証し、実測して採否を決めます。
