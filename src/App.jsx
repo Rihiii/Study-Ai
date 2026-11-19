@@ -13,6 +13,7 @@ import WeakQuestions from './WeakQuestions'
 import ChatAI from './ChatAI'
 import TemplateQuestions from './TemplateQuestions'
 import CapabilityDevelopmentCenter from './components/CapabilityDevelopmentCenter'
+import GeminiUsagePage from './components/GeminiUsagePage'
 import { analyzeImprovementObservations, buildImprovementProposal } from './ai/selfImprovement'
 import {
   analyzeJavaScript,
@@ -1204,6 +1205,7 @@ function App() {
       templates: 8,
       aiReports: 9,
       selfImprovement: 10,
+      geminiUsage: 11,
     }
 
     if (nextPage === page) return
@@ -2343,6 +2345,17 @@ function App() {
   }
 
   // ---------------------------------
+  // Gemini API使用量管理（ホストアカウント専用）
+  // ---------------------------------
+  else if (page === 'geminiUsage' && isHostAccount) {
+    pageContent = (
+      <GeminiUsagePage
+        onBack={() => navigateTo('home')}
+      />
+    )
+  }
+
+  // ---------------------------------
   // テンプレ問題
   // ---------------------------------
   else if (page === 'templates') {
@@ -2700,6 +2713,20 @@ function App() {
                   <span className="menu-title">自己改善分析</span>
                   <span className="menu-description">
                     AIの弱点を分析して改善案を確認
+                  </span>
+                  <span className="menu-arrow">›</span>
+                </button>
+              )}
+
+              {isHostAccount && (
+                <button
+                  className="menu-card host-report-menu"
+                  onClick={() => navigateTo('geminiUsage')}
+                >
+                  <span className="menu-icon">📊</span>
+                  <span className="menu-title">Gemini API管理</span>
+                  <span className="menu-description">
+                    使用回数・残量・エラーを確認
                   </span>
                   <span className="menu-arrow">›</span>
                 </button>

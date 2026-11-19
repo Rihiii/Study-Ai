@@ -1,5 +1,90 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 
+async function trackedGeminiRequest(args: {
+  adminClient: any;
+  userId: string;
+  feature: string;
+  model: string;
+  prompt: string;
+  generationConfig: Record<string, unknown>;
+  timeoutMs?: number;
+}) {
+  const estimatedInputTokens = Math.max(1, Math.ceil(args.prompt.length / 3.5));
+  const { data: reservation, error: reserveError } = await args.adminClient.rpc(
+    "reserve_gemini_api_request",
+    {
+      p_user_id: args.userId,
+      p_feature: args.feature,
+      p_model: args.model,
+      p_estimated_input_tokens: estimatedInputTokens,
+    },
+  );
+  if (reserveError) {
+    console.error("Gemini usage reservation failed:", reserveError.message);
+    return { blocked: true, quota: { reason: "usage_manager_unavailable" } };
+  }
+  if (!reservation?.allowed) return { blocked: true, quota: reservation };
+
+  const requestId = reservation.request_id;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), args.timeoutMs ?? 25000);
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(args.model)}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": Deno.env.get("GEMINI_API_KEY") || "",
+        },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: args.prompt }] }],
+          generationConfig: args.generationConfig,
+        }),
+        signal: controller.signal,
+      },
+    );
+    let usage: any = {};
+    if (response.ok) {
+      try {
+        usage = (await response.clone().json())?.usageMetadata || {};
+      } catch {
+        usage = {};
+      }
+    }
+    const { error: completeError } = await args.adminClient.rpc(
+      "complete_gemini_api_request",
+      {
+        p_request_id: requestId,
+        p_status: response.ok ? "success" : "error",
+        p_prompt_tokens: Number(usage.promptTokenCount) || estimatedInputTokens,
+        p_output_tokens: Number(usage.candidatesTokenCount) || 0,
+        p_provider_status: response.status,
+        p_error_code: response.ok ? null : `HTTP_${response.status}`,
+      },
+    );
+    if (completeError) console.error("Gemini usage completion failed:", completeError.message);
+    return { blocked: false, response, quota: reservation };
+  } catch (error) {
+    const { error: completeError } = await args.adminClient.rpc(
+      "complete_gemini_api_request",
+      {
+        p_request_id: requestId,
+        p_status: "error",
+        p_prompt_tokens: estimatedInputTokens,
+        p_output_tokens: 0,
+        p_provider_status: null,
+        p_error_code: error instanceof Error && error.name === "AbortError" ? "TIMEOUT" : "NETWORK_ERROR",
+      },
+    );
+    if (completeError) console.error("Gemini usage completion failed:", completeError.message);
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -21,9 +106,10 @@ Deno.serve(async (req) => {
   try {
     const url = Deno.env.get("SUPABASE_URL")
     const anon = Deno.env.get("SUPABASE_ANON_KEY")
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
     const key = Deno.env.get("GEMINI_API_KEY")
     const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite"
-    if (!url || !anon) return json({ error: "Supabase configuration missing." }, 500)
+    if (!url || !anon || !serviceRoleKey) return json({ error: "Supabase configuration missing." }, 500)
     if (!key) return json({ error: "GEMINI_API_KEY が設定されていません。" }, 503)
     const authorization = req.headers.get("Authorization") || ""
     if (!authorization.startsWith("Bearer ")) return json({ error: "Authentication required." }, 401)
@@ -31,6 +117,7 @@ Deno.serve(async (req) => {
     const accessToken = authorization.slice("Bearer ".length)
     const { data: { user }, error: authError } = await client.auth.getUser(accessToken)
     if (authError || !user) return json({ error: "Invalid login session." }, 401)
+    const adminClient = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } })
 
     const body = await req.json().catch(() => ({}))
     const domain = clean(body.domain, 80) || "overall"
@@ -63,15 +150,24 @@ ${diagnostics}
 過去に保存された教え（必ず疑い、必要なら反論してください）:
 ${JSON.stringify(existingLessons).slice(0,5000)}
 `
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.35, maxOutputTokens: 2200, responseMimeType: "application/json" },
-      }),
-      signal: AbortSignal.timeout(30000),
+    const trackedCall = await trackedGeminiRequest({
+      adminClient,
+      userId: user.id,
+      feature: "mentor_analysis",
+      model,
+      prompt,
+      generationConfig: { temperature: 0.35, maxOutputTokens: 2200, responseMimeType: "application/json" },
+      timeoutMs: 30000,
     })
+    if (trackedCall.blocked) {
+      const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable"
+      return json({
+        error: managerUnavailable ? "Gemini使用量管理に接続できません。" : "StudyAIのGemini利用上限に達しました。",
+        code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT",
+        quota: trackedCall.quota,
+      }, managerUnavailable ? 503 : 429)
+    }
+    const response = trackedCall.response
     if (!response.ok) return json({ error: "Gemini mentor request failed.", providerStatus: response.status }, 502)
     const result = await response.json()
     const raw = result?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("").trim()

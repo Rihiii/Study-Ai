@@ -1,5 +1,90 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 
+async function trackedGeminiRequest(args: {
+  adminClient: any;
+  userId: string;
+  feature: string;
+  model: string;
+  prompt: string;
+  generationConfig: Record<string, unknown>;
+  timeoutMs?: number;
+}) {
+  const estimatedInputTokens = Math.max(1, Math.ceil(args.prompt.length / 3.5));
+  const { data: reservation, error: reserveError } = await args.adminClient.rpc(
+    "reserve_gemini_api_request",
+    {
+      p_user_id: args.userId,
+      p_feature: args.feature,
+      p_model: args.model,
+      p_estimated_input_tokens: estimatedInputTokens,
+    },
+  );
+  if (reserveError) {
+    console.error("Gemini usage reservation failed:", reserveError.message);
+    return { blocked: true, quota: { reason: "usage_manager_unavailable" } };
+  }
+  if (!reservation?.allowed) return { blocked: true, quota: reservation };
+
+  const requestId = reservation.request_id;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), args.timeoutMs ?? 25000);
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(args.model)}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": Deno.env.get("GEMINI_API_KEY") || "",
+        },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: args.prompt }] }],
+          generationConfig: args.generationConfig,
+        }),
+        signal: controller.signal,
+      },
+    );
+    let usage: any = {};
+    if (response.ok) {
+      try {
+        usage = (await response.clone().json())?.usageMetadata || {};
+      } catch {
+        usage = {};
+      }
+    }
+    const { error: completeError } = await args.adminClient.rpc(
+      "complete_gemini_api_request",
+      {
+        p_request_id: requestId,
+        p_status: response.ok ? "success" : "error",
+        p_prompt_tokens: Number(usage.promptTokenCount) || estimatedInputTokens,
+        p_output_tokens: Number(usage.candidatesTokenCount) || 0,
+        p_provider_status: response.status,
+        p_error_code: response.ok ? null : `HTTP_${response.status}`,
+      },
+    );
+    if (completeError) console.error("Gemini usage completion failed:", completeError.message);
+    return { blocked: false, response, quota: reservation };
+  } catch (error) {
+    const { error: completeError } = await args.adminClient.rpc(
+      "complete_gemini_api_request",
+      {
+        p_request_id: requestId,
+        p_status: "error",
+        p_prompt_tokens: estimatedInputTokens,
+        p_output_tokens: 0,
+        p_provider_status: null,
+        p_error_code: error instanceof Error && error.name === "AbortError" ? "TIMEOUT" : "NETWORK_ERROR",
+      },
+    );
+    if (completeError) console.error("Gemini usage completion failed:", completeError.message);
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -157,25 +242,24 @@ Deno.serve(async (req) => {
         const timeout = setTimeout(() => controller.abort(), 25000)
         let gradingResponse: Response
         try {
-          gradingResponse = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`,
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "x-goog-api-key": geminiApiKey,
-              },
-              body: JSON.stringify({
-                contents: [{ role: "user", parts: [{ text: gradingPrompt }] }],
-                generationConfig: {
-                  temperature: 0,
-                  maxOutputTokens: 1400,
-                  responseMimeType: "application/json",
-                },
-              }),
-              signal: controller.signal,
-            },
-          )
+          const trackedCall = await trackedGeminiRequest({
+            adminClient,
+            userId: user.id,
+            feature: "explanation_grade",
+            model: geminiModel,
+            prompt: gradingPrompt,
+            generationConfig: { temperature: 0, maxOutputTokens: 650, responseMimeType: "application/json" },
+            timeoutMs: 25000,
+          });
+          if (trackedCall.blocked) {
+            const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable";
+            return jsonResponse({
+              error: managerUnavailable ? "Gemini使用量管理に接続できないため、安全のためAI呼び出しを停止しました。" : "StudyAIのGemini利用上限に達しました。",
+              code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT",
+              quota: trackedCall.quota,
+            }, managerUnavailable ? 503 : 429);
+          }
+          gradingResponse = trackedCall.response;
         } catch (fetchError) {
           lastFailure = fetchError instanceof Error && fetchError.name === "AbortError"
             ? "provider_timeout"
@@ -271,6 +355,128 @@ Deno.serve(async (req) => {
       })
     }
 
+    // 保存済み問題がないときに呼び出す、学習問題の生成モード。
+    // 問題生成は共有フレーズ辞書へ保存せず、その場限りの問題として返す。
+    if (body?.mode === "generate_questions") {
+      if (!geminiApiKey) {
+        return jsonResponse({ error: "GEMINI_API_KEY is not configured.", code: "GEMINI_KEY_MISSING" }, 503)
+      }
+
+      const subject = typeof body?.subject === "string" ? body.subject.trim().slice(0, 40) : "物理"
+      const topic = typeof body?.topic === "string" ? body.topic.trim().slice(0, 80) : ""
+      const requestedCount = Math.max(1, Math.min(5, Number(body?.count) || 3))
+      const rawStudyContext = typeof body?.studyContext === "string" ? body.studyContext.slice(0, 2400) : ""
+      const studyContext = containsPrivateData(rawStudyContext) ? "" : rawStudyContext
+
+      const generationPrompt = `
+あなたは中高生向け学習アプリStudyAIの問題作成者です。
+指定された教科・単元と直近の学習会話を参考に、解答可能で正確な練習問題を作成してください。
+問題は必ず指定教科の内容にし、直近の会話に単元が示されていればその単元を優先してください。
+「熱」の単元では数値計算・公式への代入・計算問題を一切作らず、仕組みや理由を文章で説明する記述問題だけを作成してください。
+問題文は「説明せよ」「理由を述べよ」など、文章で答えられる形にしてください。
+模範解答は必要な因果関係や重要語句を含む、簡潔で正確な文章にしてください。
+解説は中高生にも理解できる自然な日本語にしてください。
+各問題の難易度は basic / standard / advanced のいずれかにしてください。
+指定数を超えず、重複した問題を作らないでください。
+次のJSONだけを返してください。Markdownやコードフェンスは禁止です。
+{
+  "topic": "単元名",
+  "questions": [
+    {
+      "question": "問題文",
+      "answer": "模範解答",
+      "explanation": "解説",
+      "required_keywords": ["採点に必要な重要語句"],
+      "keyword_aliases": {"重要語句": ["同義語", "言い換え"]},
+      "difficulty": "basic"
+    }
+  ]
+}
+
+教科：${subject}
+単元の指定：${topic || "直近の学習会話から判断"}
+作成数：${requestedCount}問
+直近の学習会話：
+${studyContext || "単元の指定に従ってください。"}
+`
+
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 25000)
+      let generationResponse: Response
+      try {
+        const trackedCall = await trackedGeminiRequest({
+          adminClient,
+          userId: user.id,
+          feature: "question_generation",
+          model: geminiModel,
+          prompt: generationPrompt,
+          generationConfig: { temperature: 0.35, maxOutputTokens: 1100, responseMimeType: "application/json" },
+          timeoutMs: 25000,
+        });
+        if (trackedCall.blocked) {
+          const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable";
+          return jsonResponse({
+            error: managerUnavailable ? "Gemini使用量管理に接続できないため、安全のためAI呼び出しを停止しました。" : "StudyAIのGemini利用上限に達しました。",
+            code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT",
+            quota: trackedCall.quota,
+          }, managerUnavailable ? 503 : 429);
+        }
+        generationResponse = trackedCall.response;
+      } finally {
+        clearTimeout(timeout)
+      }
+
+      if (!generationResponse.ok) {
+        const providerError = await generationResponse.text()
+        console.error("Gemini question generation failed:", generationResponse.status, providerError.slice(0, 1000))
+        return jsonResponse({ error: "Gemini question generation failed.", providerStatus: generationResponse.status }, 502)
+      }
+
+      const generationData = await generationResponse.json()
+      const generationText = generationData?.candidates?.[0]?.content?.parts
+        ?.map((part: any) => typeof part?.text === "string" ? part.text : "")
+        .join("")
+        .trim()
+
+      let generated: any
+      try {
+        generated = JSON.parse(generationText || "")
+      } catch {
+        console.error("Gemini question generation returned invalid JSON:", generationText?.slice(0, 1200))
+        return jsonResponse({ error: "Gemini question generation response was invalid.", code: "INVALID_JSON" }, 502)
+      }
+
+      const generatedQuestions = Array.isArray(generated?.questions)
+        ? generated.questions.slice(0, requestedCount).filter((item: any) =>
+            typeof item?.question === "string" && item.question.trim() &&
+            typeof item?.answer === "string" && item.answer.trim()
+          )
+        : []
+
+      if (!generatedQuestions.length) {
+        return jsonResponse({ error: "Gemini did not generate valid questions.", code: "NO_VALID_QUESTIONS" }, 502)
+      }
+
+      const safeQuestions = generatedQuestions.map((item: any) => ({
+        question: item.question.trim().slice(0, 900),
+        answer: item.answer.trim().slice(0, 1200),
+        explanation: typeof item.explanation === "string" ? item.explanation.trim().slice(0, 1400) : "",
+        required_keywords: cleanStrings(item.required_keywords, 12, 60),
+        keyword_aliases: item.keyword_aliases && typeof item.keyword_aliases === "object" && !Array.isArray(item.keyword_aliases)
+          ? Object.fromEntries(Object.entries(item.keyword_aliases).slice(0, 12).map(([key, value]) => [String(key).slice(0, 60), cleanStrings(value, 5, 60)]))
+          : {},
+        difficulty: ["basic", "standard", "advanced"].includes(item.difficulty) ? item.difficulty : "standard",
+      }))
+
+      return jsonResponse({
+        success: true,
+        subject,
+        topic: typeof generated.topic === "string" ? generated.topic.trim().slice(0, 80) : topic,
+        questions: safeQuestions,
+        generatedBy: "gemini",
+      })
+    }
+
     // 同じフレーズ・別名が既に学習済みなら Gemini を呼ばずに返す。
     if (allowLearning && !contextual && normalized.length >= 2) {
       const { data: exact } = await adminClient
@@ -350,25 +556,24 @@ ${message}
     const timeout = setTimeout(() => controller.abort(), 25000)
     let geminiResponse: Response
     try {
-      geminiResponse = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": geminiApiKey,
-          },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.2,
-              maxOutputTokens: 650,
-              responseMimeType: "application/json",
-            },
-          }),
-          signal: controller.signal,
-        },
-      )
+      const trackedCall = await trackedGeminiRequest({
+        adminClient,
+        userId: user.id,
+        feature: "chat_assistant",
+        model: geminiModel,
+        prompt: prompt,
+        generationConfig: { temperature: 0.2, maxOutputTokens: 650, responseMimeType: "application/json" },
+        timeoutMs: 25000,
+      });
+      if (trackedCall.blocked) {
+        const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable";
+        return jsonResponse({
+          error: managerUnavailable ? "Gemini使用量管理に接続できないため、安全のためAI呼び出しを停止しました。" : "StudyAIのGemini利用上限に達しました。",
+          code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT",
+          quota: trackedCall.quota,
+        }, managerUnavailable ? 503 : 429);
+      }
+      geminiResponse = trackedCall.response;
     } finally {
       clearTimeout(timeout)
     }

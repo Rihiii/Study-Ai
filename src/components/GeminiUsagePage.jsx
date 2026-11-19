@@ -1,0 +1,212 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../supabase'
+
+const FEATURE_LABELS = {
+  explanation_grade: '説明せよ問題の採点',
+  question_generation: '問題の自動生成',
+  chat_assistant: 'AIアシスタント',
+  mentor_analysis: '自己改善メンター',
+  unknown_phrase_analysis: '未知フレーズ分析',
+}
+
+const STATUS_LABELS = {
+  reserved: '処理中',
+  success: '成功',
+  error: '失敗',
+  blocked: '上限で停止',
+}
+
+const number = (value) => Number(value || 0).toLocaleString('ja-JP')
+const percent = (value, limit) => limit > 0
+  ? Math.min(100, Math.round((Number(value || 0) / Number(limit)) * 100))
+  : 0
+
+function UsageMeter({ title, used, appLimit, providerLimit, unit = '回' }) {
+  const ratio = percent(used, appLimit)
+  return (
+    <article className="gemini-usage-meter">
+      <div className="gemini-usage-meter-head">
+        <strong>{title}</strong>
+        <b>{number(used)} / {number(appLimit)}{unit}</b>
+      </div>
+      <div className="gemini-usage-track">
+        <div className="gemini-usage-fill" style={{ width: `${ratio}%` }} />
+      </div>
+      <div className="gemini-usage-meter-foot">
+        <span>StudyAIの安全上限：{number(appLimit)}{unit}</span>
+        <span>Google上限：{number(providerLimit)}{unit}</span>
+      </div>
+    </article>
+  )
+}
+
+export default function GeminiUsagePage({ onBack }) {
+  const [summary, setSummary] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      setLoading(true)
+      setError('')
+      const { data, error: queryError } = await supabase.rpc('get_gemini_usage_summary')
+      if (cancelled) return
+      if (queryError) {
+        setError(queryError.message || '使用量データを取得できませんでした。')
+        setSummary(null)
+      } else {
+        setSummary(data || null)
+      }
+      setLoading(false)
+      setRefreshing(false)
+    }
+    load()
+    return () => { cancelled = true }
+  }, [refreshKey])
+
+  const refresh = () => {
+    setRefreshing(true)
+    setRefreshKey((value) => value + 1)
+  }
+
+  const limits = summary?.limits || {}
+  const today = summary?.today || {}
+  const minute = summary?.minute || {}
+
+  return (
+    <main className="main-content gemini-usage-page">
+      <style>{`
+        .gemini-usage-page { padding-bottom: 110px; }
+        .gemini-usage-heading { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:22px; border-radius:20px; background:linear-gradient(135deg,#e8f6ee,#f5fbf7); border:1px solid #cfe9d8; margin-bottom:16px; }
+        .gemini-usage-heading h2 { margin:5px 0; color:#185c3a; font-size:24px; }
+        .gemini-usage-heading p { margin:0; color:#557264; font-size:13px; }
+        .gemini-usage-icon { font-size:34px; }
+        .gemini-usage-actions { display:flex; gap:9px; margin:12px 0 18px; }
+        .gemini-usage-actions button { border:0; border-radius:12px; padding:11px 15px; font-weight:700; cursor:pointer; }
+        .gemini-usage-back { background:#edf3ef; color:#345b46; }
+        .gemini-usage-refresh { background:#218653; color:white; margin-left:auto; }
+        .gemini-usage-state { background:white; border:1px solid #e0ebe3; border-radius:16px; padding:20px; color:#52665a; }
+        .gemini-usage-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-bottom:15px; }
+        .gemini-usage-stat { background:white; border:1px solid #e0ebe3; border-radius:16px; padding:15px; min-width:0; }
+        .gemini-usage-stat span { display:block; color:#718078; font-size:12px; margin-bottom:7px; }
+        .gemini-usage-stat strong { display:block; color:#1c6942; font-size:25px; line-height:1.2; overflow-wrap:anywhere; }
+        .gemini-usage-stat small { color:#77877e; font-size:11px; }
+        .gemini-usage-section { background:white; border:1px solid #e0ebe3; border-radius:17px; padding:16px; margin:13px 0; }
+        .gemini-usage-section h3 { margin:0 0 13px; color:#28583e; font-size:16px; }
+        .gemini-usage-meter { margin:13px 0 17px; }
+        .gemini-usage-meter-head,.gemini-usage-meter-foot { display:flex; justify-content:space-between; gap:10px; font-size:12px; }
+        .gemini-usage-meter-head { color:#304d3c; margin-bottom:8px; }
+        .gemini-usage-meter-head b { color:#1d7046; }
+        .gemini-usage-track { height:10px; border-radius:99px; background:#edf2ee; overflow:hidden; }
+        .gemini-usage-fill { height:100%; border-radius:99px; background:linear-gradient(90deg,#42a66b,#167a49); transition:width .25s ease; }
+        .gemini-usage-meter-foot { color:#7a8980; font-size:10px; margin-top:6px; }
+        .gemini-usage-feature { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid #edf1ee; font-size:13px; }
+        .gemini-usage-feature:last-child { border-bottom:0; }
+        .gemini-usage-feature b { white-space:nowrap; color:#286746; }
+        .gemini-usage-event { padding:11px 0; border-bottom:1px solid #edf1ee; font-size:12px; }
+        .gemini-usage-event:last-child { border-bottom:0; }
+        .gemini-usage-event-top { display:flex; justify-content:space-between; gap:8px; margin-bottom:5px; }
+        .gemini-usage-event small { color:#78867e; }
+        .gemini-usage-pill { border-radius:99px; padding:3px 8px; background:#edf4ef; color:#39704e; font-weight:700; white-space:nowrap; }
+        .gemini-usage-pill.error,.gemini-usage-pill.blocked { background:#fff0ed; color:#b84c3e; }
+        .gemini-usage-note { color:#718078; font-size:11px; line-height:1.6; margin:10px 0 0; }
+        @media (max-width:360px) { .gemini-usage-grid { grid-template-columns:1fr; } .gemini-usage-meter-foot { flex-direction:column; gap:3px; } }
+      `}</style>
+
+      <section className="gemini-usage-heading">
+        <div>
+          <span className="welcome-label">HOST TOOLS</span>
+          <h2>Gemini API管理</h2>
+          <p>StudyAI全体のGemini利用量を自動記録・制御します。</p>
+        </div>
+        <span className="gemini-usage-icon">📊</span>
+      </section>
+
+      <div className="gemini-usage-actions">
+        <button type="button" className="gemini-usage-back" onClick={onBack}>← ホームへ</button>
+        <button type="button" className="gemini-usage-refresh" onClick={refresh} disabled={refreshing}>
+          {refreshing ? '更新中...' : '↻ 更新'}
+        </button>
+      </div>
+
+      {loading ? (
+        <section className="gemini-usage-state">Gemini API使用量を読み込んでいます...</section>
+      ) : error ? (
+        <section className="gemini-usage-state">
+          <strong>使用量を取得できませんでした</strong>
+          <p>{error}</p>
+          <p className="gemini-usage-note">ホストアカウントの認証とSupabaseの使用量管理テーブルを確認してください。</p>
+        </section>
+      ) : summary ? (
+        <>
+          <div className="gemini-usage-grid">
+            <article className="gemini-usage-stat">
+              <span>本日のAPIリクエスト</span>
+              <strong>{number(today.requests)}回</strong>
+              <small>StudyAI安全上限まで残り {number(today.remaining)}回</small>
+            </article>
+            <article className="gemini-usage-stat">
+              <span>直近1分のリクエスト</span>
+              <strong>{number(minute.requests)}回</strong>
+              <small>残り {number(minute.rpm_remaining)}回（安全上限）</small>
+            </article>
+            <article className="gemini-usage-stat">
+              <span>直近1分の入力トークン</span>
+              <strong>{number(minute.input_tokens)}</strong>
+              <small>残り {number(minute.tpm_remaining)}トークン</small>
+            </article>
+            <article className="gemini-usage-stat">
+              <span>成功 / 失敗 / 上限停止</span>
+              <strong>{number(today.success)} / {number(today.errors)} / {number(today.blocked)}</strong>
+              <small>米国太平洋時間で日次集計</small>
+            </article>
+          </div>
+
+          <section className="gemini-usage-section">
+            <h3>利用上限と安全マージン</h3>
+            <UsageMeter title="RPM（1分間のリクエスト数）" used={minute.requests} appLimit={limits.app_rpm} providerLimit={limits.provider_rpm} />
+            <UsageMeter title="TPM（1分間の入力トークン数）" used={minute.input_tokens} appLimit={limits.app_tpm} providerLimit={limits.provider_tpm} unit="トークン" />
+            <UsageMeter title="RPD（1日間のリクエスト数）" used={today.requests} appLimit={limits.app_rpd} providerLimit={limits.provider_rpd} />
+            <p className="gemini-usage-note">Google側の表示上限（20 RPM / 500,000 TPM / 500 RPD）に対し、StudyAIは外部利用や集計誤差の余裕を残すため90%の安全上限で制御します。</p>
+          </section>
+
+          <section className="gemini-usage-section">
+            <h3>機能別の利用状況（本日）</h3>
+            {(summary.features || []).length === 0 ? (
+              <p className="gemini-usage-note">本日のAPI利用記録はまだありません。</p>
+            ) : (summary.features || []).map((item) => (
+              <div className="gemini-usage-feature" key={item.feature}>
+                <span>{FEATURE_LABELS[item.feature] || item.feature}</span>
+                <b>{number(item.requests)}回（成功 {number(item.success)} / 失敗 {number(item.errors)}）</b>
+              </div>
+            ))}
+          </section>
+
+          <section className="gemini-usage-section">
+            <h3>直近のAPIリクエスト</h3>
+            {(summary.recent || []).length === 0 ? (
+              <p className="gemini-usage-note">まだ記録はありません。</p>
+            ) : (summary.recent || []).map((event, index) => (
+              <article className="gemini-usage-event" key={event.created_at + '-' + index}>
+                <div className="gemini-usage-event-top">
+                  <strong>{FEATURE_LABELS[event.feature] || event.feature}</strong>
+                  <span className={'gemini-usage-pill ' + (event.status === 'error' || event.status === 'blocked' ? event.status : '')}>
+                    {STATUS_LABELS[event.status] || event.status}
+                  </span>
+                </div>
+                <div>{event.model}</div>
+                <small>{new Date(event.created_at).toLocaleString('ja-JP')} · 入力 {number(event.prompt_tokens)} / 出力 {number(event.output_tokens)} tokens{event.provider_status ? ' · HTTP ' + event.provider_status : ''}{event.error_code ? ' · ' + event.error_code : ''}</small>
+              </article>
+            ))}
+          </section>
+          <p className="gemini-usage-note">※この画面はStudyAI経由のAPI使用量を記録します。Google AI Studioなど、StudyAI以外から同じAPIキーで行った利用は含まれません。入力トークン数はAPIの実測値が返らない場合、文字数からの推定値です。</p>
+        </>
+      ) : (
+        <section className="gemini-usage-state">使用量データがありません。</section>
+      )}
+    </main>
+  )
+}
