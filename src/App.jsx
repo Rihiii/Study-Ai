@@ -117,47 +117,36 @@ const buildWeakQuestions = (questions, progressMap, history = []) => {
 // 下部ナビゲーション
 // ===================================
 function BottomNav({ page, navigateTo }) {
+  const tabs = [
+    { id: 'home', icon: '⌂', label: 'ホーム' },
+    { id: 'list', icon: '📚', label: '問題' },
+    { id: 'study', icon: '🧠', label: '暗記' },
+    { id: 'weak', icon: '📕', label: '苦手' },
+    { id: 'mypage', icon: '👤', label: 'マイページ' },
+  ]
+  const activeIndex = tabs.findIndex((tab) => tab.id === page)
+
   return (
-    <nav className="bottom-nav">
-      <button
-        className={`nav-item ${page === 'home' ? 'active' : ''}`}
-        onClick={() => navigateTo('home')}
-      >
-        <span>⌂</span>
-        <small>ホーム</small>
-      </button>
-
-      <button
-        className={`nav-item ${page === 'list' ? 'active' : ''}`}
-        onClick={() => navigateTo('list')}
-      >
-        <span>📚</span>
-        <small>問題</small>
-      </button>
-
-      <button
-        className={`nav-item ${page === 'study' ? 'active' : ''}`}
-        onClick={() => navigateTo('study')}
-      >
-        <span>🧠</span>
-        <small>暗記</small>
-      </button>
-
-      <button
-        className={`nav-item ${page === 'weak' ? 'active' : ''}`}
-        onClick={() => navigateTo('weak')}
-      >
-        <span>📕</span>
-        <small>苦手</small>
-      </button>
-
-      <button
-        className={`nav-item ${page === 'mypage' ? 'active' : ''}`}
-        onClick={() => navigateTo('mypage')}
-      >
-        <span>👤</span>
-        <small>マイページ</small>
-      </button>
+    <nav className="bottom-nav" aria-label="メインナビゲーション">
+      {activeIndex >= 0 && (
+        <span
+          className="nav-selection-glass"
+          aria-hidden="true"
+          style={{ transform: `translateX(${activeIndex * 100}%)` }}
+        />
+      )}
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          className={`nav-item ${page === tab.id ? 'active' : ''}`}
+          onClick={() => navigateTo(tab.id)}
+          aria-current={page === tab.id ? 'page' : undefined}
+        >
+          <span className="nav-item-icon">{tab.icon}</span>
+          <small>{tab.label}</small>
+        </button>
+      ))}
     </nav>
   )
 }
