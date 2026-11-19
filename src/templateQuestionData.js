@@ -5049,6 +5049,116 @@ export const templateQuestions = [
     explanation: '2の8乗は256であり、128は2の7乗である。', difficulty: 'normal'
   }
 
+
+  // 生物：第2章 肝臓・腎臓の計算演習
+  { id: 'bio-189', category: '生物', type: 'written', chapter: '第2章：血糖濃度・肝臓・腎臓', unit: '肝臓の尿素合成・計算',
+    question: '肝臓でアンモニアから尿素が1分間に0.8 mg合成されるとする。5分間で合成される尿素は何mgか。',
+    options: [], answer: '4 mg', correctAnswers: [],
+    explanation: '1分間に0.8 mgなので、0.8×5＝4 mg。単位時間あたりの量に時間を掛ける。'
+  },
+  { id: 'bio-190', category: '生物', type: 'written', chapter: '第2章：血糖濃度・肝臓・腎臓', unit: '肝臓のグリコーゲン・計算',
+    question: '肝臓に貯蔵されているグリコーゲンのうち、120 gの25％が分解された。分解されたグリコーゲンは何gか。',
+    options: [], answer: '30 g', correctAnswers: [],
+    explanation: '120×0.25＝30 g。割合を求めるときは、全体量に百分率を小数で表した値を掛ける。'
+  },
+  { id: 'bio-191', category: '生物', type: 'written', chapter: '第2章：血糖濃度・肝臓・腎臓', unit: '腎臓のろ過量・計算',
+    question: '腎臓で1分間に120 mLの原尿がつくられるとする。1時間では何mLの原尿がつくられるか。',
+    options: [], answer: '7200 mL（7.2 L）', correctAnswers: [],
+    explanation: '1時間は60分なので、120×60＝7200 mL。1000 mL＝1 Lより7.2 L。'
+  },
+  { id: 'bio-192', category: '生物', type: 'written', chapter: '第2章：血糖濃度・肝臓・腎臓', unit: '腎臓のろ過量・計算',
+    question: '1分間に120 mLの原尿がつくられ、そのうち99％が再吸収される。1分間に尿として排出される量は何mLか。',
+    options: [], answer: '1.2 mL', correctAnswers: [],
+    explanation: '尿として残るのは100％−99％＝1％。120×0.01＝1.2 mL。'
+  },
+  { id: 'bio-193', category: '生物', type: 'written', chapter: '第2章：血糖濃度・肝臓・腎臓', unit: '腎臓のろ過量・計算',
+    question: '1日につくられる原尿が180 Lで、最終的な尿量が1.8 Lだった。原尿のうち再吸収された割合は何％か。',
+    options: [], answer: '99％', correctAnswers: [],
+    explanation: '再吸収された量は180−1.8＝178.2 L。178.2÷180×100＝99％。'
+  },
+  { id: 'bio-194', category: '生物', type: 'written', chapter: '第2章：血糖濃度・肝臓・腎臓', unit: '腎臓のろ過量・計算',
+    question: 'ある物質が1分間に原尿へ6 mgろ過され、尿には0.6 mg排出された。再吸収された量は何mgか。',
+    options: [], answer: '5.4 mg', correctAnswers: [],
+    explanation: 'ろ過された量から排出された量を引く。6−0.6＝5.4 mgが再吸収された。'
+  },
+
+  // 生物：第3章 体温と水分量の調節 追加演習（最少章の補強）
+  { id: 'bio-195', category: '生物', type: 'single', chapter: '第3章：体温と水分量の調節', unit: '体温調節',
+    question: '体温が高くなったとき、熱の放散を増やす反応として最も適切なものはどれか。',
+    options: ['皮膚の血管が収縮する。', '発汗が抑えられる。', '皮膚の血管が拡張する。', '骨格筋のふるえが強くなる。'],
+    answer: '皮膚の血管が拡張する。', correctAnswers: [2],
+    explanation: '皮膚の血管が拡張すると皮膚表面に流れる血液量が増え、体内の熱を外へ放散しやすくなる。', difficulty: 'easy'
+  },
+  { id: 'bio-196', category: '生物', type: 'written', chapter: '第3章：体温と水分量の調節', unit: '体温調節',
+    question: '体温が上昇したとき、汗の蒸発によって体温が低下するしくみを説明せよ。',
+    options: [], answer: '汗が蒸発するときに皮膚から熱を奪うため、体温が低下する。',
+    correctAnswers: [], requiredKeywords: ['蒸発', '熱', '奪う'],
+    explanation: '液体の汗が気体になる蒸発の際に熱が必要となり、その熱を皮膚から奪うことで体温が下がる。', difficulty: 'normal'
+  },
+  { id: 'bio-197', category: '生物', type: 'written', chapter: '第3章：体温と水分量の調節', unit: '水分量の調節・計算',
+    question: '運動によって体重が60.0 kgから59.4 kgになった。減少した体重をすべて水分の損失とみなすと、失われた水分は何gか。',
+    options: [], answer: '600 g', correctAnswers: [],
+    explanation: '60.0−59.4＝0.6 kg。1 kg＝1000 gなので、0.6×1000＝600 g。', difficulty: 'easy'
+  },
+  { id: 'bio-198', category: '生物', type: 'written', chapter: '第3章：体温と水分量の調節', unit: '水分量の調節・計算',
+    question: '水分不足により尿量が1日1.5 Lから0.6 Lに減少した。尿量は何L減少したか。',
+    options: [], answer: '0.9 L', correctAnswers: [],
+    explanation: '減少量は、もとの尿量から変化後の尿量を引いて1.5−0.6＝0.9 L。', difficulty: 'easy'
+  },
+  { id: 'bio-199', category: '生物', type: 'single', chapter: '第3章：体温と水分量の調節', unit: '水分量の調節',
+    question: '体液の浸透圧が上昇したとき、バソプレシンの作用によって起こる変化はどれか。',
+    options: ['集合管で水の再吸収が減る。', '集合管で水の再吸収が増える。', '尿量が増える。', '血液中の水分が必ず減り続ける。'],
+    answer: '集合管で水の再吸収が増える。', correctAnswers: [1],
+    explanation: 'バソプレシンは腎臓の集合管で水の再吸収を促進し、体内の水分を保つ。', difficulty: 'normal'
+  },
+  { id: 'bio-200', category: '生物', type: 'written', chapter: '第3章：体温と水分量の調節', unit: '体温調節・計算',
+    question: 'ある人の体温が朝は36.4℃、午後は37.1℃だった。体温は何℃上昇したか。',
+    options: [], answer: '0.7℃', correctAnswers: [],
+    explanation: '午後の体温から朝の体温を引き、37.1−36.4＝0.7℃。', difficulty: 'easy'
+  },
+
+  // 情報：情報のデジタル化 計算演習
+  { id: 'info-119', category: '情報', type: 'written', chapter: '情報のデジタル化', unit: '2進法から10進法への変換',
+    question: '2進法の101101を10進法に変換せよ。',
+    options: [], answer: '45', correctAnswers: [],
+    explanation: '1×2の5乗＋0×2の4乗＋1×2の3乗＋1×2の2乗＋0×2の1乗＋1×2の0乗＝32＋8＋4＋1＝45。', difficulty: 'normal'
+  },
+  { id: 'info-120', category: '情報', type: 'written', chapter: '情報のデジタル化', unit: '10進法から2進法への変換',
+    question: '10進法の58を2進法に変換せよ。',
+    options: [], answer: '111010', correctAnswers: [],
+    explanation: '58＝32＋16＋8＋2なので、2進法では111010。', difficulty: 'normal'
+  },
+  { id: 'info-121', category: '情報', type: 'written', chapter: '情報のデジタル化', unit: '2進法から10進法への変換',
+    question: '2進法の1100101を10進法に変換せよ。',
+    options: [], answer: '101', correctAnswers: [],
+    explanation: '64＋32＋4＋1＝101。', difficulty: 'normal'
+  },
+  { id: 'info-122', category: '情報', type: 'written', chapter: '情報のデジタル化', unit: 'データ量の計算',
+    question: '1画素あたり24ビットのカラー画像が、横800画素・縦600画素である。画像のデータ量は何ビットか。',
+    options: [], answer: '11520000ビット', correctAnswers: [],
+    explanation: '画素数は800×600＝480000画素。480000×24＝11520000ビット。', difficulty: 'normal'
+  },
+  { id: 'info-123', category: '情報', type: 'written', chapter: '情報のデジタル化', unit: 'データ量の計算',
+    question: '1画素あたり24ビットの画像データが3 MBある。1 MB＝1000000 B、1 B＝8 bitとして、データ量は何ビットか。',
+    options: [], answer: '24000000ビット', correctAnswers: [],
+    explanation: '3 MB＝3000000 B。3000000×8＝24000000 bit。', difficulty: 'normal'
+  },
+  { id: 'info-124', category: '情報', type: 'written', chapter: '情報のデジタル化', unit: '音声データ量の計算',
+    question: '標本化周波数が44100 Hz、量子化ビット数が16 bit、モノラル（1チャンネル）の音声を10秒録音した。圧縮を考えないデータ量は何ビットか。',
+    options: [], answer: '7056000ビット', correctAnswers: [],
+    explanation: '44100回/秒×16 bit×1チャンネル×10秒＝7056000 bit。', difficulty: 'hard'
+  },
+  { id: 'info-125', category: '情報', type: 'written', chapter: '情報のデジタル化', unit: '音声データ量の計算',
+    question: '標本化周波数が8000 Hz、量子化ビット数が8 bit、ステレオ（2チャンネル）の音声を5秒録音した。圧縮を考えないデータ量は何バイトか。',
+    options: [], answer: '80000バイト', correctAnswers: [],
+    explanation: '8000×8×2×5＝640000 bit。1バイト＝8 bitなので640000÷8＝80000 byte。', difficulty: 'hard'
+  },
+  { id: 'info-126', category: '情報', type: 'written', chapter: '情報のデジタル化', unit: '転送時間の計算',
+    question: 'データ量が24 MBのファイルを、毎秒6 MBで転送する。転送にかかる時間は何秒か。',
+    options: [], answer: '4秒', correctAnswers: [],
+    explanation: '転送時間＝データ量÷転送速度なので、24÷6＝4秒。', difficulty: 'easy'
+  },
+
 ]
 
 
@@ -5336,6 +5446,31 @@ export const difficultyById = {
   'bio-194': 'easy',
   'bio-195': 'hard',
   'bio-196': 'hard',
+
+  // 生物：肝臓・腎臓の計算演習
+  'bio-189': 'normal',
+  'bio-190': 'normal',
+  'bio-191': 'normal',
+  'bio-192': 'normal',
+  'bio-193': 'hard',
+  'bio-194': 'normal',
+  // 生物：体温・水分量の追加演習
+  'bio-195': 'easy',
+  'bio-196': 'normal',
+  'bio-197': 'easy',
+  'bio-198': 'easy',
+  'bio-199': 'normal',
+  'bio-200': 'easy',
+  // 情報：計算演習
+  'info-119': 'normal',
+  'info-120': 'normal',
+  'info-121': 'normal',
+  'info-122': 'normal',
+  'info-123': 'normal',
+  'info-124': 'hard',
+  'info-125': 'hard',
+  'info-126': 'easy',
+
   // 物理：熱（文字回答・概念理解）
   'phy-001': 'easy',
   'phy-002': 'easy',
