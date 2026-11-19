@@ -15,7 +15,7 @@
 {"id":"s01","text":"勉強ってどうやったらもっとできると思う？","label":"study_advice"}
 {"id":"s02","text":"何を勉強すればいいかな？","label":"study_advice"}
 {"id":"s03","text":"効率よく暗記する方法を知りたい","label":"study_advice"}
-{"id":"a01","text":"答えを教えてください","label":"general"}
+{"id":"a01","text":"答えを教えてください","label":"explain"}
 {"id":"a02","text":"この問題の答えを教えて","label":"explain"}
 {"id":"w01","text":"自分の苦手な分野を分析して","label":"weakness"}
 {"id":"w02","text":"間違えやすいところを教えて","label":"weakness"}
