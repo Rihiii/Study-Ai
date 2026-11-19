@@ -14,80 +14,310 @@ async function trackedGeminiRequest(args: {
   const estimatedInputTokens = Math.max(1, Math.ceil(args.prompt.length / 3.5)) +
     (args.imagePart ? 300 : 0) +
     (args.fileParts || []).reduce((total, part) => total + (part.inlineData.mimeType === "application/pdf" ? 1200 : 300), 0);
-  const { data: reservation, error: reserveError } = await args.adminClient.rpc(
-    "reserve_gemini_api_request",
-    {
-      p_user_id: args.userId,
-      p_feature: args.feature,
-      p_model: args.model,
-      p_estimated_input_tokens: estimatedInputTokens,
-    },
-  );
-  if (reserveError) {
-    console.error("Gemini usage reservation failed:", reserveError.message);
-    return { blocked: true, quota: { reason: "usage_manager_unavailable" } };
-  }
-  if (!reservation?.allowed) return { blocked: true, quota: reservation };
 
-  const requestId = reservation.request_id;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), args.timeoutMs ?? 25000);
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(args.model)}:generateContent`,
+  // 503 はモデルの一時的な混雑。主モデルを1回だけ再試行し、
+  // なお失敗する場合は同等クラスの低コストモデルへ切り替える。
+  const fallbackModels = args.model === "gemini-3.5-flash-lite"
+    ? ["gemini-3.8-flash", "gemini-3.1-flash-lite"]
+    : args.model === "gemini-3.1-flash-lite"
+    ? ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+    : args.model === "gemini-3.8-flash"
+    ? ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+    : ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+  const models = [...new Set([args.model, ...fallbackModels])];
+  let lastError: unknown = null;
+  let lastProviderStatus: number | null = null;
+  let lastErrorCode = "GEMINI_UPSTREAM_UNAVAILABLE";
+
+  for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {
+    const activeModel = models[modelIndex];
+    // 各モデルは1回ずつ試し、タイムアウト時は次のモデルへ素早く切り替える。
+    // 最初のモデルだけ503などの一時エラーを1回再試行する。
+    // タイムアウト時は待ち直さず、次のモデルへ切り替えて時間を節約する。
+    const maxAttempts = modelIndex === 0 ? 2 : 1;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const { data: reservation, error: reserveError } = await args.adminClient.rpc(
+        "reserve_gemini_api_request",
+        {
+          p_user_id: args.userId,
+          p_feature: args.feature,
+          p_model: activeModel,
+          p_estimated_input_tokens: estimatedInputTokens,
+        },
+      );
+
+      if (reserveError) {
+        console.error("Gemini usage reservation failed:", reserveError.message);
+        return { blocked: true, quota: { reason: "usage_manager_unavailable" } };
+      }
+      if (!reservation?.allowed) return { blocked: true, quota: reservation };
+
+      const requestId = reservation.request_id;
+      const controller = new AbortController();
+      // 1モデルに長時間固執せず、全モデルを試す時間を確保する。
+      const timeoutMs = Math.min(args.timeoutMs ?? 18000, 18000);
+      const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+      try {
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": Deno.env.get("GEMINI_API_KEY") || "",
+            },
+            body: JSON.stringify({
+              contents: [{
+                role: "user",
+                parts: [
+                  { text: args.prompt },
+                  ...(args.imagePart ? [args.imagePart] : []),
+                  ...(args.fileParts || []),
+                ],
+              }],
+              generationConfig: args.generationConfig,
+            }),
+            signal: controller.signal,
+          },
+        );
+
+        let usage: any = {};
+        if (response.ok) {
+          try {
+            usage = (await response.clone().json())?.usageMetadata || {};
+          } catch {
+            usage = {};
+          }
+        }
+
+        const { error: completeError } = await args.adminClient.rpc(
+          "complete_gemini_api_request",
+          {
+            p_request_id: requestId,
+            p_status: response.ok ? "success" : "error",
+            p_prompt_tokens: Number(usage.promptTokenCount) || estimatedInputTokens,
+            p_output_tokens: Number(usage.candidatesTokenCount) || 0,
+            p_provider_status: response.status,
+            p_error_code: response.ok ? null : `HTTP_${response.status}`,
+          },
+        );
+        if (completeError) console.error("Gemini usage completion failed:", completeError.message);
+
+        if (response.ok) {
+          return { blocked: false, response, quota: reservation, model: activeModel, provider: "gemini" };
+        }
+
+        lastProviderStatus = response.status;
+        lastErrorCode = `HTTP_${response.status}`;
+        const retryable = [429, 500, 502, 503, 504].includes(response.status);
+        if (!retryable) {
+          return { blocked: false, response, quota: reservation, model: activeModel, provider: "gemini" };
+        }
+
+        console.warn("Gemini provider temporarily unavailable:", JSON.stringify({
+          feature: args.feature,
+          model: activeModel,
+          status: response.status,
+          attempt,
+          fallbackAvailable: modelIndex < models.length - 1,
+        }));
+
+        if (attempt < maxAttempts) {
+          await new Promise((resolve) => setTimeout(resolve, 650 * attempt));
+          continue;
+        }
+        // 主モデルの再試行後も混雑している場合だけ次のモデルへ進む。
+        break;
+      } catch (error) {
+        lastError = error;
+        const errorCode = error instanceof Error && error.name === "AbortError"
+          ? "TIMEOUT"
+          : "NETWORK_ERROR";
+        lastErrorCode = errorCode;
+        const { error: completeError } = await args.adminClient.rpc(
+          "complete_gemini_api_request",
+          {
+            p_request_id: requestId,
+            p_status: "error",
+            p_prompt_tokens: estimatedInputTokens,
+            p_output_tokens: 0,
+            p_provider_status: null,
+            p_error_code: errorCode,
+          },
+        );
+        if (completeError) console.error("Gemini usage completion failed:", completeError.message);
+
+        console.warn("Gemini request transport failure:", JSON.stringify({
+          feature: args.feature,
+          model: activeModel,
+          errorCode,
+          attempt,
+        }));
+
+        if (attempt < maxAttempts && errorCode !== "TIMEOUT") {
+          await new Promise((resolve) => setTimeout(resolve, 650 * attempt));
+          continue;
+        }
+        break;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+  }
+
+  // Geminiの全モデルが一時的に利用できない場合のみ、テキスト入力をGroqへ切り替える。
+  // 画像/PDFはGroqのこの経路では扱わず、誤ったテキスト化を避けるためGemini専用にする。
+  const groqApiKey = Deno.env.get("GROQ_API_KEY");
+  if (groqApiKey && !args.imagePart && !(args.fileParts || []).length) {
+    const groqModel = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
+    const { data: reservation, error: reserveError } = await args.adminClient.rpc(
+      "reserve_gemini_api_request",
       {
+        p_user_id: args.userId,
+        p_feature: args.feature,
+        p_model: `groq:${groqModel}`,
+        p_estimated_input_tokens: estimatedInputTokens,
+      },
+    );
+
+    if (reserveError) {
+      console.error("Groq usage reservation failed:", reserveError.message);
+      return { blocked: true, quota: { reason: "usage_manager_unavailable" } };
+    }
+    if (!reservation?.allowed) return { blocked: true, quota: reservation };
+
+    const requestId = reservation.request_id;
+    const controller = new AbortController();
+    const groqTimeoutMs = Math.min(args.timeoutMs ?? 15000, 15000);
+    const timeout = setTimeout(() => controller.abort(), groqTimeoutMs);
+    try {
+      const maxOutputTokens = Math.max(
+        128,
+        Math.min(Number(args.generationConfig.maxOutputTokens) || 650, 2400),
+      );
+      const requestBody: Record<string, unknown> = {
+        model: groqModel,
+        messages: [{ role: "user", content: args.prompt }],
+        max_completion_tokens: maxOutputTokens,
+        stream: false,
+      };
+      if (args.generationConfig.responseMimeType === "application/json") {
+        requestBody.response_format = { type: "json_object" };
+      }
+
+      const groqResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-goog-api-key": Deno.env.get("GEMINI_API_KEY") || "",
+          "Authorization": `Bearer ${groqApiKey}`,
         },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: args.prompt }, ...(args.imagePart ? [args.imagePart] : []), ...(args.fileParts || [])] }],
-          generationConfig: args.generationConfig,
-        }),
+        body: JSON.stringify(requestBody),
         signal: controller.signal,
-      },
-    );
-    let usage: any = {};
-    if (response.ok) {
-      try {
-        usage = (await response.clone().json())?.usageMetadata || {};
-      } catch {
-        usage = {};
-      }
-    }
-    const { error: completeError } = await args.adminClient.rpc(
-      "complete_gemini_api_request",
-      {
-        p_request_id: requestId,
-        p_status: response.ok ? "success" : "error",
-        p_prompt_tokens: Number(usage.promptTokenCount) || estimatedInputTokens,
-        p_output_tokens: Number(usage.candidatesTokenCount) || 0,
-        p_provider_status: response.status,
-        p_error_code: response.ok ? null : `HTTP_${response.status}`,
-      },
-    );
-    if (completeError) console.error("Gemini usage completion failed:", completeError.message);
-    return { blocked: false, response, quota: reservation };
-  } catch (error) {
-    const { error: completeError } = await args.adminClient.rpc(
-      "complete_gemini_api_request",
-      {
-        p_request_id: requestId,
-        p_status: "error",
-        p_prompt_tokens: estimatedInputTokens,
-        p_output_tokens: 0,
-        p_provider_status: null,
-        p_error_code: error instanceof Error && error.name === "AbortError" ? "TIMEOUT" : "NETWORK_ERROR",
-      },
-    );
-    if (completeError) console.error("Gemini usage completion failed:", completeError.message);
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
+      });
 
+      let groqData: any = null;
+      let usage: any = {};
+      if (groqResponse.ok) {
+        groqData = await groqResponse.json();
+        usage = groqData?.usage || {};
+      } else {
+        const errorBody = await groqResponse.text();
+        console.warn("Groq fallback provider error:", JSON.stringify({
+          feature: args.feature,
+          model: groqModel,
+          status: groqResponse.status,
+          body: errorBody.slice(0, 500),
+        }));
+      }
+
+      const responseText = typeof groqData?.choices?.[0]?.message?.content === "string"
+        ? groqData.choices[0].message.content.trim()
+        : "";
+      const success = groqResponse.ok && Boolean(responseText);
+      const { error: completeError } = await args.adminClient.rpc(
+        "complete_gemini_api_request",
+        {
+          p_request_id: requestId,
+          p_status: success ? "success" : "error",
+          p_prompt_tokens: Number(usage.prompt_tokens) || estimatedInputTokens,
+          p_output_tokens: Number(usage.completion_tokens) || 0,
+          p_provider_status: groqResponse.status,
+          p_error_code: success ? null : `GROQ_HTTP_${groqResponse.status}`,
+        },
+      );
+      if (completeError) console.error("Groq usage completion failed:", completeError.message);
+
+      if (success) {
+        // 後続処理との互換性を保つため、Groq応答をGemini互換形式に包む。
+        const compatibleResponse = new Response(JSON.stringify({
+          candidates: [{
+            content: { parts: [{ text: responseText }] },
+            finishReason: "STOP",
+          }],
+          usageMetadata: {
+            promptTokenCount: Number(usage.prompt_tokens) || estimatedInputTokens,
+            candidatesTokenCount: Number(usage.completion_tokens) || 0,
+          },
+        }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+        return {
+          blocked: false,
+          response: compatibleResponse,
+          quota: reservation,
+          model: groqModel,
+          provider: "groq",
+        };
+      }
+
+      lastProviderStatus = groqResponse.status;
+      lastErrorCode = groqResponse.status === 429 ? "GROQ_RATE_LIMITED" : "GROQ_UPSTREAM_UNAVAILABLE";
+    } catch (error) {
+      lastError = error;
+      lastErrorCode = error instanceof Error && error.name === "AbortError"
+        ? "GROQ_TIMEOUT"
+        : "GROQ_NETWORK_ERROR";
+      const { error: completeError } = await args.adminClient.rpc(
+        "complete_gemini_api_request",
+        {
+          p_request_id: requestId,
+          p_status: "error",
+          p_prompt_tokens: estimatedInputTokens,
+          p_output_tokens: 0,
+          p_provider_status: null,
+          p_error_code: lastErrorCode,
+        },
+      );
+      if (completeError) console.error("Groq usage completion failed:", completeError.message);
+      console.warn("Groq fallback transport failure:", lastErrorCode);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  // GeminiとGroqが利用できない場合も例外で情報を失わず、呼び出し元へ構造化503を返す。
+  const failureCode = lastErrorCode === "TIMEOUT" || lastErrorCode === "NETWORK_ERROR"
+    ? lastErrorCode
+    : "GEMINI_UPSTREAM_UNAVAILABLE";
+  return {
+    blocked: false,
+    response: new Response(JSON.stringify({
+      error: "Gemini models were temporarily unavailable.",
+      code: "GEMINI_UPSTREAM_UNAVAILABLE",
+      failureCode,
+      providerStatus: lastProviderStatus,
+      retryable: true,
+    }), {
+      status: 503,
+      headers: { "Content-Type": "application/json" },
+    }),
+    quota: null,
+    model: null,
+  };
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -269,6 +499,7 @@ Deno.serve(async (req) => {
 `
 
       let gradingResult: any = null
+      let trackedGradingProvider = "gemini"
       let lastFailure = "unknown"
       // 解説を含むJSONが途中で切れないよう、十分な出力枠を確保して最大2回試す。
       for (let attempt = 1; attempt <= 2; attempt++) {
@@ -294,6 +525,7 @@ Deno.serve(async (req) => {
             }, managerUnavailable ? 503 : 429);
           }
           gradingResponse = trackedCall.response;
+          trackedGradingProvider = trackedCall.provider || "gemini";
         } catch (fetchError) {
           lastFailure = fetchError instanceof Error && fetchError.name === "AbortError"
             ? "provider_timeout"
@@ -313,7 +545,7 @@ Deno.serve(async (req) => {
           let providerCode = "GEMINI_PROVIDER_ERROR"
           try {
             const parsedError = JSON.parse(providerError)
-            providerCode = String(parsedError?.error?.status || parsedError?.error?.code || providerCode)
+            providerCode = String(parsedError?.code || parsedError?.error?.status || parsedError?.error?.code || providerCode)
           } catch { /* keep generic provider code */ }
           console.error("Gemini explanation grading provider error:", JSON.stringify({
             status: gradingResponse.status,
@@ -385,7 +617,7 @@ Deno.serve(async (req) => {
         explanation: typeof gradingResult.explanation === "string" ? gradingResult.explanation.trim().slice(0, 2400) : "",
         improvedAnswer: typeof gradingResult.improved_answer === "string" ? gradingResult.improved_answer.trim().slice(0, 1800) : "",
         confidence,
-        reviewedBy: "gemini",
+        reviewedBy: trackedGradingProvider,
       })
     }
 
@@ -446,6 +678,7 @@ ${studyContext || "（なし）"}
       const controller = new AbortController()
       const timeout = setTimeout(() => controller.abort(), 25000)
       let generationResponse: Response
+      let generationProvider = "gemini"
       try {
         const trackedCall = await trackedGeminiRequest({
           adminClient,
@@ -466,6 +699,7 @@ ${studyContext || "（なし）"}
           }, managerUnavailable ? 503 : 429);
         }
         generationResponse = trackedCall.response;
+        generationProvider = trackedCall.provider || "gemini";
       } finally {
         clearTimeout(timeout)
       }
@@ -517,7 +751,7 @@ ${studyContext || "（なし）"}
         subject,
         topic: typeof generated.topic === "string" ? generated.topic.trim().slice(0, 80) : topic,
         questions: safeQuestions,
-        generatedBy: "gemini",
+        generatedBy: generationProvider,
       })
     }
 
@@ -602,6 +836,8 @@ ${message}
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 25000)
     let geminiResponse: Response
+    let chatProvider = "gemini"
+    let chatModel = geminiModel
     try {
       const trackedCall = await trackedGeminiRequest({
         adminClient,
@@ -623,17 +859,24 @@ ${message}
         }, managerUnavailable ? 503 : 429);
       }
       geminiResponse = trackedCall.response;
+      chatProvider = trackedCall.provider || "gemini"
+      chatModel = trackedCall.model || geminiModel
     } finally {
       clearTimeout(timeout)
     }
 
     if (!geminiResponse.ok) {
       const providerError = await geminiResponse.text()
+      let providerFailure: any = {}
+      try { providerFailure = JSON.parse(providerError) } catch { /* provider body may not be JSON */ }
       console.error("Gemini request failed:", geminiResponse.status, providerError.slice(0, 1200))
       return jsonResponse({
         error: "Gemini API request failed.",
-        providerStatus: geminiResponse.status,
-      }, 502)
+        code: providerFailure.code || "GEMINI_PROVIDER_ERROR",
+        failureCode: providerFailure.failureCode || null,
+        providerStatus: providerFailure.providerStatus ?? geminiResponse.status,
+        retryable: providerFailure.retryable === true || [502, 503, 504].includes(geminiResponse.status),
+      }, geminiResponse.status === 429 ? 429 : 502)
     }
 
     const geminiData = await geminiResponse.json()
@@ -658,9 +901,11 @@ ${message}
     const responseRule = typeof result.response_rule === "string"
       ? result.response_rule.trim().slice(0, 700)
       : ""
-    const confidence = ["high", "medium", "low"].includes(result.confidence)
+    const confidenceLabel = ["high", "medium", "low"].includes(result.confidence)
       ? result.confidence
       : "medium"
+    // DB列はnumericのため、AIのラベル文字列を0〜1の信頼度へ変換して保存する。
+    const confidence = confidenceLabel === "high" ? 0.95 : confidenceLabel === "medium" ? 0.75 : 0.4
 
     if (!answer) return jsonResponse({ error: "Gemini did not provide an answer." }, 502)
 
@@ -683,7 +928,7 @@ ${message}
           answer,
           keywords,
           confidence,
-          model_name: geminiModel,
+          model_name: `${chatProvider}:${chatModel}`,
           updated_at: new Date().toISOString(),
         }, { onConflict: "normalized_phrase" })
 
@@ -701,6 +946,7 @@ ${message}
       cached: false,
       learned,
       confidence,
+      generatedBy: chatProvider,
     })
   } catch (error) {
     console.error("StudyAI Gemini assistant failed:", error)
