@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
     const domain = clean(body.domain, 80) || "overall"
     const diagnostics = clean(body.diagnostics, 7000)
     const existingLessons = Array.isArray(body.existingLessons) ? body.existingLessons.slice(0, 12) : []
-    if (!diagnostics || privateData(diagnostics)) return json({ error: "分析データが空、または個人情報を含むため送信できません。" }, 400)
+    if (body?.mode !== "challenge" && (!diagnostics || privateData(diagnostics))) return json({ error: "分析データが空、または個人情報を含むため送信できません。" }, 400)
 
     if (body?.mode === "challenge") {
       const lesson = body?.lesson && typeof body.lesson === "object" ? body.lesson : {}
