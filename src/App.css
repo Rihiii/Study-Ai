@@ -2521,7 +2521,7 @@ body {
     transform 0s linear,
     scale 240ms cubic-bezier(0.18, 1.35, 0.32, 1),
     border-radius 220ms ease,
-    filter 220ms ease;
+    filter 220ms ease !important;
   scale: 1.075 1.045;
   filter: saturate(1.2) brightness(1.06);
   border-radius: 27px;
