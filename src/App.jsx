@@ -827,6 +827,7 @@ function SelfImprovementPage({ userId, onBack }) {
           <CapabilityDevelopmentCenter
             proposals={proposals}
             codeDrafts={codeDrafts}
+            userId={userId}
             onApproveDraft={(draft) => handleCodeDraftStatus(draft, 'approved')}
           />
 
