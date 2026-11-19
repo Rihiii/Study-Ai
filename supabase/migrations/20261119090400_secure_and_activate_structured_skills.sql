@@ -52,16 +52,16 @@ begin
   if p_skill_key !~ '^[a-z][a-z0-9_]{2,79}$' then raise exception 'skill_key format is invalid'; end if;
   if length(trim(coalesce(p_title,''))) not between 1 and 120 then raise exception 'title must be 1-120 characters'; end if;
   if length(coalesce(p_description,'')) > 500 then raise exception 'description is too long'; end if;
-  if jsonb_typeof(p_definition) <> 'object'
+  if p_definition is null or jsonb_typeof(p_definition) is distinct from 'object'
      or p_definition->>'kind' <> 'phrase_response'
      or (p_definition - array['kind','triggerPhrases','response']) <> '{}'::jsonb
-     or jsonb_typeof(p_definition->'triggerPhrases') <> 'array'
+     or jsonb_typeof(p_definition->'triggerPhrases') is distinct from 'array'
      or jsonb_array_length(p_definition->'triggerPhrases') not between 1 and 30
-     or jsonb_typeof(p_definition->'response') <> 'string'
+     or jsonb_typeof(p_definition->'response') is distinct from 'string'
      or length(trim(p_definition->>'response')) not between 1 and 1200 then
     raise exception 'unsupported or invalid structured skill definition';
   end if;
-  if jsonb_typeof(p_test_cases) <> 'array'
+  if p_test_cases is null or jsonb_typeof(p_test_cases) is distinct from 'array'
      or jsonb_array_length(p_test_cases) not between 1 and 100 then
     raise exception 'test_cases must contain 1-100 cases';
   end if;
@@ -110,14 +110,14 @@ begin
 
   update public.studyai_skill_proposals set status='testing', updated_at=now() where id=p_proposal_id;
 
-  if jsonb_typeof(v_proposal.definition) <> 'object'
+  if v_proposal.definition is null or jsonb_typeof(v_proposal.definition) is distinct from 'object'
      or v_proposal.definition->>'kind' <> 'phrase_response'
      or (v_proposal.definition - array['kind','triggerPhrases','response']) <> '{}'::jsonb
-     or jsonb_typeof(v_proposal.definition->'triggerPhrases') <> 'array'
+     or jsonb_typeof(v_proposal.definition->'triggerPhrases') is distinct from 'array'
      or jsonb_array_length(v_proposal.definition->'triggerPhrases') not between 1 and 30
-     or jsonb_typeof(v_proposal.definition->'response') <> 'string'
+     or jsonb_typeof(v_proposal.definition->'response') is distinct from 'string'
      or length(trim(v_proposal.definition->>'response')) not between 1 and 1200
-     or jsonb_typeof(v_proposal.test_cases) <> 'array'
+     or v_proposal.test_cases is null or jsonb_typeof(v_proposal.test_cases) is distinct from 'array'
      or jsonb_array_length(v_proposal.test_cases) not between 1 and 100 then
     v_report := jsonb_build_object('passed',false,'total',0,'passedCount',0,'failedCount',1,
       'results',jsonb_build_array(jsonb_build_object('name','定義検査','passed',false,'errors',jsonb_build_array('スキル定義またはテストケース形式が不正です。'))));

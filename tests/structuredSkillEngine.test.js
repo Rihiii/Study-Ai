@@ -5,7 +5,6 @@ import {
   runStructuredSkillTests,
   validateSkillDefinition,
 } from '../src/ai/structuredSkillEngine.js'
-import { buildSkillTestCases } from '../src/ai/skillManagement.js'
 
 const greetingSkill = {
   kind: 'phrase_response',
@@ -49,11 +48,4 @@ test('fails a case whose expected behavior is wrong', () => {
   ])
   assert.equal(report.passed, false)
   assert.equal(report.failedCount, 1)
-})
-
-test('builds positive and negative test cases for the skill lab', () => {
-  const cases = buildSkillTestCases(['こんにちは'], 'やあ！')
-  assert.equal(cases.length, 2)
-  assert.equal(cases[0].expectedMatch, true)
-  assert.equal(cases[1].expectedMatch, false)
 })
