@@ -1205,10 +1205,10 @@ function App() {
       bulk: 6,
       ai: 7,
       templates: 8,
-      aiGenerate: 9,
       aiReports: 9,
       selfImprovement: 10,
       geminiUsage: 11,
+      aiGenerate: 12,
     }
 
     if (nextPage === page) return
