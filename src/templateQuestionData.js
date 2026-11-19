@@ -3887,6 +3887,371 @@ export const templateQuestions = [
     difficulty: 'basic'
   }
 
+
+  // ==========================================
+  // 情報：情報のデジタル化（ABCD）
+  // ==========================================
+  {
+    id: 'info-001', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: 'アナログとデジタル',
+    question: '連続して量が変化するものを、連続して量が変化する別のもので表現する方式を何というか。',
+    options: [], answer: 'アナログ', correctAnswers: [],
+    explanation: 'アナログは、連続して変化する量を別の連続量で表現する方式である。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-002', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: 'アナログとデジタル',
+    question: '連続的に変化する量を一定間隔で区切り、数値で表現する方式を何というか。',
+    options: [], answer: 'デジタル', correctAnswers: [],
+    explanation: 'デジタルは、連続的な量を一定間隔で区切って数値として表現する。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-003', category: '情報', type: 'multiple',
+    chapter: '情報のデジタル化', unit: 'アナログとデジタル',
+    question: '資料の説明に照らして、デジタルデータのメリットをすべて選べ。',
+    options: ['動画・画像・テキストなどを同じメディアに保存できる。', '統合・加工・編集が容易である。', '複製や伝送をしても劣化しにくい。', 'データの種類ごとに必ず異なるメディアが必要である。'],
+    answer: '動画・画像・テキストなどを同じメディアに保存できる。、統合・加工・編集が容易である。、複製や伝送をしても劣化しにくい。',
+    correctAnswers: [0, 1, 2],
+    explanation: '資料では、記録・加工・劣化の3点でデジタルデータの利点が示されている。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-004', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: 'アナログとデジタル',
+    question: 'アナログデータをデジタルデータに変換することを何というか。',
+    options: ['D/A変換', 'A/D変換', '圧縮', '展開'],
+    answer: 'A/D変換', correctAnswers: [1],
+    explanation: 'A/D変換は、アナログデータをデジタルデータに変換することである。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-005', category: '情報', type: 'explain',
+    chapter: '情報のデジタル化', unit: 'アナログとデジタル',
+    question: 'デジタルデータがアナログデータより複製や伝送による劣化が起こりにくいという利点を説明せよ。',
+    options: [],
+    answer: 'デジタルデータは数値で表現されており、複製や伝送をしても元の数値を保ちやすいため、劣化しにくい。',
+    requiredKeywords: ['数値', '複製', '伝送', '劣化しにくい'],
+    keywordAliases: { '数値': ['数字'], '劣化しにくい': ['劣化しづらい', '劣化しない'] },
+    correctAnswers: [],
+    explanation: 'デジタルデータは数値として扱われるため、複製・伝送後も同じデータを再現しやすい。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-006', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: 'コンピュータと2進法',
+    question: 'コンピュータが基本的に数を表すときに用いる、0と1の2つの数字による記数法はどれか。',
+    options: ['2進法', '8進法', '10進法', '16進法'],
+    answer: '2進法', correctAnswers: [0],
+    explanation: 'コンピュータは0と1の2つの数字で数を表す2進法を扱う。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-007', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: 'ビットとバイト',
+    question: '2進法の1桁（0または1）を表す情報量の単位は何か。',
+    options: [], answer: 'ビット', correctAnswers: [],
+    explanation: '2進法の1桁を表す情報量を1ビット（bit）という。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-008', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: 'ビットとバイト',
+    question: '8ビットをまとめた情報量の単位は何か。',
+    options: [], answer: 'バイト', correctAnswers: [],
+    explanation: '8ビットをまとめて1バイト（byte、B）という。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-009', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: '情報量の単位',
+    question: '1バイトは何ビットか。',
+    options: ['2ビット', '4ビット', '8ビット', '16ビット'],
+    answer: '8ビット', correctAnswers: [2],
+    explanation: '1B = 8bitである。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-010', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: '情報量の単位',
+    question: '1KBは何Bか。資料の単位の関係に従って答えよ。',
+    options: ['100B', '1000B', '1024B', '2048B'],
+    answer: '1024B', correctAnswers: [2],
+    explanation: '資料では1KB = 1,024B（2の10乗B）とされている。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-011', category: '情報', type: 'multiple',
+    chapter: '情報のデジタル化', unit: '情報量の単位',
+    question: '情報量の単位と関係の正しい組み合わせをすべて選べ。',
+    options: ['1B = 8bit', '1KB = 1024B', '1MB = 1024KB', '1GB = 1024TB', '1TB = 1024GB', '1PB = 1024TB'],
+    answer: '1B = 8bit、1KB = 1024B、1MB = 1024KB、1TB = 1024GB、1PB = 1024TB',
+    correctAnswers: [0, 1, 2, 4, 5],
+    explanation: '単位はB、KB、MB、GB、TB、PBの順に大きくなり、隣り合う単位は1024倍の関係である。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-012', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '指数の計算',
+    question: '2の10乗はいくつか。',
+    options: [], answer: '1024', correctAnswers: [],
+    explanation: '2の10乗は2を10回掛けた値で、1024である。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-013', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '10進法と2進法の変換',
+    question: '10進法の19を2進法で表せ。',
+    options: [], answer: '10011', correctAnswers: [],
+    explanation: '19を2で繰り返し割り、余りを下から読むと10011となる。16 + 2 + 1 = 19でも確認できる。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-014', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '10進法と2進法の変換',
+    question: '2進法の10101を10進法で表せ。',
+    options: [], answer: '21', correctAnswers: [],
+    explanation: '10101(2) = 1×2の4乗 + 0×2の3乗 + 1×2の2乗 + 0×2 + 1 = 16 + 4 + 1 = 21。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-015', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '2進法と16進法の変換',
+    question: '16進法の6Aを2進法で表せ。先頭の不要な0は省略してよい。',
+    options: [], answer: '1101010', correctAnswers: [],
+    explanation: '6(16)は110(2)、A(16)は1010(2)なので、つなげると1101010(2)となる。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-016', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '2進法と16進法の変換',
+    question: '2進法の11010110を16進法で表せ。',
+    options: [], answer: 'D6', correctAnswers: [],
+    explanation: '4ビットずつ区切ると1101と0110。1101はD、0110は6なのでD6となる。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-017', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: '2進法と16進法',
+    question: '16進法で、10進法の10から15に対応する記号の正しい並びはどれか。',
+    options: ['A、B、C、D、E、F', 'G、H、I、J、K、L', '0、1、2、3、4、5', 'X、Y、Z、A、B、C'],
+    answer: 'A、B、C、D、E、F', correctAnswers: [0],
+    explanation: '16進法では10から15をA、B、C、D、E、Fで表す。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-018', category: '情報', type: 'explain',
+    chapter: '情報のデジタル化', unit: '2進法と16進法',
+    question: '16進法を使うと2進法の桁数を抑えられるのはなぜか説明せよ。',
+    options: [],
+    answer: '16進法の1桁は2進法の4ビットに対応しており、2進法を4ビットずつまとめて表せるため、桁数を抑えられる。',
+    requiredKeywords: ['4ビット', 'まとめ', '桁数'],
+    keywordAliases: { 'まとめ': ['4ビットずつ', 'ひとまとめ'] },
+    correctAnswers: [],
+    explanation: '16進法の1桁は2進法の4桁分に相当するため、長い2進数を短く表現できる。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-019', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '文字コード',
+    question: '文字や記号に割り当てられている固有の数値を何というか。',
+    options: [], answer: '文字コード', correctAnswers: [],
+    explanation: '文字コードは、文字や記号に割り当てられている固有の数値である。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-020', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '文字コード',
+    question: '文字と文字コードの対応関係を何というか。',
+    options: [], answer: '文字コード体系', correctAnswers: [],
+    explanation: '文字コード体系は、文字と文字コードの対応関係を定めたものである。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-021', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: 'ASCII',
+    question: 'ASCIIは何ビットで表され、何種類の文字や記号を割り当てた文字コード体系か。',
+    options: ['7ビット・128種類', '8ビット・256種類', '16ビット・128種類', '16ビット・256種類'],
+    answer: '7ビット・128種類', correctAnswers: [0],
+    explanation: '資料ではASCIIを、7ビットで表される数値に128種類の文字や記号を割り当てた体系としている。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-022', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: 'エンコーディング方式',
+    question: '文字を文字コードに置き換える方式を何というか。',
+    options: ['デコーディング方式', 'エンコーディング方式', 'ランレングス法', 'A/D変換'],
+    answer: 'エンコーディング方式', correctAnswers: [1],
+    explanation: 'エンコーディング方式は、文字を文字コードに置き換える方式である。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-023', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: '文字コード体系',
+    question: '資料によると、日本語の文字数が多いため16ビットを使った文字コード体系はどれか。',
+    options: ['ASCII', 'Shift_JIS', 'ランレングス法', 'Unicodeだけ'],
+    answer: 'Shift_JIS', correctAnswers: [1],
+    explanation: '資料では、日本のShift_JISは文字の数が多いため16ビットを使ったと説明されている。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-024', category: '情報', type: 'explain',
+    chapter: '情報のデジタル化', unit: 'Unicode',
+    question: 'Unicodeが開発された理由を説明せよ。',
+    options: [],
+    answer: '国や地域によって異なる文字コード体系が使われていたため、多くの文字を統一して使える文字コード体系が必要になったから。',
+    requiredKeywords: ['異なる文字コード体系', '多くの文字', '統一'],
+    keywordAliases: { '異なる文字コード体系': ['バラバラな文字コード', '文字コードが異なる'], '統一': ['共通', '一つにまとめる'] },
+    correctAnswers: [],
+    explanation: '日本語・簡体中国語・ハングルなどで異なる体系が使われていたため、多くの文字を統一して扱うUnicodeが開発された。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-025', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '文字の表示と印刷',
+    question: '文字1つ1つの形のことを何というか。',
+    options: [], answer: 'グリフ', correctAnswers: [],
+    explanation: 'グリフは文字1つ1つの形を指す。異なるフォントには異なるグリフが存在する。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-026', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: 'フォント',
+    question: '文字の形をドットの集まりとして記録するフォントはどれか。',
+    options: ['アウトラインフォント', 'ビットマップフォント', 'Unicodeフォント', 'ベクターフォント'],
+    answer: 'ビットマップフォント', correctAnswers: [1],
+    explanation: 'ビットマップフォントは、文字の形をドットの集まりとして表す。拡大するとギザギザが目立つことがある。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-027', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: 'フォント',
+    question: '文字の輪郭線や曲線などを座標・計算式で表し、拡大縮小しても滑らかに表示しやすいフォントはどれか。',
+    options: ['ビットマップフォント', 'アウトラインフォント', 'ASCII', 'Shift_JIS'],
+    answer: 'アウトラインフォント', correctAnswers: [1],
+    explanation: 'アウトラインフォントは文字の輪郭を座標や曲線などで表し、表示倍率に応じて計算し直すため滑らかに表示できる。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-028', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: 'データ圧縮',
+    question: 'データの内容や意味を保ったまま別のデータに変換し、データ量を減らす処理を何というか。',
+    options: [], answer: '圧縮', correctAnswers: [],
+    explanation: '圧縮は、データの内容や意味を保ったままデータ量を減らす処理である。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-029', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: 'データ圧縮',
+    question: '圧縮したデータをもとのデータに戻すことを何というか。別名も1つ答えよ。',
+    options: [], answer: '展開（伸張・解凍）', correctAnswers: [],
+    explanation: '圧縮したデータを元に戻すことを展開といい、伸張・解凍とも呼ばれる。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-030', category: '情報', type: 'multiple',
+    chapter: '情報のデジタル化', unit: '可逆圧縮と非可逆圧縮',
+    question: '可逆圧縮の説明や例として正しいものをすべて選べ。',
+    options: ['圧縮したファイルを元と同じファイルに戻せる。', '資料ではZIPが例として挙げられている。', '画像形式のGIF・PNGが例として挙げられている。', '圧縮率は必ず非可逆圧縮より高い。'],
+    answer: '圧縮したファイルを元と同じファイルに戻せる。、資料ではZIPが例として挙げられている。、画像形式のGIF・PNGが例として挙げられている。',
+    correctAnswers: [0, 1, 2],
+    explanation: '可逆圧縮は元と同じファイルに戻せる圧縮で、資料ではZIP、GIF、PNGが例示されている。圧縮率は低い。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-031', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: '可逆圧縮と非可逆圧縮',
+    question: '圧縮したファイルを元と同じファイルに戻せず、質を落としても問題がない場合に利用される圧縮方式はどれか。',
+    options: ['可逆圧縮', '非可逆圧縮', '展開', 'A/D変換'],
+    answer: '非可逆圧縮', correctAnswers: [1],
+    explanation: '非可逆圧縮は元と同じファイルに戻せない一方、圧縮率が高く、質を落としても問題がない場合に利用される。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-032', category: '情報', type: 'multiple',
+    chapter: '情報のデジタル化', unit: '可逆圧縮の利用',
+    question: '資料で説明されている可逆圧縮の利用方法として正しいものをすべて選べ。',
+    options: ['複数のデータを1つのファイルにまとめられる。', '電子メールに添付して送ることができる。', 'クラウドで共有する際に利用できる。', '必ず画像の画質を落として容量を小さくする。'],
+    answer: '複数のデータを1つのファイルにまとめられる。、電子メールに添付して送ることができる。、クラウドで共有する際に利用できる。',
+    correctAnswers: [0, 1, 2],
+    explanation: '可逆圧縮では複数のデータを1つにまとめ、電子メールへの添付やクラウドでの共有に利用できる。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-033', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: 'ランレングス法',
+    question: '同じデータが連続する部分に注目して圧縮する方法を何というか。別名も答えよ。',
+    options: [], answer: 'ランレングス法（連長圧縮）', correctAnswers: [],
+    explanation: 'ランレングス法は、同じデータが連続する部分とその個数を使って表す可逆圧縮の方法で、連長圧縮とも呼ばれる。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-034', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: 'ランレングス法',
+    question: 'ランレングス法を使って、AAABBBBBAAAAAAAAABBBAAを圧縮せよ。',
+    options: [], answer: 'A3B5A9B3A2', correctAnswers: [],
+    explanation: '同じ文字が続く個数を数える。Aが3個、Bが5個、Aが9個、Bが3個、Aが2個なのでA3B5A9B3A2となる。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-035', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: 'ランレングス法',
+    question: '圧縮されたデータA3B5A2を展開したときの元のデータを答えよ。',
+    options: [], answer: 'AAABBBBBAA', correctAnswers: [],
+    explanation: 'A3はAを3個、B5はBを5個、A2はAを2個という意味なので、AAABBBBBAAとなる。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-036', category: '情報', type: 'explain',
+    chapter: '情報のデジタル化', unit: 'ハフマン符号化',
+    question: 'ハフマン符号化では、出現頻度の高いデータと低いデータを、それぞれどのような長さのビット列に符号化するか説明せよ。',
+    options: [],
+    answer: '出現頻度の高いデータを短いビット列に、出現頻度の低いデータを長いビット列に符号化する。',
+    requiredKeywords: ['出現頻度', '高い', '短いビット列', '低い', '長いビット列'],
+    keywordAliases: { '短いビット列': ['短い符号'], '長いビット列': ['長い符号'] },
+    correctAnswers: [],
+    explanation: 'よく出るデータに短い符号を割り当て、あまり出ないデータに長い符号を割り当てることで、全体のデータ量を減らす。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-037', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '圧縮率',
+    question: '圧縮率を求める式を答えよ。',
+    options: [], answer: '圧縮後のデータ量 ÷ 圧縮前のデータ量 × 100', correctAnswers: [],
+    explanation: '資料の式は、圧縮率（%）＝圧縮後のデータ量 ÷ 圧縮前のデータ量 × 100である。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-038', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '圧縮率',
+    question: '64ビットのデータを52ビットに圧縮した。圧縮率を整数で求めよ。',
+    options: [], answer: '81', correctAnswers: [],
+    explanation: '52 ÷ 64 × 100 = 81.25（%）なので、整数で表すと約81%である。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-039', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: '圧縮率',
+    question: '圧縮前が1000KB、圧縮後が600KBのとき、圧縮率は何%か。',
+    options: ['40%', '60%', '100%', '160%'],
+    answer: '60%', correctAnswers: [1],
+    explanation: '600 ÷ 1000 × 100 = 60（%）である。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-040', category: '情報', type: 'explain',
+    chapter: '情報のデジタル化', unit: 'データ圧縮の比較',
+    question: '可逆圧縮と非可逆圧縮の違いを、元のデータに戻せるかどうかと圧縮率に触れて説明せよ。',
+    options: [],
+    answer: '可逆圧縮は圧縮したデータを元と同じデータに戻せるが、圧縮率は低い。非可逆圧縮は元と同じデータに戻せないが、圧縮率は高い。',
+    requiredKeywords: ['可逆圧縮', '元と同じ', '戻せる', '非可逆圧縮', '戻せない', '圧縮率', '低い', '高い'],
+    keywordAliases: { '元と同じ': ['元の'], '戻せる': ['復元できる'], '戻せない': ['復元できない'] },
+    correctAnswers: [],
+    explanation: '可逆圧縮は完全に元に戻せる代わりに圧縮率が低く、非可逆圧縮は元に戻せない代わりに圧縮率が高い。',
+    difficulty: 'advanced'
+  },
+
 ]
 
 
@@ -4195,6 +4560,49 @@ export const difficultyById = {
   'geo-074': 'easy',
   'geo-075': 'normal',
   'geo-076': 'normal',
+
+  // 情報：情報のデジタル化（ABCD）
+  'info-001': 'easy',
+  'info-002': 'easy',
+  'info-003': 'normal',
+  'info-004': 'easy',
+  'info-005': 'hard',
+  'info-006': 'easy',
+  'info-007': 'easy',
+  'info-008': 'easy',
+  'info-009': 'easy',
+  'info-010': 'easy',
+  'info-011': 'normal',
+  'info-012': 'normal',
+  'info-013': 'normal',
+  'info-014': 'normal',
+  'info-015': 'hard',
+  'info-016': 'hard',
+  'info-017': 'easy',
+  'info-018': 'hard',
+  'info-019': 'easy',
+  'info-020': 'easy',
+  'info-021': 'normal',
+  'info-022': 'easy',
+  'info-023': 'normal',
+  'info-024': 'hard',
+  'info-025': 'easy',
+  'info-026': 'normal',
+  'info-027': 'normal',
+  'info-028': 'easy',
+  'info-029': 'easy',
+  'info-030': 'normal',
+  'info-031': 'easy',
+  'info-032': 'normal',
+  'info-033': 'easy',
+  'info-034': 'hard',
+  'info-035': 'normal',
+  'info-036': 'hard',
+  'info-037': 'normal',
+  'info-038': 'hard',
+  'info-039': 'normal',
+  'info-040': 'hard',
+
 }
 
 // ==========================================
