@@ -1,6 +1,6 @@
 
 import './App.css'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from './supabase'
 
@@ -125,6 +125,7 @@ function BottomNav({ page, navigateTo }) {
     { id: 'mypage', icon: '👤', label: 'マイページ' },
   ]
   const navRef = useRef(null)
+  const glassRef = useRef(null)
   const pointerRef = useRef(null)
   const pointerStartRef = useRef(null)
   const draggingRef = useRef(false)
@@ -132,16 +133,26 @@ function BottomNav({ page, navigateTo }) {
   const [isDragging, setIsDragging] = useState(false)
   const activeIndex = tabs.findIndex((tab) => tab.id === page)
 
-  const selectFromPosition = (clientX) => {
+  // 通常のタップ・ページ変更時だけ、選択位置へバネで着地させる。
+  // ドラッグ中はReactの再描画を介さず、ガラスを指の座標へ直接追従させる。
+  useLayoutEffect(() => {
+    if (draggingRef.current || activeIndex < 0) return
     const nav = navRef.current
-    if (!nav) return
+    const glass = glassRef.current
+    if (!nav || !glass) return
+    const itemWidth = (nav.getBoundingClientRect().width - 16) / tabs.length
+    glass.style.transform = `translate3d(${activeIndex * itemWidth}px, 0, 0)`
+  }, [activeIndex])
+
+  const getPosition = (clientX) => {
+    const nav = navRef.current
+    if (!nav) return null
     const rect = nav.getBoundingClientRect()
-    const horizontalInset = 8
-    const usableWidth = rect.width - horizontalInset * 2
-    if (usableWidth <= 0) return
-    const position = Math.max(0, Math.min(usableWidth - 0.01, clientX - rect.left - horizontalInset))
-    const index = Math.max(0, Math.min(tabs.length - 1, Math.floor(position / (usableWidth / tabs.length))))
-    if (tabs[index].id !== page) navigateTo(tabs[index].id)
+    const itemWidth = (rect.width - 16) / tabs.length
+    if (itemWidth <= 0) return null
+    const x = Math.max(0, Math.min(itemWidth * (tabs.length - 1), clientX - rect.left - 8 - itemWidth / 2))
+    const index = Math.max(0, Math.min(tabs.length - 1, Math.floor((x + itemWidth / 2) / itemWidth)))
+    return { x, index, itemWidth }
   }
 
   const handlePointerDown = (event) => {
@@ -154,26 +165,46 @@ function BottomNav({ page, navigateTo }) {
     } catch {
       // Pointer capture is not available in every embedded browser.
     }
-    selectFromPosition(event.clientX)
   }
 
   const handlePointerMove = (event) => {
     if (pointerRef.current !== event.pointerId) return
     const start = pointerStartRef.current
-    if (start && Math.abs(event.clientX - start.x) > 5) {
-      if (!draggingRef.current) {
-        draggingRef.current = true
-        setIsDragging(true)
+    if (!start) return
+    const deltaX = event.clientX - start.x
+    const deltaY = event.clientY - start.y
+    if (!draggingRef.current && Math.abs(deltaX) > 5 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) {
+      draggingRef.current = true
+      setIsDragging(true)
+      // ドラッグ開始位置から連続追従を開始。最初のフレームで飛ばないようにする。
+      const initial = getPosition(start.x)
+      if (initial && glassRef.current) {
+        glassRef.current.style.transform = `translate3d(${initial.x}px, 0, 0)`
       }
     }
-    if (draggingRef.current) {
-      selectFromPosition(event.clientX)
+    if (!draggingRef.current) return
+
+    const position = getPosition(event.clientX)
+    if (!position) return
+
+    // 1px単位で追従。タブ境界を越えたときだけ画面を切り替える。
+    if (glassRef.current) {
+      glassRef.current.style.transform = `translate3d(${position.x}px, 0, 0)`
+    }
+    if (tabs[position.index].id !== page) {
+      navigateTo(tabs[position.index].id)
     }
   }
 
   const finishPointer = (event) => {
     if (pointerRef.current !== event.pointerId) return
-    if (draggingRef.current) suppressClickRef.current = true
+    if (draggingRef.current) {
+      suppressClickRef.current = true
+      const position = getPosition(event.clientX)
+      if (position && tabs[position.index].id !== page) {
+        navigateTo(tabs[position.index].id)
+      }
+    }
     pointerRef.current = null
     pointerStartRef.current = null
     draggingRef.current = false
@@ -200,9 +231,9 @@ function BottomNav({ page, navigateTo }) {
     >
       {activeIndex >= 0 && (
         <span
+          ref={glassRef}
           className="nav-selection-glass"
           aria-hidden="true"
-          style={{ transform: `translate3d(${activeIndex * 100}%, 0, 0)` }}
         />
       )}
       {tabs.map((tab) => (
