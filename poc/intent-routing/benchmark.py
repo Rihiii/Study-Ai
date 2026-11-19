@@ -7,6 +7,9 @@ import statistics
 import subprocess
 import sys
 import time
+import threading
+
+import psutil
 from pathlib import Path
 
 from sentence_transformers import SentenceTransformer, util
@@ -57,6 +60,21 @@ def main():
     )
     baseline = json.loads(baseline_raw)
     baseline_by_id = {row["id"]: row for row in baseline}
+
+    process = psutil.Process()
+    baseline_rss_mb = process.memory_info().rss / (1024 * 1024)
+    peak_rss = [process.memory_info().rss]
+    sampling = [True]
+    def sample_memory():
+        while sampling[0]:
+            try:
+                peak_rss[0] = max(peak_rss[0], process.memory_info().rss)
+            except psutil.Error:
+                pass
+            time.sleep(0.02)
+    sampler = threading.Thread(target=sample_memory, daemon=True)
+    cpu_before = process.cpu_times()
+    sampler.start()
 
     print(f"Loading local model: {MODEL_NAME}", flush=True)
     load_start = time.perf_counter()
@@ -134,6 +152,17 @@ def main():
             } for row in rows
         ],
         "note": "Small manually labelled pilot dataset; results are exploratory and not a production adoption decision.",
+    }
+    sampling[0] = False
+    sampler.join(timeout=1)
+    cpu_after = process.cpu_times()
+    report["resourceUsage"] = {
+        "baselineRssMB": round(baseline_rss_mb, 2),
+        "peakRssMB": round(peak_rss[0] / (1024 * 1024), 2),
+        "cpuTimeSeconds": round(
+            (cpu_after.user + cpu_after.system) - (cpu_before.user + cpu_before.system), 3
+        ),
+        "measurementNote": "Peak RSS sampled every 20ms for this process; includes model loading and inference.",
     }
     output = POC / "latest-report.json"
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
