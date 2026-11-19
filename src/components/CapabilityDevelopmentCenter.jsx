@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { supabase } from '../supabase'
 import { askGeminiMentor, listGeminiMentorLessons, reviewGeminiMentorLesson } from '../ai/geminiMentor'
 import {
   runCodeGenerationSelfTests,
@@ -42,6 +43,8 @@ export default function CapabilityDevelopmentCenter({
   const [mentorDomain, setMentorDomain] = useState('overall')
   const [mentorCritiques, setMentorCritiques] = useState({})
   const [mentorOutcomes, setMentorOutcomes] = useState({})
+  const [activeSkills, setActiveSkills] = useState([])
+  const [skillRegistryError, setSkillRegistryError] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -50,6 +53,22 @@ export default function CapabilityDevelopmentCenter({
     }).catch((error) => {
       if (!cancelled) setMentorError(error.message || '教えの読み込みに失敗しました。')
     })
+    return () => { cancelled = true }
+  }, [userId])
+
+  useEffect(() => {
+    let cancelled = false
+    const loadActiveSkills = async () => {
+      setSkillRegistryError('')
+      const { data, error } = await supabase.rpc('list_active_studyai_skills')
+      if (cancelled) return
+      if (error) {
+        setSkillRegistryError(error.message || '登録済みスキルを取得できませんでした。')
+        return
+      }
+      setActiveSkills(Array.isArray(data) ? data : [])
+    }
+    loadActiveSkills()
     return () => { cancelled = true }
   }, [userId])
 
@@ -206,6 +225,29 @@ export default function CapabilityDevelopmentCenter({
           })}
           {mentorLessons.length === 0 && <p style={{ fontSize: 13 }}>まだGeminiからの教えはありません。上のボタンから最初の指導を受けられます。</p>}
         </div>
+      </section>
+
+      <section style={{ margin: '16px 0', padding: 16, border: '1px solid #dce9df', borderRadius: 16, background: '#fff' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+          <div>
+            <strong>🧠 StudyAIが獲得した能力</strong>
+            <p style={{ margin: '5px 0', fontSize: 12, color: '#64756b' }}>ホスト承認済みで、独自AIが参照できる状態のスキルです。</p>
+          </div>
+          <strong>{activeSkills.length}件</strong>
+        </div>
+        {skillRegistryError ? (
+          <p role="alert" style={{ color: '#b42318', fontSize: 12 }}>{skillRegistryError}</p>
+        ) : activeSkills.length === 0 ? (
+          <p style={{ fontSize: 13, color: '#718078' }}>まだ有効なスキルはありません。Geminiの教えを検証し、ホストが採用するとここに表示されます。</p>
+        ) : activeSkills.map((skill) => (
+          <article key={skill.id} style={{ marginTop: 10, padding: 12, borderRadius: 11, background: '#f4faf6', border: '1px solid #e0eee4' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+              <strong>{skill.title}</strong><span>v{skill.version}</span>
+            </div>
+            <p style={{ margin: '6px 0', fontSize: 13 }}>{skill.description}</p>
+            <small style={{ color: '#718078' }}>キー: {skill.skill_key} ・ 採用日: {new Date(skill.adopted_at).toLocaleDateString('ja-JP')}</small>
+          </article>
+        ))}
       </section>
 
       <div className="capability-center-stats">
