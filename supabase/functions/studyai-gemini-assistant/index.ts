@@ -449,6 +449,149 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
     })
 
+    // ホスト専用：Geminiを一切呼ばず、Groqへの直接接続だけを1回検証する。
+    if (body?.mode === "groq_connection_test") {
+      const hostEmail = "23j116@kaetsuariake.ed.jp"
+      if (String(user.email || "").trim().toLowerCase() !== hostEmail) {
+        return jsonResponse({ success: false, error: "このテストはホストアカウント専用です。" }, 403)
+      }
+
+      const groqApiKey = Deno.env.get("GROQ_API_KEY")
+      if (!groqApiKey) {
+        return jsonResponse({ success: false, error: "GROQ_API_KEYがEdge FunctionのSecretsに設定されていません。" }, 503)
+      }
+
+      const groqModel = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b"
+      const testPrompt = "StudyAIのGroq接続テストです。接続に成功した場合、「Groq接続テスト成功」とだけ日本語で返してください。"
+      const estimatedInputTokens = Math.max(1, Math.ceil(testPrompt.length / 3.5))
+      const { data: reservation, error: reserveError } = await adminClient.rpc(
+        "reserve_gemini_api_request",
+        {
+          p_user_id: user.id,
+          p_feature: "groq_connection_test",
+          p_model: `groq:${groqModel}`,
+          p_estimated_input_tokens: estimatedInputTokens,
+        },
+      )
+
+      if (reserveError) {
+        console.error("Groq test usage reservation failed:", reserveError.message)
+        return jsonResponse({ success: false, error: "利用量管理に接続できないため、テストを停止しました。" }, 503)
+      }
+      if (!reservation?.allowed) {
+        return jsonResponse({ success: false, error: "StudyAIのAPI利用上限に達したため、テストを停止しました。", quota: reservation }, 429)
+      }
+
+      const requestId = reservation.request_id
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 15000)
+      try {
+        const groqResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${groqApiKey}`,
+          },
+          body: JSON.stringify({
+            model: groqModel,
+            messages: [{ role: "user", content: testPrompt }],
+            max_completion_tokens: 256,
+            temperature: 0,
+            stream: false,
+          }),
+          signal: controller.signal,
+        })
+
+        let groqData: any = null
+        let usage: any = {}
+        if (groqResponse.ok) {
+          groqData = await groqResponse.json()
+          usage = groqData?.usage || {}
+        } else {
+          // APIキーや内部情報をレスポンス・画面へ露出させない。
+          await groqResponse.text()
+          console.warn("Groq connection test returned an HTTP error:", groqResponse.status)
+        }
+
+        const answer = typeof groqData?.choices?.[0]?.message?.content === "string"
+          ? groqData.choices[0].message.content.trim().slice(0, 1200)
+          : ""
+        const success = groqResponse.ok && Boolean(answer)
+        const errorCode = success
+          ? null
+          : groqResponse.ok
+            ? "GROQ_EMPTY_RESPONSE"
+            : `GROQ_HTTP_${groqResponse.status}`
+
+        const { error: completeError } = await adminClient.rpc(
+          "complete_gemini_api_request",
+          {
+            p_request_id: requestId,
+            p_status: success ? "success" : "error",
+            p_prompt_tokens: Number(usage.prompt_tokens) || estimatedInputTokens,
+            p_output_tokens: Number(usage.completion_tokens) || 0,
+            p_provider_status: groqResponse.status,
+            p_error_code: errorCode,
+          },
+        )
+        if (completeError) console.error("Groq test usage completion failed:", completeError.message)
+
+        if (!success) {
+          return jsonResponse({
+            success: false,
+            provider: "groq",
+            model: groqModel,
+            error: groqResponse.ok
+              ? "Groqから空の回答が返されました。"
+              : "Groq APIがエラーを返しました。利用履歴でHTTPステータスを確認してください。",
+            providerStatus: groqResponse.status,
+            errorCode,
+          }, groqResponse.status === 429 ? 429 : 502)
+        }
+
+        return jsonResponse({
+          success: true,
+          provider: "groq",
+          model: groqModel,
+          answer,
+          providerStatus: groqResponse.status,
+          usage: {
+            promptTokens: Number(usage.prompt_tokens) || estimatedInputTokens,
+            completionTokens: Number(usage.completion_tokens) || 0,
+          },
+          message: "Geminiを呼び出さず、Groqへの直接接続に成功しました。",
+        })
+      } catch (error) {
+        const errorCode = error instanceof Error && error.name === "AbortError"
+          ? "GROQ_TIMEOUT"
+          : "GROQ_NETWORK_ERROR"
+        const { error: completeError } = await adminClient.rpc(
+          "complete_gemini_api_request",
+          {
+            p_request_id: requestId,
+            p_status: "error",
+            p_prompt_tokens: estimatedInputTokens,
+            p_output_tokens: 0,
+            p_provider_status: null,
+            p_error_code: errorCode,
+          },
+        )
+        if (completeError) console.error("Groq test usage completion failed:", completeError.message)
+        console.warn("Groq connection test failed:", errorCode)
+        return jsonResponse({
+          success: false,
+          provider: "groq",
+          model: groqModel,
+          error: errorCode === "GROQ_TIMEOUT"
+            ? "Groqへの接続が15秒以内に完了しませんでした。"
+            : "Groqへのネットワーク接続に失敗しました。",
+          errorCode,
+        }, 502)
+      } finally {
+        clearTimeout(timeout)
+      }
+    }
+
     // 説明せよ問題専用モード。キーワードの有無に関係なく毎回採点・解説する。
     if (body?.mode === "explanation_grade") {
       if (!geminiApiKey) {
