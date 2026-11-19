@@ -2820,3 +2820,63 @@ body.host-account-body .nav-selection-glass {
     border-radius: 23px !important;
   }
 }
+
+
+/* Liquid Glass v6: deform the ENTIRE bottom navigation bar, not only its active capsule. */
+.bottom-nav {
+  transform-origin: 50% 50%;
+  transition:
+    transform 460ms cubic-bezier(0.18, 1.55, 0.32, 1),
+    border-radius 420ms cubic-bezier(0.18, 1.4, 0.32, 1),
+    box-shadow 360ms ease,
+    background 360ms ease;
+  will-change: transform;
+}
+
+.bottom-nav.is-pressed {
+  /* The whole five-button dock grows together when the user touches it. */
+  transform: scale(1.055, 1.14);
+  border-radius: 32px !important;
+  box-shadow:
+    0 17px 48px rgba(25, 65, 43, 0.105),
+    0 4px 14px rgba(25, 65, 43, 0.045),
+    inset 0 1px 0 rgba(255, 255, 255, 0.52);
+}
+
+.bottom-nav.is-dragging {
+  /* The complete dock stretches horizontally and becomes taller while sliding. */
+  transform: scale(1.085, 1.19);
+  border-radius: 36px !important;
+  box-shadow:
+    0 20px 54px rgba(25, 65, 43, 0.13),
+    0 5px 16px rgba(25, 65, 43, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.58);
+  transition:
+    transform 260ms cubic-bezier(0.18, 1.72, 0.30, 1),
+    border-radius 240ms cubic-bezier(0.18, 1.5, 0.30, 1),
+    box-shadow 220ms ease,
+    background 220ms ease;
+}
+
+body.host-account-body .bottom-nav.is-pressed {
+  box-shadow:
+    0 17px 48px rgba(63, 38, 96, 0.10),
+    0 4px 14px rgba(63, 38, 96, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.54);
+}
+
+body.host-account-body .bottom-nav.is-dragging {
+  box-shadow:
+    0 20px 54px rgba(63, 38, 96, 0.12),
+    0 5px 16px rgba(63, 38, 96, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.60);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav,
+  .bottom-nav.is-pressed,
+  .bottom-nav.is-dragging {
+    transition: none !important;
+    transform: none !important;
+  }
+}
