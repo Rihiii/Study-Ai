@@ -37,22 +37,49 @@ import { playSuccessSound } from './ai/successSound'
 import { detectImprovementOpportunities } from './ai/selfImprovement'
 
 
-async function prepareChatImage(file) {
-  if (!file || !file.type?.startsWith('image/')) throw new Error('画像ファイルを選択してください。')
-  if (file.size > 12 * 1024 * 1024) throw new Error('画像は12MB以下のものを選択してください。')
-  const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, 768 / Math.max(bitmap.width, bitmap.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale))
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale))
-  const context = canvas.getContext('2d')
-  if (!context) { bitmap.close?.(); throw new Error('画像を処理できませんでした。') }
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  bitmap.close?.()
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.55)
-  const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
-  if (base64.length > 850000) throw new Error('画像を十分に圧縮できませんでした。別の画像を選んでください。')
-  return { dataUrl, base64, mimeType: 'image/jpeg', name: String(file.name || 'image').slice(0, 80) }
+async function prepareChatAttachment(file) {
+  if (!file) throw new Error('ファイルを選択してください。')
+  const name = String(file.name || 'attachment').slice(0, 100)
+  const lowerName = name.toLowerCase()
+
+  if (file.type?.startsWith('image/')) {
+    if (file.size > 12 * 1024 * 1024) throw new Error('画像は12MB以下のものを選択してください。')
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, 768 / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+    const context = canvas.getContext('2d')
+    if (!context) { bitmap.close?.(); throw new Error('画像を処理できませんでした。') }
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    bitmap.close?.()
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.55)
+    const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
+    if (base64.length > 850000) throw new Error('画像を十分に圧縮できませんでした。別の画像を選んでください。')
+    return { kind: 'image', dataUrl, base64, mimeType: 'image/jpeg', name }
+  }
+
+  if (file.type === 'application/pdf' || lowerName.endsWith('.pdf')) {
+    if (file.size > 5 * 1024 * 1024) throw new Error('PDFは5MB以下のファイルを選択してください。')
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result || ''))
+      reader.onerror = () => reject(new Error('PDFを読み込めませんでした。'))
+      reader.readAsDataURL(file)
+    })
+    const base64 = String(dataUrl).slice(String(dataUrl).indexOf(',') + 1)
+    return { kind: 'pdf', base64, mimeType: 'application/pdf', name }
+  }
+
+  if (file.type?.startsWith('text/') || /\.(txt|md|csv)$/i.test(lowerName)) {
+    if (file.size > 1 * 1024 * 1024) throw new Error('テキストファイルは1MB以下にしてください。')
+    const text = (await file.text()).slice(0, 12000)
+    if (!text.trim()) throw new Error('ファイルから文字を読み取れませんでした。')
+    if (/[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}/.test(text)) throw new Error('資料にメールアドレスが含まれています。個人情報を除いてください。')
+    return { kind: 'text', text, name }
+  }
+
+  throw new Error('対応形式は写真、PDF、TXT、MD、CSVです。')
 }
 
 // ===================================
@@ -2783,8 +2810,8 @@ function ChatAI({
 
     const userMessage = {
       role: 'user',
-      text: message || '写真を送信しました。',
-      ...(imageToSend ? { imageDataUrl: imageToSend.dataUrl } : {}),
+      text: message || (imageToSend?.kind === 'image' ? '写真を送信しました。' : 'ファイルを送信しました。'),
+      ...(imageToSend?.kind === 'image' ? { imageDataUrl: imageToSend.dataUrl } : {}),
     }
 
     // 勉強と関係のない下ネタは、知識学習・通常回答・未対応フレーズ報告へ渡さない。
@@ -3028,15 +3055,22 @@ function ChatAI({
       // ===================================
 
       if (imageToSend) {
-        await showThinking('写真をGeminiに送信しています…', 'ChatAI.jsx → Supabase Edge Function → Gemini')
+        await showThinking('添付資料をGeminiに送信しています…', 'ChatAI.jsx → Supabase Edge Function → Gemini')
+        const attachmentBody = imageToSend.kind === 'image'
+          ? { image: { mimeType: imageToSend.mimeType, data: imageToSend.base64 } }
+          : imageToSend.kind === 'pdf'
+            ? { files: [{ name: imageToSend.name, mimeType: imageToSend.mimeType, data: imageToSend.base64 }] }
+            : { sourceText: '【' + imageToSend.name + '】\\n' + imageToSend.text }
         const { data: imageResult, error: imageError } = await supabase.functions.invoke('studyai-gemini-assistant', {
           body: {
-            message: message || '添付した写真の内容を読み取り、学習に役立つように説明してください。',
-            image: { mimeType: imageToSend.mimeType, data: imageToSend.base64 },
+            message: message || (imageToSend.kind === 'image'
+              ? '添付した写真の内容を読み取り、学習に役立つように説明してください。'
+              : '添付したファイルの内容を読み取り、学習に役立つように説明してください。'),
+            ...attachmentBody,
           },
         })
         if (imageError) throw imageError
-        if (!imageResult?.success || typeof imageResult.answer !== 'string') throw new Error(imageResult?.error || '写真を読み取れませんでした。')
+        if (!imageResult?.success || typeof imageResult.answer !== 'string') throw new Error(imageResult?.error || '添付資料を読み取れませんでした。')
         responseMessage = { role: 'ai', text: imageResult.answer.trim() }
       } else if (isRecentTrendRequest) {
         await showThinking(
@@ -4150,25 +4184,27 @@ function ChatAI({
 
       {selectedImage && (
         <div className="chat-image-preview">
-          <img src={selectedImage.dataUrl} alt="送信する写真のプレビュー" />
+          {selectedImage.kind === 'image'
+            ? <img src={selectedImage.dataUrl} alt="送信する写真のプレビュー" />
+            : <span className="chat-file-preview-icon">{selectedImage.kind === 'pdf' ? '📄 PDF' : '📝 TXT'}</span>}
           <span>{selectedImage.name}</span>
-          <button type="button" aria-label="写真を削除" onClick={() => {
+          <button type="button" aria-label="添付ファイルを削除" onClick={() => {
             setSelectedImage(null)
             if (imageInputRef.current) imageInputRef.current.value = ''
           }}>×</button>
         </div>
       )}
       <form className="chat-input-area" onSubmit={handleSend}>
-        <input ref={imageInputRef} className="chat-image-file-input" type="file" accept="image/*" capture="environment"
+        <input ref={imageInputRef} className="chat-image-file-input" type="file" accept="image/*,.pdf,.txt,.md,.csv,application/pdf,text/plain,text/markdown,text/csv"
           onChange={async (event) => {
             const file = event.target.files?.[0]
             if (!file) return
-            try { setSelectedImage(await prepareChatImage(file)) }
-            catch (error) { alert(error.message || '写真を読み込めませんでした。'); event.target.value = '' }
+            try { setSelectedImage(await prepareChatAttachment(file)) }
+            catch (error) { alert(error.message || 'ファイルを読み込めませんでした。'); event.target.value = '' }
           }}
           disabled={isSending || isLoadingMessages || isLoadingMemory}
         />
-        <button type="button" className="chat-attach-button" aria-label="写真を添付" title="写真を添付"
+        <button type="button" className="chat-attach-button" aria-label="写真・ファイルを添付" title="写真・ファイルを添付"
           onClick={() => imageInputRef.current?.click()}
           disabled={isSending || isLoadingMessages || isLoadingMemory}
         >＋</button>
