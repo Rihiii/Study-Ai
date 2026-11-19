@@ -128,7 +128,12 @@ Deno.serve(async (req) => {
     if (body?.mode === "challenge") {
       const lesson = body?.lesson && typeof body.lesson === "object" ? body.lesson : {}
       const title = clean(lesson.title, 160)
-      const lessonText = clean(lesson.lesson, 3500)
+      const lessonContent = typeof lesson.lesson === "string"
+        ? lesson.lesson
+        : lesson.lesson && typeof lesson.lesson === "object" && typeof lesson.lesson.lesson === "string"
+        ? lesson.lesson.lesson
+        : ""
+      const lessonText = clean(lessonContent, 3500)
       const previousCritique = clean(lesson.critique, 1200)
       if (!title || !lessonText || privateData(lessonText) || privateData(previousCritique)) return json({ error: "反論対象が空、または個人情報を含むため処理できません。" }, 400)
       const challengePrompt = [
