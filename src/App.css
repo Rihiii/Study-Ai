@@ -2496,3 +2496,47 @@ body {
     transition: none !important;
   }
 }
+
+
+/* Liquid Glass touch response: gently lift and enlarge while the finger is down */
+.bottom-nav .nav-selection-glass {
+  transition:
+    transform 720ms cubic-bezier(0.18, 1.48, 0.32, 1),
+    scale 260ms cubic-bezier(0.18, 1.35, 0.32, 1),
+    border-radius 360ms cubic-bezier(0.2, 1.2, 0.3, 1),
+    filter 260ms ease;
+  scale: 1 1;
+  transform-origin: center;
+}
+
+.bottom-nav.is-pressed .nav-selection-glass {
+  scale: 1.055 1.085;
+  filter: saturate(1.18) brightness(1.055);
+  border-radius: 26px;
+}
+
+.bottom-nav.is-dragging .nav-selection-glass {
+  /* Keep the indicator locked to the finger while allowing its size to flex smoothly. */
+  transition:
+    transform 0s linear,
+    scale 240ms cubic-bezier(0.18, 1.35, 0.32, 1),
+    border-radius 220ms ease,
+    filter 220ms ease;
+  scale: 1.075 1.045;
+  filter: saturate(1.2) brightness(1.06);
+  border-radius: 27px;
+}
+
+.bottom-nav:not(.is-pressed) .nav-selection-glass {
+  scale: 1 1;
+  filter: saturate(1) brightness(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav .nav-selection-glass,
+  .bottom-nav.is-pressed .nav-selection-glass,
+  .bottom-nav.is-dragging .nav-selection-glass {
+    transition: none !important;
+    scale: 1 1 !important;
+  }
+}
