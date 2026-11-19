@@ -28,7 +28,8 @@ Deno.serve(async (req) => {
     const authorization = req.headers.get("Authorization") || ""
     if (!authorization.startsWith("Bearer ")) return json({ error: "Authentication required." }, 401)
     const client = createClient(url, anon, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } })
-    const { data: { user }, error: authError } = await client.auth.getUser()
+    const accessToken = authorization.slice("Bearer ".length)
+    const { data: { user }, error: authError } = await client.auth.getUser(accessToken)
     if (authError || !user) return json({ error: "Invalid login session." }, 401)
 
     const body = await req.json().catch(() => ({}))
