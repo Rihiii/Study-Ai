@@ -3112,9 +3112,9 @@ function ChatAI({
           }))
           .filter((item) =>
             item.text &&
-            !/\\b[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}\\b/.test(item.text) &&
-            !/(?:password|パスワード|暗証番号)\\s*[:：=]?\\s*\\S+/i.test(item.text) &&
-            !/\\b\\d{10,}\\b/.test(item.text)
+            !/\b[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}\b/.test(item.text) &&
+            !/(?:password|パスワード|暗証番号)\s*[:：=]?\s*\S+/i.test(item.text) &&
+            !/\b\d{10,}\b/.test(item.text)
           )
 
         try {
@@ -3153,7 +3153,7 @@ function ChatAI({
           responseMessage = {
             role: 'ai',
             text:
-              '問題文は受け取れたけれど、Gemini APIから解答を取得できなかったよ。\\n' +
+              '問題文は受け取れたけれど、Gemini APIから解答を取得できなかったよ。\n' +
               'APIの利用上限・接続状況を確認して、もう一度試してね。',
           }
         }
