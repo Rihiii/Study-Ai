@@ -3203,3 +3203,21 @@ body.host-account-body .bottom-nav .nav-selection-glass {
   ) !important;
   border-color: rgba(100, 107, 115, 0.23) !important;
 }
+
+
+/* Navigation drag boundary fix:
+   keep the dock stationary and prevent the selected capsule from stretching
+   beyond the first/last tab while the finger is moving. */
+.bottom-nav.is-dragging {
+  transform: translateZ(0) !important;
+  transition: none !important;
+}
+
+.bottom-nav.is-dragging .nav-selection-glass {
+  scale: 1 1 !important;
+  transform-origin: center center !important;
+  transition:
+    transform 0s linear,
+    border-radius 120ms ease,
+    filter 120ms ease !important;
+}
