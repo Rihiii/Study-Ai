@@ -2945,3 +2945,61 @@ body.host-account-body .bottom-nav.is-dragging {
 .bottom-nav {
   bottom: calc(8px + env(safe-area-inset-bottom) + 8px) !important;
 }
+
+
+/* Liquid Glass v9: a little more transparent, while keeping the dock readable. */
+.bottom-nav {
+  background: rgba(248, 253, 250, 0.045) !important;
+  border-color: rgba(255, 255, 255, 0.20) !important;
+  box-shadow:
+    0 13px 42px rgba(25, 65, 43, 0.045),
+    0 2px 10px rgba(25, 65, 43, 0.018),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(56px) saturate(225%);
+  backdrop-filter: blur(56px) saturate(225%);
+}
+
+.nav-selection-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.11),
+    rgba(210, 240, 220, 0.045)
+  ) !important;
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 5px 20px rgba(36, 105, 68, 0.035),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.055);
+  -webkit-backdrop-filter: blur(38px) saturate(220%);
+  backdrop-filter: blur(38px) saturate(220%);
+}
+
+body.host-account-body .bottom-nav {
+  background: rgba(252, 250, 255, 0.045) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  box-shadow:
+    0 13px 42px rgba(63, 38, 96, 0.04),
+    0 2px 10px rgba(63, 38, 96, 0.016),
+    inset 0 1px 0 rgba(255, 255, 255, 0.30);
+}
+
+body.host-account-body .nav-selection-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.12),
+    rgba(224, 208, 255, 0.045)
+  ) !important;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-nav {
+    background: rgba(246, 252, 248, 0.94) !important;
+  }
+  body.host-account-body .bottom-nav {
+    background: rgba(252, 250, 255, 0.94) !important;
+  }
+  .nav-selection-glass {
+    background: rgba(255, 255, 255, 0.82) !important;
+  }
+}
