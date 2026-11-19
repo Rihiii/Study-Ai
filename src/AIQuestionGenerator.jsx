@@ -142,6 +142,8 @@ function AIQuestionGenerator({ onBack, onSave, onAdded }) {
   const generateQuestions = async () => {
     if (!category) return setError('教科を選択してください。')
     if (!chapter.trim() && files.length === 0) return setError('単元名を入力するか、写真・ファイルを添付してください。')
+    const totalEncodedSize = binaryFiles.reduce((total, file) => total + String(file.data || '').length, 0)
+    if (totalEncodedSize > 7500000) return setError('添付ファイルの合計サイズが大きすぎます。PDFの数やサイズを減らしてください。')
     if (sourceText.length > 0 && /[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}/.test(sourceText)) {
       return setError('資料にメールアドレスが含まれているようです。個人情報を除いてから添付してください。')
     }
