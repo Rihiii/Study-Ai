@@ -436,10 +436,10 @@ Deno.serve(async (req) => {
       generationFileNames.push(name)
     }
 
-    if (body?.mode !== "explanation_grade" && body?.mode !== "generate_questions" && !message) {
+    if (body?.mode !== "explanation_grade" && body?.mode !== "generate_questions" && body?.mode !== "groq_connection_test" && !message) {
       return jsonResponse({ error: "Message is required." }, 400)
     }
-    if (body?.mode !== "explanation_grade" && body?.mode !== "generate_questions" && containsPrivateData(message)) {
+    if (body?.mode !== "explanation_grade" && body?.mode !== "generate_questions" && body?.mode !== "groq_connection_test" && containsPrivateData(message)) {
       return jsonResponse({ error: "個人情報らしい内容は外部AIへ送信しません。", skipped: true }, 400)
     }
 
