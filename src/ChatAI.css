@@ -344,3 +344,13 @@ body.host-account-body .chat-thinking-bubble {
   background: #f7f3ff !important; border-color: #dfd1f6 !important; color: #54258f !important;
 }
 body.host-account-body .chat-thinking-file { color: #8066a0; }
+
+.chat-image-file-input { display:none !important; }
+.chat-input-area .chat-attach-button { width:42px; flex:0 0 42px; background:#e8f6ec; color:#238653; border:1px solid #ccebd5; font-size:25px; }
+.chat-image-preview { display:flex; align-items:center; gap:10px; padding:8px 14px; background:#fff; border-top:1px solid #e5eee7; color:#547260; font-size:12px; }
+.chat-image-preview img { width:54px; height:54px; object-fit:cover; border-radius:9px; }
+.chat-image-preview span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chat-image-preview button { border:0; background:#edf7ef; color:#397451; border-radius:50%; width:28px; height:28px; font-size:20px; }
+.chat-attached-image { display:block; max-width:min(100%,260px); max-height:260px; object-fit:contain; border-radius:10px; margin-bottom:7px; }
+body.host-account-body .chat-input-area .chat-attach-button { background:#f0e9ff !important; color:#6d28d9 !important; border-color:#dfd1f6 !important; }
+body.host-account-body .chat-image-preview { background:#fcfaff; color:#705a8d; }
