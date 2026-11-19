@@ -3003,3 +3003,53 @@ body.host-account-body .nav-selection-glass {
     background: rgba(255, 255, 255, 0.82) !important;
   }
 }
+
+
+/* Liquid Glass v10: very faint neutral-gray dock and active glass capsule. */
+.bottom-nav,
+body.host-account-body .bottom-nav {
+  background: rgba(132, 138, 145, 0.035) !important;
+  border: 1px solid rgba(115, 122, 130, 0.16) !important;
+  box-shadow:
+    0 12px 38px rgba(55, 60, 66, 0.035),
+    0 2px 8px rgba(55, 60, 66, 0.015),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+  -webkit-backdrop-filter: blur(64px) saturate(125%) !important;
+  backdrop-filter: blur(64px) saturate(125%) !important;
+}
+
+.nav-selection-glass,
+body.host-account-body .nav-selection-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(155, 161, 168, 0.13),
+    rgba(125, 132, 140, 0.075)
+  ) !important;
+  border: 1px solid rgba(110, 117, 125, 0.20) !important;
+  box-shadow:
+    0 4px 16px rgba(55, 60, 66, 0.035),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(80, 86, 94, 0.035) !important;
+  -webkit-backdrop-filter: blur(42px) saturate(130%) !important;
+  backdrop-filter: blur(42px) saturate(130%) !important;
+}
+
+.bottom-nav.is-pressed .nav-selection-glass,
+.bottom-nav.is-dragging .nav-selection-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(165, 171, 178, 0.17),
+    rgba(130, 137, 145, 0.095)
+  ) !important;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-nav,
+  body.host-account-body .bottom-nav {
+    background: rgba(220, 222, 225, 0.94) !important;
+  }
+  .nav-selection-glass,
+  body.host-account-body .nav-selection-glass {
+    background: rgba(190, 194, 199, 0.88) !important;
+  }
+}
