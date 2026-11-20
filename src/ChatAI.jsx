@@ -4181,7 +4181,7 @@ function ChatAI({
   // ===================================
 
   return (
-    <main className="chat-page">
+    <main className={`chat-page${isSending ? " chat-page-ai-responding" : ""}`}>
 
       <header className="chat-header">
         <button
