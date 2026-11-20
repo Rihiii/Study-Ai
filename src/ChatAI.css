@@ -1513,3 +1513,26 @@ body:has(.chat-page),
   50% { transform: translate3d(3%,2%,0) scale(1.14); filter: blur(22px) saturate(2) brightness(1.5) hue-rotate(120deg); }
   100% { transform: translate3d(-2%,4%,0) scale(1.08); filter: blur(18px) saturate(1.9) brightness(1.4) hue-rotate(240deg); }
 }
+
+/* ===== Aurora visibility root-cause fix =====
+   The previous overlay had an opaque #030405 background-color, which covered
+   every radial gradient painted on that same layer. Keep only the color fields
+   transparent so the aurora can actually be seen over the dark message pane. */
+.chat-page .chat-messages > .chat-aurora-layer {
+  background-color: transparent !important;
+  background-image:
+    radial-gradient(ellipse 88% 62% at 8% 8%, rgba(255, 38, 145, .88) 0%, transparent 72%),
+    radial-gradient(ellipse 88% 62% at 92% 8%, rgba(255, 155, 45, .84) 0%, transparent 72%),
+    radial-gradient(ellipse 86% 58% at 50% 0%, rgba(255, 225, 75, .70) 0%, transparent 74%),
+    radial-gradient(ellipse 92% 66% at 8% 92%, rgba(35, 235, 150, .86) 0%, transparent 72%),
+    radial-gradient(ellipse 92% 66% at 92% 92%, rgba(45, 180, 255, .88) 0%, transparent 72%),
+    radial-gradient(ellipse 100% 72% at 50% 52%, rgba(160, 80, 255, .82) 0%, transparent 74%) !important;
+  background-size: 180% 180% !important;
+  background-repeat: no-repeat !important;
+  mix-blend-mode: screen !important;
+}
+.chat-page .chat-messages > .chat-aurora-layer.is-active {
+  opacity: .88 !important;
+  visibility: visible !important;
+  animation: studyAuroraOverlayDrift 4s ease-in-out infinite alternate !important;
+}
