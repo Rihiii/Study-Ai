@@ -80,7 +80,7 @@ export async function loadActiveStudyAISkills({ forceRefresh = false } = {}) {
   cachedUserId = userId
   cachedAt = Date.now()
   cachedSkills = Array.isArray(data)
-    ? data.filter((skill) => skill?.is_active === true && isValidPhraseSkill(skill))
+    ? data.filter(isValidPhraseSkill)
     : []
 
   return cachedSkills
