@@ -17,7 +17,9 @@ export default function StudyIcon({ name, variant = 'menu' }) {
     <svg className={`study-icon study-icon--${variant}`} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id={`study-icon-gradient-${name}-${variant}`} x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#8CF8BD"/><stop offset=".48" stopColor="#20B875"/><stop offset="1" stopColor="#08764D"/>
+          {variant !== 'nav' && <>
+            <stop stopColor="#8CF8BD"/><stop offset=".48" stopColor="#20B875"/><stop offset="1" stopColor="#08764D"/>
+          </>}
           {variant === 'nav' && <>
             <stop offset=".16" stopColor="#ff536f"/>
             <stop offset=".32" stopColor="#ffbd45"/>
