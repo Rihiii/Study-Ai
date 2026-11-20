@@ -4084,3 +4084,36 @@ body #root .bottom-nav.ai-dark-nav .nav-selection-glass {
   border: 1px solid rgba(255, 255, 255, .12) !important;
   box-shadow: none !important;
 }
+
+
+/* AI chat: make the entire bottom dock and the iPhone safe-area tail black.
+   The safe-area extension is part of the dock, not a separate white page area. */
+html:has(body #root .app.ai-page),
+body:has(#root .app.ai-page),
+body:has(#root .app.ai-page) #root {
+  background: #050505 !important;
+  background-color: #050505 !important;
+}
+body #root .bottom-nav.ai-dark-nav {
+  position: fixed !important;
+  bottom: 0 !important;
+  background: #050505 !important;
+  background-color: #050505 !important;
+  border: 0 !important;
+  border-top: 1px solid #242424 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, .24) !important;
+  overflow: visible !important;
+  isolation: isolate;
+}
+body #root .bottom-nav.ai-dark-nav::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: env(safe-area-inset-bottom, 0px);
+  background: #050505 !important;
+  pointer-events: none;
+}
