@@ -4205,7 +4205,10 @@ function ChatAI({
       </header>
 
       <section className="chat-messages">
-        {isSending && <div className="chat-aurora-layer" aria-hidden="true" />}
+        <div
+          className={`chat-aurora-layer${isSending ? ' is-active' : ''}`}
+          aria-hidden="true"
+        />
 
         {isLoadingMessages && (
           <p className="chat-loading">
