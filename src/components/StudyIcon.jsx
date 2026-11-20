@@ -16,18 +16,19 @@ export default function StudyIcon({ name, variant = 'menu' }) {
   return (
     <svg className={`study-icon study-icon--${variant}`} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <defs>
-        <linearGradient id={`study-icon-gradient-${name}-${variant}`} x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse">
+        <linearGradient id={`study-icon-gradient-${name}-${variant}`} x1="0" y1="12" x2="24" y2="12" gradientUnits="userSpaceOnUse">
           {variant !== 'nav' && <>
             <stop stopColor="#8CF8BD"/><stop offset=".48" stopColor="#20B875"/><stop offset="1" stopColor="#08764D"/>
           </>}
           {variant === 'nav' && <>
-            <stop offset=".16" stopColor="#ff536f"/>
-            <stop offset=".32" stopColor="#ffbd45"/>
-            <stop offset=".48" stopColor="#ffe85b"/>
-            <stop offset=".64" stopColor="#4edb91"/>
-            <stop offset=".80" stopColor="#45c8ef"/>
-            <stop offset=".92" stopColor="#6979f5"/>
-            <stop offset="1" stopColor="#d66be8"/>
+            <stop offset="0" stopColor="#ff334f"/>
+            <stop offset=".16" stopColor="#ff8a24"/>
+            <stop offset=".32" stopColor="#ffe23b"/>
+            <stop offset=".48" stopColor="#35cf78"/>
+            <stop offset=".64" stopColor="#20c7df"/>
+            <stop offset=".80" stopColor="#4267f5"/>
+            <stop offset=".92" stopColor="#a94de8"/>
+            <stop offset="1" stopColor="#ff4fa3"/>
           </>}
         </linearGradient>
         <filter id={`study-icon-glow-${name}-${variant}`} x="-60%" y="-60%" width="220%" height="220%">
