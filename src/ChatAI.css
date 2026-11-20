@@ -1289,3 +1289,81 @@ body:has(.chat-page),
     opacity: 1 !important;
   }
 }
+
+
+/* ===== Reliable AI-thinking aurora (only while the assistant is generating) =====
+   Use a dedicated, high-contrast overlay on the actual scrolling conversation viewport.
+   Do not disable this animation for prefers-reduced-motion: it is an explicit chat status cue. */
+.chat-page .chat-messages {
+  position: relative !important;
+  isolation: isolate !important;
+  background: #030405 !important;
+}
+.chat-page .chat-messages::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: -18% -22% !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  background:
+    radial-gradient(ellipse at 12% 18%, rgba(255,35,125,.92) 0%, transparent 43%),
+    radial-gradient(ellipse at 82% 15%, rgba(255,145,35,.88) 0%, transparent 44%),
+    radial-gradient(ellipse at 55% 5%, rgba(255,225,55,.78) 0%, transparent 42%),
+    radial-gradient(ellipse at 15% 78%, rgba(35,235,135,.88) 0%, transparent 45%),
+    radial-gradient(ellipse at 88% 82%, rgba(35,175,255,.92) 0%, transparent 46%),
+    radial-gradient(ellipse at 52% 52%, rgba(155,65,255,.92) 0%, transparent 48%) !important;
+  background-size: 150% 150% !important;
+  background-position: 0% 0% !important;
+  filter: blur(24px) saturate(1.65) !important;
+  transform: translate3d(0,0,0) scale(1);
+  transition: opacity .25s ease !important;
+}
+.chat-page.chat-page-ai-responding .chat-messages::before {
+  opacity: .92 !important;
+  animation: studyAiThinkingAurora 5s ease-in-out infinite alternate,
+             studyAiThinkingHue 9s linear infinite !important;
+}
+.chat-page.chat-page-ai-responding .chat-messages > * {
+  position: relative !important;
+  z-index: 1 !important;
+}
+.chat-page.chat-page-ai-responding .chat-thinking-bubble,
+.chat-page.chat-page-ai-responding .chat-message.ai .chat-bubble:last-child {
+  box-shadow: 0 0 14px rgba(90,190,255,.2), 0 0 28px rgba(175,75,255,.16) !important;
+}
+@keyframes studyAiThinkingAurora {
+  0% {
+    transform: translate3d(-5%, -3%, 0) scale(1.02);
+    background-position: 0% 0%;
+  }
+  50% {
+    transform: translate3d(4%, 2%, 0) scale(1.12);
+    background-position: 55% 45%;
+  }
+  100% {
+    transform: translate3d(-2%, 5%, 0) scale(1.06);
+    background-position: 100% 80%;
+  }
+}
+@keyframes studyAiThinkingHue {
+  from { filter: blur(24px) saturate(1.65) hue-rotate(0deg) brightness(1.05); }
+  to { filter: blur(24px) saturate(1.9) hue-rotate(360deg) brightness(1.2); }
+}
+
+/* iOS Safari auto-zooms focused text fields below 16px. Keep chat composer at 16px. */
+.chat-page .chat-input-area input:not([type="file"]),
+.chat-page .chat-input-area textarea,
+.chat-page .ai-written-input {
+  font-size: 16px !important;
+  line-height: 1.45 !important;
+  -webkit-text-size-adjust: 100% !important;
+  touch-action: manipulation;
+}
+.chat-page .chat-input-area input:not([type="file"]) {
+  min-width: 0 !important;
+}
+.chat-page {
+  -webkit-text-size-adjust: 100% !important;
+}
