@@ -98,3 +98,42 @@ export async function reviewGeminiMentorLesson(id, { status, critique = '', outc
   if (error) throw error
   return data
 }
+
+/**
+ * Geminiに診断情報から安全な構造化スキルを提案させ、
+ * DB側のホスト権限・形式検査を通したうえで独立テストする。
+ */
+export async function generateGeminiSkillProposal(diagnostics) {
+  const cleanDiagnostics = String(diagnostics || '').trim().slice(0, 6500)
+  if (!cleanDiagnostics) throw new Error('スキル生成に必要な診断情報がありません。')
+
+  const { data, error } = await supabase.functions.invoke('studyai-gemini-mentor', {
+    body: { mode: 'skill_proposal', diagnostics: cleanDiagnostics },
+  })
+  if (error) throw error
+  if (!data?.success || !data?.proposal) throw new Error(data?.error || 'Geminiからスキル案を取得できませんでした。')
+
+  const candidate = data.proposal
+  const { data: saved, error: saveError } = await supabase.rpc('create_studyai_skill_proposal', {
+    p_skill_key: candidate.skill_key,
+    p_title: candidate.title,
+    p_description: candidate.description,
+    p_definition: candidate.definition,
+    p_test_cases: candidate.test_cases,
+  })
+  if (saveError) throw saveError
+
+  const proposalId = saved?.id
+  if (!proposalId) throw new Error('スキル案は生成されましたが、登録IDを取得できませんでした。')
+
+  const { data: testReport, error: testError } = await supabase.rpc('test_studyai_skill_proposal', {
+    p_proposal_id: proposalId,
+  })
+  if (testError) throw testError
+
+  return {
+    proposal: saved,
+    testReport,
+    model: data.model || 'Gemini',
+  }
+}
