@@ -2956,6 +2956,17 @@ function ChatAI({
           ? analyzeIntent(message)
           : parsedRequest.intent
 
+      // 「AIに生成して」という明示指示は、ローカルの問題検索や
+      // 通常の回答生成よりGeminiへの生成依頼を優先する。
+      const isGeminiGenerationRequest =
+        /生成して|生成してください|生成してほしい|生成して欲しい|生成してくれ/i.test(message)
+
+      // Geminiによる問題の新規生成は、ユーザーが「生成して」と
+      // 明示した場合だけ許可する。「問題を出して」は登録済み問題の検索に限定。
+      const isGeminiQuestionGenerationRequest =
+        isGeminiGenerationRequest &&
+        /問題|クイズ|出題/.test(lowerMessage)
+
       const questionCommand =
         parsedRequest.intent === 'question' ||
         isQuestionFollowUp ||
@@ -2967,17 +2978,6 @@ function ChatAI({
         lowerMessage.includes('解説') ||
         lowerMessage.includes('説明') ||
         lowerMessage.includes('教えて')
-
-      // 「AIに生成して」という明示指示は、ローカルの問題検索や
-      // 通常の回答生成よりGeminiへの生成依頼を優先する。
-      const isGeminiGenerationRequest =
-        /生成して|生成してください|生成してほしい|生成して欲しい|生成してくれ/i.test(message)
-
-      // Geminiによる問題の新規生成は、ユーザーが「生成して」と
-      // 明示した場合だけ許可する。「問題を出して」は登録済み問題の検索に限定。
-      const isGeminiQuestionGenerationRequest =
-        isGeminiGenerationRequest &&
-        /問題|クイズ|出題/.test(lowerMessage)
 
       const isRecentTrendRequest =
         isLearningTrendRequest(message)
