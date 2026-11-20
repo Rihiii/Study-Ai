@@ -35,6 +35,7 @@ import {
 } from './ai/reasoningEngine'
 import { playSuccessSound } from './ai/successSound'
 import { detectImprovementOpportunities } from './ai/selfImprovement'
+import { applyActiveStudyAISkill, refreshActiveStudyAISkills } from './ai/skillRuntime'
 
 
 function ChatRobotIcon() {
@@ -978,6 +979,16 @@ function ChatAI({
 
   const messagesRef = useRef(messages)
   const historyLearningUserRef = useRef(null)
+
+  useEffect(() => {
+    let cancelled = false
+    refreshActiveStudyAISkills().then((skills) => {
+      if (!cancelled) console.info('StudyAI 承認済みスキルを読み込みました:', skills.length)
+    }).catch((error) => {
+      if (!cancelled) console.warn('StudyAI スキルの読み込みをスキップ:', error?.message || error)
+    })
+    return () => { cancelled = true }
+  }, [userId])
 
   useEffect(() => {
     messagesRef.current = messages
@@ -3075,11 +3086,18 @@ function ChatAI({
           'reasoningEngine.js → aiEngine.js'
         )
 
-        const draft = generateResponse(query, {
+        const localDraft = generateResponse(query, {
           longTermMemory,
           personalKnowledge: retrievedPersonalKnowledge,
           messages,
         })
+        const skillResult = applyActiveStudyAISkill(query, localDraft, {
+          intent: analyzeIntent(query),
+        })
+        const draft = skillResult.response
+        if (skillResult.applied) {
+          console.info('StudyAI 承認済みスキルを適用:', skillResult.skill)
+        }
 
         const answer = appendPersonalKnowledge(
           attachReasoningEvidence(draft, evidence)
