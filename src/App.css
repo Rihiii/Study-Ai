@@ -4329,3 +4329,40 @@ body .bottom-nav.ai-dark-nav.ai-nav-auto-hidden {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* 2026-11-21: AI画面の余分な押し上げを解除し、全画面でナビ位置・高さを統一 */
+.app.ai-page .chat-page {
+  /* 固定ナビと同じ高さだけを予約し、入力欄に個別の下マージンを足さない */
+  padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.app.ai-page .chat-input-area {
+  margin-bottom: 0 !important;
+}
+
+/* Portalでbody直下にあるAIナビも、通常画面と同じ寸法・下端に揃える */
+body .bottom-nav.ai-dark-nav {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 7px 12px calc(7px + env(safe-area-inset-bottom, 0px)) !important;
+  box-sizing: border-box !important;
+  transform: translate3d(0, 0, 0) !important;
+  -webkit-transform: translate3d(0, 0, 0) !important;
+  opacity: 1;
+  transition:
+    transform 540ms cubic-bezier(.22, .78, .25, 1),
+    opacity 360ms ease !important;
+  will-change: transform, opacity;
+}
+
+body .bottom-nav.ai-dark-nav.ai-nav-auto-hidden {
+  transform: translate3d(0, calc(100% + 2px), 0) !important;
+  -webkit-transform: translate3d(0, calc(100% + 2px), 0) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
