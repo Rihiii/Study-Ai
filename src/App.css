@@ -4233,21 +4233,21 @@ body.host-account-body #root .bottom-nav::after {
 
 
 
-/* AIチャット専用：ナビゲーションを下へスライド収納する。
-   transformは既存の選択ガラス等に影響しないよう、個別translateを使用。 */
+/* AIチャット専用：固定ナビのbottom位置を動かして確実に下へ収納する。
+   iOS/PWAでも個別translateや既存transform指定に依存しない方式。 */
 body #root .bottom-nav.ai-dark-nav {
-  translate: 0 0;
-  transition: translate 420ms cubic-bezier(.22, .8, .25, 1);
-  will-change: translate;
+  bottom: 0 !important;
+  transition: bottom 420ms cubic-bezier(.22, .8, .25, 1) !important;
+  will-change: bottom;
 }
 
 body #root .bottom-nav.ai-dark-nav.ai-nav-auto-hidden {
-  translate: 0 calc(100% + 12px);
+  bottom: -78px !important;
   pointer-events: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   body #root .bottom-nav.ai-dark-nav {
-    transition-duration: 0.01ms;
+    transition-duration: 0.01ms !important;
   }
 }
