@@ -1019,49 +1019,8 @@ function ChatAI({
 
   const bottomRef = useRef(null)
 
+  // ショートカットはスクロールでは切り替えず、専用の矢印ボタンでのみ操作する。
   const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
-  const lastMessagesScrollTopRef = useRef(0)
-  const shortcutTransitionLockRef = useRef(false)
-  const shortcutTransitionTimerRef = useRef(null)
-
-  useEffect(() => () => {
-    if (shortcutTransitionTimerRef.current) {
-      window.clearTimeout(shortcutTransitionTimerRef.current)
-    }
-  }, [])
-
-  const changeShortcutVisibility = (visible) => {
-    if (visible === isShortcutsVisible || shortcutTransitionLockRef.current) return
-
-    shortcutTransitionLockRef.current = true
-    setIsShortcutsVisible(visible)
-
-    if (shortcutTransitionTimerRef.current) {
-      window.clearTimeout(shortcutTransitionTimerRef.current)
-    }
-    shortcutTransitionTimerRef.current = window.setTimeout(() => {
-      shortcutTransitionLockRef.current = false
-      shortcutTransitionTimerRef.current = null
-    }, 420)
-  }
-
-  const handleMessagesScroll = (event) => {
-    const currentScrollTop = event.currentTarget.scrollTop
-    const previousScrollTop = lastMessagesScrollTopRef.current
-    const movement = currentScrollTop - previousScrollTop
-
-    // ショートカット開閉によるレイアウト変化・スクロールアンカーの揺れを
-    // ユーザーのスクロール操作と誤認しないよう、遷移中は判定を止める。
-    if (!shortcutTransitionLockRef.current) {
-      if (movement <= -16 && isShortcutsVisible) {
-        changeShortcutVisibility(false)
-      } else if (movement >= 16 && !isShortcutsVisible) {
-        changeShortcutVisibility(true)
-      }
-    }
-
-    lastMessagesScrollTopRef.current = currentScrollTop
-  }
 
   const lastShownQuestionsRef = useRef([])
   const shownQuestionIdsRef = useRef(new Set())
@@ -4322,7 +4281,7 @@ function ChatAI({
         </button>
       </header>
 
-      <section className="chat-messages" onScroll={handleMessagesScroll}>
+      <section className="chat-messages">
         {isLoadingMessages && (
           <p className="chat-loading">
             過去の会話を読み込んでいるよ... 🌱
@@ -4399,12 +4358,20 @@ function ChatAI({
       <div id="studyai-chat-shortcuts" className={`chat-quick-section${isShortcutsVisible ? '' : ' is-hidden'}`} aria-hidden={!isShortcutsVisible}>
 
         <div className="chat-quick-heading">
-          <span>
-            ✨ StudyAIでできること
-          </span>
+          <span>✨ StudyAIでできること</span>
+          <button
+            type="button"
+            className="chat-quick-collapse-button"
+            onClick={() => setIsShortcutsVisible((visible) => !visible)}
+            aria-label={isShortcutsVisible ? 'ショートカットを閉じる' : 'ショートカットを開く'}
+            aria-expanded={isShortcutsVisible}
+            aria-controls="studyai-chat-shortcut-actions"
+          >
+            {isShortcutsVisible ? '⌄' : '⌃'}
+          </button>
         </div>
 
-        <div className="chat-quick-actions">
+        <div id="studyai-chat-shortcut-actions" className={`chat-quick-actions${isShortcutsVisible ? '' : ' is-hidden'}`} aria-hidden={!isShortcutsVisible}>
 
           <button
             type="button"
@@ -4555,7 +4522,18 @@ function ChatAI({
           }}>×</button>
         </div>
       )}
-      <form className="chat-input-area" onSubmit={handleSend}>
+      <form
+        className="chat-input-area"
+        onSubmit={handleSend}
+        style={{
+          width: '100vw',
+          maxWidth: '100vw',
+          marginLeft: 'calc((100% - 100vw) / 2)',
+          marginRight: 0,
+          boxSizing: 'border-box',
+          transform: 'translate3d(0, 16px, 0)',
+        }}
+      >
         <input ref={imageInputRef} className="chat-image-file-input" type="file" accept="image/*,.pdf,.txt,.md,.csv,application/pdf,text/plain,text/markdown,text/csv"
           onChange={async (event) => {
             const file = event.target.files?.[0]
