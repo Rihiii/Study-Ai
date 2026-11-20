@@ -123,7 +123,7 @@ function BottomNav({ page, navigateTo }) {
     { id: 'list', icon: 'books', label: '問題' },
     { id: 'study', icon: 'brain', label: '暗記' },
     { id: 'weak', icon: 'chart', label: '苦手' },
-    { id: 'mypage', icon: 'user', label: 'マイページ' },
+    { id: 'ai', icon: 'sparkle', label: 'AIチャット' },
   ]
   const navRef = useRef(null)
   const glassRef = useRef(null)
@@ -261,7 +261,7 @@ function BottomNav({ page, navigateTo }) {
   return (
     <nav
       ref={navRef}
-      className={`bottom-nav ${isPressed ? 'is-pressed' : ''} ${isDragging ? 'is-dragging' : ''}`}
+      className={`bottom-nav ${page === 'ai' ? 'ai-dark-nav' : ''} ${isPressed ? 'is-pressed' : ''} ${isDragging ? 'is-dragging' : ''}`}
       aria-label="メインナビゲーション"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -2954,14 +2954,13 @@ function App() {
         </div>
       </div>
 
-      {page !== 'ai' &&
-        createPortal(
-          <BottomNav
-            page={page}
-            navigateTo={navigateTo}
-          />,
-          document.body
-        )}
+      {createPortal(
+        <BottomNav
+          page={page}
+          navigateTo={navigateTo}
+        />,
+        document.body
+      )}
     </>
   )
 }
