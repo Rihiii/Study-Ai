@@ -179,7 +179,7 @@ const historyTemplateQuestions = facts.flatMap((fact, index) => {
     { ...base, id: `hist-${id}`, type: 'written' },
     {
       ...base,
-      id: `hist-${String(index + 101).padStart(3, '0')}`,
+      id: `hist-${String(facts.length + index + 1).padStart(3, '0')}`,
       type: 'single',
       options,
       correctAnswers: [0],
