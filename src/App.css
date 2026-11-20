@@ -4233,21 +4233,76 @@ body.host-account-body #root .bottom-nav::after {
 
 
 
-/* AIチャット専用：固定ナビのbottom位置を動かして確実に下へ収納する。
-   iOS/PWAでも個別translateや既存transform指定に依存しない方式。 */
-body #root .bottom-nav.ai-dark-nav {
-  bottom: 0 !important;
-  transition: bottom 420ms cubic-bezier(.22, .8, .25, 1) !important;
-  will-change: bottom;
+/* AIチャット専用：Portalでbody直下に描画されるナビゲーションを収納する。
+   旧CSSのtransform:none !importantより高い詳細度で、バー全体を下へ移動。 */
+body .bottom-nav.ai-dark-nav {
+  transform: translate3d(0, 0, 0) !important;
+  -webkit-transform: translate3d(0, 0, 0) !important;
+  transition: transform 420ms cubic-bezier(.22, .8, .25, 1) !important;
+  will-change: transform;
 }
 
-body #root .bottom-nav.ai-dark-nav.ai-nav-auto-hidden {
-  bottom: -78px !important;
+body .bottom-nav.ai-dark-nav.ai-nav-auto-hidden {
+  transform: translate3d(0, calc(100% + 24px), 0) !important;
+  -webkit-transform: translate3d(0, calc(100% + 24px), 0) !important;
   pointer-events: none !important;
 }
 
+/* AIチャットのショートカットは画面上部のボタンから手動で切替可能。
+   会話を上へ戻すスクロールでも下方向へ滑らかに収納する。 */
+.app.ai-page .chat-header {
+  gap: 9px !important;
+}
+
+.app.ai-page .chat-shortcut-toggle {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 8px 10px;
+  border: 1px solid rgba(145, 155, 170, .28);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .07);
+  color: #e8edf5;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app.ai-page .chat-quick-section {
+  max-height: 190px;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    max-height 360ms ease,
+    opacity 260ms ease,
+    transform 360ms cubic-bezier(.22, .8, .25, 1),
+    padding 360ms ease,
+    border-width 360ms ease !important;
+  will-change: max-height, opacity, transform;
+}
+
+.app.ai-page .chat-quick-section.is-hidden {
+  max-height: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-top-width: 0 !important;
+  opacity: 0;
+  transform: translateY(26px);
+  pointer-events: none;
+}
+
+.app.ai-page .chat-input-area {
+  width: calc(100% - 24px) !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  border-radius: 16px !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  body #root .bottom-nav.ai-dark-nav {
+  body .bottom-nav.ai-dark-nav,
+  .app.ai-page .chat-quick-section {
     transition-duration: 0.01ms !important;
   }
 }
