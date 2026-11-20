@@ -4414,3 +4414,35 @@ body .bottom-nav.ai-dark-nav {
     max-height: 62px !important;
   }
 }
+
+
+/* 2026-11-21: AIチャット入力欄の幅を初期状態へ戻し、画面下側へ微調整 */
+.app.ai-page .chat-input-area {
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  transform: translate3d(0, 8px, 0) !important;
+}
+
+/* ショートカット開閉時のスクロールアンカー補正による会話欄の揺れを防ぐ */
+.app.ai-page .chat-messages {
+  overflow-anchor: none !important;
+  scroll-behavior: auto !important;
+}
+
+.app.ai-page .chat-quick-section {
+  transform-origin: top center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.app.ai-page .chat-quick-section.is-hidden {
+  pointer-events: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app.ai-page .chat-quick-section {
+    transition: none !important;
+  }
+}
