@@ -3719,3 +3719,51 @@ body.host-account-body .bottom-nav .nav-item.active .nav-item-icon .study-icon {
     animation: none !important;
   }
 }
+
+
+/* Regular accounts: green + blue two-tone navigation icons.
+   The selected icon stays vivid and animated, matching the host navigation energy. */
+@keyframes regularNavGreenBlueFlow {
+  0% {
+    filter: hue-rotate(0deg) saturate(2.0) brightness(1.55)
+      drop-shadow(0 0 3px rgba(65, 220, 150, .72))
+      drop-shadow(0 0 5px rgba(55, 155, 255, .42));
+  }
+  50% {
+    filter: hue-rotate(28deg) saturate(2.25) brightness(1.78)
+      drop-shadow(0 0 5px rgba(65, 220, 150, .9))
+      drop-shadow(0 0 8px rgba(55, 155, 255, .68));
+  }
+  100% {
+    filter: hue-rotate(0deg) saturate(2.0) brightness(1.55)
+      drop-shadow(0 0 3px rgba(65, 220, 150, .72))
+      drop-shadow(0 0 5px rgba(55, 155, 255, .42));
+  }
+}
+
+body:not(.host-account-body) .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(1),
+body:not(.host-account-body) .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(3),
+body:not(.host-account-body) .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(5),
+body:not(.host-account-body) .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(7) {
+  stop-color: #20d878 !important;
+}
+
+body:not(.host-account-body) .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(2),
+body:not(.host-account-body) .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(4),
+body:not(.host-account-body) .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(6) {
+  stop-color: #258cff !important;
+}
+
+body:not(.host-account-body) .bottom-nav .nav-item-icon .study-icon-orbit {
+  stroke: rgba(54, 171, 239, .48) !important;
+}
+
+body:not(.host-account-body) .bottom-nav .nav-item.active .nav-item-icon .study-icon {
+  animation: regularNavGreenBlueFlow 1.6s ease-in-out infinite !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(.host-account-body) .bottom-nav .nav-item.active .nav-item-icon .study-icon {
+    animation: none !important;
+  }
+}
