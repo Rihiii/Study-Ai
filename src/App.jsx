@@ -2623,7 +2623,7 @@ function App() {
       <>
         <header className="header">
           <div className="logo">
-            <div className="logo-icon">✦</div>
+            <div className="logo-icon"><img src="/studyai-logo.svg?v=20261120" alt="StudyAI ロゴ" /></div>
             <div>
               <div className="logo-title-row">
                 <h1>Study AI</h1>
