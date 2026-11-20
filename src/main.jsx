@@ -2,6 +2,7 @@ import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import InstallPage from './InstallPage.jsx'
 import './App.css'
 
 // StudyAI全体でピンチズーム・ブラウザ拡大操作を抑止する。
@@ -40,7 +41,8 @@ function AppWithZoomLock() {
     }
   }, [])
 
-  return <App />
+  const isInstallPage = window.location.pathname.replace(/\/+$/, '') === '/install'
+  return isInstallPage ? <InstallPage /> : <App />
 }
 
 createRoot(document.getElementById('root')).render(
