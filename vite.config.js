@@ -8,12 +8,12 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico'],
+      includeAssets: ['favicon.ico', 'studyai-logo.svg'],
       manifest: {
         name: 'Study AI',
         short_name: 'Study AI',
         description: '毎日の勉強をサポートするAI学習アプリ',
-        theme_color: '#39a967',
+        theme_color: '#08764d',
         background_color: '#f4faf4',
         display: 'standalone',
         orientation: 'portrait',
