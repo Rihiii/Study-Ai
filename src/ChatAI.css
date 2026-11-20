@@ -399,8 +399,12 @@ body.host-account-body .chat-robot-icon {
 }
 
 
-/* ホストアカウント限定：AIチャット背景に流れるオーロラ風レインボー */
+/* ホストアカウント限定：AIが回答中だけ動くオーロラ背景 */
 body.host-account-body .chat-page {
+  background: #fff !important;
+}
+
+body.host-account-body .chat-page.chat-page-ai-responding {
   position: relative;
   isolation: isolate;
   background-color: #030609 !important;
@@ -414,21 +418,21 @@ body.host-account-body .chat-page {
   animation: hostChatAuroraFlow 16s ease-in-out infinite alternate;
 }
 
-body.host-account-body .chat-page > * {
+body.host-account-body .chat-page.chat-page-ai-responding > * {
   position: relative;
   z-index: 1;
 }
 
-body.host-account-body .chat-header,
-body.host-account-body .chat-input-area,
-body.host-account-body .chat-quick-section {
+body.host-account-body .chat-page.chat-page-ai-responding .chat-header,
+body.host-account-body .chat-page.chat-page-ai-responding .chat-input-area,
+body.host-account-body .chat-page.chat-page-ai-responding .chat-quick-section {
   background: rgba(5, 9, 16, .58) !important;
   border-color: rgba(255, 255, 255, .09) !important;
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
 }
 
-body.host-account-body .chat-messages {
+body.host-account-body .chat-page.chat-page-ai-responding .chat-messages {
   background: transparent !important;
 }
 
@@ -445,7 +449,7 @@ body.host-account-body .chat-messages {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.host-account-body .chat-page {
+  body.host-account-body .chat-page.chat-page-ai-responding {
     animation: none !important;
   }
 }
