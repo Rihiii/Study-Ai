@@ -47,13 +47,13 @@ export default function InstallPage() {
       <header style={{ textAlign: 'center' }}>
         <img src="/studyai-logo.svg?v=20261121" alt="StudyAI" style={{ width: 60, height: 60, borderRadius: 19 }} />
         <p style={{ color: '#187348', fontSize: 11, fontWeight: 850, letterSpacing: 1.4, marginTop: 14 }}>STUDY AI INSTALL GUIDE</p>
-        <h1 style={{ fontSize: 28, lineHeight: 1.4, margin: '12px 0 8px', fontWeight: 900 }}>StudyAIをホーム画面に追加しよう！</h1>
+        <h1 style={{ fontSize: 28, lineHeight: 1.4, margin: '12px 0 8px', fontWeight: 900, color: '#167348' }}>StudyAIをホーム画面に追加しよう！</h1>
         <p style={{ color: '#668272', lineHeight: 1.8, fontSize: 14 }}>一度追加すれば、次からはアイコンをタップするだけ。<br />アプリのようにStudyAIをすぐに開けます。</p>
       </header>
-      {installed ? <section style={card}><h2>🎉 インストール済みです！</h2><p>ホーム画面のStudyAIアイコンから起動できます。</p></section> : <>
-        {promptEvent && <section style={card}><h2>すぐに追加できます</h2><p>この端末ではインストール機能を利用できます。</p><button style={button} onClick={runInstall}>StudyAIをインストール</button></section>}
+      {installed ? <section style={card}><h2 style={{ color: '#167348' }}>🎉 インストール済みです！</h2><p style={{ color: '#365746' }}>ホーム画面のStudyAIアイコンから起動できます。</p></section> : <>
+        {promptEvent && <section style={card}><h2 style={{ color: '#167348' }}>すぐに追加できます</h2><p style={{ color: '#365746' }}>この端末ではインストール機能を利用できます。</p><button style={button} onClick={runInstall}>StudyAIをインストール</button></section>}
         <section style={card}>
-          <h2 style={{ fontSize: 18, margin: '0 0 12px' }}>{ios ? '🍎 iPhone・iPadで追加する方法' : android ? '🤖 Androidで追加する方法' : '💻 パソコンで追加する方法'}</h2>
+          <h2 style={{ fontSize: 18, margin: '0 0 12px', color: '#167348' }}>{ios ? '🍎 iPhone・iPadで追加する方法' : android ? '🤖 Androidで追加する方法' : '💻 パソコンで追加する方法'}</h2>
           {ios ? <>
             <Step n="1">Safariでこのページを開きます。LINEなどのアプリ内ブラウザではなくSafariを使ってください。</Step>
             <Step n="2">画面下（または上）の共有ボタン □↑ をタップします。</Step>
@@ -73,7 +73,7 @@ export default function InstallPage() {
         </section>
       </>}
       <section style={{ ...card, textAlign: 'center' }}>
-        <h2 style={{ fontSize: 18 }}>準備ができたら学習スタート！</h2>
+        <h2 style={{ fontSize: 18, color: '#167348' }}>準備ができたら学習スタート！</h2>
         <p style={{ color: '#668272', fontSize: 14, lineHeight: 1.7 }}>インストール後は、ホーム画面のアイコンからいつでもアクセスできます。</p>
         <button style={button} onClick={copyLink}>{copied ? '共有リンクをコピーしました！' : 'StudyAIの共有リンクをコピー'}</button>
         <a href="/" style={{ display: 'block', marginTop: 18, color: '#26744f', fontWeight: 750, textDecoration: 'none' }}>StudyAIを開く →</a>
