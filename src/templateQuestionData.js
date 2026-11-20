@@ -1,3 +1,5 @@
+import historyTemplateQuestions from './historyTemplateQuestions'
+
 export const templateQuestions = [
   // ==========================================
   // 第1章：ホルモンと内分泌系・自律神経
@@ -5630,6 +5632,7 @@ export const templateQuestions = [
       "伝わる"
     ]
   },
+  ...historyTemplateQuestions,
 ]
 
 
@@ -6265,7 +6268,7 @@ export const normalizeQuestionImages = (question) => {
 
 export const questionsWithDifficulty = templateQuestions.map((question) => ({
   ...normalizeQuestionImages(question),
-  difficulty: difficultyById[question.id] || 'normal',
+  difficulty: difficultyById[question.id] || question.difficulty || 'normal',
 }))
 
 // ==========================================
