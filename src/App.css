@@ -3473,3 +3473,72 @@ body.host-account-body .bottom-nav .nav-selection-glass {
 /* Official StudyAI brand mark */
 .logo-icon { overflow: hidden; padding: 0; background: transparent; border-radius: 12px; }
 .logo-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+
+/* StudyAI custom neon-green illustration system */
+.menu-icon {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 34% 24%, rgba(255,255,255,.98), rgba(232,251,241,.92) 58%, rgba(209,244,224,.9));
+  border: 1px solid rgba(77, 190, 128, .22);
+  box-shadow:
+    0 7px 18px rgba(18, 139, 81, .10),
+    inset 0 1px 0 rgba(255,255,255,.95);
+  transition: transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .24s ease;
+}
+.menu-icon .study-icon {
+  width: 43px;
+  height: 43px;
+}
+.study-icon {
+  display: block;
+  overflow: visible;
+}
+.study-icon-orbit {
+  stroke: rgba(35, 174, 108, .13);
+  stroke-width: .7;
+  stroke-dasharray: 2 2.5;
+}
+.menu-card:active .menu-icon {
+  transform: translateY(1px) scale(.93);
+  box-shadow: 0 3px 9px rgba(18, 139, 81, .12);
+}
+.menu-title {
+  margin-top: 12px;
+}
+.memorize .menu-icon,
+.question-list .menu-icon,
+.ai-menu .menu-icon,
+.host-report-menu .menu-icon {
+  background: radial-gradient(circle at 34% 24%, #fff 0%, #e8fbf0 62%, #d4f4e1 100%);
+}
+.nav-item-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+}
+.nav-item-icon .study-icon {
+  width: 27px;
+  height: 27px;
+}
+.nav-item.active .nav-item-icon .study-icon {
+  filter: drop-shadow(0 2px 5px rgba(28, 166, 99, .32));
+}
+@media (max-width: 420px) {
+  .menu-icon {
+    width: 50px;
+    height: 50px;
+    flex-basis: 50px;
+    border-radius: 16px;
+  }
+  .menu-icon .study-icon {
+    width: 38px;
+    height: 38px;
+  }
+}
