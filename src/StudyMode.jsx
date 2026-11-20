@@ -100,6 +100,9 @@ function getAnswerCorrectness(question, answer) {
   }
 
   if (type === 'explain') {
+    if (typeof answer.geminiExplanationGrade?.isCorrect === 'boolean') {
+      return answer.geminiExplanationGrade.isCorrect
+    }
     return gradeExplanationAnswer(question, answer.userAnswer || '')?.isCorrect === true
   }
 
