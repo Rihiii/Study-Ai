@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabase'
+import { runStudyAISkillSelfTests, loadActiveStudyAISkills } from '../ai/studyaiSkills'
 import { askGeminiMentor, challengeGeminiMentorLesson, generateGeminiMentorImprovementPlan, listGeminiMentorLessons, reviewGeminiMentorLesson } from '../ai/geminiMentor'
 import {
   runCodeGenerationSelfTests,
@@ -174,6 +175,7 @@ export default function CapabilityDevelopmentCenter({
     setRunning(true)
     try {
       const engineTests = runCodeGenerationSelfTests()
+      const skillTests = runStudyAISkillSelfTests()
       const perDraft = {}
 
       codeDrafts.forEach((draft) => {
@@ -186,7 +188,13 @@ export default function CapabilityDevelopmentCenter({
       })
 
       setTestReport({
-        engineTests,
+        engineTests: {
+          ...engineTests,
+          passed: engineTests.passed + skillTests.passed,
+          total: engineTests.total + skillTests.total,
+          results: [...(engineTests.results || []), ...skillTests.results],
+        },
+        skillTests,
         executedAt: new Date().toISOString(),
         testedDrafts: codeDrafts.length,
       })
