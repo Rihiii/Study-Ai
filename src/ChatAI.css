@@ -632,3 +632,181 @@ body.host-account-body .chat-robot-icon {
     animation: none !important;
   }
 }
+
+
+/* =========================================
+   AIチャット最終ダーク統一（全アカウント共通）
+   問題カード・選択肢・iOS上部セーフエリアまで黒基調に統一
+========================================= */
+
+/* iPhoneのステータスバー／セーフエリアに白い帯を残さない */
+html:has(.chat-page),
+body:has(.chat-page),
+#root:has(.chat-page) {
+  background: #050608 !important;
+  color-scheme: dark !important;
+}
+
+/* チャット画面全体のヘッダー・一覧・フッターを確実に黒へ */
+.chat-page,
+.chat-page .chat-header,
+.chat-page .chat-messages,
+.chat-page .chat-quick-section,
+.chat-page .chat-input-area,
+.chat-page .chat-image-preview {
+  background-color: #050608 !important;
+  color: #f4f5f8 !important;
+  border-color: #252832 !important;
+}
+
+/* iOSの上端を含むヘッダーは黒で統一 */
+.chat-page .chat-header {
+  padding-top: max(14px, env(safe-area-inset-top)) !important;
+  background: #050608 !important;
+}
+
+/* AIが生成した問題カードの白い面をなくす */
+.chat-page .ai-question-card,
+.chat-page .ai-question-card > div,
+.chat-page .ai-question-card > p,
+.chat-page .ai-question-card .ai-question-number,
+.chat-page .ai-question-card .ai-question-category,
+.chat-page .ai-question-card .ai-question-text,
+.chat-page .ai-question-card .ai-question-hint,
+.chat-page .ai-question-card .ai-question-options,
+.chat-page .ai-question-card .ai-answer-result {
+  background-color: #12151d !important;
+  color: #f1f3f8 !important;
+  border-color: #343947 !important;
+}
+
+/* カード本体は一体感のあるチャコール */
+.chat-page .ai-question-card {
+  padding: 18px !important;
+  border: 1px solid #343947 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 8px 26px rgba(0,0,0,.28) !important;
+}
+
+/* 選択肢ボタンも白くならないよう状態ごとに指定 */
+.chat-page .ai-question-option,
+.chat-page .ai-question-option:visited {
+  background: #1b202b !important;
+  color: #eef1f7 !important;
+  border: 1px solid #3a4251 !important;
+}
+.chat-page .ai-question-option.selected {
+  background: #202d3a !important;
+  border-color: #5b9bda !important;
+  color: #ffffff !important;
+}
+.chat-page .ai-question-option.correct {
+  background: #123528 !important;
+  border-color: #28b879 !important;
+  color: #d9ffeb !important;
+}
+.chat-page .ai-question-option.incorrect {
+  background: #3a2026 !important;
+  border-color: #e16a78 !important;
+  color: #ffe5e8 !important;
+}
+.chat-page .ai-answer-button {
+  background: linear-gradient(135deg, #239b68, #16784f) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(100,220,160,.28) !important;
+}
+.chat-page .ai-answer-button:disabled {
+  opacity: .48 !important;
+}
+.chat-page .ai-answer-result.correct {
+  background: #123528 !important;
+  border: 1px solid #23875c !important;
+  color: #d9ffeb !important;
+}
+.chat-page .ai-answer-result.incorrect {
+  background: #3a2026 !important;
+  border: 1px solid #9b4652 !important;
+  color: #ffe5e8 !important;
+}
+
+/* カード内の入力・解説も黒基調に揃える */
+.chat-page .ai-question-card textarea,
+.chat-page .ai-question-card input,
+.chat-page .ai-written-input {
+  background: #0b0e14 !important;
+  color: #f4f5f8 !important;
+  border: 1px solid #3a4251 !important;
+  caret-color: #7ce5b0 !important;
+}
+.chat-page .ai-question-card textarea::placeholder,
+.chat-page .ai-question-card input::placeholder {
+  color: #929aaa !important;
+}
+.chat-page .ai-explanation {
+  background: #191e29 !important;
+  color: #e9edf5 !important;
+  border-color: #41495a !important;
+}
+.chat-page .ai-explanation strong {
+  color: #a9d9c0 !important;
+}
+
+/* 通常アカウントでもAI応答中のオーロラを確実に動かす。
+   背景位置に加えてレイヤー自体もゆっくり移動・回転させる。 */
+.chat-page.chat-page-ai-responding .chat-messages {
+  position: relative !important;
+  isolation: isolate !important;
+  background: #050608 !important;
+}
+.chat-page.chat-page-ai-responding .chat-messages::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  z-index: 0 !important;
+  inset: -18% -22% !important;
+  pointer-events: none !important;
+  background:
+    radial-gradient(ellipse at 12% 18%, rgba(255,35,125,.78) 0%, transparent 42%),
+    radial-gradient(ellipse at 82% 16%, rgba(255,145,35,.72) 0%, transparent 43%),
+    radial-gradient(ellipse at 48% 8%, rgba(255,225,45,.58) 0%, transparent 40%),
+    radial-gradient(ellipse at 18% 58%, rgba(35,220,135,.72) 0%, transparent 44%),
+    radial-gradient(ellipse at 85% 62%, rgba(35,175,255,.78) 0%, transparent 44%),
+    radial-gradient(ellipse at 48% 38%, rgba(125,65,255,.76) 0%, transparent 46%),
+    radial-gradient(ellipse at 66% 18%, rgba(235,55,245,.66) 0%, transparent 42%);
+  background-size: 150% 150%, 145% 145%, 150% 150%, 150% 155%, 145% 150%, 155% 150%, 150% 150%;
+  background-position: 0% 0%, 100% 0%, 50% 0%, 0% 100%, 100% 100%, 50% 30%, 70% 0%;
+  opacity: .92 !important;
+  filter: saturate(1.55) !important;
+  transform-origin: center !important;
+  animation: studyChatAuroraDrift 7s ease-in-out infinite alternate,
+             studyChatAuroraHue 13s linear infinite !important;
+}
+.chat-page.chat-page-ai-responding .chat-messages > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes studyChatAuroraDrift {
+  0% {
+    transform: translate3d(-3%, -2%, 0) scale(1) rotate(-2deg);
+    background-position: 0% 0%, 100% 0%, 50% 0%, 0% 100%, 100% 100%, 50% 30%, 70% 0%;
+  }
+  50% {
+    transform: translate3d(3%, 2%, 0) scale(1.12) rotate(2deg);
+    background-position: 65% 35%, 25% 45%, 80% 25%, 45% 35%, 40% 55%, 15% 75%, 95% 40%;
+  }
+  100% {
+    transform: translate3d(-1%, 4%, 0) scale(1.06) rotate(-1deg);
+    background-position: 100% 75%, 0% 85%, 20% 70%, 90% 0%, 10% 20%, 85% 10%, 15% 80%;
+  }
+}
+@keyframes studyChatAuroraHue {
+  from { filter: hue-rotate(0deg) saturate(1.55); }
+  to { filter: hue-rotate(360deg) saturate(1.75); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-page.chat-page-ai-responding .chat-messages::before {
+    animation: none !important;
+  }
+}
