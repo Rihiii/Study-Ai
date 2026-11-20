@@ -142,3 +142,13 @@ export function clearStudyAISkillCache() {
   cachedAt = 0
   cachedSkills = []
 }
+
+export async function adoptStudyAISkillProposal(proposalId) {
+  if (!proposalId) throw new Error('採用するスキル案が指定されていません。')
+  const { data, error } = await supabase.rpc('adopt_studyai_skill_proposal', {
+    p_proposal_id: proposalId,
+  })
+  if (error) throw error
+  clearStudyAISkillCache()
+  return data
+}
