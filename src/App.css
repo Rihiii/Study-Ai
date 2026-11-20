@@ -3688,8 +3688,15 @@ body.host-account-body .bottom-nav.is-dragging .nav-selection-glass {
 
 /* Host-only rainbow texture belongs to the bottom navigation ICONS, not the bar or selection glass. */
 @keyframes hostNavRainbowFlow {
-  from { filter: hue-rotate(0deg) saturate(1.12) brightness(1); }
-  to { filter: hue-rotate(360deg) saturate(1.28) brightness(1.08); }
+  0% {
+    filter: hue-rotate(0deg) saturate(1.85) brightness(1.48) drop-shadow(0 0 3px rgba(255, 255, 255, .72));
+  }
+  50% {
+    filter: hue-rotate(180deg) saturate(2.05) brightness(1.62) drop-shadow(0 0 5px rgba(255, 255, 255, .9));
+  }
+  100% {
+    filter: hue-rotate(360deg) saturate(1.85) brightness(1.48) drop-shadow(0 0 3px rgba(255, 255, 255, .72));
+  }
 }
 
 /* Unselected navigation icons: a clearly distributed, static multicolor rainbow. */
@@ -3704,7 +3711,7 @@ body.host-account-body .bottom-nav .nav-item-icon .study-icon-orbit { stroke: rg
 
 /* Only the currently selected tab's icon continuously cycles through the rainbow. */
 body.host-account-body .bottom-nav .nav-item.active .nav-item-icon .study-icon {
-  animation: hostNavRainbowFlow 5s linear infinite !important;
+  animation: hostNavRainbowFlow 1.6s linear infinite !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
