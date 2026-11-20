@@ -1021,15 +1021,43 @@ function ChatAI({
 
   const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
   const lastMessagesScrollTopRef = useRef(0)
+  const shortcutTransitionLockRef = useRef(false)
+  const shortcutTransitionTimerRef = useRef(null)
+
+  useEffect(() => () => {
+    if (shortcutTransitionTimerRef.current) {
+      window.clearTimeout(shortcutTransitionTimerRef.current)
+    }
+  }, [])
+
+  const changeShortcutVisibility = (visible) => {
+    if (visible === isShortcutsVisible || shortcutTransitionLockRef.current) return
+
+    shortcutTransitionLockRef.current = true
+    setIsShortcutsVisible(visible)
+
+    if (shortcutTransitionTimerRef.current) {
+      window.clearTimeout(shortcutTransitionTimerRef.current)
+    }
+    shortcutTransitionTimerRef.current = window.setTimeout(() => {
+      shortcutTransitionLockRef.current = false
+      shortcutTransitionTimerRef.current = null
+    }, 420)
+  }
 
   const handleMessagesScroll = (event) => {
     const currentScrollTop = event.currentTarget.scrollTop
     const previousScrollTop = lastMessagesScrollTopRef.current
+    const movement = currentScrollTop - previousScrollTop
 
-    if (currentScrollTop < previousScrollTop - 3) {
-      setIsShortcutsVisible(false)
-    } else if (currentScrollTop > previousScrollTop + 3) {
-      setIsShortcutsVisible(true)
+    // ショートカット開閉によるレイアウト変化・スクロールアンカーの揺れを
+    // ユーザーのスクロール操作と誤認しないよう、遷移中は判定を止める。
+    if (!shortcutTransitionLockRef.current) {
+      if (movement <= -16 && isShortcutsVisible) {
+        changeShortcutVisibility(false)
+      } else if (movement >= 16 && !isShortcutsVisible) {
+        changeShortcutVisibility(true)
+      }
     }
 
     lastMessagesScrollTopRef.current = currentScrollTop
