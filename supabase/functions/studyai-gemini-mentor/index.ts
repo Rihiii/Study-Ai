@@ -125,6 +125,91 @@ Deno.serve(async (req) => {
     const existingLessons = Array.isArray(body.existingLessons) ? body.existingLessons.slice(0, 12) : []
     if (!["challenge", "improvement_plan"].includes(body?.mode) && (!diagnostics || privateData(diagnostics))) return json({ error: "分析データが空、または個人情報を含むため送信できません。" }, 400)
 
+    if (body?.mode === "skill_proposal") {
+      if (!diagnostics || privateData(diagnostics)) {
+        return json({ error: "スキル生成用の診断情報が空、または個人情報を含んでいます。" }, 400)
+      }
+      const skillPrompt = [
+        "あなたはStudyAIの能力開発AIです。診断情報から、StudyAI独自COREで安全に実行できる小さな学習支援スキルを1つ提案してください。",
+        "許可されるスキル形式は phrase_response のみです。JavaScript、SQL、HTML、外部通信、ファイル操作、ツール呼び出し、コード実行を含めてはいけません。",
+        "ユーザーの質問に対して明確に有用で、発火条件が狭く、誤反応しにくいものだけを作ってください。一般的な挨拶や何にでも一致する短い語句をトリガーにしないでください。",
+        "definition は {kind:'phrase_response', triggerPhrases:string[], response:string} とし、triggerPhrases は1〜8個、responseは日本語で1200文字以内にしてください。",
+        "test_cases は最低6件。意図した質問に一致する positive cases と、似ているが対象外の negative cases の両方を含め、各項目に name,input,expectedMatch(boolean) を設定してください。",
+        "skill_key は英小文字と数字とアンダースコアのみ、先頭は英小文字、3〜80文字にしてください。JSONだけを返してください。",
+        JSON.stringify({
+          skill_key: "study_planning_basics",
+          title: "学習計画の整理",
+          description: "学習計画を立てたいという明確な依頼に対して、短い実行手順を返す",
+          definition: { kind: "phrase_response", triggerPhrases: ["勉強の計画を立てて"], response: "まず今日取り組む教科と時間を決めよう。" },
+          test_cases: [
+            { name: "対象の依頼", input: "今日の勉強の計画を立てて", expectedMatch: true },
+            { name: "言い換え", input: "勉強の計画を作って", expectedMatch: true },
+            { name: "無関係な質問", input: "こんにちは", expectedMatch: false },
+            { name: "似た語だが対象外", input: "計画という言葉の意味を教えて", expectedMatch: false },
+            { name: "別分野", input: "数学の問題を出して", expectedMatch: false },
+            { name: "空白・表記揺れ", input: "今日 勉強の計画を立てて", expectedMatch: true }
+          ]
+        }),
+        "診断情報:",
+        diagnostics,
+      ].join("\\n")
+      const trackedCall = await trackedGeminiRequest({
+        adminClient,
+        userId: user.id,
+        feature: "mentor_skill_proposal",
+        model,
+        prompt: skillPrompt,
+        generationConfig: { temperature: 0.15, maxOutputTokens: 1300, responseMimeType: "application/json" },
+        timeoutMs: 30000,
+      })
+      if (trackedCall.blocked) {
+        const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable"
+        return json({ error: managerUnavailable ? "Gemini使用量管理に接続できません。" : "StudyAIのGemini利用上限に達しました。", code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT", quota: trackedCall.quota }, managerUnavailable ? 503 : 429)
+      }
+      if (!trackedCall.response.ok) return json({ error: "スキル案の生成に失敗しました。", providerStatus: trackedCall.response.status }, 502)
+      const result = await trackedCall.response.json()
+      const raw = result?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("").trim()
+      let proposal: any
+      try { proposal = JSON.parse(raw || "") } catch { return json({ error: "スキル案をJSONとして読み取れませんでした。" }, 502) }
+      const definition = proposal?.definition
+      const key = typeof proposal?.skill_key === "string" ? proposal.skill_key : ""
+      const triggers = definition?.triggerPhrases
+      const tests = proposal?.test_cases
+      if (!/^[a-z][a-z0-9_]{2,79}$/.test(key) ||
+          typeof proposal?.title !== "string" || !proposal.title.trim() || proposal.title.length > 120 ||
+          typeof proposal?.description !== "string" || proposal.description.length > 500 ||
+          definition?.kind !== "phrase_response" ||
+          !Array.isArray(triggers) || triggers.length < 1 || triggers.length > 8 ||
+          triggers.some((item: any) => typeof item !== "string" || !item.trim() || item.length > 80) ||
+          typeof definition?.response !== "string" || !definition.response.trim() || definition.response.length > 1200 ||
+          !Array.isArray(tests) || tests.length < 6 || tests.length > 30 ||
+          tests.some((item: any) => !item || typeof item.input !== "string" || typeof item.expectedMatch !== "boolean" || item.input.length > 240)) {
+        return json({ error: "生成されたスキル案が安全な形式の条件を満たしません。" }, 502)
+      }
+      const positiveCount = tests.filter((item: any) => item.expectedMatch === true).length
+      const negativeCount = tests.filter((item: any) => item.expectedMatch === false).length
+      if (positiveCount < 2 || negativeCount < 2) return json({ error: "スキル案には正例と負例をそれぞれ2件以上含める必要があります。" }, 502)
+      return json({
+        success: true,
+        model,
+        proposal: {
+          skill_key: key,
+          title: clean(proposal.title, 120),
+          description: clean(proposal.description, 500),
+          definition: {
+            kind: "phrase_response",
+            triggerPhrases: triggers.map((item: string) => clean(item, 80)),
+            response: clean(definition.response, 1200),
+          },
+          test_cases: tests.map((item: any, index: number) => ({
+            name: clean(item.name, 100) || `テスト ${index + 1}`,
+            input: clean(item.input, 240),
+            expectedMatch: item.expectedMatch,
+          })),
+        },
+      })
+    }
+
     if (body?.mode === "challenge") {
       const lesson = body?.lesson && typeof body.lesson === "object" ? body.lesson : {}
       const title = clean(lesson.title, 160)
