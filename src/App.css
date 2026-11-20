@@ -2943,7 +2943,7 @@ body.host-account-body .bottom-nav.is-dragging {
 
 /* Bottom dock position: lift the complete Liquid Glass bar slightly while preserving iPhone safe-area spacing. */
 .bottom-nav {
-  bottom: calc(8px + env(safe-area-inset-bottom) + 8px) !important;
+  bottom: calc(5px + env(safe-area-inset-bottom) + 5px) !important;
 }
 
 
