@@ -172,15 +172,20 @@ function BottomNav({ page, navigateTo }) {
 
     const handleKeyDown = () => scheduleAutoHide()
 
-    // AIナビが隠れているときは、画面下端付近のダブルタップで再表示する。
+    // 下方向スワイプでもAIナビを収納する。ナビ自体のドラッグ操作は除外する。
+    // 短いタップの判定は従来どおり画面下部のダブルタップ再表示に利用する。
     const handleTouchStart = (event) => {
       const touch = event.touches?.[0]
       if (!touch) return
       const viewportHeight = window.visualViewport?.height || window.innerHeight
       const isBottomArea = touch.clientY >= viewportHeight - 90
-      touchStart = isBottomArea
-        ? { x: touch.clientX, y: touch.clientY, startedAt: Date.now() }
-        : null
+      touchStart = {
+        x: touch.clientX,
+        y: touch.clientY,
+        startedAt: Date.now(),
+        isBottomArea,
+        startedOnNav: Boolean(event.target?.closest?.('.bottom-nav')),
+      }
     }
 
     const handleTouchEnd = (event) => {
@@ -190,9 +195,26 @@ function BottomNav({ page, navigateTo }) {
       touchStart = null
       if (!touch) return
 
-      const moved = Math.hypot(touch.clientX - start.x, touch.clientY - start.y)
+      const deltaX = touch.clientX - start.x
+      const deltaY = touch.clientY - start.y
+      const moved = Math.hypot(deltaX, deltaY)
       const elapsed = Date.now() - start.startedAt
-      if (moved > 14 || elapsed > 350) return
+
+      // 下方向へ十分に移動したら収納。ナビ上でのタブ切替ドラッグは妨げない。
+      if (
+        !start.startedOnNav &&
+        deltaY >= 48 &&
+        deltaY > Math.abs(deltaX) * 1.15 &&
+        elapsed <= 750
+      ) {
+        previousTapAt = 0
+        if (idleTimer) window.clearTimeout(idleTimer)
+        hideNavigation()
+        return
+      }
+
+      // ダブルタップ再表示は、画面下部での短いタップだけを対象にする。
+      if (!start.isBottomArea || moved > 14 || elapsed > 350) return
 
       const now = Date.now()
       if (now - previousTapAt <= 360) {
