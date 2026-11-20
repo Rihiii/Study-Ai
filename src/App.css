@@ -3767,3 +3767,65 @@ body:not(.host-account-body) .bottom-nav .nav-item.active .nav-item-icon .study-
     animation: none !important;
   }
 }
+
+
+/* Selected bottom-navigation labels follow the same vivid animated color treatment as their icons. */
+@keyframes hostNavLabelRainbowFlow {
+  0% {
+    filter: hue-rotate(0deg) saturate(2.0) brightness(1.55);
+    text-shadow: 0 0 4px rgba(255,255,255,.68), 0 0 9px rgba(190,120,255,.55);
+  }
+  50% {
+    filter: hue-rotate(180deg) saturate(2.2) brightness(1.78);
+    text-shadow: 0 0 6px rgba(255,255,255,.9), 0 0 12px rgba(90,190,255,.72);
+  }
+  100% {
+    filter: hue-rotate(360deg) saturate(2.0) brightness(1.55);
+    text-shadow: 0 0 4px rgba(255,255,255,.68), 0 0 9px rgba(190,120,255,.55);
+  }
+}
+
+@keyframes regularNavLabelGreenBlueFlow {
+  0% {
+    filter: saturate(2.0) brightness(1.55);
+    text-shadow: 0 0 4px rgba(65,220,150,.72), 0 0 8px rgba(55,155,255,.52);
+  }
+  50% {
+    filter: saturate(2.3) brightness(1.82);
+    text-shadow: 0 0 6px rgba(65,220,150,.92), 0 0 11px rgba(55,155,255,.76);
+  }
+  100% {
+    filter: saturate(2.0) brightness(1.55);
+    text-shadow: 0 0 4px rgba(65,220,150,.72), 0 0 8px rgba(55,155,255,.52);
+  }
+}
+
+/* Host selected label: animated full rainbow, matching the host icon. */
+body.host-account-body .bottom-nav .nav-item.active small {
+  color: #fff !important;
+  background: linear-gradient(90deg,
+    #ff334f 0%, #ff8a24 16%, #ffe23b 32%, #35cf78 48%,
+    #20c7df 64%, #4267f5 80%, #a94de8 100%);
+  background-size: 220% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: hostNavLabelRainbowFlow 1.6s linear infinite;
+}
+
+/* Regular selected label: green + blue only, matching the regular icon. */
+body:not(.host-account-body) .bottom-nav .nav-item.active small {
+  color: #20d878 !important;
+  background: linear-gradient(90deg, #20d878 0%, #258cff 50%, #20d878 100%);
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: regularNavLabelGreenBlueFlow 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav .nav-item.active small {
+    animation: none !important;
+  }
+}
