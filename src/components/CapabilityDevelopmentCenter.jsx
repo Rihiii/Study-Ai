@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabase'
-import { runStudyAISkillSelfTests, loadActiveStudyAISkills } from '../ai/studyaiSkills'
+import { runStudyAISkillSelfTests } from '../ai/studyaiSkills'
 import { askGeminiMentor, challengeGeminiMentorLesson, generateGeminiMentorImprovementPlan, listGeminiMentorLessons, reviewGeminiMentorLesson } from '../ai/geminiMentor'
 import {
   runCodeGenerationSelfTests,
