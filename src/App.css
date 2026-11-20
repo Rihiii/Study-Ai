@@ -4011,3 +4011,8 @@ body:not(.host-account-body) .chat-page.chat-page-ai-responding .chat-messages {
 .bottom-nav {
   bottom: calc(0px + env(safe-area-inset-bottom)) !important;
 }
+
+/* Final small downward adjustment: allow the dock to sit slightly lower. */
+.bottom-nav {
+  bottom: calc(-3px + env(safe-area-inset-bottom)) !important;
+}
