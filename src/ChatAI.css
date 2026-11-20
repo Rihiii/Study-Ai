@@ -399,7 +399,7 @@ body.host-account-body .chat-robot-icon {
 }
 
 
-/* ホストアカウント限定：AIが回答中だけ動くオーロラ背景 */
+/* ホストアカウント限定：AIが思考中だけ見える虹色オーロラ */
 body.host-account-body .chat-page {
   background: #fff !important;
 }
@@ -407,15 +407,29 @@ body.host-account-body .chat-page {
 body.host-account-body .chat-page.chat-page-ai-responding {
   position: relative;
   isolation: isolate;
-  background-color: #030609 !important;
-  background-image:
-    radial-gradient(ellipse at 12% 8%, rgba(28, 104, 255, .48) 0%, rgba(28, 104, 255, 0) 42%),
-    radial-gradient(ellipse at 88% 18%, rgba(31, 224, 123, .36) 0%, rgba(31, 224, 123, 0) 43%),
-    radial-gradient(ellipse at 78% 82%, rgba(177, 55, 255, .34) 0%, rgba(177, 55, 255, 0) 45%),
-    radial-gradient(ellipse at 8% 88%, rgba(255, 133, 42, .28) 0%, rgba(255, 133, 42, 0) 42%),
-    linear-gradient(135deg, #030609 0%, #07101d 48%, #05070b 100%) !important;
-  background-size: 180% 180%, 190% 190%, 180% 180%, 190% 190%, 100% 100% !important;
-  animation: hostChatAuroraFlow 16s ease-in-out infinite alternate;
+  background: #080b16 !important;
+  overflow: hidden;
+}
+
+/* 背景本体とは別レイヤーに虹色を描き、子要素に隠れないようにする */
+body.host-account-body .chat-page.chat-page-ai-responding::before {
+  content: "";
+  position: absolute;
+  inset: -28%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 12% 18%, rgba(255, 55, 130, .78) 0%, transparent 38%),
+    radial-gradient(ellipse at 82% 16%, rgba(255, 166, 45, .72) 0%, transparent 38%),
+    radial-gradient(ellipse at 78% 78%, rgba(174, 72, 255, .76) 0%, transparent 42%),
+    radial-gradient(ellipse at 18% 82%, rgba(35, 120, 255, .78) 0%, transparent 42%),
+    radial-gradient(ellipse at 52% 48%, rgba(30, 230, 170, .58) 0%, transparent 48%),
+    linear-gradient(125deg, #10172b 0%, #10152a 48%, #0a1020 100%);
+  background-size: 160% 160%, 170% 170%, 165% 165%, 170% 170%, 180% 180%, 100% 100%;
+  background-position: 0% 0%, 100% 0%, 100% 100%, 0% 100%, 50% 50%, 50% 50%;
+  filter: blur(22px) saturate(1.45);
+  opacity: .92;
+  animation: hostChatAuroraFlow 9s ease-in-out infinite alternate;
 }
 
 body.host-account-body .chat-page.chat-page-ai-responding > * {
@@ -426,30 +440,51 @@ body.host-account-body .chat-page.chat-page-ai-responding > * {
 body.host-account-body .chat-page.chat-page-ai-responding .chat-header,
 body.host-account-body .chat-page.chat-page-ai-responding .chat-input-area,
 body.host-account-body .chat-page.chat-page-ai-responding .chat-quick-section {
-  background: rgba(5, 9, 16, .58) !important;
-  border-color: rgba(255, 255, 255, .09) !important;
+  background: rgba(8, 11, 22, .48) !important;
+  border-color: rgba(255, 255, 255, .13) !important;
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
+}
+
+body.host-account-body .chat-page.chat-page-ai-responding .chat-header-info strong,
+body.host-account-body .chat-page.chat-page-ai-responding .chat-header-info span,
+body.host-account-body .chat-page.chat-page-ai-responding .chat-quick-heading {
+  color: #fff !important;
 }
 
 body.host-account-body .chat-page.chat-page-ai-responding .chat-messages {
   background: transparent !important;
 }
 
+body.host-account-body .chat-page.chat-page-ai-responding .chat-thinking-bubble {
+  background: rgba(15, 18, 34, .78) !important;
+  border: 1px solid rgba(255, 255, 255, .38) !important;
+  color: #fff !important;
+  box-shadow: 0 0 22px rgba(164, 90, 255, .28), 0 0 34px rgba(42, 190, 255, .18);
+}
+
+body.host-account-body .chat-page.chat-page-ai-responding .chat-thinking-file {
+  color: rgba(255, 255, 255, .78) !important;
+}
+
 @keyframes hostChatAuroraFlow {
   0% {
-    background-position: 0% 0%, 100% 0%, 100% 100%, 0% 100%, 50% 50%;
+    background-position: 0% 10%, 100% 0%, 100% 90%, 0% 100%, 40% 50%, 50% 50%;
+    transform: rotate(-5deg) scale(1.04);
   }
   50% {
-    background-position: 65% 35%, 20% 65%, 35% 15%, 80% 80%, 50% 50%;
+    background-position: 70% 45%, 20% 65%, 35% 15%, 80% 75%, 60% 30%, 50% 50%;
+    transform: rotate(2deg) scale(1.12);
   }
   100% {
-    background-position: 100% 70%, 0% 100%, 0% 35%, 100% 0%, 50% 50%;
+    background-position: 100% 80%, 0% 100%, 0% 35%, 100% 0%, 35% 70%, 50% 50%;
+    transform: rotate(6deg) scale(1.06);
   }
 }
 
+/* 動きを抑える端末でも、虹色の背景そのものは表示する */
 @media (prefers-reduced-motion: reduce) {
-  body.host-account-body .chat-page.chat-page-ai-responding {
+  body.host-account-body .chat-page.chat-page-ai-responding::before {
     animation: none !important;
   }
 }
