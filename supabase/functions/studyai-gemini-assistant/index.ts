@@ -28,7 +28,6 @@ async function trackedGeminiRequest(args: {
   let lastError: unknown = null;
   let lastProviderStatus: number | null = null;
   let lastErrorCode = Deno.env.get("GEMINI_API_KEY") ? "GEMINI_UPSTREAM_UNAVAILABLE" : "GEMINI_KEY_MISSING";
-  let groqAttempted = false;
   let activeProvider = "gemini";
   let finalModel = args.model;
 
@@ -179,7 +178,6 @@ async function trackedGeminiRequest(args: {
   const hasUnsupportedGroqInput = Boolean(args.imagePart) || Boolean((args.fileParts || []).length);
   if (groqApiKey && !hasUnsupportedGroqInput) {
     const groqModel = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
-    groqAttempted = true;
     activeProvider = "groq";
     finalModel = groqModel;
     const { data: reservation, error: reserveError } = await args.adminClient.rpc(
@@ -390,7 +388,6 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
-    const geminiApiKey = Deno.env.get("GEMINI_API_KEY")
     const geminiModel = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite"
 
     if (!supabaseUrl || !anonKey || !serviceRoleKey) {
