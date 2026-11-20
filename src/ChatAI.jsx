@@ -4502,7 +4502,7 @@ function ChatAI({
           }}>×</button>
         </div>
       )}
-      <form className="chat-input-area" onSubmit={handleSend}>
+      <form className="chat-input-area" onSubmit={handleSend} onPointerDown={() => document.dispatchEvent(new Event("studyai:hide-navigation"))}>
         <input ref={imageInputRef} className="chat-image-file-input" type="file" accept="image/*,.pdf,.txt,.md,.csv,application/pdf,text/plain,text/markdown,text/csv"
           onChange={async (event) => {
             const file = event.target.files?.[0]
