@@ -1799,3 +1799,26 @@ html body #root .chat-page.chat-page-ai-responding > .chat-messages > .chat-auro
   display: block !important;
   visibility: visible !important;
 }
+
+
+/* Compact AI shortcut pills on small screens without changing their actions. */
+@media (max-width: 520px) {
+  .chat-quick-section {
+    padding: 6px 10px 7px;
+  }
+  .chat-quick-heading {
+    margin-bottom: 6px;
+  }
+  .chat-quick-actions {
+    gap: 6px;
+    padding: 0 2px 2px;
+  }
+  .chat-quick-actions button {
+    padding: 7px 11px;
+    font-size: 11px;
+  }
+  .chat-input-area {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
