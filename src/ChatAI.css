@@ -1748,8 +1748,8 @@ html body #root .chat-page.chat-page-ai-responding > .chat-messages > .chat-auro
   display: block !important;
   z-index: 0 !important;
   pointer-events: none !important;
-  opacity: 0 !important;
-  visibility: hidden !important;
+  opacity: .78 !important;
+  visibility: visible !important;
   filter: blur(20px) saturate(1.55) !important;
   background:
     radial-gradient(ellipse 92% 46% at 0% 0%, rgba(255, 35, 132, .78) 0%, rgba(255, 35, 132, .28) 42%, transparent 78%),
@@ -1764,9 +1764,8 @@ html body #root .chat-page.chat-page-ai-responding > .chat-messages > .chat-auro
   transform: translate3d(0,0,0);
   transition: opacity .25s ease, visibility .25s ease !important;
 }
-.chat-page .chat-messages > .chat-aurora-layer.is-active,
-.chat-page.chat-page-ai-responding .chat-messages > .chat-aurora-layer {
-  opacity: .92 !important;
+.chat-page .chat-messages > .chat-aurora-layer {
+  opacity: .78 !important;
   visibility: visible !important;
   animation: studyAiTopFadeAurora 5.5s ease-in-out infinite alternate !important;
 }
