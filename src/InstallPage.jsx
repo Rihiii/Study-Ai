@@ -53,7 +53,7 @@ export default function InstallPage() {
       {installed ? <section style={card}><h2 style={{ color: '#167348' }}>🎉 インストール済みです！</h2><p style={{ color: '#365746' }}>ホーム画面のStudyAIアイコンから起動できます。</p></section> : <>
         {promptEvent && <section style={card}><h2 style={{ color: '#167348' }}>すぐに追加できます</h2><p style={{ color: '#365746' }}>この端末ではインストール機能を利用できます。</p><button style={button} onClick={runInstall}>StudyAIをインストール</button></section>}
         <section style={card}>
-          <h2 style={{ fontSize: 18, margin: '0 0 12px', color: '#167348' }}>{ios ? '🍎 iPhone・iPadで追加する方法' : android ? '🤖 Androidで追加する方法' : '💻 パソコンで追加する方法'}</h2>
+          <h2 style={{ fontSize: 18, margin: '0 0 12px', color: '#167348', WebkitTextFillColor: '#167348', opacity: 1, visibility: 'visible', background: 'none', filter: 'none' }}>{ios ? '🍎 iPhone・iPadで追加する方法' : android ? '🤖 Androidで追加する方法' : '💻 パソコンで追加する方法'}</h2>
           {ios ? <>
             <Step n="1">Safariでこのページを開きます。LINEなどのアプリ内ブラウザではなくSafariを使ってください。</Step>
             <Step n="2">画面下（または上）の共有ボタン □↑ をタップします。</Step>
