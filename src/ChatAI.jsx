@@ -962,6 +962,7 @@ function ChatAI({
   onBack,
   questions = [],
   studyRecords = [],
+  activeStudyQuestion = null,
   userId,
   onStudyRecordSaved,
 }) {
@@ -3134,6 +3135,76 @@ function ChatAI({
       let responseMessage
       let usedGeminiForUnknownPhrase = false
 
+      // 暗記モードで現在解いている問題へのヒント依頼は、共有された出題内容を最優先で参照する。
+      const isActiveStudyHintRequest =
+        Boolean(activeStudyQuestion?.question) &&
+        /今解いている問題|今解いてる問題|現在解いている問題|現在の問題|この問題のヒント|ヒントを教えて|ヒントちょうだい|ヒントください/.test(message)
+
+      if (isActiveStudyHintRequest) {
+        await showThinking(
+          '暗記モードの現在の問題を確認しています…',
+          'ChatAI.jsx → 現在の学習問題'
+        )
+
+        const activeQuestionPrompt =
+          'あなたはStudyAIの学習ヒント担当です。ユーザーが暗記モードで現在解いている問題についてヒントを求めています。必ず以下の現在の問題だけを対象に回答してください。' +
+          '\\n\\n【現在の問題】\\n' +
+          '問題文：' + String(activeStudyQuestion.question || '').slice(0, 1800) +
+          '\\nカテゴリー：' + String(activeStudyQuestion.category || '未分類') +
+          '\\n章：' + String(activeStudyQuestion.chapter || '未設定') +
+          '\\n問題形式：' + String(activeStudyQuestion.type || 'written') +
+          '\\n選択肢：' + (Array.isArray(activeStudyQuestion.options) ? activeStudyQuestion.options.join(' / ') : '') +
+          '\\n正解（ヒント作成の内部参考。ユーザーに直接明かさない）：' + String(activeStudyQuestion.answer || '').slice(0, 1000) +
+          '\\n解説（ヒント作成の内部参考）：' + String(activeStudyQuestion.explanation || '').slice(0, 1400) +
+          '\\n\\n【回答ルール】\\n' +
+          '・今の問題に直接関係するヒントだけを出す。別の問題を推測しない。\\n' +
+          '・最初は答えを明かさず、考える方向や注目する用語を短く示す。\\n' +
+          '・必要なら「ヒント1」「もう少しヒント」「最後のヒント」のように段階的に説明する。\\n' +
+          '・ユーザーが答えそのものを明確に求めた場合だけ、答えと理由を説明する。\\n' +
+          '・問題文が不足している場合は、勝手に補わずその旨を伝える。\\n\\n' +
+          'ユーザーの依頼：' + message
+
+        try {
+          const { data: hintResult, error: hintError } =
+            await supabase.functions.invoke('studyai-gemini-assistant', {
+              body: {
+                message: activeQuestionPrompt,
+                conversation: [],
+                allowLearning: false,
+              },
+            })
+
+          if (hintError) throw hintError
+          if (
+            !hintResult?.success ||
+            typeof hintResult.answer !== 'string' ||
+            !hintResult.answer.trim()
+          ) {
+            throw new Error(hintResult?.error || 'AIからヒントを取得できませんでした。')
+          }
+
+          responseMessage = {
+            role: 'ai',
+            text: '📘 【今解いている問題のヒント】\\n' + hintResult.answer.trim(),
+          }
+        } catch (hintError) {
+          console.warn('現在の問題のAIヒント取得に失敗。ローカルAIへ切り替えます:', hintError)
+          const localHint = generateResponse(activeQuestionPrompt, {
+            longTermMemory,
+            messages,
+          })
+          responseMessage = {
+            role: 'ai',
+            text: '📘 【今解いている問題のヒント】\\n' + localHint,
+          }
+        }
+      }
+
+      // ===================================
+      // 1. 最近の学習傾向分析
+      // ===================================
+
+      else if (isGeminiGenerationRequest && !isGeminiQuestionGenerationRequest) {
       // ===================================
       // 1. 最近の学習傾向分析
       // ===================================
