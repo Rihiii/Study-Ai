@@ -18,6 +18,15 @@ export default function StudyIcon({ name, variant = 'menu' }) {
       <defs>
         <linearGradient id={`study-icon-gradient-${name}-${variant}`} x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse">
           <stop stopColor="#8CF8BD"/><stop offset=".48" stopColor="#20B875"/><stop offset="1" stopColor="#08764D"/>
+          {variant === 'nav' && <>
+            <stop offset=".16" stopColor="#ff536f"/>
+            <stop offset=".32" stopColor="#ffbd45"/>
+            <stop offset=".48" stopColor="#ffe85b"/>
+            <stop offset=".64" stopColor="#4edb91"/>
+            <stop offset=".80" stopColor="#45c8ef"/>
+            <stop offset=".92" stopColor="#6979f5"/>
+            <stop offset="1" stopColor="#d66be8"/>
+          </>}
         </linearGradient>
         <filter id={`study-icon-glow-${name}-${variant}`} x="-60%" y="-60%" width="220%" height="220%">
           <feGaussianBlur stdDeviation="1.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
