@@ -4204,12 +4204,12 @@ function ChatAI({
         </div>
       </header>
 
-      <section className="chat-messages">
-        <div
-          className={`chat-aurora-layer${isSending ? ' is-active' : ''}`}
-          aria-hidden="true"
-        />
+      <div
+        className={`chat-fullscreen-aurora${isSending ? ' is-active' : ''}`}
+        aria-hidden="true"
+      />
 
+      <section className="chat-messages">
         {isLoadingMessages && (
           <p className="chat-loading">
             過去の会話を読み込んでいるよ... 🌱
