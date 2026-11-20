@@ -3272,3 +3272,54 @@ body.host-account-body .bottom-nav .nav-selection-glass {
     background: rgba(145, 151, 158, 0.18) !important;
   }
 }
+
+
+/* ChatGPT composer color match: translucent charcoal glass, not bright gray.
+   A restrained dark neutral tint keeps underlying page text visible. */
+.bottom-nav,
+body.host-account-body .bottom-nav {
+  background: rgba(38, 40, 44, 0.24) !important;
+  border-color: rgba(92, 96, 103, 0.28) !important;
+  box-shadow:
+    0 10px 30px rgba(18, 20, 24, 0.075),
+    0 2px 8px rgba(18, 20, 24, 0.035),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(115%) !important;
+  backdrop-filter: blur(24px) saturate(115%) !important;
+}
+
+.bottom-nav .nav-selection-glass,
+body.host-account-body .bottom-nav .nav-selection-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(48, 51, 56, 0.30),
+    rgba(58, 61, 67, 0.21)
+  ) !important;
+  border-color: rgba(105, 109, 116, 0.25) !important;
+  box-shadow:
+    0 3px 12px rgba(18, 20, 24, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(112%) !important;
+  backdrop-filter: blur(18px) saturate(112%) !important;
+}
+
+.bottom-nav.is-pressed .nav-selection-glass,
+.bottom-nav.is-dragging .nav-selection-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(52, 55, 61, 0.36),
+    rgba(63, 66, 72, 0.26)
+  ) !important;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-nav,
+  body.host-account-body .bottom-nav {
+    background: rgba(38, 40, 44, 0.38) !important;
+  }
+
+  .bottom-nav .nav-selection-glass,
+  body.host-account-body .bottom-nav .nav-selection-glass {
+    background: rgba(48, 51, 56, 0.38) !important;
+  }
+}
