@@ -4373,6 +4373,23 @@ function ChatAI({
             }
             onClick={() =>
               sendQuickMessage(
+                'このアプリの使い方を、StudyAIの操作ガイドに沿って説明して'
+              )
+            }
+            title="StudyAIの画面・操作方法をAIに聞く"
+          >
+            📘 このアプリの使い方
+          </button>
+
+          <button
+            type="button"
+            disabled={
+              isSending ||
+              isLoadingMessages ||
+              isLoadingMemory
+            }
+            onClick={() =>
+              sendQuickMessage(
                 '学習状況を分析して'
               )
             }
