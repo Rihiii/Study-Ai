@@ -217,8 +217,10 @@ function StudyMode({
   onAnswerSaved,
   onQuestionAsked,
   onToggleManualReview,
+  weakOnly = false,
+  onCurrentQuestionChange,
 }) {
-  const storageKey = `study-progress-${userId}`
+  const storageKey = `study-progress-${userId}${weakOnly ? '-weak' : ''}`
 
   // 前回の学習状態を読み込む
   const [savedProgress] = useState(() => {
@@ -454,6 +456,23 @@ function StudyMode({
   })
 
   const currentQuestion = studyQuestions[currentIndex]
+
+  // 現在の出題内容をアプリ全体へ共有し、AIアシスタントから参照できるようにする。
+  useEffect(() => {
+    if (!onCurrentQuestionChange) return
+    onCurrentQuestionChange(currentQuestion ? {
+      id: String(currentQuestion.cloudId || currentQuestion.id || ''),
+      question: String(currentQuestion.question || ''),
+      category: String(currentQuestion.category || '未分類'),
+      chapter: String(currentQuestion.chapter || ''),
+      type: String(currentQuestion.type || 'written'),
+      difficulty: String(currentQuestion.difficulty || 'normal'),
+      options: Array.isArray(currentQuestion.options) ? currentQuestion.options : [],
+      answer: String(currentQuestion.answer || ''),
+      explanation: String(currentQuestion.explanation || ''),
+    } : null)
+  }, [currentQuestion, onCurrentQuestionChange])
+
   const type = currentQuestion?.type || 'written'
   const orderedItems = type === 'ordering'
     ? (Array.isArray(currentAnswer.orderedItems) ? currentAnswer.orderedItems : [])
@@ -929,7 +948,7 @@ function StudyMode({
             ← 戻る
           </button>
 
-          <span>🌱 Study Mode</span>
+          <span>{weakOnly ? "🎯 Weak Practice" : "🌱 Study Mode"}</span>
         </header>
 
         <section className="study-card">
