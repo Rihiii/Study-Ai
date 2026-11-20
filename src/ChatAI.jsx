@@ -4270,15 +4270,6 @@ function ChatAI({
             あなた専用の学習アシスタント
           </span>
         </div>
-        <button
-          type="button"
-          className="chat-shortcut-toggle"
-          onClick={() => setIsShortcutsVisible((visible) => !visible)}
-          aria-expanded={isShortcutsVisible}
-          aria-controls="studyai-chat-shortcuts"
-        >
-          {isShortcutsVisible ? 'ショートカット ▾' : 'ショートカット ▴'}
-        </button>
       </header>
 
       <section className="chat-messages">
@@ -4355,7 +4346,7 @@ function ChatAI({
 
       </section>
 
-      <div id="studyai-chat-shortcuts" className={`chat-quick-section${isShortcutsVisible ? '' : ' is-hidden'}`} aria-hidden={!isShortcutsVisible}>
+      <div id="studyai-chat-shortcuts" className="chat-quick-section">
 
         <div className="chat-quick-heading">
           <span>✨ StudyAIでできること</span>
