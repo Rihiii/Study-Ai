@@ -27,10 +27,16 @@ async function trackedGeminiRequest(args: {
   const models = [...new Set([args.model, ...fallbackModels])];
   let lastError: unknown = null;
   let lastProviderStatus: number | null = null;
-  let lastErrorCode = "GEMINI_UPSTREAM_UNAVAILABLE";
+  let lastErrorCode = Deno.env.get("GEMINI_API_KEY") ? "GEMINI_UPSTREAM_UNAVAILABLE" : "GEMINI_KEY_MISSING";
+  let groqAttempted = false;
+  let activeProvider = "gemini";
+  let finalModel = args.model;
 
-  for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {
+  // Geminiキーが未設定でも、Groqが設定されていれば直接フォールバックできる。
+  for (let modelIndex = 0; modelIndex < models.length && Boolean(Deno.env.get("GEMINI_API_KEY")); modelIndex++) {
     const activeModel = models[modelIndex];
+    activeProvider = "gemini";
+    finalModel = activeModel;
     // 各モデルは1回ずつ試し、タイムアウト時は次のモデルへ素早く切り替える。
     // 最初のモデルだけ503などの一時エラーを1回再試行する。
     // タイムアウト時は待ち直さず、次のモデルへ切り替えて時間を節約する。
@@ -170,8 +176,12 @@ async function trackedGeminiRequest(args: {
   // Geminiの全モデルが一時的に利用できない場合のみ、テキスト入力をGroqへ切り替える。
   // 画像/PDFはGroqのこの経路では扱わず、誤ったテキスト化を避けるためGemini専用にする。
   const groqApiKey = Deno.env.get("GROQ_API_KEY");
-  if (groqApiKey && !args.imagePart && !(args.fileParts || []).length) {
+  const hasUnsupportedGroqInput = Boolean(args.imagePart) || Boolean((args.fileParts || []).length);
+  if (groqApiKey && !hasUnsupportedGroqInput) {
     const groqModel = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
+    groqAttempted = true;
+    activeProvider = "groq";
+    finalModel = groqModel;
     const { data: reservation, error: reserveError } = await args.adminClient.rpc(
       "reserve_gemini_api_request",
       {
@@ -298,24 +308,30 @@ async function trackedGeminiRequest(args: {
     }
   }
 
-  // GeminiとGroqが利用できない場合も例外で情報を失わず、呼び出し元へ構造化503を返す。
-  const failureCode = lastErrorCode === "TIMEOUT" || lastErrorCode === "NETWORK_ERROR"
-    ? lastErrorCode
-    : "GEMINI_UPSTREAM_UNAVAILABLE";
+  // 両プロバイダーが利用できない場合も、最後に失敗した原因を保持して返す。
+  if (!groqApiKey && !hasUnsupportedGroqInput) {
+    lastErrorCode = "GROQ_KEY_MISSING";
+  } else if (hasUnsupportedGroqInput) {
+    lastErrorCode = "GROQ_UNSUPPORTED_INPUT";
+  }
+  const failureStatus = lastProviderStatus === 429 ? 429 : 503;
   return {
     blocked: false,
     response: new Response(JSON.stringify({
-      error: "Gemini models were temporarily unavailable.",
-      code: "GEMINI_UPSTREAM_UNAVAILABLE",
-      failureCode,
+      error: "利用可能なAIプロバイダーから回答を取得できませんでした。",
+      code: "AI_PROVIDERS_UNAVAILABLE",
+      failureCode: lastErrorCode,
+      provider: activeProvider,
+      model: finalModel,
       providerStatus: lastProviderStatus,
       retryable: true,
     }), {
-      status: 503,
+      status: failureStatus,
       headers: { "Content-Type": "application/json" },
     }),
     quota: null,
-    model: null,
+    model: finalModel,
+    provider: activeProvider,
   };
 }
 
@@ -594,10 +610,6 @@ Deno.serve(async (req) => {
 
     // 説明せよ問題専用モード。キーワードの有無に関係なく毎回採点・解説する。
     if (body?.mode === "explanation_grade") {
-      if (!geminiApiKey) {
-        return jsonResponse({ error: "GEMINI_API_KEY is not configured." }, 503)
-      }
-
       const question = typeof body?.question === "string" ? body.question.slice(0, 1800) : ""
       const referenceAnswer = typeof body?.referenceAnswer === "string" ? body.referenceAnswer.slice(0, 1800) : ""
       const explanation = typeof body?.explanation === "string" ? body.explanation.slice(0, 1800) : ""
@@ -686,10 +698,12 @@ Deno.serve(async (req) => {
 
         if (!gradingResponse.ok) {
           const providerError = await gradingResponse.text()
-          let providerCode = "GEMINI_PROVIDER_ERROR"
+          let providerCode = "AI_PROVIDER_ERROR"
+          let providerFailureCode: string | null = null
           try {
             const parsedError = JSON.parse(providerError)
             providerCode = String(parsedError?.code || parsedError?.error?.status || parsedError?.error?.code || providerCode)
+            providerFailureCode = typeof parsedError?.failureCode === "string" ? parsedError.failureCode : null
           } catch { /* keep generic provider code */ }
           console.error("Gemini explanation grading provider error:", JSON.stringify({
             status: gradingResponse.status,
@@ -699,7 +713,8 @@ Deno.serve(async (req) => {
             model: geminiModel,
           }))
           const retryable = gradingResponse.status === 429 || gradingResponse.status >= 500
-          if (retryable && attempt < 2) {
+          // Gemini/Groqの全経路を試し終えた構造化エラーは再試行せず、追加消費を防ぐ。
+          if (retryable && !providerFailureCode && attempt < 2) {
             await new Promise((resolve) => setTimeout(resolve, 900))
             continue
           }
@@ -707,6 +722,7 @@ Deno.serve(async (req) => {
           return jsonResponse({
             error: "Gemini grading request failed.",
             code: providerCode,
+            failureCode: providerFailureCode,
             providerStatus: gradingResponse.status,
             retryable,
           }, responseStatus)
@@ -768,10 +784,6 @@ Deno.serve(async (req) => {
     // 保存済み問題がないときに呼び出す、学習問題の生成モード。
     // 問題生成は共有フレーズ辞書へ保存せず、その場限りの問題として返す。
     if (body?.mode === "generate_questions") {
-      if (!geminiApiKey) {
-        return jsonResponse({ error: "GEMINI_API_KEY is not configured.", code: "GEMINI_KEY_MISSING" }, 503)
-      }
-
       const subject = typeof body?.subject === "string" ? body.subject.trim().slice(0, 40) : "物理"
       const topic = typeof body?.topic === "string" ? body.topic.trim().slice(0, 80) : ""
       const requestedCount = Math.max(1, Math.min(5, Number(body?.count) || 3))
@@ -934,13 +946,6 @@ ${studyContext || "（なし）"}
           learned: false,
         })
       }
-    }
-
-    if (!geminiApiKey) {
-      return jsonResponse({
-        error: "GEMINI_API_KEY が Supabase Edge Function の Secrets に設定されていません。",
-        code: "GEMINI_KEY_MISSING",
-      }, 503)
     }
 
     const recentContext = conversation.map((item: any) =>
