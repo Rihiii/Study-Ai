@@ -1493,7 +1493,7 @@ body:has(.chat-page),
     radial-gradient(ellipse at 10% 90%, rgba(30,245,140,.98) 0%, transparent 60%),
     radial-gradient(ellipse at 90% 90%, rgba(35,175,255,.98) 0%, transparent 60%),
     radial-gradient(ellipse at 50% 50%, rgba(155,65,255,.96) 0%, transparent 62%) !important;
-  background-color: #030405 !important;
+  background-color: transparent !important;
   background-size: 160% 160% !important;
   filter: blur(18px) saturate(1.8) brightness(1.35) !important;
   transform: translateZ(0) !important;
