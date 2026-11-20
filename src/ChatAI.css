@@ -1419,3 +1419,51 @@ body:has(.chat-page),
     background-size: 190% 195%, 195% 190%, 190% 190%, 195% 190%, 195% 195%, 205% 195%, 100% 100%;
   }
 }
+
+
+/* Dedicated DOM aurora layer: independent of the section's black background,
+   host theme overrides, message bubbles, and pseudo-element cascade. */
+.chat-page .chat-messages {
+  position: relative !important;
+  isolation: isolate !important;
+  overflow-x: hidden !important;
+}
+.chat-page .chat-messages > .chat-aurora-layer {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  min-height: 100% !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  background:
+    radial-gradient(ellipse 80% 48% at 5% 8%, rgba(255, 35, 130, .95), transparent 72%),
+    radial-gradient(ellipse 82% 50% at 95% 12%, rgba(255, 145, 30, .92), transparent 72%),
+    radial-gradient(ellipse 76% 48% at 52% 0%, rgba(255, 225, 55, .82), transparent 74%),
+    radial-gradient(ellipse 84% 54% at 8% 92%, rgba(30, 240, 140, .92), transparent 72%),
+    radial-gradient(ellipse 82% 54% at 95% 88%, rgba(35, 175, 255, .95), transparent 72%),
+    radial-gradient(ellipse 90% 62% at 50% 52%, rgba(155, 65, 255, .92), transparent 74%) !important;
+  background-size: 180% 180% !important;
+  background-position: 0% 0% !important;
+  filter: blur(28px) saturate(1.7) brightness(1.2) !important;
+  transition: opacity .2s ease !important;
+}
+.chat-page.chat-page-ai-responding .chat-messages > .chat-aurora-layer {
+  opacity: 1 !important;
+  animation: studyAiAuroraRealLayer 5s ease-in-out infinite alternate,
+             studyAiAuroraRealHue 8s linear infinite !important;
+}
+.chat-page .chat-messages > :not(.chat-aurora-layer) {
+  position: relative !important;
+  z-index: 1 !important;
+}
+@keyframes studyAiAuroraRealLayer {
+  0% { transform: translate3d(-7%, -4%, 0) scale(1.08); background-position: 0% 0%; }
+  50% { transform: translate3d(5%, 3%, 0) scale(1.2); background-position: 60% 55%; }
+  100% { transform: translate3d(-3%, 6%, 0) scale(1.12); background-position: 100% 90%; }
+}
+@keyframes studyAiAuroraRealHue {
+  from { filter: blur(28px) saturate(1.7) brightness(1.2) hue-rotate(0deg); }
+  to { filter: blur(28px) saturate(2) brightness(1.35) hue-rotate(360deg); }
+}
