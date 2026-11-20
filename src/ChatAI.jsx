@@ -2956,6 +2956,12 @@ function ChatAI({
         lowerMessage.includes('説明') ||
         lowerMessage.includes('教えて')
 
+      // 「AIに生成して」という明示指示は、ローカルの問題検索や
+      // 通常の回答生成よりGeminiへの生成依頼を優先する。
+      const isGeminiGenerationRequest =
+        /ai(?:に|で).{0,24}生成(?:して|する|してください|してほしい|して欲しい)?/i.test(message) ||
+        /生成(?:して|してください|してほしい|して欲しい).{0,16}gemini/i.test(message)
+
       const isRecentTrendRequest =
         isLearningTrendRequest(message)
 
@@ -3108,7 +3114,68 @@ function ChatAI({
       // 1. 最近の学習傾向分析
       // ===================================
 
-      if (imageToSend) {
+      if (isGeminiGenerationRequest) {
+        await showThinking(
+          'Geminiに生成を依頼しています…',
+          'ChatAI.jsx → Supabase Edge Function → Gemini'
+        )
+
+        const safeConversation = messages
+          .slice(-6)
+          .filter((item) =>
+            item?.role === 'user' || item?.role === 'ai' || item?.role === 'assistant'
+          )
+          .map((item) => ({
+            role: item.role,
+            text: String(item.text || '').slice(0, 500),
+          }))
+          .filter((item) =>
+            item.text &&
+            !/\\b[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}\\b/.test(item.text) &&
+            !/(?:password|パスワード|暗証番号)\\s*[:：=]?\\s*\\S+/i.test(item.text) &&
+            !/\\b\\d{10,}\\b/.test(item.text)
+          )
+
+        try {
+          const { data: generationResult, error: generationError } =
+            await supabase.functions.invoke('studyai-gemini-assistant', {
+              body: {
+                message,
+                conversation: safeConversation,
+                allowLearning: false,
+              },
+            })
+
+          if (generationError) throw generationError
+          if (
+            !generationResult?.success ||
+            typeof generationResult.answer !== 'string' ||
+            !generationResult.answer.trim()
+          ) {
+            throw new Error(
+              generationResult?.error || 'Geminiから生成結果を取得できませんでした。'
+            )
+          }
+
+          responseMessage = {
+            role: 'ai',
+            text: generationResult.answer.trim(),
+          }
+          usedGeminiForUnknownPhrase = true
+
+          console.info('✨ 明示的なAI生成指示をGeminiで処理:', {
+            messageLength: message.length,
+            conversationCount: safeConversation.length,
+            cached: generationResult.cached === true,
+          })
+        } catch (generationError) {
+          console.error('明示的なGemini生成リクエストに失敗:', generationError)
+          responseMessage = {
+            role: 'ai',
+            text: 'Geminiに生成を依頼したけれど、今回は結果を取得できなかったよ。少し時間をおいて、もう一度「AIに生成して」と送ってね。ローカルの問題検索結果で代用せず、Geminiの応答を待つようにしているよ。',
+          }
+        }
+      } else if (imageToSend) {
         await showThinking('添付資料をGeminiに送信しています…', 'StudyAI → AIエンジン')
         const attachmentBody = imageToSend.kind === 'image'
           ? { image: { mimeType: imageToSend.mimeType, data: imageToSend.base64 } }
