@@ -15,6 +15,7 @@ import ChatAI from './ChatAI'
 import TemplateQuestions from './TemplateQuestions'
 import CapabilityDevelopmentCenter from './components/CapabilityDevelopmentCenter'
 import GeminiUsagePage from './components/GeminiUsagePage'
+import StudyIcon from './components/StudyIcon'
 import { analyzeImprovementObservations, buildImprovementProposal } from './ai/selfImprovement'
 import {
   analyzeJavaScript,
@@ -118,11 +119,11 @@ const buildWeakQuestions = (questions, progressMap, history = []) => {
 // ===================================
 function BottomNav({ page, navigateTo }) {
   const tabs = [
-    { id: 'home', icon: '⌂', label: 'ホーム' },
-    { id: 'list', icon: '📚', label: '問題' },
-    { id: 'study', icon: '🧠', label: '暗記' },
-    { id: 'weak', icon: '📕', label: '苦手' },
-    { id: 'mypage', icon: '👤', label: 'マイページ' },
+    { id: 'home', icon: 'home', label: 'ホーム' },
+    { id: 'list', icon: 'books', label: '問題' },
+    { id: 'study', icon: 'brain', label: '暗記' },
+    { id: 'weak', icon: 'chart', label: '苦手' },
+    { id: 'mypage', icon: 'user', label: 'マイページ' },
   ]
   const navRef = useRef(null)
   const glassRef = useRef(null)
@@ -283,7 +284,7 @@ function BottomNav({ page, navigateTo }) {
           onClick={() => navigateTo(tab.id)}
           aria-current={page === tab.id ? 'page' : undefined}
         >
-          <span className="nav-item-icon">{tab.icon}</span>
+          <span className="nav-item-icon"><StudyIcon name={tab.icon} variant="nav" /></span>
           <small>{tab.label}</small>
         </button>
       ))}
@@ -2755,7 +2756,7 @@ function App() {
                 className="menu-card register"
                 onClick={() => navigateTo('register')}
               >
-                <span className="menu-icon">✏️</span>
+                <span className="menu-icon"><StudyIcon name="pencil" /></span>
                 <span className="menu-title">問題を登録</span>
                 <span className="menu-description">
                   自分の問題を追加する
@@ -2767,7 +2768,7 @@ function App() {
                 className="menu-card register"
                 onClick={() => navigateTo('bulk')}
               >
-                <span className="menu-icon">📋</span>
+                <span className="menu-icon"><StudyIcon name="clipboard" /></span>
                 <span className="menu-title">まとめて登録</span>
                 <span className="menu-description">
                   複数の問題を一気に追加
@@ -2779,7 +2780,7 @@ function App() {
                 className="menu-card memorize"
                 onClick={() => navigateTo('study')}
               >
-                <span className="menu-icon">🧠</span>
+                <span className="menu-icon"><StudyIcon name="brain" /></span>
                 <span className="menu-title">暗記する</span>
                 <span className="menu-description">
                   登録した問題を解く
@@ -2791,7 +2792,7 @@ function App() {
                 className="menu-card question-list"
                 onClick={() => navigateTo('list')}
               >
-                <span className="menu-icon">📖</span>
+                <span className="menu-icon"><StudyIcon name="book" /></span>
                 <span className="menu-title">問題一覧</span>
                 <span className="menu-description">
                   登録した問題を確認
@@ -2803,7 +2804,7 @@ function App() {
                 className="menu-card question-list"
                 onClick={() => navigateTo('weak')}
               >
-                <span className="menu-icon">📕</span>
+                <span className="menu-icon"><StudyIcon name="chart" /></span>
                 <span className="menu-title">苦手分野</span>
                 <span className="menu-description">
                   間違えた問題を復習する
@@ -2815,7 +2816,7 @@ function App() {
                 className="menu-card question-list"
                 onClick={() => navigateTo('templates')}
               >
-                <span className="menu-icon">📚</span>
+                <span className="menu-icon"><StudyIcon name="books" /></span>
                 <span className="menu-title">テンプレ問題</span>
                 <span className="menu-description">
                   収録された問題を追加する
@@ -2827,7 +2828,7 @@ function App() {
                 className="menu-card ai-menu"
                 onClick={() => navigateTo('aiGenerate')}
               >
-                <span className="menu-icon">🧠</span>
+                <span className="menu-icon"><StudyIcon name="brain" /></span>
                 <span className="menu-title">StudyAIに問題を作ってもらう</span>
                 <span className="menu-description">
                   写真・PDF・資料から問題を自動生成
@@ -2839,7 +2840,7 @@ function App() {
                 className="menu-card ai-menu"
                 onClick={() => navigateTo('ai')}
               >
-                <span className="menu-icon">✨</span>
+                <span className="menu-icon"><StudyIcon name="sparkle" /></span>
                 <span className="menu-title">AIアシスタント</span>
                 <span className="menu-description">
                   AIに質問・相談する
@@ -2852,7 +2853,7 @@ function App() {
                   className="menu-card host-report-menu"
                   onClick={() => navigateTo('aiReports')}
                 >
-                  <span className="menu-icon">🧾</span>
+                  <span className="menu-icon"><StudyIcon name="report" /></span>
                   <span className="menu-title">AI報告</span>
                   <span className="menu-description">
                     AIが知らないフレーズを確認
@@ -2866,7 +2867,7 @@ function App() {
                   className="menu-card host-report-menu"
                   onClick={() => navigateTo('selfImprovement')}
                 >
-                  <span className="menu-icon">🌱</span>
+                  <span className="menu-icon"><StudyIcon name="sprout" /></span>
                   <span className="menu-title">自己改善分析</span>
                   <span className="menu-description">
                     AIの弱点を分析して改善案を確認
@@ -2880,7 +2881,7 @@ function App() {
                   className="menu-card host-report-menu"
                   onClick={() => navigateTo('geminiUsage')}
                 >
-                  <span className="menu-icon">📊</span>
+                  <span className="menu-icon"><StudyIcon name="chart" /></span>
                   <span className="menu-title">AI API管理</span>
                   <span className="menu-description">
                     使用回数・残量・エラーを確認
