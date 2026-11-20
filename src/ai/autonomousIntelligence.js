@@ -27,6 +27,10 @@ const STUDY_INTENT_MARKERS = [
   'とは', 'って何', 'とは何', '何ですか', '何か', '意味',
   'なぜ', 'どうして', '仕組み', '理由', '説明して', '教えて',
   '解説して', '違い', '比較', 'まとめて', '覚え方',
+  'の働き', 'の役割', 'の特徴', 'の構造', 'の流れ',
+  'の原因', 'の結果', 'の計算', '計算方法', '求め方',
+  'どう求める', 'について', '要点', '定義', '分類',
+  'どのように', '何が起こる', 'なぜ起こる',
 ]
 const NON_STUDY_MARKERS = [
   '問題を出して', 'クイズを出して', '何問', '採点して',
@@ -87,6 +91,18 @@ function isStudyQuestion(query) {
   if (text.length < 4 || text.length > 500) return false
   if (containsSensitivePattern(text)) return false
   if (NON_STUDY_MARKERS.some((marker) => text.includes(marker))) return false
+
+  // StudyAI自身の開発相談・設定相談を、教科学習メモとして誤保存しない。
+  const selfDevelopmentMarkers = [
+    'StudyAI', '自己開発', 'アプリ', 'コード', 'プログラム',
+    'API', 'GitHub', 'Supabase', 'Gemini', 'OpenAI',
+    'デプロイ', '実装', 'アップデート', 'バグ',
+  ]
+  if (selfDevelopmentMarkers.some((marker) => text.toLowerCase().includes(marker.toLowerCase()))) {
+    return false
+  }
+
+  // 「肝臓の働き」「腎臓のろ過の仕組み」など、短い単元名型の質問も拾う。
   return STUDY_INTENT_MARKERS.some((marker) => text.includes(marker))
 }
 
@@ -316,6 +332,22 @@ export function runAutonomousIntelligenceSelfTests() {
       run: () => extractAutonomousKnowledgeCandidate({
         userMessage: '光合成とは何ですか？',
         assistantMessage: GENERIC_ANSWER_MARKERS[0],
+      }) === null,
+      expected: true,
+    },
+    {
+      name: '短い単元名型の学習質問を候補にする',
+      run: () => Boolean(extractAutonomousKnowledgeCandidate({
+        userMessage: '肝臓の働きについて',
+        assistantMessage: '肝臓は、栄養分の貯蔵や有害物質の分解、胆汁の生成などを行う臓器です。小腸で吸収された栄養分を受け取り、体内で利用しやすい形に変えたり、必要に応じて蓄えたりします。さらにアンモニアを尿素に変える働きもあります。',
+      })),
+      expected: true,
+    },
+    {
+      name: 'StudyAIの開発相談を教科学習メモにしない',
+      run: () => extractAutonomousKnowledgeCandidate({
+        userMessage: 'StudyAIの自己開発機能を強化する方法を教えて',
+        assistantMessage: '自己開発機能を強化するには、学習データの管理や安全なテスト環境、改善履歴の記録などを組み合わせる必要があります。この内容はアプリ開発に関する相談なので、教科学習の個人メモとして自動保存しません。',
       }) === null,
       expected: true,
     },
