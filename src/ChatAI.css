@@ -888,3 +888,178 @@ body:has(.chat-page),
     animation: studyChatAuroraHue 18s linear infinite !important;
   }
 }
+
+
+/* ===== Final palette: true black surfaces + vivid violet/green accents ===== */
+.chat-page,
+.chat-page .chat-header,
+.chat-page .chat-messages,
+.chat-page .chat-quick-section,
+.chat-page .chat-input-area,
+.chat-page .chat-image-preview {
+  background: #030405 !important;
+  background-color: #030405 !important;
+  color: #f5f6fa !important;
+  border-color: #252a33 !important;
+}
+
+/* Header and top controls */
+.chat-page .chat-header-info strong,
+.chat-page .chat-quick-heading {
+  color: #bd83ff !important;
+  -webkit-text-fill-color: #bd83ff !important;
+}
+.chat-page .chat-header-info span {
+  color: #f0f1f5 !important;
+}
+.chat-page .chat-back,
+.chat-page .chat-avatar,
+.chat-page .chat-small-avatar {
+  background: #10131a !important;
+  color: #bd83ff !important;
+  border: 1px solid #343044 !important;
+}
+
+/* Quick shortcut bar: remove the entire light panel, not only its buttons */
+.chat-page .chat-quick-section {
+  border-top: 1px solid #252a33 !important;
+  border-bottom: 1px solid #252a33 !important;
+  box-shadow: none !important;
+}
+.chat-page .chat-quick-actions {
+  background: transparent !important;
+  scrollbar-color: #39e69a #090b10;
+}
+.chat-page .chat-quick-actions button {
+  background: #10131a !important;
+  color: #c994ff !important;
+  border: 1px solid #7542ad !important;
+  box-shadow: 0 0 0 1px rgba(189,131,255,.08) inset !important;
+}
+.chat-page .chat-quick-actions button:nth-child(even) {
+  color: #62f0b0 !important;
+  border-color: #168d62 !important;
+}
+.chat-page .chat-quick-actions button:hover:not(:disabled) {
+  background: #191322 !important;
+}
+.chat-page .chat-quick-actions button:disabled {
+  opacity: .58 !important;
+}
+
+/* Composer / shortcut controls at the bottom */
+.chat-page .chat-input-area {
+  border-top: 1px solid #252a33 !important;
+  box-shadow: none !important;
+}
+.chat-page .chat-input-area input,
+.chat-page .chat-input-area textarea {
+  background: #10131a !important;
+  color: #f5f6fa !important;
+  border: 1px solid #41404f !important;
+  caret-color: #62f0b0 !important;
+}
+.chat-page .chat-input-area input::placeholder,
+.chat-page .chat-input-area textarea::placeholder {
+  color: #9da3b1 !important;
+}
+.chat-page .chat-input-area button,
+.chat-page .chat-input-area .chat-attach-button {
+  background: #171020 !important;
+  color: #c994ff !important;
+  border: 1px solid #7542ad !important;
+}
+.chat-page .chat-input-area button:last-child {
+  background: #103324 !important;
+  color: #62f0b0 !important;
+  border-color: #168d62 !important;
+}
+.chat-page .chat-image-preview,
+.chat-page .chat-thinking-file {
+  background: #090b10 !important;
+  color: #aeb5c2 !important;
+}
+
+/* Question cards and every nested block stay dark, including host-specific styles */
+.chat-page .ai-question-card,
+.chat-page .ai-question-card > *,
+.chat-page .ai-question-card div,
+.chat-page .ai-question-card p,
+.chat-page .ai-question-card label,
+.chat-page .ai-question-card section {
+  background-color: #10131a !important;
+  color: #f3f5fa !important;
+  border-color: #353b49 !important;
+}
+.chat-page .ai-question-card {
+  background: #10131a !important;
+  border: 1px solid #3c4352 !important;
+  box-shadow: 0 8px 26px rgba(0,0,0,.38) !important;
+}
+.chat-page .ai-question-number {
+  color: #c994ff !important;
+  border-color: #7542ad !important;
+}
+.chat-page .ai-question-category {
+  color: #62f0b0 !important;
+}
+.chat-page .ai-question-text,
+.chat-page .ai-question-hint {
+  color: #f3f5fa !important;
+}
+.chat-page .ai-question-option {
+  background: #191e29 !important;
+  color: #f3f5fa !important;
+  border: 1px solid #485164 !important;
+}
+.chat-page .ai-question-option.selected {
+  background: #251633 !important;
+  border-color: #bd83ff !important;
+  color: #e7d1ff !important;
+}
+.chat-page .ai-question-option.correct,
+.chat-page .ai-answer-result.correct {
+  background: #103324 !important;
+  border-color: #39e69a !important;
+  color: #aaffd7 !important;
+}
+.chat-page .ai-question-option.incorrect,
+.chat-page .ai-answer-result.incorrect {
+  background: #35191f !important;
+  border-color: #ff7185 !important;
+  color: #ffdce2 !important;
+}
+.chat-page .ai-answer-button {
+  background: linear-gradient(110deg,#8e42e8,#b56cff) !important;
+  color: #fff !important;
+  border: 1px solid #c994ff !important;
+}
+.chat-page .ai-written-input,
+.chat-page .ai-question-card input,
+.chat-page .ai-question-card textarea {
+  background: #090c12 !important;
+  color: #f5f6fa !important;
+  border: 1px solid #4a5363 !important;
+  caret-color: #62f0b0 !important;
+}
+.chat-page .ai-explanation {
+  background: #111a17 !important;
+  color: #e8fff4 !important;
+  border: 1px solid #168d62 !important;
+}
+.chat-page .ai-explanation strong {
+  color: #62f0b0 !important;
+}
+
+/* Chat bubbles use dark surfaces with readable accent borders */
+.chat-page .chat-message.ai .chat-bubble,
+.chat-page .chat-thinking-bubble {
+  background: #10131a !important;
+  color: #f3f5fa !important;
+  border-color: #168d62 !important;
+}
+.chat-page .chat-message.user .chat-bubble {
+  background: #171020 !important;
+  color: #f5edff !important;
+  border-color: #7542ad !important;
+}
