@@ -3829,3 +3829,141 @@ body:not(.host-account-body) .bottom-nav .nav-item.active small {
     animation: none !important;
   }
 }
+
+
+/* Host account AI chat: override legacy lavender theme rules.
+   Keep the AI chat black just like regular accounts; use vivid violet/green accents. */
+body.host-account-body .chat-page,
+body.host-account-body .chat-page .chat-header,
+body.host-account-body .chat-page .chat-messages,
+body.host-account-body .chat-page .chat-quick-section,
+body.host-account-body .chat-page .chat-input-area,
+body.host-account-body .chat-page .chat-image-preview {
+  background: #030405 !important;
+  background-color: #030405 !important;
+  color: #f5f6fa !important;
+  border-color: #252a33 !important;
+}
+
+/* Question card: remove the lavender surface and restore readable text contrast. */
+body.host-account-body .chat-page .ai-question-card,
+body.host-account-body .chat-page .ai-question-card > div,
+body.host-account-body .chat-page .ai-question-card > p,
+body.host-account-body .chat-page .ai-question-card .ai-question-number,
+body.host-account-body .chat-page .ai-question-card .ai-question-category,
+body.host-account-body .chat-page .ai-question-card .ai-question-text,
+body.host-account-body .chat-page .ai-question-card .ai-question-hint,
+body.host-account-body .chat-page .ai-question-card .ai-question-options,
+body.host-account-body .chat-page .ai-question-card .ai-answer-result,
+body.host-account-body .chat-page .ai-question-card .ai-explanation {
+  background-color: #10131a !important;
+  color: #f5f6fa !important;
+  border-color: #3b4352 !important;
+}
+body.host-account-body .chat-page .ai-question-card {
+  background: #10131a !important;
+  border: 1px solid #3b4352 !important;
+  box-shadow: 0 8px 26px rgba(0,0,0,.38) !important;
+}
+body.host-account-body .chat-page .ai-question-number {
+  color: #c994ff !important;
+}
+body.host-account-body .chat-page .ai-question-category {
+  color: #62f0b0 !important;
+}
+body.host-account-body .chat-page .ai-question-text,
+body.host-account-body .chat-page .ai-question-hint {
+  color: #f5f6fa !important;
+}
+body.host-account-body .chat-page .ai-question-option {
+  background: #191e29 !important;
+  color: #f5f6fa !important;
+  border: 1px solid #485164 !important;
+}
+body.host-account-body .chat-page .ai-question-option.selected {
+  background: #251633 !important;
+  border-color: #bd83ff !important;
+  color: #ead8ff !important;
+}
+body.host-account-body .chat-page .ai-question-option.correct,
+body.host-account-body .chat-page .ai-answer-result.correct {
+  background: #103324 !important;
+  border-color: #39e69a !important;
+  color: #aaffd7 !important;
+}
+body.host-account-body .chat-page .ai-question-option.incorrect,
+body.host-account-body .chat-page .ai-answer-result.incorrect {
+  background: #35191f !important;
+  border-color: #ff7185 !important;
+  color: #ffdce2 !important;
+}
+body.host-account-body .chat-page .ai-written-input,
+body.host-account-body .chat-page .ai-question-card input,
+body.host-account-body .chat-page .ai-question-card textarea {
+  background: #090c12 !important;
+  color: #f5f6fa !important;
+  border: 1px solid #4a5363 !important;
+  caret-color: #62f0b0 !important;
+}
+body.host-account-body .chat-page .ai-explanation {
+  background: #111a17 !important;
+  color: #e8fff4 !important;
+  border: 1px solid #168d62 !important;
+}
+body.host-account-body .chat-page .ai-explanation strong {
+  color: #62f0b0 !important;
+}
+
+/* The shortcut strip and composer must never fall back to the host's lavender UI. */
+body.host-account-body .chat-page .chat-quick-section {
+  border-top: 1px solid #252a33 !important;
+  border-bottom: 1px solid #252a33 !important;
+  box-shadow: none !important;
+}
+body.host-account-body .chat-page .chat-quick-heading {
+  color: #c994ff !important;
+}
+body.host-account-body .chat-page .chat-quick-actions {
+  background: transparent !important;
+}
+body.host-account-body .chat-page .chat-quick-actions button {
+  background: #10131a !important;
+  color: #c994ff !important;
+  border: 1px solid #7542ad !important;
+}
+body.host-account-body .chat-page .chat-quick-actions button:nth-child(even) {
+  color: #62f0b0 !important;
+  border-color: #168d62 !important;
+}
+body.host-account-body .chat-page .chat-input-area {
+  border-top: 1px solid #252a33 !important;
+  box-shadow: none !important;
+}
+body.host-account-body .chat-page .chat-input-area input,
+body.host-account-body .chat-page .chat-input-area textarea {
+  background: #10131a !important;
+  color: #f5f6fa !important;
+  border: 1px solid #41404f !important;
+  caret-color: #62f0b0 !important;
+}
+body.host-account-body .chat-page .chat-input-area input::placeholder,
+body.host-account-body .chat-page .chat-input-area textarea::placeholder {
+  color: #9da3b1 !important;
+}
+body.host-account-body .chat-page .chat-input-area button,
+body.host-account-body .chat-page .chat-input-area .chat-attach-button {
+  background: #171020 !important;
+  color: #c994ff !important;
+  border: 1px solid #7542ad !important;
+}
+body.host-account-body .chat-page .chat-input-area button:last-child {
+  background: #103324 !important;
+  color: #62f0b0 !important;
+  border-color: #168d62 !important;
+}
+body.host-account-body .chat-page .chat-header-info strong {
+  color: #c994ff !important;
+}
+body.host-account-body .chat-page .chat-header-info span {
+  color: #f0f1f5 !important;
+}
