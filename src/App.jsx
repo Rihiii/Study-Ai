@@ -1330,6 +1330,7 @@ function App() {
       list: 1,
       study: 2,
       weak: 3,
+      weakStudy: 4,
       mypage: 4,
       register: 5,
       bulk: 6,
@@ -1363,6 +1364,7 @@ function App() {
 
   const [questionProgress, setQuestionProgress] = useState({})
   const [weakQuestions, setWeakQuestions] = useState([])
+  const [activeStudyQuestion, setActiveStudyQuestion] = useState(null)
 
   const [studyRecords, setStudyRecords] = useState([])
   const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
@@ -2522,6 +2524,7 @@ function App() {
       <ChatAI
         questions={questions}
         studyRecords={studyRecords}
+        activeStudyQuestion={activeStudyQuestion}
         userId={session.user.id}
         onStudyRecordSaved={() => {
           setStudyRecordsVersion((prev) => prev + 1)
@@ -2584,6 +2587,7 @@ function App() {
         onAnswerSaved={handleAnswerSaved}
         onQuestionAsked={handleQuestionAsked}
         onToggleManualReview={handleToggleManualReview}
+        onCurrentQuestionChange={setActiveStudyQuestion}
       />
     )
   }
@@ -2596,6 +2600,27 @@ function App() {
       <WeakQuestions
         questions={weakQuestions}
         onBack={() => navigateTo('home')}
+        onStartPractice={() => navigateTo('weakStudy')}
+      />
+    )
+  }
+
+  // ---------------------------------
+  // 苦手問題だけを解く
+  // ---------------------------------
+  else if (page === 'weakStudy') {
+    pageContent = (
+      <StudyMode
+        key="weak-study-mode"
+        questions={weakQuestions}
+        questionProgress={questionProgress}
+        userId={session.user.id}
+        weakOnly
+        onBack={() => navigateTo('weak')}
+        onAnswerSaved={handleAnswerSaved}
+        onQuestionAsked={handleQuestionAsked}
+        onToggleManualReview={handleToggleManualReview}
+        onCurrentQuestionChange={setActiveStudyQuestion}
       />
     )
   }
