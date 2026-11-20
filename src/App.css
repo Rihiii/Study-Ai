@@ -3687,73 +3687,51 @@ body.host-account-body .bottom-nav.is-dragging .nav-selection-glass {
 }
 
 
-/* Host-only rainbow liquid-glass selection texture.
-   The moving gradient is confined to the currently selected navigation pill. */
-@keyframes hostRainbowTextureFlow {
-  0% {
-    background-position: 0% 50%;
-    filter: hue-rotate(0deg) saturate(1.12) brightness(1);
-  }
-  50% {
-    background-position: 100% 50%;
-    filter: hue-rotate(18deg) saturate(1.28) brightness(1.07);
-  }
-  100% {
-    background-position: 200% 50%;
-    filter: hue-rotate(0deg) saturate(1.12) brightness(1);
-  }
+/* Host-only rainbow texture on the ENTIRE bottom navigation dock.
+   Keep the selected-tab glass pill neutral gray; it is not the texture target. */
+@keyframes hostRainbowDockTexture {
+  0% { background-position: 0% 50%; filter: saturate(1.08) brightness(1); }
+  50% { background-position: 100% 50%; filter: saturate(1.24) brightness(1.06); }
+  100% { background-position: 200% 50%; filter: saturate(1.08) brightness(1); }
 }
-
-@keyframes hostRainbowTextureShine {
-  0%, 100% { opacity: .28; transform: translateX(-35%); }
-  50% { opacity: .62; transform: translateX(35%); }
-}
-
-body.host-account-body .bottom-nav .nav-selection-glass {
+body.host-account-body .bottom-nav {
   background:
-    linear-gradient(
-      112deg,
-      rgba(255, 112, 164, .56) 0%,
-      rgba(255, 190, 105, .55) 16%,
-      rgba(255, 239, 125, .54) 31%,
-      rgba(126, 224, 166, .54) 46%,
-      rgba(105, 195, 255, .56) 62%,
-      rgba(166, 142, 255, .58) 78%,
-      rgba(255, 139, 218, .56) 100%
-    ) !important;
-  background-size: 220% 100% !important;
-  border: 1px solid rgba(255, 255, 255, .72) !important;
+    linear-gradient(112deg,
+      rgba(255,112,164,.38) 0%,
+      rgba(255,190,105,.36) 16%,
+      rgba(255,239,125,.34) 31%,
+      rgba(126,224,166,.35) 46%,
+      rgba(105,195,255,.38) 62%,
+      rgba(166,142,255,.39) 78%,
+      rgba(255,139,218,.38) 100%),
+    radial-gradient(ellipse at 18% 0%, rgba(255,255,255,.20), transparent 58%) !important;
+  background-size: 240% 100%, 100% 100% !important;
+  animation: hostRainbowDockTexture 10s linear infinite !important;
+  border: 1px solid rgba(255,255,255,.48) !important;
   box-shadow:
-    0 3px 15px rgba(150, 105, 220, .20),
-    0 0 12px rgba(255, 170, 220, .14),
-    inset 0 1px 0 rgba(255, 255, 255, .62) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(165%);
-  backdrop-filter: blur(20px) saturate(165%);
-  animation:
-    navSlimeIdle 4.8s ease-in-out infinite,
-    hostRainbowTextureFlow 8s linear infinite !important;
-  will-change: background-position, filter, border-radius;
+    0 11px 30px rgba(100,75,140,.14),
+    0 2px 8px rgba(0,0,0,.06),
+    inset 0 1px 0 rgba(255,255,255,.30),
+    inset 0 -1px 0 rgba(20,22,26,.08) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(145%) !important;
+  backdrop-filter: blur(28px) saturate(145%) !important;
 }
-
+/* Restore the original neutral selection ring. */
+body.host-account-body .bottom-nav .nav-selection-glass {
+  background: linear-gradient(145deg, rgba(24,26,30,.42), rgba(38,40,45,.31)) !important;
+  border: 1px solid rgba(155,159,167,.27) !important;
+  box-shadow: 0 3px 12px rgba(0,0,0,.09), inset 0 1px 0 rgba(255,255,255,.20) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(120%) !important;
+  backdrop-filter: blur(20px) saturate(120%) !important;
+  animation: navSlimeIdle 4.8s ease-in-out infinite !important;
+}
 body.host-account-body .bottom-nav.is-pressed .nav-selection-glass,
 body.host-account-body .bottom-nav.is-dragging .nav-selection-glass {
-  background:
-    linear-gradient(
-      112deg,
-      rgba(255, 112, 164, .68) 0%,
-      rgba(255, 190, 105, .66) 16%,
-      rgba(255, 239, 125, .64) 31%,
-      rgba(126, 224, 166, .64) 46%,
-      rgba(105, 195, 255, .67) 62%,
-      rgba(166, 142, 255, .68) 78%,
-      rgba(255, 139, 218, .66) 100%
-    ) !important;
-  background-size: 220% 100% !important;
+  background: linear-gradient(145deg, rgba(20,22,26,.48), rgba(34,36,41,.36)) !important;
 }
-
 @media (prefers-reduced-motion: reduce) {
-  body.host-account-body .bottom-nav .nav-selection-glass {
+  body.host-account-body .bottom-nav {
     animation: none !important;
-    background-position: 50% 50% !important;
+    background-position: 50% 50%, 0 0 !important;
   }
 }
