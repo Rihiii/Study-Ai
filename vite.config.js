@@ -20,7 +20,7 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
-            src: '/studyai-logo.svg?v=20261120',
+            src: '/studyai-logo.svg?v=20261121',
             sizes: 'any',
             type: 'image/svg+xml',
             purpose: 'any maskable',
