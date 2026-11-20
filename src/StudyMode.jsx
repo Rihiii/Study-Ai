@@ -956,7 +956,7 @@ function StudyMode({
             STUDY SETTINGS
           </p>
 
-          <h2>今日の暗記メニュー</h2>
+          <h2>{weakOnly ? '苦手問題を復習しよう！' : '今日の暗記メニュー'}</h2>
           <p>自分に合った学習内容を選ぼう！</p>
 
           {/* 出題数 */}
