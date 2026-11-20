@@ -1467,3 +1467,49 @@ body:has(.chat-page),
   from { filter: blur(28px) saturate(1.7) brightness(1.2) hue-rotate(0deg); }
   to { filter: blur(28px) saturate(2) brightness(1.35) hue-rotate(360deg); }
 }
+
+
+/* Aurora overlay v2: independent of flex item painting and background cascade. */
+.chat-page .chat-messages {
+  position: relative !important;
+  isolation: isolate !important;
+  background: #030405 !important;
+}
+.chat-page .chat-messages > .chat-aurora-layer {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  display: block !important;
+  background:
+    radial-gradient(ellipse at 10% 10%, rgba(255,35,125,.98) 0%, transparent 58%),
+    radial-gradient(ellipse at 90% 12%, rgba(255,145,30,.96) 0%, transparent 58%),
+    radial-gradient(ellipse at 50% 0%, rgba(255,225,55,.88) 0%, transparent 58%),
+    radial-gradient(ellipse at 10% 90%, rgba(30,245,140,.98) 0%, transparent 60%),
+    radial-gradient(ellipse at 90% 90%, rgba(35,175,255,.98) 0%, transparent 60%),
+    radial-gradient(ellipse at 50% 50%, rgba(155,65,255,.96) 0%, transparent 62%) !important;
+  background-color: #030405 !important;
+  background-size: 160% 160% !important;
+  filter: blur(18px) saturate(1.8) brightness(1.35) !important;
+  transform: translateZ(0) !important;
+  transition: opacity .2s ease, visibility .2s ease !important;
+}
+.chat-page .chat-messages > .chat-aurora-layer.is-active {
+  opacity: .92 !important;
+  visibility: visible !important;
+  animation: studyAuroraOverlayDrift 4s ease-in-out infinite alternate !important;
+}
+.chat-page .chat-messages > :not(.chat-aurora-layer) {
+  position: relative !important;
+  z-index: 1 !important;
+}
+@keyframes studyAuroraOverlayDrift {
+  0% { transform: translate3d(-4%,-2%,0) scale(1.06); filter: blur(18px) saturate(1.7) brightness(1.25) hue-rotate(0deg); }
+  50% { transform: translate3d(3%,2%,0) scale(1.14); filter: blur(22px) saturate(2) brightness(1.5) hue-rotate(120deg); }
+  100% { transform: translate3d(-2%,4%,0) scale(1.08); filter: blur(18px) saturate(1.9) brightness(1.4) hue-rotate(240deg); }
+}
