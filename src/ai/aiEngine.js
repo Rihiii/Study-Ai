@@ -34,6 +34,48 @@ export function normalizeText(message) {
 
 // 記述問題の正解表記に付いた略称・補足（例：甲状腺刺激ホルモン（TSH））を
 // 別表記としても認める。括弧内外のどちらかが一致すれば正解とする。
+// 計算問題向け：数値が一致していれば、単位の書き忘れだけは不正解にしない。
+// 正解側に単位が明記されている場合、回答に単位があるなら単位も一致させる。
+export function isCalculationAnswerCorrect(userAnswer, correctAnswer) {
+  const normalize = (value) => String(value ?? '')
+    .normalize('NFKC')
+    .trim()
+    .replace(/，/g, ',')
+    .replace(/\s+/g, '');
+
+  const extract = (value) => {
+    const normalized = normalize(value)
+      .replace(/^(?:約|およそ|ほぼ|答えは)/, '')
+      .replace(/[。．]$/, '');
+    const match = normalized.match(/[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?/);
+    if (!match) return null;
+
+    const number = Number(match[0].replace(/,/g, ''));
+    if (!Number.isFinite(number)) return null;
+
+    const unit = normalized
+      .slice(match.index + match[0].length)
+      .replace(/^[=＝:：]/, '')
+      .replace(/[。．,，]/g, '');
+
+    return { number, unit };
+  };
+
+  const expected = extract(correctAnswer);
+  const actual = extract(userAnswer);
+
+  // 正解に単位がない通常の数値記述や、数値を抽出できない回答には適用しない。
+  if (!expected || !actual || !expected.unit) return false;
+
+  const sameNumber = Math.abs(actual.number - expected.number) <=
+    Math.max(1, Math.abs(expected.number)) * 1e-9;
+  if (!sameNumber) return false;
+
+  // 単位を書き忘れた場合は数値一致で正解。
+  // 単位を記入した場合は、誤った単位を正解扱いしない。
+  return !actual.unit || actual.unit === expected.unit;
+}
+
 export function isWrittenAnswerCorrect(userAnswer, correctAnswer) {
   const normalizeForComparison = (value) =>
     String(value ?? '')
