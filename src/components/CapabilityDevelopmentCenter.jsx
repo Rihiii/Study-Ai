@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabase'
-import { runStudyAISkillSelfTests } from '../ai/studyaiSkills'
-import { askGeminiMentor, challengeGeminiMentorLesson, generateGeminiMentorImprovementPlan, listGeminiMentorLessons, reviewGeminiMentorLesson } from '../ai/geminiMentor'
+import { adoptStudyAISkillProposal, loadActiveStudyAISkills, runStudyAISkillSelfTests } from '../ai/studyaiSkills'
+import { askGeminiMentor, challengeGeminiMentorLesson, generateGeminiMentorImprovementPlan, listGeminiMentorLessons, reviewGeminiMentorLesson, generateGeminiSkillProposal } from '../ai/geminiMentor'
 import {
   runCodeGenerationSelfTests,
   validateGeneratedCode,
@@ -48,6 +48,10 @@ export default function CapabilityDevelopmentCenter({
   const [mentorOutcomes, setMentorOutcomes] = useState({})
   const [activeSkills, setActiveSkills] = useState([])
   const [skillRegistryError, setSkillRegistryError] = useState('')
+  const [skillProposalLoading, setSkillProposalLoading] = useState(false)
+  const [skillProposalResult, setSkillProposalResult] = useState(null)
+  const [skillProposalError, setSkillProposalError] = useState('')
+  const [skillAdopting, setSkillAdopting] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -63,13 +67,12 @@ export default function CapabilityDevelopmentCenter({
     let cancelled = false
     const loadActiveSkills = async () => {
       setSkillRegistryError('')
-      const { data, error } = await supabase.rpc('list_active_studyai_skills')
-      if (cancelled) return
-      if (error) {
-        setSkillRegistryError(error.message || '登録済みスキルを取得できませんでした。')
-        return
+      try {
+        const data = await loadActiveStudyAISkills({ forceRefresh: true })
+        if (!cancelled) setActiveSkills(Array.isArray(data) ? data : [])
+      } catch (error) {
+        if (!cancelled) setSkillRegistryError(error.message || '登録済みスキルを取得できませんでした。')
       }
-      setActiveSkills(Array.isArray(data) ? data : [])
     }
     loadActiveSkills()
     return () => { cancelled = true }
@@ -98,6 +101,46 @@ export default function CapabilityDevelopmentCenter({
       setMentorError(error.message || 'Geminiへの相談に失敗しました。')
     } finally {
       setMentorLoading(false)
+    }
+  }
+
+  const requestNewSkill = async () => {
+    if (skillProposalLoading) return
+    setSkillProposalLoading(true)
+    setSkillProposalError('')
+    setSkillProposalResult(null)
+    try {
+      const diagnostics = [
+        'StudyAIの自己改善診断から、新しい小規模スキルを1つ考案してください。',
+        '改善候補: ' + proposals.length + '件',
+        '改善候補の概要: ' + proposals.slice(0, 10).map((item) => [item.title, item.summary].filter(Boolean).join(' / ')).join(' | '),
+        '既存の教え: ' + mentorLessons.slice(0, 8).map((item) => item.title + ' / ' + (item.lesson?.lesson || '')).join(' | '),
+        '既存の獲得スキル: ' + activeSkills.map((item) => item.skill_key + ' / ' + item.title).join(' | '),
+        '制約: phrase_response形式のみ。安全で狭い発火条件を設け、正例と負例を含むテストを作る。既存スキルと重複させない。',
+      ].join('\\n')
+      const result = await generateGeminiSkillProposal(diagnostics)
+      setSkillProposalResult(result)
+    } catch (error) {
+      setSkillProposalError(error.message || '新しいスキルの生成・検証に失敗しました。')
+    } finally {
+      setSkillProposalLoading(false)
+    }
+  }
+
+  const adoptTestedSkill = async () => {
+    const proposalId = skillProposalResult?.proposal?.id
+    if (!proposalId || skillProposalResult?.testReport?.passed !== true || skillAdopting) return
+    setSkillAdopting(true)
+    setSkillProposalError('')
+    try {
+      await adoptStudyAISkillProposal(proposalId)
+      const refreshed = await loadActiveStudyAISkills({ forceRefresh: true })
+      setActiveSkills(refreshed)
+      setSkillProposalResult((current) => current ? { ...current, adopted: true } : current)
+    } catch (error) {
+      setSkillProposalError(error.message || 'スキルの正式採用に失敗しました。')
+    } finally {
+      setSkillAdopting(false)
     }
   }
 
@@ -301,6 +344,45 @@ export default function CapabilityDevelopmentCenter({
           })}
           {mentorLessons.length === 0 && <p style={{ fontSize: 13 }}>まだGeminiからの教えはありません。上のボタンから最初の指導を受けられます。</p>}
         </div>
+      </section>
+
+      <section style={{ margin: '16px 0', padding: 16, border: '1px solid #cfe8d8', borderRadius: 16, background: 'rgba(238, 250, 242, 0.55)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div>
+            <strong>🌱 Geminiによる新しい能力の開発</strong>
+            <p style={{ margin: '6px 0', fontSize: 13 }}>改善記録をもとにスキルを考案し、サーバー側の独立テストを通過したものだけ採用候補にします。</p>
+          </div>
+          <button type="button" onClick={requestNewSkill} disabled={skillProposalLoading} className="capability-center-primary">
+            {skillProposalLoading ? '新しい能力を考案・検証中...' : 'AIに新しい能力を開発させる'}
+          </button>
+        </div>
+        {skillProposalError && <p role="alert" style={{ color: '#b42318', fontSize: 13 }}>{skillProposalError}</p>}
+        {skillProposalResult?.proposal && (
+          <article style={{ marginTop: 12, padding: 13, borderRadius: 12, background: '#fff', border: '1px solid #dce9df' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+              <strong>{skillProposalResult.proposal.title}</strong>
+              <span>{skillProposalResult.adopted ? '正式採用済み' : skillProposalResult.testReport?.passed ? '独立テスト合格' : 'テスト不合格'}</span>
+            </div>
+            <p>{skillProposalResult.proposal.description}</p>
+            <small>キー: {skillProposalResult.proposal.skill_key} ・ モデル: {skillProposalResult.model}</small>
+            <p style={{ margin: '8px 0', fontSize: 13 }}>
+              テスト結果：{skillProposalResult.testReport?.passedCount ?? 0}/{skillProposalResult.testReport?.total ?? 0} 件成功
+            </p>
+            {Array.isArray(skillProposalResult.testReport?.results) && (
+              <ul style={{ margin: '6px 0', paddingLeft: 20, fontSize: 12 }}>
+                {skillProposalResult.testReport.results.map((item, index) => (
+                  <li key={index}>{item.passed ? '✓' : '×'} {item.name}</li>
+                ))}
+              </ul>
+            )}
+            {skillProposalResult.testReport?.passed === true && !skillProposalResult.adopted && (
+              <button type="button" onClick={adoptTestedSkill} disabled={skillAdopting} className="capability-center-primary">
+                {skillAdopting ? '正式採用中...' : 'テスト合格した能力をStudyAIに採用する'}
+              </button>
+            )}
+            {skillProposalResult.adopted && <p style={{ color: '#16834a', fontSize: 13 }}>採用した能力は独自COREで利用されます。</p>}
+          </article>
+        )}
       </section>
 
       <section style={{ margin: '16px 0', padding: 16, border: '1px solid #dce9df', borderRadius: 16, background: '#fff' }}>
