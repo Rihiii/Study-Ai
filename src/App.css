@@ -4366,3 +4366,51 @@ body .bottom-nav.ai-dark-nav.ai-nav-auto-hidden {
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+
+/* 2026-11-21 修正：入力欄をナビ直上まで下げ、AIナビの寸法を共通ナビと完全統一 */
+.app.ai-page {
+  height: calc(100dvh - 70px - env(safe-area-inset-bottom)) !important;
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.app.ai-page .chat-page {
+  height: 100% !important;
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.app.ai-page .chat-input-area {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+  margin-bottom: 0 !important;
+  transform: translateY(0) !important;
+}
+
+/* 共通 .bottom-nav の最終寸法をPortal上のAIナビにも適用 */
+body .bottom-nav.ai-dark-nav {
+  position: fixed !important;
+  inset: auto 12px calc(-3px + env(safe-area-inset-bottom)) !important;
+  width: min(calc(100% - 24px), 456px) !important;
+  max-width: 456px !important;
+  height: 66px !important;
+  min-height: 66px !important;
+  max-height: 66px !important;
+  margin: 0 auto !important;
+  padding: 6px 8px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+@media (max-width: 360px) {
+  body .bottom-nav.ai-dark-nav {
+    inset-inline: 8px !important;
+    width: calc(100% - 16px) !important;
+    height: 62px !important;
+    min-height: 62px !important;
+    max-height: 62px !important;
+  }
+}
