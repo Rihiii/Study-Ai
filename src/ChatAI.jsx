@@ -3229,9 +3229,9 @@ function ChatAI({
           }))
           .filter((item) =>
             item.text &&
-            !/\\b[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}\\b/.test(item.text) &&
+            !/\b[\w.+-]+@[\w.-]+\\.[a-zA-Z]{2,}\b/.test(item.text) &&
             !/(?:password|パスワード|暗証番号)\\s*[:：=]?\\s*\\S+/i.test(item.text) &&
-            !/\\b\\d{10,}\\b/.test(item.text)
+            !/\b\d{10,}\b/.test(item.text)
           )
 
         try {
@@ -3300,8 +3300,8 @@ function ChatAI({
           .slice(-6)
           .filter((item) =>
             typeof item?.text === 'string' &&
-            !/[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}/.test(item.text) &&
-            !/\\b\\d{10,}\\b/.test(item.text)
+            !/[\w.+-]+@[\w.-]+\\.[a-zA-Z]{2,}/.test(item.text) &&
+            !/\b\d{10,}\b/.test(item.text)
           )
           .map((item) => ({
             role: item.role === 'ai' ? 'ai' : 'user',
