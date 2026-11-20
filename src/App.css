@@ -4201,3 +4201,32 @@ body.host-account-body #root .bottom-nav::after {
 .app.ai-page .chat-input-area {
   margin-bottom: 78px !important;
 }
+
+
+/* Final AI composer spacing: move the input dock a little farther above
+   the navigation and give its container enough room to remain distinct. */
+.app.ai-page .chat-input-area {
+  width: 100% !important;
+  min-height: 108px !important;
+  box-sizing: border-box !important;
+  margin-bottom: 88px !important;
+  padding: 14px 14px 18px !important;
+  align-items: center !important;
+}
+
+/* Keep the quick-action strip compact so more conversation remains visible. */
+.app.ai-page .chat-quick-section {
+  flex: 0 0 auto !important;
+  padding: 6px 10px 7px !important;
+}
+.app.ai-page .chat-quick-heading {
+  margin-bottom: 6px !important;
+}
+.app.ai-page .chat-quick-actions {
+  gap: 6px !important;
+  padding: 0 2px 2px !important;
+}
+.app.ai-page .chat-quick-actions button {
+  padding: 7px 11px !important;
+  font-size: 11px !important;
+}
