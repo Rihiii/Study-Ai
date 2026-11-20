@@ -3323,3 +3323,43 @@ body.host-account-body .bottom-nav .nav-selection-glass {
     background: rgba(48, 51, 56, 0.38) !important;
   }
 }
+
+
+/* Apply the ChatGPT-composer glass to the WHOLE bottom dock.
+   The active-tab ring is intentionally transparent so it does not look like
+   the only tinted part of the navigation bar. */
+.bottom-nav,
+body.host-account-body .bottom-nav {
+  background: rgba(32, 34, 38, 0.42) !important;
+  border: 1px solid rgba(110, 114, 122, 0.30) !important;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.17) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(118%) !important;
+  backdrop-filter: blur(26px) saturate(118%) !important;
+}
+
+/* No separate colored capsule: the same glass treatment spans the full bar. */
+.bottom-nav .nav-selection-glass,
+body.host-account-body .bottom-nav .nav-selection-glass {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.bottom-nav.is-pressed .nav-selection-glass,
+.bottom-nav.is-dragging .nav-selection-glass {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-nav,
+  body.host-account-body .bottom-nav {
+    background: rgba(32, 34, 38, 0.62) !important;
+  }
+}
