@@ -399,12 +399,11 @@ body.host-account-body .chat-robot-icon {
 }
 
 
-/* ホストアカウント限定：思考中の虹色は会話欄だけに表示 */
+/* 思考中の虹色オーロラ：会話欄の独立レイヤーだけに表示 */
 body.host-account-body .chat-page {
   background: #fff !important;
 }
 
-/* ヘッダー・ショートカット・入力欄は常に白 */
 body.host-account-body .chat-page .chat-header,
 body.host-account-body .chat-page .chat-quick-section,
 body.host-account-body .chat-page .chat-input-area {
@@ -413,34 +412,41 @@ body.host-account-body .chat-page .chat-input-area {
   backdrop-filter: none !important;
 }
 
-/* 会話欄は通常白。思考中だけ上側に虹色を表示 */
 body.host-account-body .chat-page .chat-messages {
   position: relative;
   isolation: isolate;
   background: #fff !important;
-  transition: background-color .25s ease;
+  overflow-y: auto;
 }
 
-body.host-account-body .chat-page.chat-page-ai-responding .chat-messages {
-  background-color: #fff !important;
+/* 背景色をスクロール内容から分離し、常に会話欄の上部に固定 */
+body.host-account-body .chat-page.chat-page-ai-responding .chat-messages::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100%;
   background-image:
     linear-gradient(
       to bottom,
-      rgba(255, 255, 255, 0) 0%,
-      rgba(255, 255, 255, .04) 25%,
-      rgba(255, 255, 255, .42) 57%,
+      rgba(255,255,255,0) 0%,
+      rgba(255,255,255,.02) 27%,
+      rgba(255,255,255,.38) 58%,
+      rgba(255,255,255,.88) 82%,
       #fff 100%
     ),
-    radial-gradient(ellipse 78% 54% at 12% 4%, rgba(255, 55, 130, .62) 0%, transparent 100%),
-    radial-gradient(ellipse 82% 58% at 88% 2%, rgba(255, 160, 45, .58) 0%, transparent 100%),
-    radial-gradient(ellipse 86% 58% at 50% 0%, rgba(42, 220, 150, .48) 0%, transparent 100%),
-    radial-gradient(ellipse 78% 55% at 28% 12%, rgba(55, 125, 255, .52) 0%, transparent 100%),
-    radial-gradient(ellipse 76% 54% at 78% 16%, rgba(170, 75, 255, .48) 0%, transparent 100%);
-  background-size: 100% 100%, 150% 145%, 155% 150%, 150% 145%, 160% 150%, 155% 150%;
+    radial-gradient(ellipse 90% 48% at 8% 0%, rgba(255, 55, 130, .72) 0%, transparent 100%),
+    radial-gradient(ellipse 90% 52% at 92% 0%, rgba(255, 160, 45, .68) 0%, transparent 100%),
+    radial-gradient(ellipse 95% 52% at 50% 0%, rgba(42, 220, 150, .58) 0%, transparent 100%),
+    radial-gradient(ellipse 88% 48% at 28% 8%, rgba(55, 125, 255, .62) 0%, transparent 100%),
+    radial-gradient(ellipse 88% 48% at 78% 10%, rgba(170, 75, 255, .58) 0%, transparent 100%);
+  background-size: 100% 100%, 160% 130%, 160% 130%, 160% 130%, 165% 135%, 165% 135%;
   background-position: 50% 0%, 0% 0%, 100% 0%, 50% 0%, 15% 0%, 85% 0%;
   background-repeat: no-repeat;
-  background-attachment: local;
-  animation: hostChatRainbowDrift 10s ease-in-out infinite alternate;
+  animation: hostChatRainbowDrift 9s ease-in-out infinite alternate;
 }
 
 body.host-account-body .chat-page.chat-page-ai-responding .chat-messages > * {
@@ -448,9 +454,8 @@ body.host-account-body .chat-page.chat-page-ai-responding .chat-messages > * {
   z-index: 1;
 }
 
-/* 思考中の吹き出しは白地でも読みやすいデザインに */
 body.host-account-body .chat-page.chat-page-ai-responding .chat-thinking-bubble {
-  background: rgba(255, 255, 255, .92) !important;
+  background: rgba(255, 255, 255, .94) !important;
   border: 1px solid rgba(130, 100, 190, .2) !important;
   color: #35234f !important;
   box-shadow: 0 5px 24px rgba(92, 65, 150, .12);
@@ -465,7 +470,7 @@ body.host-account-body .chat-page.chat-page-ai-responding .chat-thinking-file {
     background-position: 50% 0%, 0% 0%, 100% 0%, 50% 0%, 15% 0%, 85% 0%;
   }
   50% {
-    background-position: 50% 0%, 28% 12%, 72% 8%, 58% 5%, 42% 10%, 58% 4%;
+    background-position: 50% 0%, 28% 10%, 72% 8%, 58% 5%, 42% 10%, 58% 4%;
   }
   100% {
     background-position: 50% 0%, 55% 0%, 45% 0%, 65% 8%, 75% 0%, 25% 10%;
@@ -473,7 +478,7 @@ body.host-account-body .chat-page.chat-page-ai-responding .chat-thinking-file {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.host-account-body .chat-page.chat-page-ai-responding .chat-messages {
+  body.host-account-body .chat-page.chat-page-ai-responding .chat-messages::before {
     animation: none !important;
   }
 }
