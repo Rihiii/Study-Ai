@@ -3649,7 +3649,7 @@ function ChatAI({
               '答えは自分の言葉で文章にして入力してね！'
           } else if (foundQuestions.some((question) => question.generatedBy === 'gemini')) {
             resultText =
-              `保存済みの問題が見つからなかったので、Geminiが物理「${foundQuestions[0]?.chapter || '学習中の単元'}」の問題を新しく作成したよ！🤖🌱\n` +
+              `保存済みの問題が見つからなかったので、Geminiが${foundQuestions[0]?.category || '指定教科'}「${foundQuestions[0]?.chapter || '学習中の単元'}」の問題を新しく作成したよ！🤖🌱\n` +
               `今回は${foundQuestions.length}問だよ。答えは文章で入力してね！`
           } else if (isWeaknessReview) {
             resultText =
