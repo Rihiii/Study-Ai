@@ -1367,3 +1367,55 @@ body:has(.chat-page),
 .chat-page {
   -webkit-text-size-adjust: 100% !important;
 }
+
+
+/* ===== FINAL FIX: aurora is the conversation pane's OWN background =====
+   Earlier versions painted the aurora on pseudo-elements behind message cards.
+   Put the animated gradients directly on .chat-messages so the entire chat
+   conversation area (including the empty space between bubbles) lights up. */
+.chat-page .chat-messages {
+  background-color: #030405 !important;
+  background-image: none !important;
+  background-repeat: no-repeat !important;
+  background-attachment: local !important;
+  animation: none !important;
+}
+.chat-page.chat-page-ai-responding .chat-messages {
+  background-color: #030405 !important;
+  background-image:
+    radial-gradient(ellipse 95% 58% at 0% 0%, rgba(255, 35, 135, .82) 0%, transparent 72%),
+    radial-gradient(ellipse 92% 62% at 100% 0%, rgba(255, 145, 35, .78) 0%, transparent 72%),
+    radial-gradient(ellipse 90% 58% at 52% 0%, rgba(255, 225, 55, .62) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 66% at 0% 100%, rgba(35, 235, 145, .78) 0%, transparent 72%),
+    radial-gradient(ellipse 95% 66% at 100% 100%, rgba(35, 175, 255, .82) 0%, transparent 72%),
+    radial-gradient(ellipse 105% 72% at 50% 52%, rgba(155, 75, 255, .78) 0%, transparent 74%),
+    #030405 !important;
+  background-size: 180% 180%, 180% 180%, 175% 175%, 185% 185%, 185% 185%, 190% 190%, 100% 100% !important;
+  background-position: 0% 0%, 100% 0%, 50% 0%, 0% 100%, 100% 100%, 50% 50%, 50% 50% !important;
+  animation: studyConversationPaneAurora 6s ease-in-out infinite alternate !important;
+  background-blend-mode: screen, screen, screen, screen, screen, screen, normal !important;
+}
+/* The old pseudo-element overlays are intentionally disabled to avoid layering
+   conflicts; the direct background above is the single source of the aurora. */
+.chat-page .chat-messages::before {
+  content: none !important;
+  display: none !important;
+}
+.chat-page.chat-page-ai-responding .chat-messages > * {
+  position: relative !important;
+  z-index: auto !important;
+}
+@keyframes studyConversationPaneAurora {
+  0% {
+    background-position: 0% 0%, 100% 0%, 50% 0%, 0% 100%, 100% 100%, 50% 50%, 50% 50%;
+    background-size: 180% 180%, 180% 180%, 175% 175%, 185% 185%, 185% 185%, 190% 190%, 100% 100%;
+  }
+  50% {
+    background-position: 65% 35%, 30% 25%, 75% 35%, 60% 35%, 35% 45%, 80% 65%, 50% 50%;
+    background-size: 220% 210%, 215% 205%, 205% 195%, 220% 210%, 215% 205%, 225% 215%, 100% 100%;
+  }
+  100% {
+    background-position: 100% 70%, 0% 75%, 20% 65%, 100% 0%, 0% 15%, 15% 5%, 50% 50%;
+    background-size: 190% 195%, 195% 190%, 190% 190%, 195% 190%, 195% 195%, 205% 195%, 100% 100%;
+  }
+}
