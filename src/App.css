@@ -3609,3 +3609,36 @@ body.host-account-body .bottom-nav.is-dragging .nav-selection-glass {
     rgba(105, 69, 159, 0.44)
   ) !important;
 }
+
+
+/* Host account brand tint: recolor the StudyAI illustration textures,
+   not the bottom navigation glass. Regular accounts remain green. */
+body.host-account-body .menu-icon {
+  background:
+    radial-gradient(circle at 34% 24%,
+      rgba(255,255,255,.99) 0%,
+      rgba(245,238,255,.96) 58%,
+      rgba(226,210,250,.94) 100%) !important;
+  border-color: rgba(139, 92, 246, .28) !important;
+  box-shadow:
+    0 7px 18px rgba(91, 33, 182, .13),
+    inset 0 1px 0 rgba(255,255,255,.98) !important;
+}
+body.host-account-body .study-icon defs linearGradient stop:nth-child(1) {
+  stop-color: #E9D5FF !important;
+}
+body.host-account-body .study-icon defs linearGradient stop:nth-child(2) {
+  stop-color: #A78BFA !important;
+}
+body.host-account-body .study-icon defs linearGradient stop:nth-child(3) {
+  stop-color: #6D28D9 !important;
+}
+body.host-account-body .study-icon-orbit {
+  stroke: rgba(139, 92, 246, .24) !important;
+}
+body.host-account-body .nav-item-icon .study-icon {
+  filter: drop-shadow(0 1px 4px rgba(109, 40, 217, .16));
+}
+body.host-account-body .nav-item.active .nav-item-icon .study-icon {
+  filter: drop-shadow(0 2px 6px rgba(109, 40, 217, .34));
+}
