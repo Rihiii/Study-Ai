@@ -191,6 +191,12 @@ export default function GeminiUsagePage({ onBack }) {
         .gemini-usage-track { height:10px; border-radius:99px; background:#edf2ee; overflow:hidden; }
         .gemini-usage-fill { height:100%; border-radius:99px; background:linear-gradient(90deg,#42a66b,#167a49); transition:width .25s ease; }
         .gemini-usage-meter-foot { color:#7a8980; font-size:10px; margin-top:6px; }
+        .gemini-usage-provider-card { border:1px solid #e5eee8; border-radius:14px; padding:13px; margin:10px 0; background:#fbfdfb; }
+        .gemini-usage-provider-card-head { display:flex; justify-content:space-between; gap:10px; align-items:center; color:#28583e; margin-bottom:10px; }
+        .gemini-usage-provider-card-head b { font-size:15px; overflow-wrap:anywhere; }
+        .gemini-usage-provider-card-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+        .gemini-usage-provider-card-grid span { color:#718078; font-size:11px; }
+        .gemini-usage-provider-card-grid strong { display:block; color:#1c6942; font-size:16px; margin-top:3px; overflow-wrap:anywhere; }
         .gemini-usage-feature { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid #edf1ee; font-size:13px; }
         .gemini-usage-feature:last-child { border-bottom:0; }
         .gemini-usage-feature b { white-space:nowrap; color:#286746; }
@@ -334,6 +340,31 @@ export default function GeminiUsagePage({ onBack }) {
               </div>
             ))}
             <p className="gemini-usage-note">日次集計・リクエスト上限は日本時間の午前0:00に切り替わります。</p>
+          </section>
+
+          <section className="gemini-usage-section">
+            <h3>プロバイダー別トークン使用量（本日）</h3>
+            {(summary.providers || []).length === 0 ? (
+              <p className="gemini-usage-note">本日のトークン利用記録はまだありません。</p>
+            ) : (summary.providers || []).map((provider) => {
+              const minuteProvider = (summary.minute_providers || []).find((item) => item.provider === provider.provider) || {}
+              const label = provider.provider === 'groq' ? 'Groq' : 'Gemini'
+              return (
+                <article className="gemini-usage-provider-card" key={provider.provider}>
+                  <div className="gemini-usage-provider-card-head">
+                    <strong>{label}</strong>
+                    <b>{number(provider.total_tokens)} tokens</b>
+                  </div>
+                  <div className="gemini-usage-provider-card-grid">
+                    <span>入力<strong>{number(provider.input_tokens)}</strong></span>
+                    <span>出力<strong>{number(provider.output_tokens)}</strong></span>
+                    <span>直近1分<strong>{number(minuteProvider.total_tokens)} tokens</strong></span>
+                    <span>本日<strong>{number(provider.requests)} 回</strong></span>
+                  </div>
+                </article>
+              )
+            })}
+            <p className="gemini-usage-note">トークン数はStudyAI経由の実測値を集計しています。Groqの公式利用枠・残量はプランやアカウントで異なるため、Groq ConsoleのLimits画面を基準にしてください。</p>
           </section>
 
           <section className="gemini-usage-section">
