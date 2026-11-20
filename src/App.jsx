@@ -138,7 +138,8 @@ function BottomNav({ page, navigateTo }) {
   const [isAutoHidden, setIsAutoHidden] = useState(false)
 
   // AIチャット画面だけでナビゲーションを自動収納する。
-  // nav自体のtransformやレイアウト寸法には触れず、CSSのtranslateで退避させる。
+  // ナビゲーションはdocument.bodyへPortal描画されるため、
+  // CSS側では#rootを前提にせずbody直下を対象にする。
   useEffect(() => {
     if (page !== 'ai') {
       setIsAutoHidden(false)
@@ -168,15 +169,13 @@ function BottomNav({ page, navigateTo }) {
       }
     }
 
-    const handleKeyDown = () => {
-      scheduleAutoHide()
-    }
+    const handleKeyDown = () => scheduleAutoHide()
 
     const handleTouchStart = (event) => {
       const touch = event.touches?.[0]
       if (!touch) return
       const viewportHeight = window.visualViewport?.height || window.innerHeight
-      touchStartY = touch.clientY >= viewportHeight - 34 ? touch.clientY : null
+      touchStartY = touch.clientY >= viewportHeight - 42 ? touch.clientY : null
     }
 
     const handleTouchMove = (event) => {
