@@ -413,10 +413,15 @@ body.host-account-body .chat-page .chat-input-area {
   backdrop-filter: none !important;
 }
 
-/* 会話欄の上側に虹色、下側へ向かって自然に白へ溶け込ませる */
+/* 会話欄は通常白。思考中だけ上側に虹色を表示 */
 body.host-account-body .chat-page .chat-messages {
   position: relative;
   isolation: isolate;
+  background: #fff !important;
+  transition: background-color .25s ease;
+}
+
+body.host-account-body .chat-page.chat-page-ai-responding .chat-messages {
   background-color: #fff !important;
   background-image:
     linear-gradient(
@@ -435,11 +440,6 @@ body.host-account-body .chat-page .chat-messages {
   background-position: 50% 0%, 0% 0%, 100% 0%, 50% 0%, 15% 0%, 85% 0%;
   background-repeat: no-repeat;
   background-attachment: local;
-  transition: background-color .25s ease;
-}
-
-/* 通常時は会話欄も白。思考中だけ虹色を有効化 */
-body.host-account-body .chat-page.chat-page-ai-responding .chat-messages {
   animation: hostChatRainbowDrift 10s ease-in-out infinite alternate;
 }
 
