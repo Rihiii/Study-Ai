@@ -4446,3 +4446,80 @@ body .bottom-nav.ai-dark-nav {
     transition: none !important;
   }
 }
+
+
+/* 2026-11-21: AI入力欄を画面幅いっぱいに戻し、さらに下へ配置 */
+.app.ai-page {
+  height: 100dvh !important;
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
+}
+.app.ai-page .chat-page {
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+.app.ai-page .chat-input-area {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  margin-left: calc((100% - 100vw) / 2) !important;
+  margin-right: 0 !important;
+  position: relative !important;
+  top: 16px !important;
+  transform: none !important;
+  border-radius: 0 !important;
+}
+
+/* ショートカットは見出しを残し、ボタン列だけを開閉する */
+html body #root .app.ai-page .chat-quick-section,
+html body #root .app.ai-page .chat-quick-section.is-hidden {
+  max-height: none !important;
+  min-height: 0 !important;
+  height: auto !important;
+  opacity: 1 !important;
+  overflow: visible !important;
+  transform: none !important;
+  padding: 6px 10px 7px !important;
+  border-top-width: 1px !important;
+  pointer-events: auto !important;
+  transition: none !important;
+}
+html body #root .app.ai-page .chat-quick-heading {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  min-height: 30px !important;
+}
+html body #root .app.ai-page .chat-quick-collapse-button {
+  display: inline-flex !important;
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  height: 28px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  border: 1px solid rgba(150, 160, 180, .35) !important;
+  border-radius: 9px !important;
+  background: rgba(255,255,255,.08) !important;
+  color: inherit !important;
+  font-size: 20px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+}
+html body #root .app.ai-page .chat-quick-actions {
+  max-height: 90px !important;
+  opacity: 1 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  transition: max-height 220ms ease, opacity 180ms ease, padding 220ms ease !important;
+}
+html body #root .app.ai-page .chat-quick-actions.is-hidden {
+  max-height: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
