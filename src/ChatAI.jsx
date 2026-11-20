@@ -4269,28 +4269,6 @@ function ChatAI({
         </div>
       </header>
 
-      {activeStudyQuestion?.question && (
-        <div
-          role="status"
-          style={{
-            margin: '8px 14px 0',
-            padding: '10px 13px',
-            borderRadius: '12px',
-            background: 'rgba(34, 170, 105, .10)',
-            border: '1px solid rgba(34, 170, 105, .24)',
-            color: 'var(--text-primary, #245b42)',
-            fontSize: '12px',
-            lineHeight: 1.55,
-          }}
-        >
-          <strong style={{ display: 'block', marginBottom: '3px' }}>🧠 暗記モードの現在の問題を認識中</strong>
-          <span>{String(activeStudyQuestion.question).slice(0, 110)}{String(activeStudyQuestion.question).length > 110 ? '…' : ''}</span>
-          <span style={{ display: 'block', opacity: .75, marginTop: '2px' }}>
-            {activeStudyQuestion.category || '未分類'}{activeStudyQuestion.chapter ? ' / ' + activeStudyQuestion.chapter : ''}
-          </span>
-        </div>
-      )}
-
       <section className="chat-messages">
         {isLoadingMessages && (
           <p className="chat-loading">
