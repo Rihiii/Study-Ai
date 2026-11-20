@@ -1794,3 +1794,9 @@ body:not(.host-account-body) .chat-page.chat-page-ai-responding .chat-messages {
   background-color: #030405 !important;
   background-image: none !important;
 }
+
+/* Re-enable the chat-only aurora layer over the old high-specificity hide rule. */
+html body #root .chat-page.chat-page-ai-responding > .chat-messages > .chat-aurora-layer {
+  display: block !important;
+  visibility: visible !important;
+}
