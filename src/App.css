@@ -4025,3 +4025,61 @@ body:not(.host-account-body) .chat-page.chat-page-ai-responding .chat-messages {
 .bottom-nav {
   bottom: calc(-3px + env(safe-area-inset-bottom)) !important;
 }
+
+
+/* AI chat keeps the shared bottom navigation visible. Reserve its full height
+   so the composer and message viewport finish above the dock. */
+.app.ai-page {
+  height: calc(100dvh - 70px - env(safe-area-inset-bottom)) !important;
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
+  overflow: hidden !important;
+}
+.app.ai-page > .page-transition {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+.app.ai-page .chat-page {
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.app.ai-page .chat-header {
+  flex: 0 0 auto !important;
+}
+.app.ai-page .chat-messages {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+.app.ai-page .chat-input-area {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+  padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
+}
+
+/* The navigation dock is black only while the AI chat route is active. */
+body #root .bottom-nav.ai-dark-nav {
+  background: #050505 !important;
+  border-top: 1px solid #242424 !important;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, .24) !important;
+}
+body #root .bottom-nav.ai-dark-nav .nav-item {
+  color: #858585 !important;
+}
+body #root .bottom-nav.ai-dark-nav .nav-item.active {
+  color: #ffffff !important;
+}
+body #root .bottom-nav.ai-dark-nav .nav-item.active small,
+body #root .bottom-nav.ai-dark-nav .nav-item.active .nav-item-icon {
+  color: #ffffff !important;
+}
+body #root .bottom-nav.ai-dark-nav .nav-selection-glass {
+  background: rgba(255, 255, 255, .13) !important;
+  border: 1px solid rgba(255, 255, 255, .12) !important;
+  box-shadow: none !important;
+}
