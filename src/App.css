@@ -4117,3 +4117,46 @@ body #root .bottom-nav.ai-dark-nav::after {
   background: #050505 !important;
   pointer-events: none;
 }
+
+
+/* AI chat layout: let the chat use the full viewport.
+   Dock the composer immediately above the fixed navigation instead of
+   shrinking the whole app by the navigation + safe-area height. */
+.app.ai-page {
+  height: 100dvh !important;
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
+  overflow: hidden !important;
+}
+.app.ai-page > .page-transition,
+.app.ai-page .chat-page {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+.app.ai-page .chat-page {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+.app.ai-page .chat-messages {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+.app.ai-page .chat-input-area {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+  margin-bottom: 66px !important;
+  padding-bottom: 10px !important;
+}
+
+/* The black navigation is the bottom dock for the composer. Its 66px height
+   is reserved only at the composer, keeping the message viewport as tall as possible. */
+body #root .bottom-nav.ai-dark-nav {
+  position: fixed !important;
+  bottom: 0 !important;
+  height: 66px !important;
+  box-sizing: border-box !important;
+}
