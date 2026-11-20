@@ -4005,3 +4005,9 @@ body:not(.host-account-body) .chat-page.chat-page-ai-responding .chat-messages {
     filter: saturate(1.65) brightness(1.1);
   }
 }
+
+
+/* Bottom dock: lower it to the safe-area floor. */
+.bottom-nav {
+  bottom: calc(0px + env(safe-area-inset-bottom)) !important;
+}
