@@ -98,3 +98,57 @@ export async function reviewGeminiMentorLesson(id, { status, critique = '', outc
   if (error) throw error
   return data
 }
+
+
+/**
+ * Geminiに安全な構造化スキル案を作らせ、DB側の独立テストまで実行する。
+ * テスト合格後も自動採用はせず、ホストによる明示的な採用操作を必要とする。
+ */
+export async function generateAndTestStudyAISkill({ domain = 'overall', diagnostics = '' } = {}) {
+  const cleanDiagnostics = String(diagnostics || '').trim().slice(0, 6000)
+  if (!cleanDiagnostics) throw new Error('スキル生成に必要な診断情報がありません。')
+
+  const { data, error } = await supabase.functions.invoke('studyai-skill-builder', {
+    body: { domain, diagnostics: cleanDiagnostics },
+  })
+  if (error) throw error
+  if (!data?.success || !data?.proposal) throw new Error(data?.error || 'スキル案を生成できませんでした。')
+
+  const proposal = data.proposal
+  const { data: created, error: createError } = await supabase.rpc('create_studyai_skill_proposal', {
+    p_skill_key: proposal.skill_key,
+    p_title: proposal.title,
+    p_description: proposal.description,
+    p_definition: proposal.definition,
+    p_test_cases: proposal.test_cases,
+  })
+  if (createError) throw createError
+
+  const proposalId = created?.id
+  if (!proposalId) throw new Error('スキル案を保存できませんでした。')
+
+  const { data: validationReport, error: testError } = await supabase.rpc('test_studyai_skill_proposal', {
+    p_proposal_id: proposalId,
+  })
+  if (testError) throw testError
+
+  return { proposal: { ...created, validation_report: validationReport, status: validationReport?.passed ? 'passed' : 'failed' }, validationReport, model: data.model || 'Gemini' }
+}
+
+export async function listStudyAISkillProposals(limit = 20) {
+  const { data, error } = await supabase.from('studyai_skill_proposals')
+    .select('id,skill_key,title,description,status,validation_report,created_at,updated_at')
+    .order('created_at', { ascending: false })
+    .limit(Math.min(50, Math.max(1, limit)))
+  if (error) throw error
+  return data || []
+}
+
+export async function adoptStudyAISkillProposal(proposalId) {
+  if (!proposalId) throw new Error('採用するスキル案が指定されていません。')
+  const { data, error } = await supabase.rpc('adopt_studyai_skill_proposal', {
+    p_proposal_id: proposalId,
+  })
+  if (error) throw error
+  return data
+}
