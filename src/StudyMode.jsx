@@ -15,6 +15,7 @@ const EMPTY_ANSWER = {
   checked: false,
   recordSaved: false,
   geminiExplanationGrade: null,
+  isCorrect: null,
 }
 
 function shuffle(array) {
@@ -82,6 +83,147 @@ function getQuestionKey(question) {
     question.cloudId ||
     question.id ||
     (question.question ? `text:${question.question}` : '')
+  )
+}
+
+function getAnswerCorrectness(question, answer) {
+  if (typeof answer?.isCorrect === 'boolean') return answer.isCorrect
+  if (!question || !answer) return false
+
+  const type = question.type || 'written'
+
+  if (type === 'written') {
+    return (
+      isWrittenAnswerCorrect(answer.userAnswer || '', question.answer) ||
+      isCalculationAnswerCorrect(answer.userAnswer || '', question.answer)
+    )
+  }
+
+  if (type === 'explain') {
+    return gradeExplanationAnswer(question, answer.userAnswer || '')?.isCorrect === true
+  }
+
+  if (type === 'ordering') {
+    const correctOrder = question.correctOrder || []
+    const orderedItems = answer.orderedItems || []
+    return correctOrder.length === orderedItems.length &&
+      correctOrder.every((item, index) => item === orderedItems[index])
+  }
+
+  const correct = [...(question.correctAnswers || [])].sort((a, b) => a - b)
+  const selected = [...(answer.selectedOptions || [])].sort((a, b) => a - b)
+  return correct.length === selected.length &&
+    correct.every((value, index) => value === selected[index])
+}
+
+function StudyDonutChart({ title, description, segments, total, centerLabel }) {
+  const circumference = 2 * Math.PI * 43
+  const segmentTotal = segments.reduce((sum, segment) => sum + segment.value, 0)
+  let offset = 0
+
+  const chartSegments = segments.map((segment) => {
+    const length = segmentTotal > 0
+      ? circumference * (segment.value / segmentTotal)
+      : 0
+    const current = { ...segment, length, offset }
+    offset += length
+    return current
+  })
+
+  return (
+    <section className="study-donut-card">
+      <div className="study-donut-heading">
+        <h3>{title}</h3>
+        {description && <p>{description}</p>}
+      </div>
+
+      <div className="study-donut-content">
+        <div
+          className="study-donut-visual"
+          role="img"
+          aria-label={`${title}: ${segments.map((segment) => `${segment.label} ${segment.value}件`).join('、')}`}
+        >
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle
+              className="study-donut-track"
+              cx="60"
+              cy="60"
+              r="43"
+              fill="none"
+              strokeWidth="13"
+            />
+            <g transform="rotate(-90 60 60)">
+              {chartSegments.map((segment, index) => segment.length > 0 && (
+                <circle
+                  key={segment.label}
+                  className="study-donut-segment"
+                  cx="60"
+                  cy="60"
+                  r="43"
+                  fill="none"
+                  stroke={segment.color}
+                  strokeWidth="13"
+                  strokeLinecap="butt"
+                  strokeDasharray={`${segment.length} ${circumference}`}
+                  strokeDashoffset={-segment.offset}
+                  style={{
+                    '--study-donut-length': `${segment.length} ${circumference}`,
+                    '--study-donut-delay': `${index * 110}ms`,
+                  }}
+                />
+              ))}
+            </g>
+          </svg>
+          <div className="study-donut-center">
+            <strong>{total}</strong>
+            <span>{centerLabel}</span>
+          </div>
+        </div>
+
+        <ul className="study-donut-legend">
+          {segments.map((segment) => (
+            <li key={segment.label}>
+              <span
+                className="study-donut-dot"
+                style={{ background: segment.color }}
+              />
+              <span className="study-donut-legend-label">{segment.label}</span>
+              <strong>{segment.value}</strong>
+              <small>
+                {segmentTotal > 0
+                  ? `${Math.round((segment.value / segmentTotal) * 100)}%`
+                  : '0%'}
+              </small>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+function StudyResultQuestionList({ title, items, emptyText, tone = 'neutral' }) {
+  return (
+    <section className={`study-result-insight-card tone-${tone}`}>
+      <div className="study-result-insight-heading">
+        <h3>{title}</h3>
+        <span>{items.length}問</span>
+      </div>
+      {items.length > 0 ? (
+        <ul>
+          {items.map((item) => (
+            <li key={item.key}>
+              <span className="study-result-question-number">
+                Q{item.index + 1}
+              </span>
+              <span>{item.question.question || '問題文なし'}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="study-result-empty-text">{emptyText}</p>
+      )}
+    </section>
   )
 }
 
@@ -806,6 +948,7 @@ function StudyMode({
           checked: true,
           recordSaved: true,
           geminiExplanationGrade: finalExplanationGrade,
+          isCorrect: finalIsCorrect,
         },
       }))
 
@@ -1123,13 +1266,107 @@ function StudyMode({
   // 結果画面
   if (finished) {
     const total = studyQuestions.length
+    const resultItems = studyQuestions.map((question, index) => {
+      const answer = answersByQuestion[index] || EMPTY_ANSWER
+      const progress = getProgress(question, questionProgress)
+      return {
+        key: getQuestionKey(question) || `question-${index}`,
+        index,
+        question,
+        checked: Boolean(answer.checked),
+        isCorrect: answer.checked
+          ? getAnswerCorrectness(question, answer)
+          : false,
+        progress,
+      }
+    })
 
-    const percentage = Math.round(
-      (correctCount / total) * 100
+    const answeredItems = resultItems.filter((item) => item.checked)
+    const correctItems = answeredItems.filter((item) => item.isCorrect)
+    const incorrectItems = answeredItems.filter((item) => !item.isCorrect)
+    const unansweredItems = resultItems.filter((item) => !item.checked)
+    const percentage = answeredItems.length > 0
+      ? Math.round((correctItems.length / answeredItems.length) * 100)
+      : 0
+
+    // 出題順に隣接する2問以上の正解・不正解を連続記録として分類する。
+    const correctStreakKeys = new Set()
+    const incorrectStreakKeys = new Set()
+    let streakIndex = 0
+
+    while (streakIndex < resultItems.length) {
+      const current = resultItems[streakIndex]
+      if (!current.checked) {
+        streakIndex += 1
+        continue
+      }
+
+      const outcome = current.isCorrect
+      let streakEnd = streakIndex + 1
+      while (
+        streakEnd < resultItems.length &&
+        resultItems[streakEnd].checked &&
+        resultItems[streakEnd].isCorrect === outcome
+      ) {
+        streakEnd += 1
+      }
+
+      if (streakEnd - streakIndex >= 2) {
+        for (let index = streakIndex; index < streakEnd; index += 1) {
+          if (outcome) {
+            correctStreakKeys.add(resultItems[index].key)
+          } else {
+            incorrectStreakKeys.add(resultItems[index].key)
+          }
+        }
+      }
+
+      streakIndex = streakEnd
+    }
+
+    const correctStreakItems = resultItems.filter((item) =>
+      correctStreakKeys.has(item.key)
+    )
+    const incorrectStreakItems = resultItems.filter((item) =>
+      incorrectStreakKeys.has(item.key)
+    )
+    const streakOtherCount = Math.max(
+      0,
+      answeredItems.length - correctStreakItems.length - incorrectStreakItems.length
     )
 
+    const focusWeaknessItems = resultItems.filter((item) =>
+      item.progress.manual_review ||
+      Number(item.progress.weakness_score || 0) >= 3
+    )
+    const reviewWeaknessItems = resultItems.filter((item) =>
+      !item.progress.manual_review &&
+      Number(item.progress.weakness_score || 0) > 0 &&
+      Number(item.progress.weakness_score || 0) < 3
+    )
+    const noWeaknessItems = resultItems.filter((item) =>
+      !item.progress.manual_review &&
+      Number(item.progress.weakness_score || 0) === 0
+    )
+
+    const overallSegments = [
+      { label: '正解', value: correctItems.length, color: '#32a96b' },
+      { label: '不正解', value: incorrectItems.length, color: '#ed7777' },
+      { label: '未回答', value: unansweredItems.length, color: '#cbd5d0' },
+    ]
+    const streakSegments = [
+      { label: '連続正解', value: correctStreakItems.length, color: '#32a96b' },
+      { label: '2問以上連続不正解', value: incorrectStreakItems.length, color: '#ed7777' },
+      { label: 'その他', value: streakOtherCount, color: '#a7b5ac' },
+    ]
+    const weaknessSegments = [
+      { label: '重点復習', value: focusWeaknessItems.length, color: '#e69a48' },
+      { label: '復習中', value: reviewWeaknessItems.length, color: '#e8c85a' },
+      { label: '苦手なし', value: noWeaknessItems.length, color: '#32a96b' },
+    ]
+
     return (
-      <main className="study-page">
+      <main className="study-page study-result-page">
         <header className="study-header">
           <button
             className="study-back"
@@ -1137,40 +1374,87 @@ function StudyMode({
           >
             ← ホームへ
           </button>
-
           <span>🎉 STUDY RESULT</span>
         </header>
 
-        <section className="study-card">
-          <p className="study-label">RESULT</p>
-
-          <h2>お疲れさま！</h2>
-
-          <div className="study-result correct">
-            <h3>今回の学習結果</h3>
-
-            <strong>
-              {correctCount} / {total} 問正解
-            </strong>
-
-            <p>
-              正答率：{percentage}%
+        <section className="study-card study-final-card">
+          <div className="study-result-hero">
+            <p className="study-label">SESSION COMPLETE</p>
+            <h2>お疲れさま！</h2>
+            <div className="study-score-summary">
+              <strong>{correctItems.length}<small> / {total} 問</small></strong>
+              <span>正答率 {percentage}%</span>
+            </div>
+            <p className="study-result-subline">
+              {answeredItems.length}問回答・{incorrectItems.length}問不正解・{unansweredItems.length}問未回答
             </p>
           </div>
 
-          <button
-            className="show-answer-button"
-            onClick={returnToSettings}
-          >
-            もう一度学習する
-          </button>
+          <div className="study-result-chart-grid">
+            <StudyDonutChart
+              title="今回の正答状況"
+              description="正解・不正解・未回答の割合"
+              segments={overallSegments}
+              total={total}
+              centerLabel="出題数"
+            />
+            <StudyDonutChart
+              title="連続正解・不正解"
+              description="出題順で2問以上続いた回答"
+              segments={streakSegments}
+              total={answeredItems.length}
+              centerLabel="回答数"
+            />
+            <StudyDonutChart
+              title="苦手度の内訳"
+              description="保存されている苦手スコアを集計"
+              segments={weaknessSegments}
+              total={total}
+              centerLabel="出題数"
+            />
+          </div>
 
-          <button
-            className="study-back"
-            onClick={onBack}
-          >
-            ホームに戻る
-          </button>
+          <div className="study-result-insights">
+            <StudyResultQuestionList
+              title="🔥 連続正解できた問題"
+              items={correctStreakItems}
+              emptyText="今回は2問以上の連続正解はありません。次は記録更新を目指そう！"
+              tone="success"
+            />
+            <StudyResultQuestionList
+              title="🧩 2問以上連続で不正解だった問題"
+              items={incorrectStreakItems}
+              emptyText="連続不正解はありません。いい調子！"
+              tone="warning"
+            />
+            <StudyResultQuestionList
+              title="🎯 重点的に復習したい問題"
+              items={focusWeaknessItems}
+              emptyText="重点復習に該当する問題はありません。"
+              tone="focus"
+            />
+            <StudyResultQuestionList
+              title="📘 復習中の問題"
+              items={reviewWeaknessItems}
+              emptyText="復習中の問題はありません。"
+              tone="review"
+            />
+          </div>
+
+          <div className="study-result-actions">
+            <button
+              className="show-answer-button"
+              onClick={returnToSettings}
+            >
+              もう一度学習する
+            </button>
+            <button
+              className="study-back"
+              onClick={onBack}
+            >
+              ホームに戻る
+            </button>
+          </div>
         </section>
       </main>
     )
