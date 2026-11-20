@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../supabase'
 import { askGeminiMentor, challengeGeminiMentorLesson, generateGeminiMentorImprovementPlan, listGeminiMentorLessons, reviewGeminiMentorLesson, generateAndTestStudyAISkill, listStudyAISkillProposals, adoptStudyAISkillProposal } from '../ai/geminiMentor'
 import { refreshActiveStudyAISkills } from '../ai/skillRuntime'
@@ -248,6 +248,21 @@ export default function CapabilityDevelopmentCenter({
       setExperimentRunningId('')
     }
   }
+
+  const autoExperimentStarted = useRef(new Set())
+
+  useEffect(() => {
+    const pending = mentorLessons.find((item) =>
+      item.status === 'testing' &&
+      item.outcome?.improvementPlan &&
+      !item.outcome?.experimentReport &&
+      !autoExperimentStarted.current.has(item.id)
+    )
+    if (!pending) return
+    autoExperimentStarted.current.add(pending.id)
+    // ユーザーが検証を選択済みなら、画面を開いた時点で初回の安全なスモークPoCを自動実行する。
+    runMentorExperiment(pending)
+  }, [mentorLessons])
 
   const updateMentorStatus = async (lesson, status) => {
     try {
