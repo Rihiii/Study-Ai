@@ -135,6 +135,67 @@ function BottomNav({ page, navigateTo }) {
   const [isPressed, setIsPressed] = useState(false)
   const activeIndex = tabs.findIndex((tab) => tab.id === page)
 
+  const [isAutoHidden, setIsAutoHidden] = useState(false)
+
+  // AIチャットでは操作が止まるとナビゲーションを自動で隠す。
+  // 画面下端から上への短いスワイプで再表示する。
+  useEffect(() => {
+    if (page !== 'ai') {
+      setIsAutoHidden(false)
+      return
+    }
+
+    let hideTimer = null
+    let touchStartY = null
+
+    const scheduleHide = () => {
+      window.clearTimeout(hideTimer)
+      hideTimer = window.setTimeout(() => setIsAutoHidden(true), 4500)
+    }
+    const hideImmediately = () => {
+      setIsAutoHidden(true)
+      scheduleHide()
+    }
+    const showNavigation = () => {
+      setIsAutoHidden(false)
+      scheduleHide()
+    }
+    const handleTouchStart = (event) => {
+      const touch = event.touches?.[0]
+      if (touch) touchStartY = touch.clientY
+    }
+    const handleTouchMove = (event) => {
+      const touch = event.touches?.[0]
+      if (!touch || touchStartY === null) return
+      if (touchStartY >= window.innerHeight - 36 && touchStartY - touch.clientY >= 16) {
+        showNavigation()
+        touchStartY = null
+      }
+    }
+    const handleTouchEnd = () => { touchStartY = null }
+    const handleActivity = () => scheduleHide()
+
+    scheduleHide()
+    document.addEventListener('studyai:hide-navigation', hideImmediately)
+    document.addEventListener('pointerdown', handleActivity, { passive: true })
+    document.addEventListener('keydown', handleActivity)
+    document.addEventListener('touchstart', handleTouchStart, { passive: true })
+    document.addEventListener('touchmove', handleTouchMove, { passive: true })
+    document.addEventListener('touchend', handleTouchEnd, { passive: true })
+    document.addEventListener('touchcancel', handleTouchEnd, { passive: true })
+
+    return () => {
+      window.clearTimeout(hideTimer)
+      document.removeEventListener('studyai:hide-navigation', hideImmediately)
+      document.removeEventListener('pointerdown', handleActivity)
+      document.removeEventListener('keydown', handleActivity)
+      document.removeEventListener('touchstart', handleTouchStart)
+      document.removeEventListener('touchmove', handleTouchMove)
+      document.removeEventListener('touchend', handleTouchEnd)
+      document.removeEventListener('touchcancel', handleTouchEnd)
+    }
+  }, [page])
+
   // 実際のボタンのレイアウト位置・幅を使い、選択ガラスをぴったり重ねる。
   // 固定値から幅を推測しないため、端末幅やsafe-areaによるズレを防ぐ。
   const syncGlassToIndex = (index) => {
@@ -261,7 +322,7 @@ function BottomNav({ page, navigateTo }) {
   return (
     <nav
       ref={navRef}
-      className={`bottom-nav ${page === 'ai' ? 'ai-dark-nav' : ''} ${isPressed ? 'is-pressed' : ''} ${isDragging ? 'is-dragging' : ''}`}
+      className={`bottom-nav ${page === 'ai' ? 'ai-dark-nav' : ''} ${page === 'ai' && isAutoHidden ? 'ai-nav-auto-hidden' : ''} ${isPressed ? 'is-pressed' : ''} ${isDragging ? 'is-dragging' : ''}`}
       aria-label="メインナビゲーション"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
