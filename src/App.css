@@ -3542,3 +3542,26 @@ body.host-account-body .bottom-nav .nav-selection-glass {
     height: 38px;
   }
 }
+
+
+/* Liquid Glass v14: restore a visible, softly textured charcoal-gray dock.
+   Keep the page content faintly visible through the glass, as requested. */
+.bottom-nav,
+body.host-account-body .bottom-nav {
+  background:
+    linear-gradient(145deg,
+      rgba(104, 108, 115, 0.38) 0%,
+      rgba(61, 64, 70, 0.34) 48%,
+      rgba(83, 87, 94, 0.37) 100%),
+    radial-gradient(ellipse at 18% 0%,
+      rgba(255, 255, 255, 0.16),
+      transparent 58%) !important;
+  border: 1px solid rgba(150, 154, 161, 0.34) !important;
+  box-shadow:
+    0 11px 30px rgba(0, 0, 0, 0.105),
+    0 2px 8px rgba(0, 0, 0, 0.045),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0 rgba(20, 22, 26, 0.10) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(125%) !important;
+  backdrop-filter: blur(28px) saturate(125%) !important;
+}
