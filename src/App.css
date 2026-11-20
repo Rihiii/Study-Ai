@@ -3692,14 +3692,14 @@ body.host-account-body .bottom-nav.is-dragging .nav-selection-glass {
   to { filter: hue-rotate(360deg) saturate(1.28) brightness(1.08); }
 }
 
-/* Unselected navigation icons: still rainbow gradient. */
-body.host-account-body .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(1) { stop-color: #ff536f !important; }
-body.host-account-body .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(2) { stop-color: #ffbd45 !important; }
-body.host-account-body .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(3) { stop-color: #ffe85b !important; }
-body.host-account-body .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(4) { stop-color: #4edb91 !important; }
-body.host-account-body .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(5) { stop-color: #45c8ef !important; }
-body.host-account-body .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(6) { stop-color: #6979f5 !important; }
-body.host-account-body .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(7) { stop-color: #d66be8 !important; }
+/* Unselected navigation icons: a clearly distributed, static multicolor rainbow. */
+body.host-account-body .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(1) { stop-color: #ff334f !important; }
+body.host-account-body .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(2) { stop-color: #ff8a24 !important; }
+body.host-account-body .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(3) { stop-color: #ffe23b !important; }
+body.host-account-body .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(4) { stop-color: #35cf78 !important; }
+body.host-account-body .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(5) { stop-color: #20c7df !important; }
+body.host-account-body .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(6) { stop-color: #4267f5 !important; }
+body.host-account-body .bottom-nav .nav-item-icon .study-icon defs linearGradient stop:nth-child(7) { stop-color: #a94de8 !important; }
 body.host-account-body .bottom-nav .nav-item-icon .study-icon-orbit { stroke: rgba(190, 133, 226, .34) !important; }
 
 /* Only the currently selected tab's icon continuously cycles through the rainbow. */
