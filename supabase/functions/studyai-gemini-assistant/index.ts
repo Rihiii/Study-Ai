@@ -10,6 +10,7 @@ async function trackedGeminiRequest(args: {
   fileParts?: Array<{ inlineData: { mimeType: string; data: string } }>;
   generationConfig: Record<string, unknown>;
   timeoutMs?: number;
+  forceGroq?: boolean;
 }) {
   const estimatedInputTokens = Math.max(1, Math.ceil(args.prompt.length / 3.5)) +
     (args.imagePart ? 300 : 0) +
@@ -27,12 +28,14 @@ async function trackedGeminiRequest(args: {
   const models = [...new Set([args.model, ...fallbackModels])];
   let lastError: unknown = null;
   let lastProviderStatus: number | null = null;
-  let lastErrorCode = Deno.env.get("GEMINI_API_KEY") ? "GEMINI_UPSTREAM_UNAVAILABLE" : "GEMINI_KEY_MISSING";
+  let lastErrorCode = args.forceGroq
+    ? "GEMINI_SKIPPED_FOR_FALLBACK_TEST"
+    : Deno.env.get("GEMINI_API_KEY") ? "GEMINI_UPSTREAM_UNAVAILABLE" : "GEMINI_KEY_MISSING";
   let activeProvider = "gemini";
   let finalModel = args.model;
 
   // Geminiキーが未設定でも、Groqが設定されていれば直接フォールバックできる。
-  for (let modelIndex = 0; modelIndex < models.length && Boolean(Deno.env.get("GEMINI_API_KEY")); modelIndex++) {
+  for (let modelIndex = 0; !args.forceGroq && modelIndex < models.length && Boolean(Deno.env.get("GEMINI_API_KEY")); modelIndex++) {
     const activeModel = models[modelIndex];
     activeProvider = "gemini";
     finalModel = activeModel;
@@ -449,10 +452,10 @@ Deno.serve(async (req) => {
       generationFileNames.push(name)
     }
 
-    if (body?.mode !== "explanation_grade" && body?.mode !== "generate_questions" && body?.mode !== "groq_connection_test" && !message) {
+    if (body?.mode !== "explanation_grade" && body?.mode !== "generate_questions" && body?.mode !== "groq_connection_test" && body?.mode !== "groq_fallback_test" && !message) {
       return jsonResponse({ error: "Message is required." }, 400)
     }
-    if (body?.mode !== "explanation_grade" && body?.mode !== "generate_questions" && body?.mode !== "groq_connection_test" && containsPrivateData(message)) {
+    if (body?.mode !== "explanation_grade" && body?.mode !== "generate_questions" && body?.mode !== "groq_connection_test" && body?.mode !== "groq_fallback_test" && containsPrivateData(message)) {
       return jsonResponse({ error: "個人情報らしい内容は外部AIへ送信しません。", skipped: true }, 400)
     }
 
@@ -461,6 +464,65 @@ Deno.serve(async (req) => {
     const adminClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     })
+
+    // ホスト専用：通常のAI処理と同じ利用量管理・Groqフォールバック経路を使って切替処理を検証する。
+    if (body?.mode === "groq_fallback_test") {
+      const hostEmail = "23j116@kaetsuariake.ed.jp"
+      if (String(user.email || "").trim().toLowerCase() !== hostEmail) {
+        return jsonResponse({ success: false, error: "このテストはホストアカウント専用です。" }, 403)
+      }
+
+      const testPrompt = "StudyAIの自動フォールバック経路テストです。接続に成功した場合、「Groqフォールバック経路テスト成功」とだけ日本語で返してください。"
+      const trackedCall = await trackedGeminiRequest({
+        adminClient,
+        userId: user.id,
+        feature: "groq_fallback_test",
+        model: geminiModel,
+        prompt: testPrompt,
+        generationConfig: { temperature: 0, maxOutputTokens: 128 },
+        timeoutMs: 15000,
+        forceGroq: true,
+      })
+
+      if (trackedCall.blocked) {
+        const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable"
+        return jsonResponse({
+          success: false,
+          error: managerUnavailable ? "利用量管理に接続できないため、テストを停止しました。" : "StudyAIのAPI利用上限に達したため、テストを停止しました。",
+          code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT",
+          quota: trackedCall.quota,
+        }, managerUnavailable ? 503 : 429)
+      }
+
+      if (!trackedCall.response.ok) {
+        const failure = await trackedCall.response.json().catch(() => ({}))
+        return jsonResponse({
+          success: false,
+          error: failure?.error || "Groqフォールバック経路のテストに失敗しました。",
+          errorCode: failure?.failureCode || failure?.code || "GROQ_FALLBACK_FAILED",
+          providerStatus: failure?.providerStatus ?? trackedCall.response.status,
+          provider: failure?.provider || trackedCall.provider || "groq",
+        }, trackedCall.response.status)
+      }
+
+      const result = await trackedCall.response.json()
+      const answer = result?.candidates?.[0]?.content?.parts
+        ?.map((part: any) => typeof part?.text === "string" ? part.text : "")
+        .join("").trim().slice(0, 500) || ""
+      const usage = result?.usageMetadata || {}
+      return jsonResponse({
+        success: Boolean(answer),
+        provider: trackedCall.provider || "groq",
+        model: trackedCall.model || Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b",
+        providerStatus: trackedCall.response.status,
+        usage: {
+          promptTokens: Number(usage.promptTokenCount) || 0,
+          completionTokens: Number(usage.candidatesTokenCount) || 0,
+        },
+        answer,
+        error: answer ? null : "Groqから空の回答が返されました。",
+      }, answer ? 200 : 502)
+    }
 
     // ホスト専用：Geminiを一切呼ばず、Groqへの直接接続だけを1回検証する。
     if (body?.mode === "groq_connection_test") {
