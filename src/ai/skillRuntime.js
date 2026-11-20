@@ -17,7 +17,8 @@ function normalizeSkillText(value) {
 
 function validateRuntimeSkill(row) {
   const definition = row?.definition
-  if (!row?.is_active || !definition || definition.kind !== 'phrase_response') return null
+  // list_active_studyai_skills は有効な行だけを返し、is_active列自体は返さない。
+  if (row?.is_active === false || !definition || definition.kind !== 'phrase_response') return null
   if (!Array.isArray(definition.triggerPhrases) || typeof definition.response !== 'string') return null
 
   const triggerPhrases = definition.triggerPhrases
