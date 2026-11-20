@@ -3011,12 +3011,17 @@ function ChatAI({
         /(?:求めよ|求めて|計算して|計算せよ|解決して|解いて|解き方を教えて|答えを出して)/.test(lowerMessage) &&
         /[0-9０-９]|画素|fps|ビット|byte|バイト|mb|gb|kg|cm|m\/s|％|%/.test(lowerMessage)
 
+      // アプリの操作方法は、ローカルの推測回答ではなく共通操作ガイドを持つAI経路へ送る。
+      const isAppUsageRequest =
+        /このアプリの使い方|studyaiの使い方|アプリの使い方|操作方法を教えて/.test(lowerMessage)
+
       // 保存済みの個人知識を、質問への回答前に検索する。
       // 問題出題や直近問題の解説では既存処理を優先する。
       let retrievedPersonalKnowledge = []
 
       if (
         !questionCommand &&
+        !isAppUsageRequest &&
         !isWeaknessReview &&
         !isLatestAnsweredRequest &&
         !isCurrentQuestionRequest
@@ -3286,6 +3291,56 @@ function ChatAI({
         if (imageError) throw imageError
         if (!imageResult?.success || typeof imageResult.answer !== 'string') throw new Error(imageResult?.error || '添付資料を読み取れませんでした。')
         responseMessage = { role: 'ai', text: imageResult.answer.trim() }
+      } else if (isAppUsageRequest) {
+        await showThinking(
+          'StudyAIの操作ガイドを確認しています…',
+          'ChatAI.jsx → Supabase Edge Function → Gemini / Groq'
+        )
+        const safeUsageConversation = messages
+          .slice(-6)
+          .filter((item) =>
+            typeof item?.text === 'string' &&
+            !/[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}/.test(item.text) &&
+            !/\\b\\d{10,}\\b/.test(item.text)
+          )
+          .map((item) => ({
+            role: item.role === 'ai' ? 'ai' : 'user',
+            text: item.text.slice(0, 700),
+          }))
+
+        try {
+          const { data: usageResult, error: usageError } =
+            await supabase.functions.invoke('studyai-gemini-assistant', {
+              body: {
+                message,
+                conversation: safeUsageConversation,
+                allowLearning: false,
+              },
+            })
+
+          if (usageError) throw usageError
+          if (
+            !usageResult?.success ||
+            typeof usageResult.answer !== 'string' ||
+            !usageResult.answer.trim()
+          ) {
+            throw new Error(usageResult?.error || '操作ガイドを取得できませんでした。')
+          }
+
+          responseMessage = {
+            role: 'ai',
+            text: usageResult.answer.trim(),
+          }
+          console.info('StudyAI操作ガイドを共通AI経路で取得:', {
+            provider: usageResult.generatedBy || 'gemini_or_groq',
+          })
+        } catch (usageError) {
+          console.warn('StudyAI操作ガイドの取得に失敗:', usageError)
+          responseMessage = {
+            role: 'ai',
+            text: 'ごめんね。今は操作ガイドに接続できなかったよ。少し時間をおいて、もう一度「このアプリの使い方」と聞いてね。',
+          }
+        }
       } else if (isRecentTrendRequest) {
         await showThinking(
           '学習履歴と出題傾向を分析しています…',
