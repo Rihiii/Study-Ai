@@ -444,7 +444,7 @@ function StudyMode({
 
     // 習得済みの問題は手動チェックがなければ除外
     const notMastered =
-      priority !== 4
+      weakOnly || priority !== 4
 
     return (
       categoryMatch &&
@@ -532,11 +532,22 @@ function StudyMode({
 
   // 学習開始
   const startStudy = async () => {
-    const selected = createPrioritizedQuestions(
-      availableQuestions,
-      questionProgress,
-      questionCount
-    )
+    const selected = weakOnly
+      ? [...availableQuestions]
+          .sort((a, b) => {
+            const progressA = getProgress(a, questionProgress)
+            const progressB = getProgress(b, questionProgress)
+            if (Boolean(progressA.manual_review) !== Boolean(progressB.manual_review)) {
+              return progressA.manual_review ? -1 : 1
+            }
+            return Number(progressB.weakness_score || 0) - Number(progressA.weakness_score || 0)
+          })
+          .slice(0, questionCount)
+      : createPrioritizedQuestions(
+          availableQuestions,
+          questionProgress,
+          questionCount
+        )
 
     if (selected.length === 0) {
       alert('この条件に合う問題がありません。')
