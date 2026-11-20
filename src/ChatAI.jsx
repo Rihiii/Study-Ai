@@ -35,6 +35,7 @@ import {
 } from './ai/reasoningEngine'
 import { playSuccessSound } from './ai/successSound'
 import { detectImprovementOpportunities } from './ai/selfImprovement'
+import { resolveStudyAISkill } from './ai/studyaiSkills'
 
 
 function ChatRobotIcon() {
@@ -3052,6 +3053,23 @@ function ChatAI({
       let latestReasoningDiagnostics = null
 
       const createReasonedResponse = async (query) => {
+        // 採用済みスキルを独自COREの回答ルートで実行する。取得失敗時は従来処理へ安全にフォールバック。
+        try {
+          const learnedSkill = await resolveStudyAISkill(query)
+          if (learnedSkill?.matched) {
+            latestReasoningDiagnostics = {
+              verification: { coverage: 100, missingTerms: [] },
+              keyTerms: learnedSkill.triggerPhrase ? [learnedSkill.triggerPhrase] : [],
+              evidenceCount: 0,
+              learnedSkill: learnedSkill.skillKey,
+            }
+            console.info('🧠 StudyAI獲得スキルを実行:', learnedSkill.skillKey)
+            return learnedSkill.response
+          }
+        } catch (skillError) {
+          console.warn('獲得スキルの実行をスキップし、通常COREへ戻ります:', skillError)
+        }
+
         await showThinking(
           '質問を小さな要素に分解しています…',
           'ChatAI.jsx → reasoningEngine.js'
