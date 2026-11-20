@@ -1724,3 +1724,73 @@ html body #root .chat-page.chat-page-ai-responding > .chat-messages > .chat-auro
     animation: none !important;
   }
 }
+
+
+/* Aurora correction: keep the effect inside the scrollable chat conversation only.
+   It starts at the top edge and fades smoothly to transparent toward the bottom.
+   The header, shortcut chips and composer remain untouched. */
+.chat-page > .chat-fullscreen-aurora {
+  display: none !important;
+}
+.chat-page .chat-messages {
+  position: relative !important;
+  isolation: isolate !important;
+  background-color: #030405 !important;
+  background-image: none !important;
+}
+.chat-page .chat-messages > .chat-aurora-layer {
+  position: absolute !important;
+  inset: 0 0 auto 0 !important;
+  width: 100% !important;
+  height: 78% !important;
+  min-height: 360px !important;
+  max-height: 720px !important;
+  display: block !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  filter: blur(20px) saturate(1.55) !important;
+  background:
+    radial-gradient(ellipse 92% 46% at 0% 0%, rgba(255, 35, 132, .78) 0%, rgba(255, 35, 132, .28) 42%, transparent 78%),
+    radial-gradient(ellipse 92% 46% at 100% 0%, rgba(255, 145, 35, .76) 0%, rgba(255, 145, 35, .26) 42%, transparent 78%),
+    radial-gradient(ellipse 78% 42% at 50% 0%, rgba(255, 220, 65, .58) 0%, transparent 75%),
+    radial-gradient(ellipse 90% 52% at 0% 8%, rgba(35, 230, 145, .68) 0%, transparent 78%),
+    radial-gradient(ellipse 90% 52% at 100% 8%, rgba(45, 175, 255, .72) 0%, transparent 78%),
+    linear-gradient(180deg, rgba(130, 65, 230, .34) 0%, rgba(80, 65, 170, .18) 38%, rgba(3, 4, 5, 0) 100%) !important;
+  background-repeat: no-repeat !important;
+  background-size: 160% 100%, 160% 100%, 150% 100%, 160% 100%, 160% 100%, 100% 100% !important;
+  background-position: 0% 0%, 100% 0%, 50% 0%, 0% 0%, 100% 0%, 50% 0% !important;
+  transform: translate3d(0,0,0);
+  transition: opacity .25s ease, visibility .25s ease !important;
+}
+.chat-page .chat-messages > .chat-aurora-layer.is-active,
+.chat-page.chat-page-ai-responding .chat-messages > .chat-aurora-layer {
+  opacity: .92 !important;
+  visibility: visible !important;
+  animation: studyAiTopFadeAurora 5.5s ease-in-out infinite alternate !important;
+}
+.chat-page .chat-messages > :not(.chat-aurora-layer) {
+  position: relative !important;
+  z-index: 1 !important;
+}
+@keyframes studyAiTopFadeAurora {
+  0% {
+    transform: translate3d(-2%,0,0) scale(1.02);
+    background-position: 0% 0%, 100% 0%, 50% 0%, 0% 0%, 100% 0%, 50% 0%;
+  }
+  50% {
+    transform: translate3d(2%,1%,0) scale(1.06);
+    background-position: 35% 0%, 65% 0%, 70% 0%, 30% 0%, 70% 0%, 50% 0%;
+  }
+  100% {
+    transform: translate3d(-1%,0,0) scale(1.03);
+    background-position: 100% 0%, 0% 0%, 20% 0%, 100% 0%, 0% 0%, 50% 0%;
+  }
+}
+/* The host theme's solid background shorthand must not remove the active top fade. */
+body.host-account-body .chat-page.chat-page-ai-responding .chat-messages,
+body:not(.host-account-body) .chat-page.chat-page-ai-responding .chat-messages {
+  background-color: #030405 !important;
+  background-image: none !important;
+}
