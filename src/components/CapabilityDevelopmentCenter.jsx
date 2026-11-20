@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabase'
 import { askGeminiMentor, challengeGeminiMentorLesson, generateGeminiMentorImprovementPlan, listGeminiMentorLessons, reviewGeminiMentorLesson, generateAndTestStudyAISkill, listStudyAISkillProposals, adoptStudyAISkillProposal } from '../ai/geminiMentor'
 import { refreshActiveStudyAISkills } from '../ai/skillRuntime'
+import { runIntentRoutingBenchmark, DEFAULT_INTENT_BENCHMARK_DATA } from '../ai/mentorExperiment'
 import {
   runCodeGenerationSelfTests,
   validateGeneratedCode,
@@ -53,6 +54,8 @@ export default function CapabilityDevelopmentCenter({
   const [skillGenerationLoading, setSkillGenerationLoading] = useState(false)
   const [skillAdoptingId, setSkillAdoptingId] = useState('')
   const [skillGenerationNotice, setSkillGenerationNotice] = useState('')
+  const [experimentDatasetText, setExperimentDatasetText] = useState(() => JSON.stringify(DEFAULT_INTENT_BENCHMARK_DATA, null, 2))
+  const [experimentRunningId, setExperimentRunningId] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -212,6 +215,40 @@ export default function CapabilityDevelopmentCenter({
     }
   }
 
+  const runMentorExperiment = async (lesson) => {
+    if (!lesson?.id || experimentRunningId) return
+    setExperimentRunningId(lesson.id)
+    setMentorError('')
+    try {
+      let dataset
+      try {
+        dataset = JSON.parse(experimentDatasetText)
+      } catch {
+        throw new Error('検証データのJSON形式を確認してください。')
+      }
+      const report = runIntentRoutingBenchmark(dataset)
+      // 現在の候補は埋め込みモデルではなくTF-IDFベクトル分類のPoC。
+      // この結果だけで「検証済み」にはせず、必ず再検証待ちにする。
+      const updated = await reviewGeminiMentorLesson(lesson.id, {
+        status: 'retest',
+        critique: [lesson.critique || '', '【自動検証メモ】ローカルTF-IDFベクトル分類PoCを実行。埋め込みモデルの検証は未完了。'].filter(Boolean).join('\n').slice(0, 2500),
+        outcome: {
+          ...(lesson.outcome && typeof lesson.outcome === 'object' ? lesson.outcome : {}),
+          experimentReport: report,
+          experimentStatus: 'completed',
+          experimentCompletedAt: report.completedAt,
+          experimentRunner: 'browser-local-offline-poc',
+          improvementPlanApproval: 'testing_completed',
+        },
+      })
+      setMentorLessons((rows) => rows.map((row) => row.id === updated.id ? updated : row))
+    } catch (error) {
+      setMentorError(error.message || '改善案の検証に失敗しました。')
+    } finally {
+      setExperimentRunningId('')
+    }
+  }
+
   const updateMentorStatus = async (lesson, status) => {
     try {
       const updated = await reviewGeminiMentorLesson(lesson.id, {
@@ -344,7 +381,27 @@ export default function CapabilityDevelopmentCenter({
                     <button type="button" onClick={() => updateImprovementPlanDecision(item, 'provisionally_adopted')}>改善計画を暫定承認</button>
                     <button type="button" onClick={() => updateImprovementPlanDecision(item, 'rejected')}>今回は見送る</button>
                   </div>
-                  <small>※計画への承認です。コード変更・デプロイ・能力の有効化は行いません。</small>
+                  <div style={{ marginTop: 12, padding: 12, border: '1px solid #dce9df', borderRadius: 10, background: '#fbfefc' }}>
+                    <strong>🧪 オフライン検証エンジン</strong>
+                    <p style={{ margin: '5px 0 8px', fontSize: 12 }}>実際にブラウザー内で既存の意図判定と、軽量TF-IDFベクトル分類を同じ評価データで比較します。初期データは動作確認用のサンプルで、実際の利用履歴ではありません。</p>
+                    <label style={{ display: 'block', fontSize: 12, marginBottom: 5 }}>検証データ（JSON：train / test）</label>
+                    <textarea value={experimentDatasetText} onChange={(event) => setExperimentDatasetText(event.target.value)} rows={9} style={{ width: '100%', padding: 9, borderRadius: 8, border: '1px solid #cbd5ce', fontFamily: 'monospace', fontSize: 11 }} />
+                    <button type="button" onClick={() => runMentorExperiment(item)} disabled={Boolean(experimentRunningId)} style={{ marginTop: 8 }}>
+                      {experimentRunningId === item.id ? '比較実験を実行中...' : 'この改善案の比較実験を実行'}
+                    </button>
+                    {item.outcome?.experimentReport && (
+                      <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: '#f2faf4' }}>
+                        <b>検証完了：{new Date(item.outcome.experimentReport.completedAt).toLocaleString('ja-JP')}</b>
+                        <p style={{ margin: '5px 0', fontSize: 12 }}>評価データ：{item.outcome.experimentReport.dataset?.testCount ?? 0}件 ／ 学習データ：{item.outcome.experimentReport.dataset?.trainCount ?? 0}件</p>
+                        <p style={{ margin: '5px 0', fontSize: 12 }}>既存判定の正解率：{((item.outcome.experimentReport.baseline?.accuracy || 0) * 100).toFixed(1)}% ／ TF-IDF候補：{((item.outcome.experimentReport.candidate?.accuracy || 0) * 100).toFixed(1)}%</p>
+                        <p style={{ margin: '5px 0', fontSize: 12 }}>精度差：{(item.outcome.experimentReport.comparison?.accuracyGainPoints || 0).toFixed(1)}ポイント ／ 平均処理時間：{(item.outcome.experimentReport.baseline?.timing?.averageMs || 0).toFixed(3)}ms → {(item.outcome.experimentReport.candidate?.timing?.averageMs || 0).toFixed(3)}ms</p>
+                        <p style={{ margin: '5px 0', fontSize: 12 }}>{item.outcome.experimentReport.comparison?.minimumSampleNotice}</p>
+                        <p style={{ margin: '5px 0', fontSize: 12 }}>{item.outcome.experimentReport.note}</p>
+                        <b style={{ fontSize: 12 }}>判定：一次PoC完了・再検証待ち</b>
+                      </div>
+                    )}
+                  </div>
+                  <small>※この実験は検証用です。本番の質問分類・回答処理・コードには変更を加えません。現段階では埋め込みモデルの実験ではなく、TF-IDFベクトル分類との比較です。</small>
                 </section>
               )}
               <label style={{ display: 'block', marginTop: 10, fontSize: 13 }}>StudyAIからの反論・疑問</label>
