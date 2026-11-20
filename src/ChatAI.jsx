@@ -2960,7 +2960,8 @@ function ChatAI({
         parsedRequest.intent === 'question' ||
         isQuestionFollowUp ||
         isQuestionCommand(message) ||
-        isTextOnlyHeatRequest
+        isTextOnlyHeatRequest ||
+        isGeminiQuestionGenerationRequest
 
       const isExplanationRequest =
         lowerMessage.includes('解説') ||
@@ -2970,8 +2971,13 @@ function ChatAI({
       // 「AIに生成して」という明示指示は、ローカルの問題検索や
       // 通常の回答生成よりGeminiへの生成依頼を優先する。
       const isGeminiGenerationRequest =
-        /ai(?:に|で).{0,24}生成(?:して|する|してください|してほしい|して欲しい)?/i.test(message) ||
-        /生成(?:して|してください|してほしい|して欲しい).{0,16}gemini/i.test(message)
+        /生成して|生成してください|生成してほしい|生成して欲しい|生成してくれ/i.test(message)
+
+      // Geminiによる問題の新規生成は、ユーザーが「生成して」と
+      // 明示した場合だけ許可する。「問題を出して」は登録済み問題の検索に限定。
+      const isGeminiQuestionGenerationRequest =
+        isGeminiGenerationRequest &&
+        /問題|クイズ|出題/.test(lowerMessage)
 
       const isRecentTrendRequest =
         isLearningTrendRequest(message)
@@ -3132,7 +3138,7 @@ function ChatAI({
       // 1. 最近の学習傾向分析
       // ===================================
 
-      if (isGeminiGenerationRequest) {
+      if (isGeminiGenerationRequest && !isGeminiQuestionGenerationRequest) {
         await showThinking(
           'Geminiに生成を依頼しています…',
           'ChatAI.jsx → Supabase Edge Function → Gemini'
@@ -3550,27 +3556,18 @@ function ChatAI({
           )
         }
 
-        // 保存済み問題がない場合、直近の学習話題を引き継いでGeminiに問題を生成してもらう。
-        if (foundQuestions.length === 0 && !isWeaknessReview) {
-          const recentStudyContext = messages
-            .slice(-8)
-            .map((item) => {
-              const role = item?.role === 'ai' ? 'StudyAI' : 'ユーザー'
-              const text = typeof item?.text === 'string' ? item.text : ''
-              return text ? `${role}：${text.slice(0, 500)}` : ''
-            })
-            .filter(Boolean)
-            .join('\n')
-            .slice(-2400)
-
-          const physicsContext = [message, recentStudyContext].join(' ')
-          const isPhysicsContext =
-            requestedSubjects.includes('物理') ||
-            /物理|熱|比熱|熱容量|熱伝導|対流|熱放射|潜熱|熱膨張/.test(physicsContext)
-
-          if (isPhysicsContext) {
+        // Geminiによる新規問題生成は、ユーザーが「生成して」と明示した場合だけ実行。
+        // 科目は今回のメッセージから決定し、過去の会話に出た物理などを誤って引き継がない。
+        if (
+          foundQuestions.length === 0 &&
+          !isWeaknessReview &&
+          isGeminiQuestionGenerationRequest
+        ) {
+          const targetSubject = requestedSubjects[0] || ''
+          const targetCategory = detectCategories(message)?.[0] || ''
+          if (targetSubject) {
             await showThinking(
-              '保存済み問題が見つからないため、Geminiに物理の問題を作ってもらっています…',
+              `保存済み問題がないため、Geminiに${targetSubject}の問題を生成してもらっています…`,
               'ChatAI.jsx → Supabase Edge Function → Gemini'
             )
 
@@ -3579,11 +3576,11 @@ function ChatAI({
                 await supabase.functions.invoke('studyai-gemini-assistant', {
                   body: {
                     mode: 'generate_questions',
-                    message: '物理の問題を出して',
-                    subject: '物理',
-                    topic: /熱|比熱|熱容量|熱伝導|対流|熱放射|潜熱|熱膨張/.test(physicsContext) ? '熱' : '',
+                    message,
+                    subject: targetSubject,
+                    topic: targetCategory && targetCategory !== '__MATH_ALL__' ? targetCategory : '',
                     count: Math.min(requestedCount, 5),
-                    studyContext: recentStudyContext,
+                    studyContext: '',
                   },
                 })
 
@@ -3602,15 +3599,17 @@ function ChatAI({
                 )
                 .slice(0, requestedCount)
                 .map((item, index) => ({
-                  id: `gemini-phy-${Date.now()}-${index}`,
-                  category: '物理',
-                  chapter: generatedResult.topic || (/熱/.test(physicsContext) ? '熱' : 'AI生成'),
-                  unit: generatedResult.topic || (/熱/.test(physicsContext) ? '熱' : 'AI生成'),
-                  type: 'explain',
+                  id: `gemini-${Date.now()}-${index}`,
+                  category: targetSubject,
+                  chapter: generatedResult.topic || targetCategory || 'AI生成',
+                  unit: generatedResult.topic || targetCategory || 'AI生成',
+                  type: item.type === 'multiple' && Array.isArray(item.options) && item.options.length
+                    ? 'multiple'
+                    : 'explain',
                   question: item.question.trim(),
-                  options: [],
+                  options: Array.isArray(item.options) ? item.options : [],
                   answer: item.answer.trim(),
-                  correctAnswers: [],
+                  correctAnswers: Array.isArray(item.correctAnswers) ? item.correctAnswers : [],
                   explanation: typeof item.explanation === 'string' ? item.explanation.trim() : '',
                   requiredKeywords: Array.isArray(item.required_keywords) ? item.required_keywords : [],
                   keywordAliases: item.keyword_aliases && typeof item.keyword_aliases === 'object' ? item.keyword_aliases : {},
@@ -3619,9 +3618,9 @@ function ChatAI({
                 }))
 
               if (foundQuestions.length > 0) {
-                console.info('🌱 Geminiが保存済み問題の不足を補って問題を生成:', {
-                  subject: '物理',
-                  topic: generatedResult.topic || null,
+                console.info('🌱 明示的な生成指示によりGeminiが問題を生成:', {
+                  subject: targetSubject,
+                  topic: generatedResult.topic || targetCategory || null,
                   count: foundQuestions.length,
                 })
               }
@@ -4203,11 +4202,6 @@ function ChatAI({
           </span>
         </div>
       </header>
-
-      <div
-        className={`chat-fullscreen-aurora${isSending ? ' is-active' : ''}`}
-        aria-hidden="true"
-      />
 
       <section className="chat-messages">
         {isLoadingMessages && (
