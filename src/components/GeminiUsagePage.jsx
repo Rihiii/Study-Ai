@@ -49,6 +49,8 @@ export default function GeminiUsagePage({ onBack }) {
   const [refreshKey, setRefreshKey] = useState(0)
   const [groqTestRunning, setGroqTestRunning] = useState(false)
   const [groqTestResult, setGroqTestResult] = useState(null)
+  const [groqFallbackTestRunning, setGroqFallbackTestRunning] = useState(false)
+  const [groqFallbackTestResult, setGroqFallbackTestResult] = useState(null)
 
   useEffect(() => {
     let cancelled = false
@@ -115,6 +117,45 @@ export default function GeminiUsagePage({ onBack }) {
       })
     } finally {
       setGroqTestRunning(false)
+      refresh()
+    }
+  }
+
+  const runGroqFallbackTest = async () => {
+    if (groqFallbackTestRunning) return
+    setGroqFallbackTestRunning(true)
+    setGroqFallbackTestResult(null)
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke(
+        'studyai-gemini-assistant',
+        { body: { mode: 'groq_fallback_test' } }
+      )
+      if (invokeError) {
+        let message = invokeError.message || 'Groqフォールバック経路テストに失敗しました。'
+        const response = invokeError.context
+        if (response && typeof response.clone === 'function') {
+          const payload = await response.clone().json().catch(() => null)
+          if (payload?.error) message = payload.error
+        }
+        setGroqFallbackTestResult({
+          success: false,
+          error: message,
+          errorCode: data?.errorCode || null,
+          providerStatus: data?.providerStatus || null,
+        })
+      } else {
+        setGroqFallbackTestResult(data || {
+          success: false,
+          error: 'テスト結果を取得できませんでした。',
+        })
+      }
+    } catch (testError) {
+      setGroqFallbackTestResult({
+        success: false,
+        error: testError?.message || 'Groqフォールバック経路テスト中に予期しないエラーが発生しました。',
+      })
+    } finally {
+      setGroqFallbackTestRunning(false)
       refresh()
     }
   }
@@ -211,6 +252,37 @@ export default function GeminiUsagePage({ onBack }) {
                 <div>{groqTestResult.error}</div>
                 {groqTestResult.errorCode && <div>エラーコード：{groqTestResult.errorCode}</div>}
                 {groqTestResult.providerStatus && <div>HTTP：{groqTestResult.providerStatus}</div>}
+                <div>利用履歴を更新しました。詳細は直近のAPIリクエストを確認してください。</div>
+              </>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="gemini-groq-test">
+        <h3>Groq自動切替テスト</h3>
+        <p>Gemini全体は切断せず、このテストだけGemini呼び出しをスキップし、通常と同じAI利用量管理・Groqフォールバック経路を検証します。Groqへ1回接続するため、少量のAPI利用枠を消費します。</p>
+        <button type="button" onClick={runGroqFallbackTest} disabled={groqFallbackTestRunning}>
+          {groqFallbackTestRunning ? '自動切替経路を確認中...' : 'Groq自動切替テストを実行'}
+        </button>
+        {groqFallbackTestResult && (
+          <div className={'gemini-groq-test-result ' + (groqFallbackTestResult.success ? 'success' : 'error')} role="status" aria-live="polite">
+            {groqFallbackTestResult.success ? (
+              <>
+                <strong>✓ Groqフォールバック経路成功</strong>
+                <div>プロバイダー：{groqFallbackTestResult.provider}</div>
+                <div>モデル：{groqFallbackTestResult.model}</div>
+                <div>HTTP：{groqFallbackTestResult.providerStatus}</div>
+                <div>トークン：入力 {number(groqFallbackTestResult.usage?.promptTokens)} / 出力 {number(groqFallbackTestResult.usage?.completionTokens)}</div>
+                <span className="gemini-groq-test-answer">{groqFallbackTestResult.answer}</span>
+                <div>利用履歴を更新しました。</div>
+              </>
+            ) : (
+              <>
+                <strong>Groqフォールバック経路テストに失敗しました</strong>
+                <div>{groqFallbackTestResult.error}</div>
+                {groqFallbackTestResult.errorCode && <div>エラーコード：{groqFallbackTestResult.errorCode}</div>}
+                {groqFallbackTestResult.providerStatus && <div>HTTP：{groqFallbackTestResult.providerStatus}</div>}
                 <div>利用履歴を更新しました。詳細は直近のAPIリクエストを確認してください。</div>
               </>
             )}
