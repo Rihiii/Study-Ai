@@ -4160,3 +4160,44 @@ body #root .bottom-nav.ai-dark-nav {
   height: 66px !important;
   box-sizing: border-box !important;
 }
+
+
+/* Global navigation theme: use the same black dock on every page and account. */
+body #root .bottom-nav,
+body.host-account-body #root .bottom-nav {
+  background: #050505 !important;
+  background-color: #050505 !important;
+  border-color: #242424 !important;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, .24) !important;
+}
+body #root .bottom-nav .nav-item,
+body.host-account-body #root .bottom-nav .nav-item {
+  color: #858585 !important;
+}
+body #root .bottom-nav .nav-item.active,
+body.host-account-body #root .bottom-nav .nav-item.active {
+  color: #ffffff !important;
+}
+body #root .bottom-nav .nav-selection-glass,
+body.host-account-body #root .bottom-nav .nav-selection-glass {
+  background: rgba(255, 255, 255, .13) !important;
+  border-color: rgba(255, 255, 255, .12) !important;
+  box-shadow: none !important;
+}
+body #root .bottom-nav::after,
+body.host-account-body #root .bottom-nav::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: env(safe-area-inset-bottom, 0px);
+  background: #050505 !important;
+  pointer-events: none;
+}
+
+/* Keep a small clear gap between the last message and the composer. */
+.app.ai-page .chat-input-area {
+  margin-bottom: 78px !important;
+}
