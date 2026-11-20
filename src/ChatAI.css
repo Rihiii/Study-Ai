@@ -397,3 +397,55 @@ body.host-account-body .chat-small-avatar {
 body.host-account-body .chat-robot-icon {
   filter: drop-shadow(0 2px 3px rgba(109, 40, 217, .14));
 }
+
+
+/* ホストアカウント限定：AIチャット背景に流れるオーロラ風レインボー */
+body.host-account-body .chat-page {
+  position: relative;
+  isolation: isolate;
+  background-color: #030609 !important;
+  background-image:
+    radial-gradient(ellipse at 12% 8%, rgba(28, 104, 255, .48) 0%, rgba(28, 104, 255, 0) 42%),
+    radial-gradient(ellipse at 88% 18%, rgba(31, 224, 123, .36) 0%, rgba(31, 224, 123, 0) 43%),
+    radial-gradient(ellipse at 78% 82%, rgba(177, 55, 255, .34) 0%, rgba(177, 55, 255, 0) 45%),
+    radial-gradient(ellipse at 8% 88%, rgba(255, 133, 42, .28) 0%, rgba(255, 133, 42, 0) 42%),
+    linear-gradient(135deg, #030609 0%, #07101d 48%, #05070b 100%) !important;
+  background-size: 180% 180%, 190% 190%, 180% 180%, 190% 190%, 100% 100% !important;
+  animation: hostChatAuroraFlow 16s ease-in-out infinite alternate;
+}
+
+body.host-account-body .chat-page > * {
+  position: relative;
+  z-index: 1;
+}
+
+body.host-account-body .chat-header,
+body.host-account-body .chat-input-area,
+body.host-account-body .chat-quick-section {
+  background: rgba(5, 9, 16, .58) !important;
+  border-color: rgba(255, 255, 255, .09) !important;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+body.host-account-body .chat-messages {
+  background: transparent !important;
+}
+
+@keyframes hostChatAuroraFlow {
+  0% {
+    background-position: 0% 0%, 100% 0%, 100% 100%, 0% 100%, 50% 50%;
+  }
+  50% {
+    background-position: 65% 35%, 20% 65%, 35% 15%, 80% 80%, 50% 50%;
+  }
+  100% {
+    background-position: 100% 70%, 0% 100%, 0% 35%, 100% 0%, 50% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.host-account-body .chat-page {
+    animation: none !important;
+  }
+}
