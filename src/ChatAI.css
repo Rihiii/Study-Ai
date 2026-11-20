@@ -810,3 +810,81 @@ body:has(.chat-page),
     animation: none !important;
   }
 }
+
+
+/* ===== Dark chat polish: robust question-card coverage + visible animated aurora ===== */
+.chat-page .ai-question-card {
+  background: #11141c !important;
+  color: #f3f5fa !important;
+  border: 1px solid #343b49 !important;
+}
+.chat-page .ai-question-card *:not(button):not(input):not(textarea):not(svg):not(path) {
+  color: inherit;
+}
+.chat-page .ai-question-card > *,
+.chat-page .ai-question-card .ai-question-options,
+.chat-page .ai-question-card .ai-question-number,
+.chat-page .ai-question-card .ai-question-category,
+.chat-page .ai-question-card .ai-question-text,
+.chat-page .ai-question-card .ai-question-hint,
+.chat-page .ai-question-card .ai-answer-result,
+.chat-page .ai-question-card .ai-explanation {
+  background-color: transparent !important;
+  color: #f1f3f8 !important;
+  border-color: #343b49 !important;
+}
+.chat-page .ai-question-card .ai-question-option {
+  background: #202530 !important;
+  color: #f3f5fa !important;
+  border: 1px solid #424b5c !important;
+}
+.chat-page .ai-question-card .ai-question-option.selected {
+  background: #203b35 !important;
+  border-color: #35bd86 !important;
+}
+.chat-page .ai-question-card .ai-question-option.correct {
+  background: #123528 !important;
+  border-color: #28b879 !important;
+}
+.chat-page .ai-question-card .ai-question-option.incorrect {
+  background: #3a2026 !important;
+  border-color: #e16a78 !important;
+}
+.chat-page .ai-question-card .ai-answer-button {
+  background: linear-gradient(135deg,#22a873,#14764e) !important;
+  color: #fff !important;
+}
+.chat-page .ai-question-card .ai-written-input,
+.chat-page .ai-question-card input,
+.chat-page .ai-question-card textarea {
+  background: #0a0d13 !important;
+  color: #f4f5f8 !important;
+  border-color: #414a5b !important;
+}
+
+/* The aurora must remain visible and animated on regular and host accounts alike.
+   It sits above the dark message canvas but below message content. */
+.chat-page.chat-page-ai-responding .chat-messages {
+  overflow: hidden !important;
+  background: #050608 !important;
+}
+.chat-page.chat-page-ai-responding .chat-messages::before {
+  z-index: 0 !important;
+  opacity: .78 !important;
+  mix-blend-mode: screen !important;
+  animation: studyChatAuroraDrift 5.5s ease-in-out infinite alternate,
+             studyChatAuroraHue 8s linear infinite !important;
+  will-change: transform, filter, background-position;
+}
+.chat-page.chat-page-ai-responding .chat-message.ai .chat-bubble,
+.chat-page.chat-page-ai-responding .chat-thinking-bubble {
+  background-color: rgba(18,21,29,.82) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
+  backdrop-filter: blur(12px) saturate(125%);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Keep a slow, subtle color drift rather than freezing the AI indicator entirely. */
+  .chat-page.chat-page-ai-responding .chat-messages::before {
+    animation: studyChatAuroraHue 18s linear infinite !important;
+  }
+}
