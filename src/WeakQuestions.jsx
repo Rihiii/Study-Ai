@@ -1,7 +1,7 @@
 
 import './WeakQuestions.css'
 
-function WeakQuestions({ questions = [], onBack }) {
+function WeakQuestions({ questions = [], onBack, onStartPractice }) {
   const getQuestionText = (question) => {
     return (
       question.question ||
@@ -92,6 +92,31 @@ function WeakQuestions({ questions = [], onBack }) {
 
         <div className="welcome-icon">📕</div>
       </section>
+
+      <button
+        type="button"
+        className="show-answer-button"
+        onClick={onStartPractice}
+        disabled={questions.length === 0}
+        style={{
+          width: '100%',
+          margin: '16px 0 20px',
+          padding: '17px 20px',
+          border: 'none',
+          borderRadius: '16px',
+          background: questions.length > 0 ? 'linear-gradient(135deg, #15945b, #32bd7b)' : '#b8c5bd',
+          color: '#fff',
+          fontSize: '16px',
+          fontWeight: 800,
+          boxShadow: '0 8px 20px rgba(24, 150, 91, .18)',
+          cursor: questions.length > 0 ? 'pointer' : 'not-allowed',
+        }}
+      >
+        🧠 苦手問題だけを解く
+        <span style={{ display: 'block', marginTop: '4px', fontSize: '12px', fontWeight: 500, opacity: .92 }}>
+          カテゴリー・章を選んで集中復習
+        </span>
+      </button>
 
       {/* 統計 */}
       <section className="stats">
