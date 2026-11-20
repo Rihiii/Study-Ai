@@ -147,7 +147,8 @@ function BottomNav({ page, navigateTo }) {
     }
 
     let idleTimer = null
-    let touchStartY = null
+    let touchStart = null
+    let previousTapAt = 0
 
     const hideNavigation = () => setIsAutoHidden(true)
     const showNavigation = () => setIsAutoHidden(false)
@@ -171,33 +172,48 @@ function BottomNav({ page, navigateTo }) {
 
     const handleKeyDown = () => scheduleAutoHide()
 
+    // AIナビが隠れているときは、画面下端付近のダブルタップで再表示する。
     const handleTouchStart = (event) => {
       const touch = event.touches?.[0]
       if (!touch) return
       const viewportHeight = window.visualViewport?.height || window.innerHeight
-      touchStartY = touch.clientY >= viewportHeight - 42 ? touch.clientY : null
+      const isBottomArea = touch.clientY >= viewportHeight - 90
+      touchStart = isBottomArea
+        ? { x: touch.clientX, y: touch.clientY, startedAt: Date.now() }
+        : null
     }
 
-    const handleTouchMove = (event) => {
-      const touch = event.touches?.[0]
-      if (touchStartY === null || !touch) return
-      if (touchStartY - touch.clientY >= 18) {
+    const handleTouchEnd = (event) => {
+      if (!touchStart) return
+      const touch = event.changedTouches?.[0]
+      const start = touchStart
+      touchStart = null
+      if (!touch) return
+
+      const moved = Math.hypot(touch.clientX - start.x, touch.clientY - start.y)
+      const elapsed = Date.now() - start.startedAt
+      if (moved > 14 || elapsed > 350) return
+
+      const now = Date.now()
+      if (now - previousTapAt <= 360) {
+        previousTapAt = 0
         showNavigation()
         scheduleAutoHide()
-        touchStartY = null
+      } else {
+        previousTapAt = now
       }
     }
 
-    const handleTouchEnd = () => {
-      touchStartY = null
+    const handleTouchCancel = () => {
+      touchStart = null
+      previousTapAt = 0
     }
 
     document.addEventListener('pointerdown', handlePointerDown, true)
     document.addEventListener('keydown', handleKeyDown, true)
     window.addEventListener('touchstart', handleTouchStart, { passive: true })
-    window.addEventListener('touchmove', handleTouchMove, { passive: true })
     window.addEventListener('touchend', handleTouchEnd, { passive: true })
-    window.addEventListener('touchcancel', handleTouchEnd, { passive: true })
+    window.addEventListener('touchcancel', handleTouchCancel, { passive: true })
 
     scheduleAutoHide()
 
@@ -206,9 +222,8 @@ function BottomNav({ page, navigateTo }) {
       document.removeEventListener('pointerdown', handlePointerDown, true)
       document.removeEventListener('keydown', handleKeyDown, true)
       window.removeEventListener('touchstart', handleTouchStart)
-      window.removeEventListener('touchmove', handleTouchMove)
       window.removeEventListener('touchend', handleTouchEnd)
-      window.removeEventListener('touchcancel', handleTouchEnd)
+      window.removeEventListener('touchcancel', handleTouchCancel)
     }
   }, [page])
 
