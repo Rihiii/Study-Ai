@@ -4233,9 +4233,32 @@ body.host-account-body #root .bottom-nav::after {
 
 
 
+body .bottom-nav.ai-dark-nav .nav-item {
+  color: #858585 !important;
+}
+body .bottom-nav.ai-dark-nav .nav-item.active,
+body .bottom-nav.ai-dark-nav .nav-item.active small,
+body .bottom-nav.ai-dark-nav .nav-item.active .nav-item-icon {
+  color: #ffffff !important;
+}
+body .bottom-nav.ai-dark-nav .nav-selection-glass {
+  background: rgba(255, 255, 255, .13) !important;
+  border: 1px solid rgba(255, 255, 255, .12) !important;
+  box-shadow: none !important;
+}
+
 /* AIチャット専用：Portalでbody直下に描画されるナビゲーションを収納する。
    旧CSSのtransform:none !importantより高い詳細度で、バー全体を下へ移動。 */
 body .bottom-nav.ai-dark-nav {
+  position: fixed !important;
+  bottom: 0 !important;
+  height: 66px !important;
+  box-sizing: border-box !important;
+  background: #050505 !important;
+  background-color: #050505 !important;
+  border: 0 !important;
+  border-top: 1px solid #242424 !important;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, .24) !important;
   transform: translate3d(0, 0, 0) !important;
   -webkit-transform: translate3d(0, 0, 0) !important;
   transition: transform 420ms cubic-bezier(.22, .8, .25, 1) !important;
