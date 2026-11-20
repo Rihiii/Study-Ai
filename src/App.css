@@ -3565,3 +3565,47 @@ body.host-account-body .bottom-nav {
   -webkit-backdrop-filter: blur(28px) saturate(125%) !important;
   backdrop-filter: blur(28px) saturate(125%) !important;
 }
+
+
+/* Host account: purple liquid-glass texture, while regular accounts stay charcoal. */
+body.host-account-body .bottom-nav {
+  background:
+    linear-gradient(145deg,
+      rgba(151, 119, 205, 0.46) 0%,
+      rgba(105, 73, 163, 0.40) 48%,
+      rgba(132, 101, 187, 0.44) 100%),
+    radial-gradient(ellipse at 18% 0%,
+      rgba(255, 255, 255, 0.24),
+      transparent 58%) !important;
+  border-color: rgba(190, 166, 226, 0.48) !important;
+  box-shadow:
+    0 11px 30px rgba(67, 39, 111, 0.16),
+    0 2px 8px rgba(67, 39, 111, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 0 -1px 0 rgba(48, 29, 79, 0.13) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(135%) !important;
+  backdrop-filter: blur(28px) saturate(135%) !important;
+}
+
+body.host-account-body .bottom-nav .nav-selection-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(91, 57, 145, 0.48),
+    rgba(119, 83, 174, 0.38)
+  ) !important;
+  border-color: rgba(211, 190, 239, 0.48) !important;
+  box-shadow:
+    0 3px 12px rgba(54, 31, 91, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(135%) !important;
+  backdrop-filter: blur(20px) saturate(135%) !important;
+}
+
+body.host-account-body .bottom-nav.is-pressed .nav-selection-glass,
+body.host-account-body .bottom-nav.is-dragging .nav-selection-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(79, 47, 130, 0.54),
+    rgba(105, 69, 159, 0.44)
+  ) !important;
+}
