@@ -200,12 +200,12 @@ function BottomNav({ page, navigateTo }) {
       const moved = Math.hypot(deltaX, deltaY)
       const elapsed = Date.now() - start.startedAt
 
-      // 下方向へ十分に移動したら収納。ナビ上でのタブ切替ドラッグは妨げない。
+      // 少し下になぞるだけでも収納する。横方向のタブ切替ドラッグは除外する。
+      // ナビゲーションバー上からの下スワイプも収納ジェスチャーとして受け付ける。
       if (
-        !start.startedOnNav &&
-        deltaY >= 48 &&
-        deltaY > Math.abs(deltaX) * 1.15 &&
-        elapsed <= 750
+        deltaY >= 20 &&
+        deltaY > Math.abs(deltaX) &&
+        elapsed <= 1200
       ) {
         previousTapAt = 0
         if (idleTimer) window.clearTimeout(idleTimer)
