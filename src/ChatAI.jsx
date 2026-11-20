@@ -1011,8 +1011,24 @@ function ChatAI({
         if (!isMounted) return
 
         if (data?.length > 0) {
-          const loadedMessages = data
-            .reverse()
+          // created_at が同一になるユーザー質問・AI回答のペアは、
+          // DBの降順取得→reverseだけだと順番が逆転することがある。
+          // 時刻で昇順に整列し、同時刻なら必ず user → assistant にする。
+          const orderedData = [...data].sort((a, b) => {
+            const timeA = new Date(a.created_at || 0).getTime()
+            const timeB = new Date(b.created_at || 0).getTime()
+
+            if (timeA !== timeB) return timeA - timeB
+
+            const roleOrder = {
+              user: 0,
+              assistant: 1,
+            }
+
+            return (roleOrder[a.role] ?? 2) - (roleOrder[b.role] ?? 2)
+          })
+
+          const loadedMessages = orderedData
             .map((item) => {
               const message = {
                 id: item.id,
