@@ -4064,6 +4064,7 @@ body:not(.host-account-body) .chat-page.chat-page-ai-responding .chat-messages {
 
 /* The navigation dock is black only while the AI chat route is active. */
 body #root .bottom-nav.ai-dark-nav {
+  bottom: 0 !important;
   background: #050505 !important;
   border-top: 1px solid #242424 !important;
   box-shadow: 0 -8px 24px rgba(0, 0, 0, .24) !important;
