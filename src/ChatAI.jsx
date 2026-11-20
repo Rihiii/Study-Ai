@@ -1019,6 +1019,22 @@ function ChatAI({
 
   const bottomRef = useRef(null)
 
+  const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
+  const lastMessagesScrollTopRef = useRef(0)
+
+  const handleMessagesScroll = (event) => {
+    const currentScrollTop = event.currentTarget.scrollTop
+    const previousScrollTop = lastMessagesScrollTopRef.current
+
+    if (currentScrollTop < previousScrollTop - 3) {
+      setIsShortcutsVisible(false)
+    } else if (currentScrollTop > previousScrollTop + 3) {
+      setIsShortcutsVisible(true)
+    }
+
+    lastMessagesScrollTopRef.current = currentScrollTop
+  }
+
   const lastShownQuestionsRef = useRef([])
   const shownQuestionIdsRef = useRef(new Set())
 
@@ -4267,9 +4283,18 @@ function ChatAI({
             あなた専用の学習アシスタント
           </span>
         </div>
+        <button
+          type="button"
+          className="chat-shortcut-toggle"
+          onClick={() => setIsShortcutsVisible((visible) => !visible)}
+          aria-expanded={isShortcutsVisible}
+          aria-controls="studyai-chat-shortcuts"
+        >
+          {isShortcutsVisible ? 'ショートカット ▾' : 'ショートカット ▴'}
+        </button>
       </header>
 
-      <section className="chat-messages">
+      <section className="chat-messages" onScroll={handleMessagesScroll}>
         {isLoadingMessages && (
           <p className="chat-loading">
             過去の会話を読み込んでいるよ... 🌱
@@ -4343,7 +4368,7 @@ function ChatAI({
 
       </section>
 
-      <div className="chat-quick-section">
+      <div id="studyai-chat-shortcuts" className={`chat-quick-section${isShortcutsVisible ? '' : ' is-hidden'}`} aria-hidden={!isShortcutsVisible}>
 
         <div className="chat-quick-heading">
           <span>
