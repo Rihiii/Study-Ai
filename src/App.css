@@ -3468,3 +3468,8 @@ body.host-account-body .bottom-nav .nav-selection-glass {
     animation: none !important;
   }
 }
+
+
+/* Official StudyAI brand mark */
+.logo-icon { overflow: hidden; padding: 0; background: transparent; border-radius: 12px; }
+.logo-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
