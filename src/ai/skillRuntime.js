@@ -11,7 +11,7 @@ function normalizeSkillText(value) {
   return String(value ?? '')
     .normalize('NFKC')
     .toLocaleLowerCase('ja-JP')
-    .replace(/[\\s\\p{P}\\p{S}]+/gu, '')
+    .replace(/[\s\p{P}\p{S}]+/gu, '')
     .trim()
 }
 
