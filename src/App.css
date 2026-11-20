@@ -4231,17 +4231,3 @@ body.host-account-body #root .bottom-nav::after {
   font-size: 11px !important;
 }
 
-
-/* AIチャット専用：ナビゲーションを下へスライドして隠す。サイズや配置は変更しない。 */
-body #root .bottom-nav.ai-dark-nav {
-  transition: transform 280ms cubic-bezier(.22, .75, .25, 1), opacity 220ms ease !important;
-  will-change: transform, opacity;
-}
-body #root .bottom-nav.ai-dark-nav.ai-nav-auto-hidden {
-  transform: translate3d(0, calc(100% + env(safe-area-inset-bottom, 0px) + 8px), 0) !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  body #root .bottom-nav.ai-dark-nav { transition-duration: 1ms !important; }
-}
