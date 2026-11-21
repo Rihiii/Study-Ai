@@ -2185,3 +2185,36 @@ body.host-account-body.study-dark-mode .chat-history-new-button {
     transition: none !important;
   }
 }
+
+
+/* AI個別確認テスト：問題ごとの選定理由 */
+.ai-question-personalized-reason {
+  margin: 10px 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #cfe8d8;
+  border-radius: 12px;
+  background: #f0f8f3;
+  color: #315b43;
+}
+.ai-question-personalized-reason span {
+  display: block;
+  margin-bottom: 4px;
+  color: #28734a;
+  font-size: 11px;
+  font-weight: 800;
+}
+.ai-question-personalized-reason p {
+  margin: 0;
+  color: #405b49;
+  font-size: 12px;
+  line-height: 1.65;
+}
+body.study-dark-mode .ai-question-personalized-reason {
+  border-color: #315b45 !important;
+  background: #14251c !important;
+  color: #d7f1df !important;
+}
+body.study-dark-mode .ai-question-personalized-reason span,
+body.study-dark-mode .ai-question-personalized-reason p {
+  color: #c1e8cf !important;
+}
