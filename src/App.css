@@ -6031,3 +6031,297 @@ body.host-account-body .auth-page.study-dark-mode .auth-card p {
   color: #d1b7ff !important;
   text-shadow: 0 0 7px rgba(167,119,255,.24);
 }
+
+
+/* =========================================================
+   2026-11-21: ダークモードの残存ホワイト面を全画面で解消
+   各機能の個別CSSより高い詳細度で、カード・フォーム・補助面を統一。
+   ライトモードおよび正解/不正解などの状態色は変更しない。
+========================================================= */
+html body.study-dark-mode #root .app .register-page,
+html body.study-dark-mode #root .app .bulk-page,
+html body.study-dark-mode #root .app .list-page,
+html body.study-dark-mode #root .app .study-page,
+html body.study-dark-mode #root .app .ai-question-page,
+html body.study-dark-mode #root .app .python-lab-page,
+html body.study-dark-mode #root .app .weak-page {
+  background: #050607 !important;
+  color: #edf2ef !important;
+}
+
+/* 問題登録・編集・一括登録 */
+html body.study-dark-mode #root .app .register-form,
+html body.study-dark-mode #root .app .bulk-form,
+html body.study-dark-mode #root .app .bulk-question-item,
+html body.study-dark-mode #root .app .question-edit-form,
+html body.study-dark-mode #root .app .list-empty,
+html body.study-dark-mode #root .app .bulk-empty,
+html body.study-dark-mode #root .app .weak-empty,
+html body.study-dark-mode #root .app .weak-question-card {
+  background: #111619 !important;
+  color: #edf2ef !important;
+  border-color: #303a37 !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.24) !important;
+}
+html body.study-dark-mode #root .app .bulk-intro {
+  background: linear-gradient(135deg, #172a20, #1c3528) !important;
+  border-color: #34483b !important;
+}
+html body.study-dark-mode #root .app .bulk-intro h2,
+html body.study-dark-mode #root .app .bulk-intro p,
+html body.study-dark-mode #root .app .register-header h2,
+html body.study-dark-mode #root .app .form-section > label,
+html body.study-dark-mode #root .app .bulk-form-section > label,
+html body.study-dark-mode #root .app .question-edit-form h3,
+html body.study-dark-mode #root .app .question-edit-form label,
+html body.study-dark-mode #root .app .bulk-list-heading h3,
+html body.study-dark-mode #root .app .bulk-empty p,
+html body.study-dark-mode #root .app .weak-question-card h3 {
+  color: #e8f1eb !important;
+}
+html body.study-dark-mode #root .app .question-type-buttons button,
+html body.study-dark-mode #root .app .bulk-type-buttons button,
+html body.study-dark-mode #root .app .edit-option-row button,
+html body.study-dark-mode #root .app .edit-add-option,
+html body.study-dark-mode #root .app .edit-cancel,
+html body.study-dark-mode #root .app .bulk-cancel-button,
+html body.study-dark-mode #root .app .bulk-item-actions button,
+html body.study-dark-mode #root .app .back-button,
+html body.study-dark-mode #root .app .bulk-header button,
+html body.study-dark-mode #root .app .list-back,
+html body.study-dark-mode #root .app .study-back,
+html body.study-dark-mode #root .app .python-back-button,
+html body.study-dark-mode #root .app .python-reset-button {
+  background: #202925 !important;
+  color: #dce9e0 !important;
+  border-color: #3a4940 !important;
+}
+html body.study-dark-mode #root .app .question-type-buttons button.selected,
+html body.study-dark-mode #root .app .bulk-type-buttons button.selected {
+  background: #193b2a !important;
+  color: #a8edc2 !important;
+  border-color: #3a9c68 !important;
+}
+html body.study-dark-mode #root .app .register-help,
+html body.study-dark-mode #root .app .bulk-help,
+html body.study-dark-mode #root .app .bulk-submit-note,
+html body.study-dark-mode #root .app .bulk-question-item > small,
+html body.study-dark-mode #root .app .register-intro p,
+html body.study-dark-mode #root .app .weak-category,
+html body.study-dark-mode #root .app .weak-number {
+  color: #a3b4aa !important;
+}
+html body.study-dark-mode #root .app .bulk-count-bar,
+html body.study-dark-mode #root .app .study-progress-bar {
+  background: #29352e !important;
+}
+html body.study-dark-mode #root .app .bulk-list-heading span,
+html body.study-dark-mode #root .app .bulk-type-label,
+html body.study-dark-mode #root .app .question-category,
+html body.study-dark-mode #root .app .study-category,
+html body.study-dark-mode #root .app .list-count,
+html body.study-dark-mode #root .app .study-difficulty {
+  background: #202d25 !important;
+  color: #a9e8bf !important;
+  border-color: #3b5143 !important;
+}
+
+/* 問題一覧・編集画面の白い行と編集パーツ */
+html body.study-dark-mode #root .app .question-item,
+html body.study-dark-mode #root .app .question-item-main,
+html body.study-dark-mode #root .app .question-answer-area,
+html body.study-dark-mode #root .app .question-delete,
+html body.study-dark-mode #root .app .category-chip,
+html body.study-dark-mode #root .app .question-edit-form textarea,
+html body.study-dark-mode #root .app .question-edit-form select,
+html body.study-dark-mode #root .app .question-edit-form input[type="text"] {
+  background: #111619 !important;
+  color: #e7eee9 !important;
+  border-color: #35413a !important;
+}
+html body.study-dark-mode #root .app .category-chip.active {
+  background: #216b49 !important;
+  color: #fff !important;
+  border-color: #389b69 !important;
+}
+html body.study-dark-mode #root .app .question-delete {
+  background: #302022 !important;
+  color: #ffb8ae !important;
+  border-color: #674044 !important;
+}
+html body.study-dark-mode #root .app .question-item-text,
+html body.study-dark-mode #root .app .question-answer-area,
+html body.study-dark-mode #root .app .question-answer-area strong,
+html body.study-dark-mode #root .app .question-edit-form h3,
+html body.study-dark-mode #root .app .question-edit-form label,
+html body.study-dark-mode #root .app .list-category-section h3,
+html body.study-dark-mode #root .app .list-section-heading h3,
+html body.study-dark-mode #root .app .list-empty h3,
+html body.study-dark-mode #root .app .chapter-filter-title {
+  color: #e7eee9 !important;
+}
+
+/* 暗記画面：問題カード・並べ替え・回答結果 */
+html body.study-dark-mode #root .app .study-card,
+html body.study-dark-mode #root .app .study-empty,
+html body.study-dark-mode #root .app .study-ordering-section,
+html body.study-dark-mode #root .app .study-ordering-answer,
+html body.study-dark-mode #root .app .study-ordering-item,
+html body.study-dark-mode #root .app .study-navigation button {
+  background: #111619 !important;
+  color: #edf2ef !important;
+  border-color: #35413a !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.22) !important;
+}
+html body.study-dark-mode #root .app .study-card h2,
+html body.study-dark-mode #root .app .study-result strong,
+html body.study-dark-mode #root .app .study-ordering-section h3 {
+  color: #f0f4f1 !important;
+}
+html body.study-dark-mode #root .app .study-progress,
+html body.study-dark-mode #root .app .study-header,
+html body.study-dark-mode #root .app .study-label,
+html body.study-dark-mode #root .app .study-input-area > p,
+html body.study-dark-mode #root .app .study-question-image p,
+html body.study-dark-mode #root .app .study-ordering-empty {
+  color: #a8c5b1 !important;
+}
+html body.study-dark-mode #root .app .study-input-area textarea,
+html body.study-dark-mode #root .app .study-option,
+html body.study-dark-mode #root .app .study-navigation button {
+  background: #0b1010 !important;
+  color: #edf2ef !important;
+  border-color: #394840 !important;
+}
+html body.study-dark-mode #root .app .study-option.selected,
+html body.study-dark-mode #root .app .study-option.correct-option-result {
+  background: #173728 !important;
+  color: #c9f7d9 !important;
+  border-color: #3b9c69 !important;
+}
+html body.study-dark-mode #root .app .study-option.incorrect-option-result {
+  background: #382126 !important;
+  color: #ffdce0 !important;
+  border-color: #a94e5c !important;
+}
+html body.study-dark-mode #root .app .study-result.correct {
+  background: #153426 !important;
+  color: #b9f3cc !important;
+}
+html body.study-dark-mode #root .app .study-result.incorrect {
+  background: #38251d !important;
+  color: #ffd2b0 !important;
+}
+html body.study-dark-mode #root .app .study-question-image img {
+  background: #0c1110 !important;
+  border-color: #35413a !important;
+}
+
+/* AI問題生成：アップロード欄・設定パネル・生成結果 */
+html body.study-dark-mode #root .app .ai-question-panel,
+html body.study-dark-mode #root .app .ai-question-results,
+html body.study-dark-mode #root .app .ai-question-card,
+html body.study-dark-mode #root .app .ai-question-file {
+  background: #111619 !important;
+  color: #edf2ef !important;
+  border-color: #35413a !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.22) !important;
+}
+html body.study-dark-mode #root .app .ai-question-intro {
+  background: linear-gradient(135deg, #172a20, #1c3528) !important;
+  border-color: #35483c !important;
+}
+html body.study-dark-mode #root .app .ai-question-intro h3,
+html body.study-dark-mode #root .app .ai-question-intro p,
+html body.study-dark-mode #root .app .ai-question-header h2,
+html body.study-dark-mode #root .app .ai-question-results-heading h3,
+html body.study-dark-mode #root .app .ai-question-field label,
+html body.study-dark-mode #root .app .ai-question-upload-heading strong,
+html body.study-dark-mode #root .app .ai-question-card h4,
+html body.study-dark-mode #root .app .ai-question-file strong {
+  color: #eaf2ec !important;
+}
+html body.study-dark-mode #root .app .ai-question-upload,
+html body.study-dark-mode #root .app .ai-question-answer,
+html body.study-dark-mode #root .app .ai-question-explanation,
+html body.study-dark-mode #root .app .ai-question-notice {
+  background: #19221d !important;
+  color: #dce9e0 !important;
+  border-color: #35483c !important;
+}
+html body.study-dark-mode #root .app .ai-question-answer p,
+html body.study-dark-mode #root .app .ai-question-explanation p,
+html body.study-dark-mode #root .app .ai-question-help,
+html body.study-dark-mode #root .app .ai-question-upload-heading p,
+html body.study-dark-mode #root .app .ai-question-file small,
+html body.study-dark-mode #root .app .ai-question-keywords {
+  color: #a8b9ad !important;
+}
+html body.study-dark-mode #root .app .ai-question-field input,
+html body.study-dark-mode #root .app .ai-question-field select,
+html body.study-dark-mode #root .app .ai-question-file-button,
+html body.study-dark-mode #root .app .ai-question-file button {
+  background: #0b1010 !important;
+  color: #edf2ef !important;
+  border-color: #3a4940 !important;
+}
+html body.study-dark-mode #root .app .ai-question-card-meta span,
+html body.study-dark-mode #root .app .ai-question-select {
+  background: #202d25 !important;
+  color: #b9e8c7 !important;
+}
+
+/* Python実行画面：カード、ステータス、結果欄 */
+html body.study-dark-mode #root .app .python-status-card,
+html body.study-dark-mode #root .app .python-editor-card,
+html body.study-dark-mode #root .app .python-output-card,
+html body.study-dark-mode #root .app .python-check-card {
+  background: #111619 !important;
+  color: #eaf1ec !important;
+  border-color: #35413a !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.22) !important;
+}
+html body.study-dark-mode #root .app .python-status-card,
+html body.study-dark-mode #root .app .python-check-summary,
+html body.study-dark-mode #root .app .python-generator-message,
+html body.study-dark-mode #root .app .python-output-label {
+  background: #1b2a21 !important;
+  color: #bce8ca !important;
+}
+html body.study-dark-mode #root .app .python-lab-header h1,
+html body.study-dark-mode #root .app .python-section-heading h2,
+html body.study-dark-mode #root .app .python-check-row strong {
+  color: #eaf1ec !important;
+}
+html body.study-dark-mode #root .app .python-lab-header p,
+html body.study-dark-mode #root .app .python-status-card p,
+html body.study-dark-mode #root .app .python-section-heading span,
+html body.study-dark-mode #root .app .python-check-card > p,
+html body.study-dark-mode #root .app .python-check-row small,
+html body.study-dark-mode #root .app .python-lab-footnote {
+  color: #a5b5aa !important;
+}
+html body.study-dark-mode #root .app .python-generator-select {
+  background: #0b1010 !important;
+  color: #edf2ef !important;
+  border-color: #3a4940 !important;
+}
+html body.study-dark-mode #root .app .python-error {
+  background: #382321 !important;
+  color: #ffc5bb !important;
+}
+
+/* すべての対象画面にある白系の区切り・セーフ領域を暗色化 */
+html body.study-dark-mode #root .app .register-page,
+html body.study-dark-mode #root .app .bulk-page,
+html body.study-dark-mode #root .app .list-page,
+html body.study-dark-mode #root .app .study-page,
+html body.study-dark-mode #root .app .ai-question-page,
+html body.study-dark-mode #root .app .python-lab-page {
+  color-scheme: dark;
+}
+html body.study-dark-mode #root .app input:not([type="checkbox"]):not([type="radio"]),
+html body.study-dark-mode #root .app textarea,
+html body.study-dark-mode #root .app select {
+  caret-color: #9de5b8 !important;
+}
