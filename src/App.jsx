@@ -2770,6 +2770,7 @@ function App() {
           setStudyRecordsVersion((prev) => prev + 1)
         }}
         onEnsureQuestionSaved={handleEnsureStudyQuestionSaved}
+        onAnswerSaved={handleAnswerSaved}
         onBack={() => navigateTo('home')}
       />
     )
