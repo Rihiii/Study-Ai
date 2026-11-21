@@ -3,6 +3,29 @@
 -- Actual usage is recorded from Cloudflare inference response usage.neurons.
 -- Pending reservations prevent concurrent self-development calls from overspending.
 
+create table if not exists public.cloudflare_ai_neuron_usage (
+  event_id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete set null,
+  feature text not null,
+  model text not null,
+  neurons numeric not null default 0 check (neurons >= 0),
+  prompt_tokens integer not null default 0 check (prompt_tokens >= 0),
+  completion_tokens integer not null default 0 check (completion_tokens >= 0),
+  output_characters integer,
+  source text not null default 'automatic' check (source in ('automatic','manual_baseline')),
+  status text not null default 'success' check (status in ('success','error')),
+  created_at timestamptz not null default now()
+);
+create index if not exists cloudflare_ai_neuron_usage_created_at_idx
+  on public.cloudflare_ai_neuron_usage (created_at desc);
+create index if not exists cloudflare_ai_neuron_usage_user_created_idx
+  on public.cloudflare_ai_neuron_usage (user_id, created_at desc);
+alter table public.cloudflare_ai_neuron_usage enable row level security;
+revoke all on public.cloudflare_ai_neuron_usage from anon, authenticated;
+grant select on public.cloudflare_ai_neuron_usage to authenticated;
+grant all on public.cloudflare_ai_neuron_usage to service_role;
+
+
 create table if not exists public.cloudflare_ai_neuron_budget_reservations (
   reservation_id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
