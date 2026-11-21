@@ -2005,6 +2005,21 @@ function App() {
   // ===================================
   // 問題をクラウドに保存
   // ===================================
+  const handleEnsureStudyQuestionSaved = async (question) => {
+    if (!question) throw new Error('保存する問題がありません。')
+    if (question.cloudId && !question.isPersonalizedTestQuestion) return question
+    const suffix = Math.random().toString(36).slice(2, 8)
+    const questionToSave = {
+      ...question,
+      cloudId: undefined,
+      id: (question.isPersonalizedTestQuestion ? 'personalized-' : 'ai-generated-') + Date.now() + '-' + suffix,
+    }
+    const savedQuestions = await handleSave(questionToSave)
+    const savedQuestion = savedQuestions?.[0]
+    if (!savedQuestion?.cloudId) throw new Error('問題IDを取得できませんでした。')
+    return savedQuestion
+  }
+
   const handleSave = async (newQuestions) => {
     const questionList = Array.isArray(newQuestions)
       ? newQuestions
@@ -2754,6 +2769,7 @@ function App() {
         onStudyRecordSaved={() => {
           setStudyRecordsVersion((prev) => prev + 1)
         }}
+        onEnsureQuestionSaved={handleEnsureStudyQuestionSaved}
         onBack={() => navigateTo('home')}
       />
     )
