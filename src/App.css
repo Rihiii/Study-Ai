@@ -5250,3 +5250,52 @@ body:not(.host-account-body) .bottom-nav:not(.ai-dark-nav) .nav-item.active {
     max-height: calc(100dvh - 74px - env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+
+/* 2026-11-21: AIチャット入力欄をiPhone画面の最下端に固定する。
+   ナビ上端への配置・下マージン方式は廃止。safe-areaは入力欄の背景内に含める。 */
+.app.ai-page {
+  position: relative !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+.app.ai-page > .page-transition {
+  height: 100% !important;
+  min-height: 100% !important;
+  max-height: 100% !important;
+  transform: none !important;
+  animation: none !important;
+}
+.app.ai-page .chat-page {
+  position: relative !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  padding: 0 0 0 !important;
+}
+.app.ai-page .chat-messages {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  padding-bottom: 120px !important;
+  scroll-padding-bottom: 120px !important;
+}
+.app.ai-page .chat-input-area {
+  position: fixed !important;
+  inset: auto 0 0 0 !important;
+  z-index: 10000 !important;
+  display: flex !important;
+  flex: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+  border-radius: 0 !important;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+}
