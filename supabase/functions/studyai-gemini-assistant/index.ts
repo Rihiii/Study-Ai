@@ -841,15 +841,11 @@ ${message}
         ? classification.target_question
         : "none";
       const targetQuestion =
-        requestedTarget === "last_answered" && lastAnsweredQuestion
-          ? "last_answered"
-          : requestedTarget === "current" && activeQuestion
-            ? "current"
-            : lastAnsweredQuestion
-              ? "last_answered"
-              : activeQuestion
-                ? "current"
-                : "none";
+        requestedTarget === "last_answered"
+          ? (lastAnsweredQuestion ? "last_answered" : activeQuestion ? "current" : "none")
+          : requestedTarget === "current"
+            ? (activeQuestion ? "current" : lastAnsweredQuestion ? "last_answered" : "none")
+            : "none";
       return jsonResponse({
         success: true,
         classifier: trackedCall.provider || "cloudflare",
