@@ -7175,3 +7175,163 @@ html body.host-account-body.study-dark-mode #root .app.host-mode .capability-cen
   border-color: #594672 !important;
   color: #e2d6f3 !important;
 }
+
+
+/* =========================================================
+   2026-11-22 追加修正：
+   自己改善分析ページ（能力開発センターの外側）に残っていた
+   白い統計カード・改善候補カード・保存案・黒いボタンを修正。
+========================================================= */
+.app.host-mode .self-improvement-page {
+  background: #f7f3ff !important;
+  color: #382653 !important;
+}
+.app.host-mode .self-improvement-page .self-improvement-stats {
+  background: transparent !important;
+}
+.app.host-mode .self-improvement-page .self-improvement-stats article,
+.app.host-mode .self-improvement-page .self-improvement-card,
+.app.host-mode .self-improvement-page .self-improvement-proposal,
+.app.host-mode .self-improvement-page .self-improvement-list,
+.app.host-mode .self-improvement-page .self-improvement-proposals,
+.app.host-mode .self-improvement-page .self-improvement-code-understanding,
+.app.host-mode .self-improvement-page .self-improvement-code-analysis,
+.app.host-mode .self-improvement-page .self-improvement-code-generation,
+.app.host-mode .self-improvement-page .self-improvement-code-drafts,
+.app.host-mode .self-improvement-page .self-improvement-development-reasoning,
+.app.host-mode .self-improvement-page .self-improvement-development-finding,
+.app.host-mode .self-improvement-page .self-improvement-warning,
+.app.host-mode .self-improvement-page .self-improvement-empty,
+.app.host-mode .self-improvement-page .self-improvement-action,
+.app.host-mode .self-improvement-page .self-improvement-detail,
+.app.host-mode .self-improvement-page .self-improvement-safety,
+.app.host-mode .self-improvement-page .self-improvement-approved-note,
+.app.host-mode .self-improvement-page .self-improvement-review-actions,
+.app.host-mode .self-improvement-page .self-improvement-evaluation,
+.app.host-mode .self-improvement-page .self-improvement-code-editor,
+.app.host-mode .self-improvement-page .self-improvement-code-editor details,
+.app.host-mode .self-improvement-page .self-improvement-code-understanding details,
+.app.host-mode .self-improvement-page .self-improvement-code-analysis details {
+  background: #f0e9fc !important;
+  background-color: #f0e9fc !important;
+  border-color: #ddcff3 !important;
+  color: #382653 !important;
+}
+.app.host-mode .self-improvement-page .self-improvement-stats article {
+  border: 1px solid #ddcff3 !important;
+  border-radius: 15px !important;
+  box-shadow: 0 4px 14px rgba(84,37,143,.08) !important;
+}
+.app.host-mode .self-improvement-page :is(
+  .self-improvement-card, .self-improvement-proposal,
+  .self-improvement-development-finding
+) {
+  border: 1px solid #ddcff3 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 14px rgba(84,37,143,.07) !important;
+}
+.app.host-mode .self-improvement-page :is(
+  h3, h4, strong, b, label, p, li, small, span, summary, time
+) {
+  color: #493565;
+}
+.app.host-mode .self-improvement-page .self-improvement-priority {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border: 1px solid #cdb9eb !important;
+  border-radius: 999px;
+  background: #e4d8f8 !important;
+  color: #56358a !important;
+}
+.app.host-mode .self-improvement-page :is(
+  button, .self-improvement-generate, .self-improvement-prompt-copy,
+  .self-improvement-review-actions button
+) {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #cdb9eb !important;
+  border-radius: 10px !important;
+  background: #e9def9 !important;
+  background-color: #e9def9 !important;
+  color: #56358a !important;
+  font-weight: 750;
+  box-shadow: 0 2px 7px rgba(75,45,120,.08);
+}
+.app.host-mode .self-improvement-page button:disabled {
+  opacity: .58;
+}
+.app.host-mode .self-improvement-page :is(
+  input, textarea, select, pre, .self-improvement-code-prompt
+) {
+  border-color: #d3c2ed !important;
+  background: #fbf9ff !important;
+  background-color: #fbf9ff !important;
+  color: #382653 !important;
+}
+.app.host-mode .self-improvement-page :is(
+  .self-improvement-meta, .self-improvement-targets,
+  .self-improvement-code-error
+) {
+  color: #78658f !important;
+}
+
+/* ホストのダークモード */
+.app.host-mode.study-dark-mode .self-improvement-page {
+  background: #08070d !important;
+  color: #eee8f8 !important;
+}
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-stats article,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-card,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-proposal,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-list,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-proposals,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-code-understanding,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-code-analysis,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-code-generation,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-code-drafts,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-development-reasoning,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-development-finding,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-warning,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-empty,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-action,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-detail,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-safety,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-approved-note,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-review-actions,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-evaluation,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-code-editor,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-code-editor details,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-code-understanding details,
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-code-analysis details {
+  background: #15121d !important;
+  background-color: #15121d !important;
+  border-color: #3a2d4d !important;
+  color: #eee8f8 !important;
+}
+.app.host-mode.study-dark-mode .self-improvement-page :is(
+  h3, h4, strong, b, label, p, li, small, span, summary, time
+) {
+  color: #e2d6f3 !important;
+}
+.app.host-mode.study-dark-mode .self-improvement-page .self-improvement-priority {
+  background: #382454 !important;
+  background-color: #382454 !important;
+  border-color: #684d8e !important;
+  color: #e3d1ff !important;
+}
+.app.host-mode.study-dark-mode .self-improvement-page :is(
+  button, .self-improvement-generate, .self-improvement-prompt-copy,
+  .self-improvement-review-actions button
+) {
+  border-color: #684d8e !important;
+  background: #382454 !important;
+  background-color: #382454 !important;
+  color: #e3d1ff !important;
+}
+.app.host-mode.study-dark-mode .self-improvement-page :is(input,textarea,select,pre) {
+  border-color: #594672 !important;
+  background: #120e19 !important;
+  background-color: #120e19 !important;
+  color: #f0eaff !important;
+}
