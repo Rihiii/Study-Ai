@@ -1557,6 +1557,7 @@ function App() {
   const [questionProgress, setQuestionProgress] = useState({})
   const [weakQuestions, setWeakQuestions] = useState([])
   const [activeStudyQuestion, setActiveStudyQuestion] = useState(null)
+  const [lastAnsweredStudyQuestion, setLastAnsweredStudyQuestion] = useState(null)
   const [hasIncompleteStudy, setHasIncompleteStudy] = useState(false)
 
   // ログインユーザーごとに、未完了の暗記セッション通知を復元する。
@@ -2766,6 +2767,7 @@ function App() {
         questions={questions}
         studyRecords={studyRecords}
         activeStudyQuestion={activeStudyQuestion}
+        lastAnsweredStudyQuestion={lastAnsweredStudyQuestion}
         userId={session.user.id}
         onStudyRecordSaved={() => {
           setStudyRecordsVersion((prev) => prev + 1)
@@ -2831,6 +2833,7 @@ function App() {
         onQuestionAsked={handleQuestionAsked}
         onToggleManualReview={handleToggleManualReview}
         onCurrentQuestionChange={setActiveStudyQuestion}
+        onLastAnsweredQuestionChange={setLastAnsweredStudyQuestion}
         onIncompleteChange={setHasIncompleteStudy}
       />
     )
@@ -2865,6 +2868,7 @@ function App() {
         onQuestionAsked={handleQuestionAsked}
         onToggleManualReview={handleToggleManualReview}
         onCurrentQuestionChange={setActiveStudyQuestion}
+        onLastAnsweredQuestionChange={setLastAnsweredStudyQuestion}
       />
     )
   }
