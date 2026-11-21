@@ -835,23 +835,39 @@ function GeminiUsagePageContent({ onBack }) {
             <h3>直近のAPIリクエスト</h3>
             {recent.length === 0 ? (
               <p className="gemini-usage-note">まだ記録はありません。</p>
-            ) : recent.map((event, index) => (
-              <article className="gemini-usage-event" key={event.created_at + '-' + index}>
-                <div className="gemini-usage-event-top">
-                  <strong>{FEATURE_LABELS[event.feature] || event.feature}</strong>
-                  <span className={'gemini-usage-pill ' + (event.status === 'error' || event.status === 'blocked' ? event.status : '')}>
-                    {STATUS_LABELS[event.status] || event.status}
-                  </span>
-                </div>
-                <div className="gemini-usage-event-provider">
-                  <strong className={'gemini-usage-provider ' + (event.provider === 'groq' ? 'groq' : event.provider === 'cloudflare' ? 'cloudflare' : 'gemini')}>
-                    {event.provider === 'groq' ? 'Groq' : event.provider === 'cloudflare' ? 'Cloudflare' : 'Gemini'}
-                  </strong>
-                  <span>{String(event.model || '').replace(/^(groq|cloudflare):/i, '')}</span>
-                </div>
-                <small>{(Number.isFinite(Date.parse(event.created_at)) ? new Date(event.created_at).toLocaleString('ja-JP') : '日時不明')} · 入力 {number(event.prompt_tokens)} / 出力 {number(event.output_tokens)} tokens{event.provider_status ? ' · HTTP ' + event.provider_status : ''}{event.error_code ? ' · ' + event.error_code : ''}</small>
-              </article>
-            ))}
+            ) : recent.map((event, index) => {
+              // RPCの返却値にprovider列がない場合も、保存モデル名の接頭辞から実際の利用先を判定する。
+              // 例: groq:openai/gpt-oss-20b / cloudflare:@cf/zai-org/glm-4.7-flash
+              const rawModel = String(event.model || event.model_name || '').trim();
+              const modelPrefix = rawModel.match(/^(groq|cloudflare|gemini):/i)?.[1]?.toLowerCase();
+              const rawProvider = String(event.provider || event.provider_name || '').trim().toLowerCase();
+              const actualProvider = ['groq', 'cloudflare', 'gemini'].includes(rawProvider)
+                ? rawProvider
+                : (modelPrefix || 'gemini');
+              const providerLabel = actualProvider === 'groq'
+                ? 'Groq'
+                : actualProvider === 'cloudflare'
+                  ? 'Cloudflare Workers AI'
+                  : 'Gemini';
+              const displayModel = rawModel.replace(/^(groq|cloudflare|gemini):/i, '');
+              return (
+                <article className="gemini-usage-event" key={event.created_at + '-' + index}>
+                  <div className="gemini-usage-event-top">
+                    <strong>{FEATURE_LABELS[event.feature] || event.feature}</strong>
+                    <span className={'gemini-usage-pill ' + (event.status === 'error' || event.status === 'blocked' ? event.status : '')}>
+                      {STATUS_LABELS[event.status] || event.status}
+                    </span>
+                  </div>
+                  <div className="gemini-usage-event-provider">
+                    <strong className={'gemini-usage-provider ' + actualProvider}>
+                      {providerLabel}
+                    </strong>
+                    <span>{displayModel || 'モデル情報なし'}</span>
+                  </div>
+                  <small>{(Number.isFinite(Date.parse(event.created_at)) ? new Date(event.created_at).toLocaleString('ja-JP') : '日時不明')} · 入力 {number(event.prompt_tokens)} / 出力 {number(event.output_tokens)} tokens{event.provider_status ? ' · HTTP ' + event.provider_status : ''}{event.error_code ? ' · ' + event.error_code : ''}</small>
+                </article>
+              )
+            })}
           </section>
           <p className="gemini-usage-note">※この画面はStudyAI経由のAPI使用量を記録します。Google AI Studioなど、StudyAI以外から同じAPIキーで行った利用は含まれません。入力トークン数はAPIの実測値が返らない場合、文字数からの推定値です。</p>
         </>
