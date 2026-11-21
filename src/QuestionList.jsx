@@ -542,6 +542,7 @@ function QuestionList({
         {/* 一括選択・一括削除エリア */}
         {filteredQuestions.length > 0 && (
           <div
+            className="question-list-bulk-select"
             style={{
               background: '#f0f7f2',
               border: '1px solid #dcebe0',
@@ -712,6 +713,7 @@ function QuestionList({
 
                 {/* 復習チェック */}
                 <div
+                  className="question-list-review-toggle"
                   style={{
                     padding: '10px 14px',
                     background: manualReview
