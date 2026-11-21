@@ -5661,3 +5661,249 @@ body .bottom-nav .study-reminder-dot {
 body:not(.host-account-body) .bottom-nav .nav-item.active .nav-item-icon .study-icon {
   animation: regularNavGreenBlueFlowSoft 1.8s ease-in-out infinite !important;
 }
+
+
+/* ==========================================
+   StudyAI 共通ダークモード
+   ホスト・一般アカウント共通。白モードの既存配色は変更しない。
+========================================== */
+body.study-dark-mode,
+body.study-dark-mode #root {
+  background: #050607 !important;
+  color: #f1f4f2 !important;
+  color-scheme: dark;
+}
+body.study-dark-mode .app,
+body.study-dark-mode .app .page-transition,
+body.study-dark-mode .app .main-content,
+body.study-dark-mode .app .page-shell,
+body.study-dark-mode .app .home-page,
+body.study-dark-mode .app .ai-page {
+  background: #050607 !important;
+  color: #f1f4f2 !important;
+}
+
+/* 画面の主要カード・パネル */
+body.study-dark-mode .welcome-card,
+body.study-dark-mode .stats .stat-card,
+body.study-dark-mode .tip-card,
+body.study-dark-mode .menu-card,
+body.study-dark-mode .question-item,
+body.study-dark-mode .question-edit-form,
+body.study-dark-mode .register-form,
+body.study-dark-mode .bulk-form,
+body.study-dark-mode .bulk-question-item,
+body.study-dark-mode .weak-question-card,
+body.study-dark-mode .weak-empty,
+body.study-dark-mode .ai-reports-state,
+body.study-dark-mode .ai-reports-list,
+body.study-dark-mode .auth-card,
+body.study-dark-mode .template-questions-page,
+body.study-dark-mode .list-page,
+body.study-dark-mode .register-page,
+body.study-dark-mode .bulk-page,
+body.study-dark-mode .weak-page {
+  background: #111416 !important;
+  color: #f1f4f2 !important;
+  border-color: #292f30 !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.22) !important;
+}
+
+/* 文字色を暗い背景に合わせる */
+body.study-dark-mode .app h1,
+body.study-dark-mode .app h2,
+body.study-dark-mode .app h3,
+body.study-dark-mode .app p,
+body.study-dark-mode .app label,
+body.study-dark-mode .app .menu-title,
+body.study-dark-mode .app .menu-description,
+body.study-dark-mode .app .stat-card strong,
+body.study-dark-mode .app .stat-card p,
+body.study-dark-mode .app .tip-card strong,
+body.study-dark-mode .app .tip-card p,
+body.study-dark-mode .app .welcome-text,
+body.study-dark-mode .app .question-item-text,
+body.study-dark-mode .app .question-answer-area,
+body.study-dark-mode .app .bulk-question-text,
+body.study-dark-mode .app .weak-question-card h3,
+body.study-dark-mode .app .list-intro,
+body.study-dark-mode .app .register-intro,
+body.study-dark-mode .app .bulk-intro,
+body.study-dark-mode .app .list-count,
+body.study-dark-mode .app .list-section-heading,
+body.study-dark-mode .app .bulk-list-heading,
+body.study-dark-mode .app .weak-count,
+body.study-dark-mode .app .template-questions-page h1,
+body.study-dark-mode .app .template-questions-page h2,
+body.study-dark-mode .app .template-questions-page h3,
+body.study-dark-mode .app .template-questions-page p,
+body.study-dark-mode .app .template-questions-page span,
+body.study-dark-mode .app .template-questions-page strong,
+body.study-dark-mode .app .template-questions-page label {
+  color: #edf2ef !important;
+}
+
+/* 入力欄 */
+body.study-dark-mode .app input:not([type="checkbox"]):not([type="radio"]),
+body.study-dark-mode .app textarea,
+body.study-dark-mode .app select,
+body.study-dark-mode .app .chat-input-area input,
+body.study-dark-mode .app .ai-written-input {
+  background: #0b0e0f !important;
+  color: #f1f4f2 !important;
+  border-color: #343c3d !important;
+  color-scheme: dark;
+}
+body.study-dark-mode .app input::placeholder,
+body.study-dark-mode .app textarea::placeholder {
+  color: #899391 !important;
+}
+
+/* 補助パネル・問題の背景 */
+body.study-dark-mode .app .question-answer-area,
+body.study-dark-mode .app .chat-message.ai .chat-bubble,
+body.study-dark-mode .app .ai-question-card,
+body.study-dark-mode .app .ai-explanation,
+body.study-dark-mode .app .question-category,
+body.study-dark-mode .app .question-type,
+body.study-dark-mode .app .category-chip,
+body.study-dark-mode .app .weak-category {
+  background: #1a2020 !important;
+  color: #e9efeb !important;
+  border-color: #343c3d !important;
+}
+
+/* ナビゲーションも黒ガラス調に統一 */
+body.study-dark-mode .bottom-nav {
+  background: rgba(12, 15, 16, .94) !important;
+  border-color: #292f30 !important;
+  color: #dce4df !important;
+}
+body.study-dark-mode .bottom-nav .nav-item {
+  color: #9aa6a0 !important;
+}
+body.study-dark-mode .bottom-nav .nav-item.active {
+  color: #ffffff !important;
+}
+body.study-dark-mode .bottom-nav .nav-selection-glass {
+  background: rgba(255,255,255,.10) !important;
+  border-color: rgba(255,255,255,.12) !important;
+}
+
+/* ダークモード内のボタン・選択状態 */
+body.study-dark-mode .app .list-back,
+body.study-dark-mode .app .back-button,
+body.study-dark-mode .app .bulk-header button,
+body.study-dark-mode .app .edit-save,
+body.study-dark-mode .app .question-edit-button,
+body.study-dark-mode .app .bulk-item-actions button,
+body.study-dark-mode .app .chat-quick-actions button,
+body.study-dark-mode .app .ai-question-option {
+  background: #202626 !important;
+  color: #e9f2ec !important;
+  border-color: #3b4741 !important;
+}
+body.study-dark-mode .app button:focus-visible {
+  outline-color: #8bd8ad !important;
+}
+
+/* マイページのテーマ切替UI */
+.theme-setting-card {
+  align-items: flex-start;
+}
+.theme-setting-content {
+  width: 100%;
+  min-width: 0;
+}
+.theme-switch-row {
+  margin-top: 13px;
+}
+.theme-choice-group {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.theme-choice-button {
+  flex: 1 1 0;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid #d8e4dc;
+  border-radius: 12px;
+  background: #f5f8f5;
+  color: #365344;
+  font-weight: 750;
+  transition: background .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.theme-choice-button.selected {
+  background: #176747;
+  border-color: #176747;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(23,103,71,.18);
+}
+body.host-account-body .theme-choice-button.selected {
+  background: #6d28d9;
+  border-color: #8b5cf6;
+  box-shadow: 0 0 10px rgba(139,92,246,.20);
+}
+body.study-dark-mode .theme-setting-card {
+  background: #111416 !important;
+  border-color: #292f30 !important;
+}
+body.study-dark-mode .theme-choice-button {
+  background: #202626 !important;
+  color: #dce8e0 !important;
+  border-color: #3a4540 !important;
+}
+body.study-dark-mode .theme-choice-button.selected {
+  background: #176747 !important;
+  border-color: #2a9a68 !important;
+  color: #fff !important;
+  box-shadow: 0 0 12px rgba(42,154,104,.24) !important;
+}
+
+/* ホストは黒背景でも紫の識別性を残し、紫アクセントだけ柔らかく発光 */
+body.host-account-body.study-dark-mode .app .welcome-label,
+body.host-account-body.study-dark-mode .app .list-header,
+body.host-account-body.study-dark-mode .app .bulk-header,
+body.host-account-body.study-dark-mode .app .nav-item.active,
+body.host-account-body.study-dark-mode .app .host-account-badge {
+  color: #c4a1ff !important;
+  text-shadow: 0 0 7px rgba(167,119,255,.34);
+}
+body.host-account-body.study-dark-mode .app button,
+body.host-account-body.study-dark-mode .bottom-nav .nav-item.active,
+body.host-account-body.study-dark-mode .app .menu-icon {
+  accent-color: #a879f5;
+}
+body.host-account-body.study-dark-mode .app .register-submit,
+body.host-account-body.study-dark-mode .app .bulk-submit-button,
+body.host-account-body.study-dark-mode .app .chat-input-area button,
+body.host-account-body.study-dark-mode .app .ai-answer-button {
+  background: linear-gradient(135deg,#9b72ee,#7138c9) !important;
+  color: #fff !important;
+  box-shadow: 0 0 12px rgba(139,92,246,.22);
+}
+body.host-account-body.study-dark-mode .bottom-nav .nav-item.active {
+  color: #d5bcff !important;
+  text-shadow: 0 0 8px rgba(167,119,255,.48);
+}
+body.host-account-body.study-dark-mode .bottom-nav .nav-selection-glass {
+  background: rgba(139,92,246,.13) !important;
+  border-color: rgba(167,119,255,.24) !important;
+  box-shadow: 0 0 12px rgba(139,92,246,.12) !important;
+}
+
+/* ダークモードでも正解・警告などの状態色は判別可能にする */
+body.study-dark-mode .app .ai-answer-result.correct {
+  background: rgba(34,197,94,.14) !important;
+  color: #86efac !important;
+}
+body.study-dark-mode .app .ai-answer-result.incorrect {
+  background: rgba(239,68,68,.14) !important;
+  color: #fca5a5 !important;
+}
+
+@media (max-width: 380px) {
+  .theme-choice-group { gap: 6px; }
+  .theme-choice-button { padding: 9px 6px; font-size: 13px; }
+}
