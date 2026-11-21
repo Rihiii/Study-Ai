@@ -4961,3 +4961,143 @@ body.host-account-body .bottom-nav .nav-selection-glass {
     min-height: 46px !important;
   }
 }
+
+
+/* 2026-11-21 FINAL: normal dock and AI dock share one geometry.
+   Both navs are rendered by the same BottomNav component in a body portal;
+   only the AI color/auto-hide behavior should differ, never its position. */
+.bottom-nav,
+body .bottom-nav.ai-dark-nav {
+  position: fixed !important;
+  inset: auto 12px calc(-3px + env(safe-area-inset-bottom, 0px)) !important;
+  width: min(calc(100% - 24px), 456px) !important;
+  max-width: 456px !important;
+  height: 66px !important;
+  min-height: 66px !important;
+  max-height: 66px !important;
+  margin: 0 auto !important;
+  padding: 6px 8px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-around !important;
+}
+
+.bottom-nav .nav-item {
+  flex: 1 1 20% !important;
+  width: 20% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 4px 1px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  box-sizing: border-box !important;
+}
+
+.bottom-nav .nav-item-icon {
+  display: grid !important;
+  place-items: center !important;
+  width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  flex: 0 0 30px !important;
+  margin: 0 !important;
+  line-height: 1 !important;
+}
+
+.bottom-nav .nav-item-icon .study-icon {
+  display: block !important;
+  width: 25px !important;
+  height: 25px !important;
+  margin: 0 !important;
+}
+
+.bottom-nav .nav-item small {
+  display: block !important;
+  height: 12px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 9px !important;
+  line-height: 12px !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 390px) {
+  .bottom-nav,
+  body .bottom-nav.ai-dark-nav {
+    inset: auto 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    width: calc(100% - 16px) !important;
+    max-width: 456px !important;
+    height: 66px !important;
+    min-height: 66px !important;
+    max-height: 66px !important;
+    padding: 6px 8px !important;
+  }
+
+  .bottom-nav .nav-item,
+  .bottom-nav.ai-dark-nav .nav-item {
+    flex: 1 1 20% !important;
+    width: 20% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 4px 1px !important;
+    gap: 2px !important;
+  }
+
+  .bottom-nav .nav-item-icon,
+  .bottom-nav.ai-dark-nav .nav-item-icon,
+  .bottom-nav .nav-item.active .nav-item-icon,
+  .bottom-nav.ai-dark-nav .nav-item.active .nav-item-icon {
+    width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    flex: 0 0 30px !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+
+  .bottom-nav .nav-item-icon .study-icon,
+  .bottom-nav.ai-dark-nav .nav-item-icon .study-icon {
+    width: 25px !important;
+    height: 25px !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+
+  .bottom-nav .nav-item small,
+  .bottom-nav.ai-dark-nav .nav-item small {
+    height: 12px !important;
+    font-size: 9px !important;
+    line-height: 12px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .bottom-nav,
+  body .bottom-nav.ai-dark-nav {
+    inset-inline: 8px !important;
+    width: calc(100% - 16px) !important;
+    height: 66px !important;
+    min-height: 66px !important;
+    max-height: 66px !important;
+    padding: 6px 5px !important;
+  }
+
+  .bottom-nav .nav-item small,
+  .bottom-nav.ai-dark-nav .nav-item small {
+    font-size: 8px !important;
+  }
+}
+
+/* Keep the AI conversation viewport ending exactly at the shared dock's top edge. */
+.app.ai-page {
+  height: calc(100dvh - 66px - env(safe-area-inset-bottom, 0px) + 3px) !important;
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
+}
