@@ -62,7 +62,7 @@ begin
    where created_at >= v_day_start and status in ('reserved','unverified')
      and feature in ('mentor_analysis','mentor_counterargument','mentor_improvement_plan','mentor_skill_generation');
 
-  select greatest(0.85, coalesce(avg(neurons / nullif((prompt_tokens + completion_tokens)::numeric,0)),0.85) * 1.5)
+  select greatest(0.85, coalesce(avg(neurons / nullif((prompt_tokens + completion_tokens)::numeric,0)),0.57) * 1.5)
     into v_ratio
     from (
       select neurons, prompt_tokens, completion_tokens
