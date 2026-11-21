@@ -1139,6 +1139,13 @@ Deno.serve(async (req) => {
           correct: Math.max(0, Number(item?.correct) || 0),
           accuracy: Math.max(0, Math.min(100, Number(item?.accuracy) || 0)),
         })) : [],
+        questionStats: Array.isArray(learnerStats.questionStats) ? learnerStats.questionStats.map((item: any) => ({
+          subject: typeof item?.subject === "string" ? item.subject.slice(0, 40) : "未分類",
+          attempts: Math.max(0, Number(item?.attempts) || 0),
+          correct: Math.max(0, Number(item?.correct) || 0),
+          incorrect: Math.max(0, Number(item?.incorrect) || 0),
+          accuracy: Math.max(0, Math.min(100, Number(item?.accuracy) || 0)),
+        })) : [],
         weakQuestions: Array.isArray(learnerStats.weakQuestions) ? learnerStats.weakQuestions.slice(0, 100).map((item: any) => ({
           subject: typeof item?.subject === "string" ? item.subject.slice(0, 40) : subject,
           question: typeof item?.question === "string" ? item.question.slice(0, 180) : "",
@@ -1173,7 +1180,7 @@ Deno.serve(async (req) => {
         JSON.stringify({ title: "確認テストの題名", overview: "選定方針の短い説明", selected: [{ index: 0, reason: "この問題を選んだ具体的な理由", priority: "weakness|important|unanswered|coverage", focus: "確認する力・知識" }] }),
         "対象教科：" + subject,
         "選定数：" + requestedCount,
-        "【本人の学習統計】" + JSON.stringify(safeStats),
+        "【本人の全教科・全問題の学習統計】" + JSON.stringify(safeStats),
         "【本人がこの教科で保存している全問題と各問題の学習統計】" + catalogText,
       ].join("\n");
 
