@@ -1558,6 +1558,12 @@ function App() {
   const [weakQuestions, setWeakQuestions] = useState([])
   const [activeStudyQuestion, setActiveStudyQuestion] = useState(null)
   const [lastAnsweredStudyQuestion, setLastAnsweredStudyQuestion] = useState(null)
+
+  // アカウント切り替え時に、前のユーザーの学習問題をAIチャットへ引き継がない。
+  useEffect(() => {
+    setActiveStudyQuestion(null)
+    setLastAnsweredStudyQuestion(null)
+  }, [session?.user?.id])
   const [hasIncompleteStudy, setHasIncompleteStudy] = useState(false)
 
   // ログインユーザーごとに、未完了の暗記セッション通知を復元する。
