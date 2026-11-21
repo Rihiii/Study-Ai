@@ -5512,3 +5512,52 @@ html body #root .app.ai-page .chat-quick-actions.is-hidden {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* 2026-11-21: AI解説内の段落が黒い矩形になる表示崩れを修正。
+   解説パネルは中立的なチャコールにし、段落背景は透明化。
+   緑色の見出し・キーワードは背景と十分なコントラストを保つ。 */
+html body #root .chat-page .ai-explanation {
+  background: #171c25 !important;
+  background-color: #171c25 !important;
+  color: #edf1f6 !important;
+  border: 1px solid #3a4655 !important;
+  border-radius: 13px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .18) !important;
+}
+
+html body #root .chat-page .ai-explanation p,
+html body #root .chat-page .ai-explanation p strong {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html body #root .chat-page .ai-explanation p {
+  display: block !important;
+  margin: 9px 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  color: #e8edf4 !important;
+  font-size: 13px !important;
+  line-height: 1.85 !important;
+  overflow-wrap: anywhere !important;
+}
+
+html body #root .chat-page .ai-explanation > strong,
+html body #root .chat-page .ai-explanation p strong {
+  color: #62f0b0 !important;
+  font-weight: 750 !important;
+}
+
+html body.host-account-body #root .chat-page .ai-explanation {
+  background: #171c25 !important;
+  background-color: #171c25 !important;
+  color: #edf1f6 !important;
+  border-color: #4b3b62 !important;
+}
+
+html body.host-account-body #root .chat-page .ai-explanation > strong,
+html body.host-account-body #root .chat-page .ai-explanation p strong {
+  color: #62f0b0 !important;
+}
