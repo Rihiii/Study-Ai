@@ -1,6 +1,6 @@
 
 import './App.css'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from './supabase'
 
@@ -1557,10 +1557,25 @@ function App() {
   const [questionProgress, setQuestionProgress] = useState({})
   const [weakQuestions, setWeakQuestions] = useState([])
   const [activeStudyQuestion, setActiveStudyQuestion] = useState(null)
+  const activeStudyQuestionRef = useRef(null)
   const [lastAnsweredStudyQuestion, setLastAnsweredStudyQuestion] = useState(null)
+
+  // 現在の問題はRefにも同期する。
+  // 暗記画面からAIチャットへ連続して画面遷移した場合でも、
+  // stateの再描画タイミングに依存せず最新の問題を渡せるようにする。
+  const handleCurrentStudyQuestionChange = useCallback((question) => {
+    const nextQuestion =
+      question && typeof question.question === 'string' && question.question.trim()
+        ? question
+        : null
+
+    activeStudyQuestionRef.current = nextQuestion
+    setActiveStudyQuestion(nextQuestion)
+  }, [])
 
   // アカウント切り替え時に、前のユーザーの学習問題をAIチャットへ引き継がない。
   useEffect(() => {
+    activeStudyQuestionRef.current = null
     setActiveStudyQuestion(null)
     setLastAnsweredStudyQuestion(null)
   }, [session?.user?.id])
@@ -2772,7 +2787,7 @@ function App() {
       <ChatAI
         questions={questions}
         studyRecords={studyRecords}
-        activeStudyQuestion={activeStudyQuestion}
+        activeStudyQuestion={activeStudyQuestionRef.current || activeStudyQuestion}
         lastAnsweredStudyQuestion={lastAnsweredStudyQuestion}
         userId={session.user.id}
         onStudyRecordSaved={() => {
@@ -2838,7 +2853,7 @@ function App() {
         onAnswerSaved={handleAnswerSaved}
         onQuestionAsked={handleQuestionAsked}
         onToggleManualReview={handleToggleManualReview}
-        onCurrentQuestionChange={setActiveStudyQuestion}
+        onCurrentQuestionChange={handleCurrentStudyQuestionChange}
         onLastAnsweredQuestionChange={setLastAnsweredStudyQuestion}
         onIncompleteChange={setHasIncompleteStudy}
       />
@@ -2873,7 +2888,7 @@ function App() {
         onAnswerSaved={handleAnswerSaved}
         onQuestionAsked={handleQuestionAsked}
         onToggleManualReview={handleToggleManualReview}
-        onCurrentQuestionChange={setActiveStudyQuestion}
+        onCurrentQuestionChange={handleCurrentStudyQuestionChange}
         onLastAnsweredQuestionChange={setLastAnsweredStudyQuestion}
       />
     )
