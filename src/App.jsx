@@ -2599,7 +2599,7 @@ function App() {
   // ===================================
   if (!authChecked) {
     return (
-      <div className="auth-page">
+      <div className={`auth-page ${studyTheme === 'dark' ? 'study-dark-mode' : ''}`}>
         <div className="auth-card">
           <h1>StudyAI</h1>
           <p>読み込み中...</p>
@@ -2627,7 +2627,7 @@ function App() {
   // ===================================
   if (loadingQuestions) {
     return (
-      <div className="auth-page">
+      <div className={`auth-page ${studyTheme === 'dark' ? 'study-dark-mode' : ''}`}>
         <div className="auth-card">
           <h1>StudyAI</h1>
           <p>☁️ 問題を読み込んでいます...</p>
