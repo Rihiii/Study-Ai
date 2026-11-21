@@ -132,7 +132,7 @@ export async function generateAndTestStudyAISkill({ domain = 'overall', diagnost
   })
   if (testError) throw testError
 
-  return { proposal: { ...created, validation_report: validationReport, status: validationReport?.passed ? 'passed' : 'failed' }, validationReport, model: data.model || 'Gemini' }
+  return { proposal: { ...created, validation_report: validationReport, status: validationReport?.passed ? 'passed' : 'failed' }, validationReport, model: data.model || 'Cloudflare Workers AI' }
 }
 
 export async function listStudyAISkillProposals(limit = 20) {
