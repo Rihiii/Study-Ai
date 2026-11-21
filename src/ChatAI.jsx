@@ -4864,6 +4864,15 @@ function ChatAI({
 
           <button
             type="button"
+            disabled={isSending || isLoadingMessages || isLoadingMemory}
+            onClick={() => sendQuickMessage('AIに自分専用の確認テストを作って')}
+            title="保存済み問題と学習統計から、あなた専用の確認テストを作成"
+          >
+            🤖 AI確認テスト
+          </button>
+
+          <button
+            type="button"
             disabled={
               isSending ||
               isLoadingMessages ||
