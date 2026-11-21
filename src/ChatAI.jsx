@@ -3173,6 +3173,10 @@ function ChatAI({
             /作|作成|出して|お願い|つくって/.test(lowerMessage)
       )
 
+      const isGeminiQuestionGenerationRequest =
+        isGeminiGenerationRequest &&
+        /問題|クイズ|出題|テスト/.test(lowerMessage)
+
       // 「文字で解きたい」は、数値計算なしの物理・熱分野の記述問題を出す専用リクエスト。
       const isTextOnlyHeatRequest =
         lowerMessage.includes('文字で解きたい')
@@ -3699,36 +3703,101 @@ function ChatAI({
           )
 
         try {
-          const { data: generationResult, error: generationError } =
-            await supabase.functions.invoke('studyai-gemini-assistant', {
-              body: {
-                message,
-                conversation: safeConversation,
-                allowLearning: false,
-              },
+          if (isGeminiQuestionGenerationRequest) {
+            const targetSubject = detectedTestSubjects[0] || getRequestedSubjects(message, [])?.[0] || '総合'
+            const targetCategory = detectCategories(message)?.[0] || ''
+            const requestedCount = Math.min(getRequestedQuestionCount(message, 3), 5)
+            const { data: generationResult, error: generationError } =
+              await supabase.functions.invoke('studyai-gemini-assistant', {
+                body: {
+                  mode: 'generate_questions',
+                  message,
+                  subject: targetSubject,
+                  topic: targetCategory && targetCategory !== '__MATH_ALL__' ? targetCategory : '',
+                  count: requestedCount,
+                  studyContext: '',
+                },
+              })
+
+            if (generationError) throw generationError
+            const generatedItems = Array.isArray(generationResult?.questions)
+              ? generationResult.questions
+              : []
+            const generatedQuestions = generatedItems
+              .filter((item) =>
+                typeof item?.question === 'string' &&
+                item.question.trim() &&
+                typeof item?.answer === 'string' &&
+                item.answer.trim()
+              )
+              .slice(0, requestedCount)
+              .map((item, index) => ({
+                id: `gemini-${Date.now()}-${index}`,
+                category: targetSubject,
+                chapter: generationResult.topic || targetCategory || 'AI生成',
+                unit: generationResult.topic || targetCategory || 'AI生成',
+                type: item.type === 'multiple' && Array.isArray(item.options) && item.options.length
+                  ? 'multiple'
+                  : 'explain',
+                question: item.question.trim(),
+                options: Array.isArray(item.options) ? item.options : [],
+                answer: item.answer.trim(),
+                correctAnswers: Array.isArray(item.correctAnswers) ? item.correctAnswers : [],
+                explanation: typeof item.explanation === 'string' ? item.explanation.trim() : '',
+                requiredKeywords: Array.isArray(item.required_keywords) ? item.required_keywords : [],
+                keywordAliases: item.keyword_aliases && typeof item.keyword_aliases === 'object' ? item.keyword_aliases : {},
+                difficulty: ['basic', 'standard', 'advanced'].includes(item.difficulty) ? item.difficulty : 'standard',
+                generatedBy: 'gemini',
+              }))
+
+            if (!generationResult?.success || generatedQuestions.length === 0) {
+              throw new Error(generationResult?.error || 'Geminiから有効な問題を取得できませんでした。')
+            }
+
+            lastShownQuestionsRef.current = generatedQuestions
+            generatedQuestions.forEach((question) => shownQuestionIdsRef.current.add(getQuestionKey(question)))
+            responseMessage = {
+              role: 'ai',
+              type: 'questions',
+              text: `✨ Geminiが${targetSubject}の新しい問題を${generatedQuestions.length}問生成したよ！`,
+              questions: generatedQuestions,
+            }
+            console.info('✨ Geminiが新規問題を生成:', {
+              subject: targetSubject,
+              count: generatedQuestions.length,
             })
+          } else {
+            const { data: generationResult, error: generationError } =
+              await supabase.functions.invoke('studyai-gemini-assistant', {
+                body: {
+                  message,
+                  conversation: safeConversation,
+                  allowLearning: false,
+                },
+              })
 
-          if (generationError) throw generationError
-          if (
-            !generationResult?.success ||
-            typeof generationResult.answer !== 'string' ||
-            !generationResult.answer.trim()
-          ) {
-            throw new Error(
-              generationResult?.error || 'Geminiから生成結果を取得できませんでした。'
-            )
-          }
+            if (generationError) throw generationError
+            if (
+              !generationResult?.success ||
+              typeof generationResult.answer !== 'string' ||
+              !generationResult.answer.trim()
+            ) {
+              throw new Error(
+                generationResult?.error || 'Geminiから生成結果を取得できませんでした。'
+              )
+            }
 
-          responseMessage = {
-            role: 'ai',
-            text: generationResult.answer.trim(),
+            responseMessage = {
+              role: 'ai',
+              text: generationResult.answer.trim(),
+            }
           }
           usedGeminiForUnknownPhrase = true
 
           console.info('✨ 明示的なAI生成指示をGeminiで処理:', {
             messageLength: message.length,
             conversationCount: safeConversation.length,
-            cached: generationResult.cached === true,
+            cached: false,
           })
         } catch (generationError) {
           console.error('明示的なGemini生成リクエストに失敗:', generationError)
