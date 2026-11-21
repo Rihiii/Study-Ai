@@ -3298,6 +3298,10 @@ function ChatAI({
         'その問題',
         'さっきの問題',
         '今の問題',
+        '今解いている問題',
+        '現在解いている問題',
+        '暗記モードで解いている問題',
+        '暗記モードの問題',
         'これを解説',
         'この問題の',
       ].some((word) =>
@@ -5308,19 +5312,14 @@ function ChatAI({
             disabled={
               isSending ||
               isLoadingMessages ||
-              isLoadingMemory ||
-              !latestAnsweredQuestion
+              isLoadingMemory
             }
             onClick={() =>
               sendQuickMessage(
-                '今解いた問題の解説をして'
+                '現在、暗記モードで解いている問題を詳しく解説して'
               )
             }
-            title={
-              !latestAnsweredQuestion
-                ? '問題に回答すると使えるようになるよ'
-                : '直近で解いた問題の解説'
-            }
+            title="暗記モードで現在表示している問題をCloudflare AIが特定して解説する"
           >
             📖 今解いた問題の解説
           </button>
