@@ -4149,17 +4149,19 @@ function ChatAI({
         const targetQuestion =
           isLatestAnsweredRequest
             ? latestAnsweredQuestion
-            : activeStudyQuestion?.question
-              ? activeStudyQuestion
+            : isCurrentQuestionRequest
+              ? (activeStudyQuestion?.question ? activeStudyQuestion : null)
               : lastShownQuestionsRef.current[0]
                 ? { question: lastShownQuestionsRef.current[0] }
                 : null
 
         responseMessage = {
           role: 'ai',
-          text: createQuestionExplanation(
-            targetQuestion
-          ),
+          text: targetQuestion
+            ? createQuestionExplanation(targetQuestion)
+            : isCurrentQuestionRequest
+              ? '現在の暗記モードで表示している問題を取得できなかったよ。暗記モードで問題を表示したまま、もう一度試してね。'
+              : createQuestionExplanation(null),
         }
       }
 
