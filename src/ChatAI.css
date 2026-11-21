@@ -2398,3 +2398,82 @@ body.study-dark-mode .ai-question-personalized-reason p {
     min-width: 38px !important;
   }
 }
+
+
+/* AIメッセージ本文の横ずれを根本的に抑える最終レイアウト */
+.chat-page {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+}
+.chat-page .chat-messages {
+  flex: 1 1 0% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  overscroll-behavior-x: none !important;
+  touch-action: pan-y !important;
+}
+.chat-page .chat-message.ai {
+  display: flex !important;
+  align-self: stretch !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  flex: 0 0 auto !important;
+  overflow-x: clip !important;
+}
+.chat-page .chat-message.ai .chat-message-content {
+  display: flex !important;
+  flex: 1 1 0% !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-x: clip !important;
+}
+.chat-page .chat-message.ai .chat-bubble {
+  display: block !important;
+  box-sizing: border-box !important;
+  flex: 0 1 auto !important;
+  width: fit-content !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+.chat-page .chat-message.ai .chat-bubble * {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+.chat-page .chat-message.ai .chat-bubble .study-math-expression,
+.chat-page .chat-message.ai .chat-bubble .study-math-fraction {
+  max-width: 100% !important;
+  white-space: normal !important;
+}
+.chat-page .chat-message.ai .chat-bubble pre,
+.chat-page .chat-message.ai .chat-bubble code {
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-all !important;
+}
+.chat-page .chat-message.ai .chat-bubble table {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: clip !important;
+  table-layout: fixed !important;
+}
+.chat-page .chat-message.ai .chat-bubble img,
+.chat-page .chat-message.ai .chat-bubble video,
+.chat-page .chat-message.ai .chat-bubble iframe,
+.chat-page .chat-message.ai .chat-bubble svg {
+  max-width: 100% !important;
+}
