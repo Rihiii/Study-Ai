@@ -1043,6 +1043,7 @@ function ChatAI({
   const [input, setInput] = useState('')
   const [selectedImage, setSelectedImage] = useState(null)
   const imageInputRef = useRef(null)
+  const [isAwaitingTestSubject, setIsAwaitingTestSubject] = useState(false)
 
   const [latestAnsweredQuestion, setLatestAnsweredQuestion] =
     useState(null)
@@ -3049,6 +3050,15 @@ function ChatAI({
 
       const lowerMessage = normalizeText(message)
 
+      const detectedTestSubjects = getRequestedSubjects(
+        message,
+        Array.isArray(parsedRequest.subjects) ? parsedRequest.subjects : []
+      )
+      const isPersonalizedTestRequest = isAwaitingTestSubject
+        ? detectedTestSubjects.length > 0 || /キャンセル|やめる|取り消し/.test(lowerMessage)
+        : /確認テスト|実力テスト|模擬テスト/.test(lowerMessage) &&
+          /作|作成|出して|お願い|つくって/.test(lowerMessage)
+
       // 「文字で解きたい」は、数値計算なしの物理・熱分野の記述問題を出す専用リクエスト。
       const isTextOnlyHeatRequest =
         lowerMessage.includes('文字で解きたい')
@@ -3318,6 +3328,186 @@ function ChatAI({
           responseMessage = {
             role: 'ai',
             text: '📘 【今解いている問題のヒント】\n' + localHint,
+          }
+        }
+      }
+
+
+      // ===================================
+      // AIが学習統計と保存済み問題を分析して作る個別確認テスト
+      // ===================================
+      else if (isPersonalizedTestRequest) {
+        if (isAwaitingTestSubject && /キャンセル|やめる|取り消し/.test(lowerMessage)) {
+          setIsAwaitingTestSubject(false)
+          responseMessage = {
+            role: 'ai',
+            text: '確認テストの作成をキャンセルしたよ！必要になったら、いつでも「確認テストを作って」と言ってね。🌱',
+          }
+        } else {
+          const targetSubject = detectedTestSubjects[0] || ''
+          if (!targetSubject) {
+            setIsAwaitingTestSubject(true)
+            responseMessage = {
+              role: 'ai',
+              text: 'もちろん！！🤖🌱\n\n何の教科の確認テストを作る？\n例：生物、物理、数学、歴史、情報、英語 など\n\n教科を教えてくれたら、保存されている問題と学習統計をまとめて分析して、あなた専用の大問5つ程度のテストを作るよ！',
+            }
+          } else {
+            setIsAwaitingTestSubject(false)
+            await showThinking(
+              targetSubject + 'の保存済み問題と学習統計をすべて照合しています…',
+              'ChatAI.jsx → 学習統計分析 → Supabase Edge Function → AI'
+            )
+
+            const subjectCategories = categoriesForSubject(targetSubject, message)
+            const subjectQuestions = questions.filter((question) =>
+              matchesCategories(question, subjectCategories)
+            )
+
+            if (!subjectQuestions.length) {
+              responseMessage = {
+                role: 'ai',
+                text: targetSubject + 'の保存済み問題がまだ見つからなかったよ。問題を登録してから、もう一度確認テストを作ってね！',
+              }
+            } else {
+              const analysis = getLearningAnalysis()
+              const perQuestionStats = new Map()
+              studyRecords.forEach((record) => {
+                const linked = getLinkedQuestion(record)
+                if (!linked) return
+                const key = String(linked.cloudId ?? linked.id ?? linked.question ?? '')
+                if (!key) return
+                const current = perQuestionStats.get(key) || { attempts: 0, correct: 0, incorrect: 0, lastAnsweredAt: null }
+                current.attempts += 1
+                if (record.is_correct === true) current.correct += 1
+                else current.incorrect += 1
+                const answeredAt = record.created_at || record.answered_at || null
+                if (answeredAt && (!current.lastAnsweredAt || new Date(answeredAt).getTime() > new Date(current.lastAnsweredAt).getTime())) {
+                  current.lastAnsweredAt = answeredAt
+                }
+                perQuestionStats.set(key, current)
+              })
+
+              const questionCatalog = subjectQuestions.map((question, index) => {
+                const key = String(question.cloudId ?? question.id ?? question.question ?? '')
+                const stats = perQuestionStats.get(key) || { attempts: 0, correct: 0, incorrect: 0, lastAnsweredAt: null }
+                return {
+                  index,
+                  subject: getQuestionCategory(question) || targetSubject,
+                  chapter: String(question.chapter || question.unit || question.topic || '').slice(0, 80),
+                  type: String(question.type || 'written').slice(0, 24),
+                  difficulty: ['basic', 'standard', 'advanced'].includes(question.difficulty) ? question.difficulty : 'standard',
+                  question: String(question.question || '').slice(0, 500),
+                  options: Array.isArray(question.options) ? question.options.slice(0, 8).map((option) => String(option).slice(0, 100)) : [],
+                  answer: String(question.answer || '').slice(0, 250),
+                  explanation: String(question.explanation || '').slice(0, 350),
+                  requiredKeywords: Array.isArray(question.requiredKeywords) ? question.requiredKeywords.slice(0, 8).map((item) => String(item).slice(0, 60)) : [],
+                  stats: {
+                    attempts: stats.attempts,
+                    correct: stats.correct,
+                    incorrect: stats.incorrect,
+                    accuracy: stats.attempts ? Math.round(stats.correct / stats.attempts * 100) : null,
+                    lastAnsweredAt: stats.lastAnsweredAt,
+                  },
+                }
+              }).filter((item) => item.question && item.answer)
+
+              const learnerStats = {
+                totalAnswered: analysis.total,
+                totalCorrect: analysis.correct,
+                totalIncorrect: analysis.incorrect,
+                overallAccuracy: analysis.accuracy,
+                subjectStats: analysis.subjects,
+                weakQuestions: analysis.weakQuestions.map((item) => ({
+                  subject: getQuestionCategory(item.question) || '未分類',
+                  question: String(item.question?.question || '').slice(0, 180),
+                  attempts: item.total,
+                  correct: item.correct,
+                  accuracy: item.accuracy,
+                })),
+                recentResults: studyRecords.slice(-40).map((record) => {
+                  const linked = getLinkedQuestion(record)
+                  return {
+                    subject: linked ? getQuestionCategory(linked) : (record.subject || record.category || '未分類'),
+                    isCorrect: record.is_correct === true,
+                    answeredAt: record.created_at || record.answered_at || null,
+                  }
+                }),
+                longTermMemory: {
+                  totalAnswered: Number(longTermMemory.totalAnswered) || 0,
+                  totalCorrect: Number(longTermMemory.totalCorrect) || 0,
+                  subjectStats: longTermMemory.subjectStats || {},
+                  recentResults: Array.isArray(longTermMemory.recentResults) ? longTermMemory.recentResults.slice(-30) : [],
+                },
+              }
+
+              try {
+                const { data: testResult, error: testError } = await supabase.functions.invoke(
+                  'studyai-gemini-assistant',
+                  {
+                    body: {
+                      mode: 'personalized_test',
+                      message,
+                      subject: targetSubject,
+                      requestedCount: 5,
+                      questionCatalog,
+                      learnerStats,
+                    },
+                  }
+                )
+                if (testError) throw testError
+                if (!testResult?.success || !Array.isArray(testResult.selected)) {
+                  throw new Error(testResult?.error || 'AIが確認テストを作成できませんでした。')
+                }
+
+                const selectedQuestions = testResult.selected
+                  .map((selection) => {
+                    const original = subjectQuestions[Number(selection.index)]
+                    if (!original) return null
+                    return {
+                      ...original,
+                      personalizedSelectionReason: String(selection.reason || '').slice(0, 220),
+                    }
+                  })
+                  .filter(Boolean)
+                  .slice(0, 5)
+
+                if (!selectedQuestions.length) {
+                  throw new Error('AIが保存済み問題から有効な問題を選べませんでした。')
+                }
+
+                lastShownQuestionsRef.current = selectedQuestions
+                selectedQuestions.forEach((question) => shownQuestionIdsRef.current.add(getQuestionKey(question)))
+                const reasons = testResult.selected
+                  .slice(0, selectedQuestions.length)
+                  .map((selection, index) => `大問${index + 1}：${String(selection.reason || '学習状況と重要度を考慮して選定').slice(0, 100)}`)
+                  .join('\n')
+
+                responseMessage = {
+                  role: 'ai',
+                  type: 'questions',
+                  text:
+                    `🤖 ${targetSubject}のあなた専用・確認テストを作成したよ！！\n\n` +
+                    `保存されている${subjectQuestions.length}問を確認し、学習統計も照合して${selectedQuestions.length}問を選んだよ。\n` +
+                    `苦手な内容・まだ解いていない重要問題・理解を確認したい内容をバランスよく組み合わせているよ。\n\n` +
+                    `【AIが選んだポイント】\n${reasons}\n\n` +
+                    '一問ずつ解いてみよう！採点結果も次の学習分析に反映されるよ！',
+                  questions: selectedQuestions,
+                }
+                console.info('StudyAI personalized test created:', {
+                  subject: targetSubject,
+                  savedQuestionCount: subjectQuestions.length,
+                  studyRecordCount: studyRecords.length,
+                  selectedCount: selectedQuestions.length,
+                  provider: testResult.generatedBy || 'AI',
+                })
+              } catch (testError) {
+                console.error('個別確認テストの作成に失敗:', testError)
+                responseMessage = {
+                  role: 'ai',
+                  text: 'ごめんね。学習データと保存済み問題をAIに渡したけれど、今回は確認テストを作れなかったよ。少し時間をおいて、もう一度試してね。\n\n' + (testError?.message || ''),
+                }
+              }
+            }
           }
         }
       }
