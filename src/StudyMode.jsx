@@ -609,9 +609,19 @@ function StudyMode({
   useLayoutEffect(() => {
     if (!onCurrentQuestionChange) return
 
-    const sharedCurrentQuestion = currentQuestion ? {
+    const questionText = typeof currentQuestion?.question === 'string'
+      ? currentQuestion.question
+      : typeof currentQuestion?.prompt === 'string'
+        ? currentQuestion.prompt
+        : typeof currentQuestion?.text === 'string'
+          ? currentQuestion.text
+          : ''
+
+    const sharedCurrentQuestion = currentQuestion && questionText.trim() ? {
+      ...currentQuestion,
       id: String(currentQuestion.cloudId || currentQuestion.id || ''),
-      question: String(currentQuestion.question || ''),
+      cloudId: String(currentQuestion.cloudId || currentQuestion.id || ''),
+      question: questionText,
       category: String(currentQuestion.category || '未分類'),
       chapter: String(currentQuestion.chapter || ''),
       type: String(currentQuestion.type || 'written'),
@@ -619,6 +629,10 @@ function StudyMode({
       options: Array.isArray(currentQuestion.options) ? currentQuestion.options : [],
       answer: String(currentQuestion.answer || ''),
       explanation: String(currentQuestion.explanation || ''),
+      hostOnly: currentQuestion.hostOnly === true,
+      isHostOnly: currentQuestion.hostOnly === true || currentQuestion.isHostOnly === true,
+      templateId: currentQuestion.templateId || null,
+      unit: currentQuestion.unit || '',
       savedAt: Date.now(),
     } : null
 
