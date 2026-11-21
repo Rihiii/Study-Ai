@@ -1018,6 +1018,7 @@ function ChatAI({
     useState(null)
 
   const bottomRef = useRef(null)
+  const chatMessagesRef = useRef(null)
 
   // ショートカットはスクロールでは切り替えず、専用の矢印ボタンでのみ操作する。
   const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
@@ -4291,11 +4292,13 @@ function ChatAI({
   // ===================================
 
   useEffect(() => {
-    // メッセージだけでなく、思考中表示の出現・文言変更時も
-    // チャット最下部まで自動スクロールする。
-    bottomRef.current?.scrollIntoView({
+    // 外側のページまで scrollIntoView で動かさず、
+    // チャット履歴コンテナの中だけを最下部へ移動する。
+    const container = chatMessagesRef.current
+    if (!container) return
+    container.scrollTo({
+      top: container.scrollHeight,
       behavior: 'smooth',
-      block: 'end',
     })
   }, [messages, isSending, thinkingStatus, thinkingFile])
 
@@ -4327,7 +4330,7 @@ function ChatAI({
         </div>
       </header>
 
-      <section className="chat-messages">
+      <section ref={chatMessagesRef} className="chat-messages">
         {isLoadingMessages && (
           <p className="chat-loading">
             過去の会話を読み込んでいるよ... 🌱
