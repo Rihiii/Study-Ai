@@ -1019,6 +1019,7 @@ function ChatAI({
   questions = [],
   studyRecords = [],
   activeStudyQuestion = null,
+  lastAnsweredStudyQuestion = null,
   userId,
   onStudyRecordSaved,
   onEnsureQuestionSaved,
@@ -3444,45 +3445,74 @@ function ChatAI({
       // 暗記モードで現在解いている問題への質問は、共有された出題内容を最優先で参照する。
       // 「問題を解説して」のような短い依頼でも、現在の問題に結び付ける。
       const hasActiveStudyQuestion = Boolean(activeStudyQuestion?.question)
+      const hasLastAnsweredStudyQuestion = Boolean(lastAnsweredStudyQuestion?.question)
       const normalizedStudyRequest = String(message || '')
         .replace(/[！!？?、。,.\s]/g, '')
         .toLowerCase()
-      // 暗記モード中は「解説して」「これを説明して」などの自然な言い方も
-      // 現在表示中の問題への依頼として扱う。言い回しの完全一致に依存させない。
-      const isActiveStudyExplanationRequest =
-        hasActiveStudyQuestion &&
-        /解説|説明|なぜ|どうして|理由|答えを教えて|正解を教えて/.test(normalizedStudyRequest) &&
-        (
-          /問題|これ|この|今|現在|さっき|解いて|暗記モード/.test(normalizedStudyRequest) ||
-          normalizedStudyRequest.length <= 24
-        )
-      const isActiveStudyHintRequest =
-        hasActiveStudyQuestion &&
-        /ヒント/.test(normalizedStudyRequest) &&
-        (
-          /問題|これ|この|今|現在|解いて|暗記モード/.test(normalizedStudyRequest) ||
-          normalizedStudyRequest.length <= 24
-        )
+      const mayReferToStudyQuestion =
+        (hasActiveStudyQuestion || hasLastAnsweredStudyQuestion) &&
+        /解説|説明|なぜ|どうして|理由|答え|正解|ヒント|今解いた|さっき解いた|答え合わせ/.test(normalizedStudyRequest)
 
-      if (isActiveStudyExplanationRequest || isActiveStudyHintRequest) {
-        const wantsExplanation = isActiveStudyExplanationRequest
+      let studyQuestionRoute = null
+      if (mayReferToStudyQuestion) {
+        try {
+          const { data: routeResult, error: routeError } = await supabase.functions.invoke(
+            'studyai-gemini-assistant',
+            {
+              body: {
+                mode: 'classify_study_explanation_route',
+                message,
+                conversation: messages.slice(-8).map((item) => ({
+                  role: item.role,
+                  text: String(item.text || '').slice(0, 700),
+                })),
+                activeStudyQuestion: hasActiveStudyQuestion ? activeStudyQuestion : null,
+                lastAnsweredStudyQuestion: hasLastAnsweredStudyQuestion ? lastAnsweredStudyQuestion : null,
+              },
+            }
+          )
+          if (routeError) throw routeError
+          if (routeResult?.success === true && routeResult.isStudyQuestionRequest === true) {
+            studyQuestionRoute = routeResult.targetQuestion
+          }
+        } catch (routeError) {
+          console.warn('Cloudflareの学習問題ルート判定に失敗:', routeError)
+        }
+      }
+
+      const selectedStudyQuestion =
+        studyQuestionRoute === 'last_answered'
+          ? lastAnsweredStudyQuestion
+          : studyQuestionRoute === 'current'
+            ? activeStudyQuestion
+            : null
+      const wantsExplanation =
+        studyQuestionRoute !== null &&
+        /解説|説明|なぜ|どうして|理由|答え|正解/.test(normalizedStudyRequest)
+      const wantsStudyHint =
+        studyQuestionRoute !== null &&
+        /ヒント/.test(normalizedStudyRequest)
+
+      if (selectedStudyQuestion && (wantsExplanation || wantsStudyHint)) {
         await showThinking(
           wantsExplanation
-            ? '暗記モードで解いている問題の解説を準備しています…'
-            : '暗記モードの現在の問題を確認しています…',
-          'ChatAI.jsx → 現在の学習問題'
+            ? (studyQuestionRoute === 'last_answered'
+                ? '直前に解いた問題をCloudflare AIが特定しました…'
+                : '現在解いている問題をCloudflare AIが特定しました…')
+            : 'Cloudflare AIが現在の問題を特定しています…',
+          'Cloudflare Workers AI → 学習問題ルーター'
         )
 
         const activeQuestionPrompt =
           'あなたはStudyAIの学習サポート担当です。ユーザーが暗記モードで現在解いている問題について質問しています。必ず以下の現在の問題だけを対象に回答し、別の問題を推測しないでください。' +
           '\n\n【現在の問題】\n' +
-          '問題文：' + String(activeStudyQuestion.question || '').slice(0, 1800) +
-          '\nカテゴリー：' + String(activeStudyQuestion.category || '未分類') +
-          '\n章：' + String(activeStudyQuestion.chapter || '未設定') +
-          '\n問題形式：' + String(activeStudyQuestion.type || 'written') +
-          '\n選択肢：' + (Array.isArray(activeStudyQuestion.options) ? activeStudyQuestion.options.join(' / ') : '') +
-          '\n正解（回答に必要な場合は明示してよい）：' + String(activeStudyQuestion.answer || '').slice(0, 1000) +
-          '\n登録済み解説：' + String(activeStudyQuestion.explanation || '').slice(0, 1400) +
+          '問題文：' + String(selectedStudyQuestion.question || '').slice(0, 1800) +
+          '\nカテゴリー：' + String(selectedStudyQuestion.category || '未分類') +
+          '\n章：' + String(selectedStudyQuestion.chapter || '未設定') +
+          '\n問題形式：' + String(selectedStudyQuestion.type || 'written') +
+          '\n選択肢：' + (Array.isArray(selectedStudyQuestion.options) ? selectedStudyQuestion.options.join(' / ') : '') +
+          '\n正解（回答に必要な場合は明示してよい）：' + String(selectedStudyQuestion.answer || '').slice(0, 1000) +
+          '\n登録済み解説：' + String(selectedStudyQuestion.explanation || '').slice(0, 1400) +
           (wantsExplanation
             ? '\n\n【詳しい解説のルール】\n' +
               '・正解を最初に明示し、その理由を順序立てて説明する。\n' +
@@ -3518,8 +3548,8 @@ function ChatAI({
           responseMessage = {
             role: 'ai',
             text: (wantsExplanation
-              ? '📖 【今解いている問題の解説】\n'
-              : '📘 【今解いている問題のヒント】\n') + activeQuestionResult.answer.trim(),
+              ? (studyQuestionRoute === 'last_answered' ? '📖 【今解いた問題の解説】\n' : '📖 【今解いている問題の解説】\n')
+              : (studyQuestionRoute === 'last_answered' ? '📘 【今解いた問題のヒント】\n' : '📘 【今解いている問題のヒント】\n')) + activeQuestionResult.answer.trim(),
           }
         } catch (activeQuestionError) {
           console.warn('現在の問題のAI回答取得に失敗。ローカルAIへ切り替えます:', activeQuestionError)
@@ -3530,8 +3560,8 @@ function ChatAI({
           responseMessage = {
             role: 'ai',
             text: (wantsExplanation
-              ? '📖 【今解いている問題の解説】\n'
-              : '📘 【今解いている問題のヒント】\n') + localAnswer,
+              ? (studyQuestionRoute === 'last_answered' ? '📖 【今解いた問題の解説】\n' : '📖 【今解いている問題の解説】\n')
+              : (studyQuestionRoute === 'last_answered' ? '📘 【今解いた問題のヒント】\n' : '📘 【今解いている問題のヒント】\n')) + localAnswer,
           }
         }
       }
