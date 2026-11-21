@@ -8,6 +8,7 @@ const FEATURE_LABELS = {
   mentor_analysis: '自己改善メンター',
   unknown_phrase_analysis: '未知フレーズ分析',
   groq_connection_test: 'Groq接続テスト',
+  cloudflare_fallback_test: 'Cloudflare第3予備AIテスト',
 }
 
 const STATUS_LABELS = {
@@ -51,14 +52,23 @@ export default function GeminiUsagePage({ onBack }) {
   const [groqTestResult, setGroqTestResult] = useState(null)
   const [groqFallbackTestRunning, setGroqFallbackTestRunning] = useState(false)
   const [groqFallbackTestResult, setGroqFallbackTestResult] = useState(null)
+  const [cloudflareTestRunning, setCloudflareTestRunning] = useState(false)
+  const [cloudflareTestResult, setCloudflareTestResult] = useState(null)
+  const [providerStatus, setProviderStatus] = useState(null)
 
   useEffect(() => {
     let cancelled = false
     const load = async () => {
       setLoading(true)
       setError('')
-      const { data, error: queryError } = await supabase.rpc('get_gemini_usage_summary')
+      const [{ data, error: queryError }, statusResult] = await Promise.all([
+        supabase.rpc('get_gemini_usage_summary'),
+        supabase.functions.invoke('studyai-gemini-assistant', { body: { mode: 'provider_status' } }),
+      ])
       if (cancelled) return
+      if (!statusResult.error && statusResult.data?.success) {
+        setProviderStatus(statusResult.data.providers || null)
+      }
       if (queryError) {
         setError(queryError.message || '使用量データを取得できませんでした。')
         setSummary(null)
@@ -160,6 +170,46 @@ export default function GeminiUsagePage({ onBack }) {
     }
   }
 
+
+  const runCloudflareFallbackTest = async () => {
+    if (cloudflareTestRunning) return
+    setCloudflareTestRunning(true)
+    setCloudflareTestResult(null)
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke(
+        'studyai-gemini-assistant',
+        { body: { mode: 'cloudflare_fallback_test' } }
+      )
+      if (invokeError) {
+        let message = invokeError.message || 'Cloudflare接続テストに失敗しました。'
+        const response = invokeError.context
+        if (response && typeof response.clone === 'function') {
+          const payload = await response.clone().json().catch(() => null)
+          if (payload?.error) message = payload.error
+        }
+        setCloudflareTestResult({
+          success: false,
+          error: message,
+          errorCode: data?.errorCode || null,
+          providerStatus: data?.providerStatus || null,
+        })
+      } else {
+        setCloudflareTestResult(data || {
+          success: false,
+          error: 'Cloudflareテスト結果を取得できませんでした。',
+        })
+      }
+    } catch (testError) {
+      setCloudflareTestResult({
+        success: false,
+        error: testError?.message || 'Cloudflare接続テスト中に予期しないエラーが発生しました。',
+      })
+    } finally {
+      setCloudflareTestRunning(false)
+      refresh()
+    }
+  }
+
   const limits = summary?.limits || {}
   const today = summary?.today || {}
   const minute = summary?.minute || {}
@@ -204,6 +254,14 @@ export default function GeminiUsagePage({ onBack }) {
         .gemini-usage-event:last-child { border-bottom:0; }
         .gemini-usage-event-top { display:flex; justify-content:space-between; gap:8px; margin-bottom:5px; }
         .gemini-usage-event small { color:#78867e; }\n        .gemini-usage-event-provider { display:flex; align-items:center; gap:8px; margin:3px 0 5px; font-size:12px; color:#53645a; overflow-wrap:anywhere; }\n        .gemini-usage-provider { border-radius:99px; padding:3px 8px; font-size:10px; background:#eaf5ee; color:#237448; }\n        .gemini-usage-provider.groq { background:#f1edff; color:#6846a8; }\n        .gemini-usage-provider.gemini { background:#e8f3ff; color:#2868a7; }
+        .gemini-usage-provider.cloudflare { background:#e8f7ef; color:#176b43; }
+        .gemini-provider-status { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
+        .gemini-provider-status-item { border:1px solid #e1ebe4; border-radius:12px; padding:10px; background:#fff; min-width:0; }
+        .gemini-provider-status-item strong { display:block; color:#315b43; font-size:12px; }
+        .gemini-provider-status-item span { display:block; margin-top:5px; font-size:11px; color:#718078; }
+        .gemini-provider-status-item .configured { color:#16834b; font-weight:700; }
+        .gemini-provider-status-item .missing { color:#b84c3e; font-weight:700; }
+        @media (max-width:420px) { .gemini-provider-status { grid-template-columns:1fr; } }
         .gemini-usage-pill { border-radius:99px; padding:3px 8px; background:#edf4ef; color:#39704e; font-weight:700; white-space:nowrap; }
         .gemini-usage-pill.error,.gemini-usage-pill.blocked { background:#fff0ed; color:#b84c3e; }
         .gemini-usage-note { color:#718078; font-size:11px; line-height:1.6; margin:10px 0 0; }
@@ -223,7 +281,7 @@ export default function GeminiUsagePage({ onBack }) {
         <div>
           <span className="welcome-label">HOST TOOLS</span>
           <h2>AI API管理</h2>
-          <p>Gemini・Groqの利用量をプロバイダー別に記録・確認します。</p>
+          <p>Gemini・Groq・Cloudflareの接続状態と利用量を管理します。</p>
         </div>
         <span className="gemini-usage-icon">📊</span>
       </section>
@@ -234,6 +292,59 @@ export default function GeminiUsagePage({ onBack }) {
           {refreshing ? '更新中...' : '↻ 更新'}
         </button>
       </div>
+
+
+      <section className="gemini-usage-section">
+        <h3>APIキー・接続設定の状態</h3>
+        <p className="gemini-usage-note">APIキーの値は表示せず、Supabase Edge Function Secretsへの登録状態だけを確認します。</p>
+        <div className="gemini-provider-status">
+          {[
+            ['Gemini', providerStatus?.gemini?.configured],
+            ['Groq', providerStatus?.groq?.configured],
+            ['Cloudflare Workers AI', providerStatus?.cloudflare?.configured],
+          ].map(([label, configured]) => (
+            <div className="gemini-provider-status-item" key={label}>
+              <strong>{label}</strong>
+              <span className={configured ? 'configured' : 'missing'}>
+                {providerStatus ? (configured ? '✓ Secret設定済み' : '未設定') : '状態を確認中'}
+              </span>
+            </div>
+          ))}
+        </div>
+        {providerStatus?.cloudflare?.model && (
+          <p className="gemini-usage-note">Cloudflareモデル：{providerStatus.cloudflare.model}</p>
+        )}
+      </section>
+
+      <section className="gemini-groq-test">
+        <h3>Cloudflare Workers AI 第3予備AIテスト</h3>
+        <p>GeminiとGroqを呼び出さず、Supabase Secretsに保存したCloudflare APIキーでGLM-4.7-Flashへ直接接続します。成功すると利用履歴に記録されます。</p>
+        <button type="button" onClick={runCloudflareFallbackTest} disabled={cloudflareTestRunning}>
+          {cloudflareTestRunning ? 'Cloudflareへ接続中...' : 'Cloudflare第3予備AIテストを実行'}
+        </button>
+        {cloudflareTestResult && (
+          <div className={'gemini-groq-test-result ' + (cloudflareTestResult.success ? 'success' : 'error')} role="status" aria-live="polite">
+            {cloudflareTestResult.success ? (
+              <>
+                <strong>✓ Cloudflare Workers AI接続成功</strong>
+                <div>モデル：{cloudflareTestResult.model}</div>
+                <div>HTTP：{cloudflareTestResult.providerStatus}</div>
+                <div>トークン：入力 {number(cloudflareTestResult.usage?.promptTokens)} / 出力 {number(cloudflareTestResult.usage?.completionTokens)}</div>
+                <span className="gemini-groq-test-answer">{cloudflareTestResult.answer}</span>
+                <div>利用履歴を更新しました。</div>
+              </>
+            ) : (
+              <>
+                <strong>Cloudflare接続テストに失敗しました</strong>
+                <div>{cloudflareTestResult.error}</div>
+                {cloudflareTestResult.errorCode && <div>エラーコード：{cloudflareTestResult.errorCode}</div>}
+                {cloudflareTestResult.providerStatus && <div>HTTP：{cloudflareTestResult.providerStatus}</div>}
+                <div>APIキーのSecret名・Account ID・Cloudflareの権限を確認してください。</div>
+              </>
+            )}
+          </div>
+        )}
+      </section>
 
       <section className="gemini-groq-test">
         <h3>Groq単独接続テスト</h3>
@@ -348,7 +459,7 @@ export default function GeminiUsagePage({ onBack }) {
               <p className="gemini-usage-note">本日のトークン利用記録はまだありません。</p>
             ) : (summary.providers || []).map((provider) => {
               const minuteProvider = (summary.minute_providers || []).find((item) => item.provider === provider.provider) || {}
-              const label = provider.provider === 'groq' ? 'Groq' : 'Gemini'
+              const label = provider.provider === 'groq' ? 'Groq' : provider.provider === 'cloudflare' ? 'Cloudflare Workers AI' : 'Gemini'
               return (
                 <article className="gemini-usage-provider-card" key={provider.provider}>
                   <div className="gemini-usage-provider-card-head">
@@ -364,7 +475,7 @@ export default function GeminiUsagePage({ onBack }) {
                 </article>
               )
             })}
-            <p className="gemini-usage-note">トークン数はStudyAI経由の実測値を集計しています。Groqの公式利用枠・残量はプランやアカウントで異なるため、Groq ConsoleのLimits画面を基準にしてください。</p>
+            <p className="gemini-usage-note">トークン数はStudyAI経由の実測値または推定値です。Cloudflare Workers AIのNeurons消費量・残量はCloudflare側の実際の利用状況と区別して扱います。</p>
           </section>
 
           <section className="gemini-usage-section">
@@ -400,8 +511,8 @@ export default function GeminiUsagePage({ onBack }) {
                   </span>
                 </div>
                 <div className="gemini-usage-event-provider">
-                  <strong className={'gemini-usage-provider ' + (event.provider === 'groq' ? 'groq' : 'gemini')}>
-                    {event.provider === 'groq' ? 'Groq' : 'Gemini'}
+                  <strong className={'gemini-usage-provider ' + (event.provider === 'groq' ? 'groq' : event.provider === 'cloudflare' ? 'cloudflare' : 'gemini')}>
+                    {event.provider === 'groq' ? 'Groq' : event.provider === 'cloudflare' ? 'Cloudflare' : 'Gemini'}
                   </strong>
                   <span>{String(event.model || '').replace(/^groq:/i, '')}</span>
                 </div>

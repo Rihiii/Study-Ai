@@ -11,6 +11,7 @@ async function trackedGeminiRequest(args: {
   generationConfig: Record<string, unknown>;
   timeoutMs?: number;
   forceGroq?: boolean;
+  forceCloudflare?: boolean;
 }) {
   const estimatedInputTokens = Math.max(1, Math.ceil(args.prompt.length / 3.5)) +
     (args.imagePart ? 300 : 0) +
@@ -28,14 +29,16 @@ async function trackedGeminiRequest(args: {
   const models = [...new Set([args.model, ...fallbackModels])];
   let lastError: unknown = null;
   let lastProviderStatus: number | null = null;
-  let lastErrorCode = args.forceGroq
+  let lastErrorCode = args.forceCloudflare
+    ? "GEMINI_GROQ_SKIPPED_FOR_CLOUDFLARE_TEST"
+    : args.forceGroq
     ? "GEMINI_SKIPPED_FOR_FALLBACK_TEST"
     : Deno.env.get("GEMINI_API_KEY") ? "GEMINI_UPSTREAM_UNAVAILABLE" : "GEMINI_KEY_MISSING";
   let activeProvider = "gemini";
   let finalModel = args.model;
 
   // Geminiキーが未設定でも、Groqが設定されていれば直接フォールバックできる。
-  geminiAttempts: for (let modelIndex = 0; !args.forceGroq && modelIndex < models.length && Boolean(Deno.env.get("GEMINI_API_KEY")); modelIndex++) {
+  geminiAttempts: for (let modelIndex = 0; !args.forceGroq && !args.forceCloudflare && modelIndex < models.length && Boolean(Deno.env.get("GEMINI_API_KEY")); modelIndex++) {
     const activeModel = models[modelIndex];
     activeProvider = "gemini";
     finalModel = activeModel;
@@ -190,7 +193,7 @@ async function trackedGeminiRequest(args: {
   // 画像/PDFはGroqのこの経路では扱わず、誤ったテキスト化を避けるためGemini専用にする。
   const groqApiKey = Deno.env.get("GROQ_API_KEY");
   const hasUnsupportedGroqInput = Boolean(args.imagePart) || Boolean((args.fileParts || []).length);
-  if (groqApiKey && !hasUnsupportedGroqInput) {
+  if (!args.forceCloudflare && groqApiKey && !hasUnsupportedGroqInput) {
     const groqModel = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
     activeProvider = "groq";
     finalModel = groqModel;
@@ -320,11 +323,161 @@ async function trackedGeminiRequest(args: {
     }
   }
 
-  // 両プロバイダーが利用できない場合も、最後に失敗した原因を保持して返す。
-  if (!groqApiKey && !hasUnsupportedGroqInput) {
-    lastErrorCode = "GROQ_KEY_MISSING";
+
+  // GeminiとGroqが利用できない場合の第3予備AI。画像/PDFは非対応経路へ送らない。
+  const cloudflareApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
+  const cloudflareAccountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
+  const cloudflareModel = Deno.env.get("CLOUDFLARE_MODEL") || "@cf/zai-org/glm-4.7-flash";
+  if (cloudflareApiToken && cloudflareAccountId && !hasUnsupportedGroqInput) {
+    activeProvider = "cloudflare";
+    finalModel = cloudflareModel;
+    const { data: reservation, error: reserveError } = await args.adminClient.rpc(
+      "reserve_gemini_api_request",
+      {
+        p_user_id: args.userId,
+        p_feature: args.feature,
+        p_model: `cloudflare:${cloudflareModel}`,
+        p_estimated_input_tokens: estimatedInputTokens,
+      },
+    );
+
+    if (reserveError) {
+      console.error("Cloudflare usage reservation failed:", reserveError.message);
+      return { blocked: true, quota: { reason: "usage_manager_unavailable" } };
+    }
+    if (!reservation?.allowed) return { blocked: true, quota: reservation };
+
+    const requestId = reservation.request_id;
+    const controller = new AbortController();
+    const cloudflareTimeoutMs = Math.min(args.timeoutMs ?? 15000, 20000);
+    const timeout = setTimeout(() => controller.abort(), cloudflareTimeoutMs);
+    try {
+      const maxTokens = Math.max(
+        128,
+        Math.min(Number(args.generationConfig.maxOutputTokens) || 650, 2400),
+      );
+      const requestBody: Record<string, unknown> = {
+        messages: [{ role: "user", content: args.prompt }],
+        max_tokens: maxTokens,
+        temperature: Number(args.generationConfig.temperature ?? 0.2),
+        chat_template_kwargs: { enable_thinking: false },
+      };
+      if (args.generationConfig.responseMimeType === "application/json") {
+        requestBody.response_format = { type: "json_object" };
+      }
+
+      const cloudflareResponse = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/run/${cloudflareModel}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${cloudflareApiToken}`,
+          },
+          body: JSON.stringify(requestBody),
+          signal: controller.signal,
+        },
+      );
+
+      let cloudflareData: any = null;
+      if (cloudflareResponse.ok) {
+        cloudflareData = await cloudflareResponse.json();
+      } else {
+        const errorBody = await cloudflareResponse.text();
+        console.warn("Cloudflare Workers AI fallback error:", JSON.stringify({
+          feature: args.feature,
+          model: cloudflareModel,
+          status: cloudflareResponse.status,
+          body: errorBody.slice(0, 500),
+        }));
+      }
+
+      const responseText = typeof cloudflareData?.result?.response === "string"
+        ? cloudflareData.result.response.trim()
+        : typeof cloudflareData?.result?.choices?.[0]?.message?.content === "string"
+        ? cloudflareData.result.choices[0].message.content.trim()
+        : typeof cloudflareData?.choices?.[0]?.message?.content === "string"
+        ? cloudflareData.choices[0].message.content.trim()
+        : "";
+      const usage = cloudflareData?.result?.usage || cloudflareData?.usage || {};
+      const promptTokens = Number(usage.prompt_tokens ?? usage.input_tokens) || estimatedInputTokens;
+      const completionTokens = Number(usage.completion_tokens ?? usage.output_tokens) ||
+        (responseText ? Math.max(1, Math.ceil(responseText.length / 3.5)) : 0);
+      const success = cloudflareResponse.ok && Boolean(responseText);
+
+      const { error: completeError } = await args.adminClient.rpc(
+        "complete_gemini_api_request",
+        {
+          p_request_id: requestId,
+          p_status: success ? "success" : "error",
+          p_prompt_tokens: promptTokens,
+          p_output_tokens: completionTokens,
+          p_provider_status: cloudflareResponse.status,
+          p_error_code: success ? null : `CLOUDFLARE_HTTP_${cloudflareResponse.status}`,
+        },
+      );
+      if (completeError) console.error("Cloudflare usage completion failed:", completeError.message);
+
+      if (success) {
+        // 既存のGemini応答パーサーとの互換性を維持する。
+        const compatibleResponse = new Response(JSON.stringify({
+          candidates: [{
+            content: { parts: [{ text: responseText }] },
+            finishReason: "STOP",
+          }],
+          usageMetadata: {
+            promptTokenCount: promptTokens,
+            candidatesTokenCount: completionTokens,
+          },
+        }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+        return {
+          blocked: false,
+          response: compatibleResponse,
+          quota: reservation,
+          model: cloudflareModel,
+          provider: "cloudflare",
+        };
+      }
+
+      lastProviderStatus = cloudflareResponse.status;
+      lastErrorCode = cloudflareResponse.status === 429
+        ? "CLOUDFLARE_RATE_LIMITED"
+        : "CLOUDFLARE_UPSTREAM_UNAVAILABLE";
+    } catch (error) {
+      lastError = error;
+      lastErrorCode = error instanceof Error && error.name === "AbortError"
+        ? "CLOUDFLARE_TIMEOUT"
+        : "CLOUDFLARE_NETWORK_ERROR";
+      const { error: completeError } = await args.adminClient.rpc(
+        "complete_gemini_api_request",
+        {
+          p_request_id: requestId,
+          p_status: "error",
+          p_prompt_tokens: estimatedInputTokens,
+          p_output_tokens: 0,
+          p_provider_status: null,
+          p_error_code: lastErrorCode,
+        },
+      );
+      if (completeError) console.error("Cloudflare usage completion failed:", completeError.message);
+      console.warn("Cloudflare Workers AI transport failure:", lastErrorCode);
+    } finally {
+      clearTimeout(timeout);
+    }
+  } else if (!cloudflareApiToken || !cloudflareAccountId) {
+    lastErrorCode = "CLOUDFLARE_KEY_OR_ACCOUNT_MISSING";
   } else if (hasUnsupportedGroqInput) {
-    lastErrorCode = "GROQ_UNSUPPORTED_INPUT";
+    lastErrorCode = "CLOUDFLARE_UNSUPPORTED_INPUT";
+  }
+
+  // Gemini・Groq・Cloudflareの全プロバイダーが利用できない場合、最後の原因を返す。
+  if (!groqApiKey && !hasUnsupportedGroqInput && (!cloudflareApiToken || !cloudflareAccountId)) {
+    lastErrorCode = "ALL_BACKUP_PROVIDER_KEYS_MISSING";
+  } else if (hasUnsupportedGroqInput) {
+    lastErrorCode = "GROQ_CLOUDFLARE_UNSUPPORTED_INPUT";
   }
   const failureStatus = lastProviderStatus === 429 ? 429 : 503;
   return {
@@ -463,10 +616,10 @@ Deno.serve(async (req) => {
       generationFileNames.push(name)
     }
 
-    if (body?.mode !== "explanation_grade" && body?.mode !== "generate_questions" && body?.mode !== "groq_connection_test" && body?.mode !== "groq_fallback_test" && !message) {
+    if (body?.mode !== "explanation_grade" && body?.mode !== "generate_questions" && body?.mode !== "groq_connection_test" && body?.mode !== "groq_fallback_test" && body?.mode !== "cloudflare_fallback_test" && body?.mode !== "provider_status" && !message) {
       return jsonResponse({ error: "Message is required." }, 400)
     }
-    if (body?.mode !== "explanation_grade" && body?.mode !== "generate_questions" && body?.mode !== "groq_connection_test" && body?.mode !== "groq_fallback_test" && containsPrivateData(message)) {
+    if (body?.mode !== "explanation_grade" && body?.mode !== "generate_questions" && body?.mode !== "groq_connection_test" && body?.mode !== "groq_fallback_test" && body?.mode !== "cloudflare_fallback_test" && body?.mode !== "provider_status" && containsPrivateData(message)) {
       return jsonResponse({ error: "個人情報らしい内容は外部AIへ送信しません。", skipped: true }, 400)
     }
 
@@ -475,6 +628,85 @@ Deno.serve(async (req) => {
     const adminClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     })
+
+
+    // ホスト専用：APIキーの値は返さず、Supabase Secretsの登録状態だけを表示する。
+    if (body?.mode === "provider_status") {
+      const hostEmail = "23j116@kaetsuariake.ed.jp";
+      if (String(user.email || "").trim().toLowerCase() !== hostEmail) {
+        return jsonResponse({ success: false, error: "この画面はホストアカウント専用です。" }, 403);
+      }
+      return jsonResponse({
+        success: true,
+        providers: {
+          gemini: { configured: Boolean(Deno.env.get("GEMINI_API_KEY")) },
+          groq: { configured: Boolean(Deno.env.get("GROQ_API_KEY")) },
+          cloudflare: {
+            configured: Boolean(Deno.env.get("CLOUDFLARE_API_TOKEN") && Deno.env.get("CLOUDFLARE_ACCOUNT_ID")),
+            model: Deno.env.get("CLOUDFLARE_MODEL") || "@cf/zai-org/glm-4.7-flash",
+          },
+        },
+      });
+    }
+
+    // ホスト専用：GeminiとGroqをスキップし、Cloudflare Workers AIの第3予備経路を直接検証する。
+    if (body?.mode === "cloudflare_fallback_test") {
+      const hostEmail = "23j116@kaetsuariake.ed.jp";
+      if (String(user.email || "").trim().toLowerCase() !== hostEmail) {
+        return jsonResponse({ success: false, error: "このテストはホストアカウント専用です。" }, 403);
+      }
+
+      const testPrompt = "StudyAIのCloudflare Workers AI接続テストです。接続に成功した場合、「Cloudflare第3予備AI接続成功」とだけ日本語で返してください。";
+      const trackedCall = await trackedGeminiRequest({
+        adminClient,
+        userId: user.id,
+        feature: "cloudflare_fallback_test",
+        model: geminiModel,
+        prompt: testPrompt,
+        generationConfig: { temperature: 0, maxOutputTokens: 128 },
+        timeoutMs: 20000,
+        forceCloudflare: true,
+      });
+
+      if (trackedCall.blocked) {
+        const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable";
+        return jsonResponse({
+          success: false,
+          error: managerUnavailable ? "利用量管理に接続できないため、テストを停止しました。" : "StudyAIのAPI利用上限に達したため、テストを停止しました。",
+          code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT",
+          quota: trackedCall.quota,
+        }, managerUnavailable ? 503 : 429);
+      }
+
+      if (!trackedCall.response.ok) {
+        const failure = await trackedCall.response.json().catch(() => ({}));
+        return jsonResponse({
+          success: false,
+          error: failure?.error || "Cloudflare Workers AI接続テストに失敗しました。",
+          errorCode: failure?.failureCode || failure?.code || "CLOUDFLARE_FALLBACK_FAILED",
+          providerStatus: failure?.providerStatus ?? trackedCall.response.status,
+          provider: failure?.provider || trackedCall.provider || "cloudflare",
+        }, trackedCall.response.status);
+      }
+
+      const result = await trackedCall.response.json();
+      const answer = result?.candidates?.[0]?.content?.parts
+        ?.map((part: any) => typeof part?.text === "string" ? part.text : "")
+        .join("").trim().slice(0, 500) || "";
+      const usage = result?.usageMetadata || {};
+      return jsonResponse({
+        success: Boolean(answer),
+        provider: trackedCall.provider || "cloudflare",
+        model: trackedCall.model || Deno.env.get("CLOUDFLARE_MODEL") || "@cf/zai-org/glm-4.7-flash",
+        providerStatus: trackedCall.response.status,
+        usage: {
+          promptTokens: Number(usage.promptTokenCount) || 0,
+          completionTokens: Number(usage.candidatesTokenCount) || 0,
+        },
+        answer,
+        error: answer ? null : "Cloudflareから空の回答が返されました。",
+      }, answer ? 200 : 502);
+    }
 
     // ホスト専用：通常のAI処理と同じ利用量管理・Groqフォールバック経路を使って切替処理を検証する。
     if (body?.mode === "groq_fallback_test") {
