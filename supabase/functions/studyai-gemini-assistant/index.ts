@@ -842,18 +842,26 @@ ${message}
       const requestedTarget = ["current", "last_answered"].includes(classification?.target_question)
         ? classification.target_question
         : "none";
-      const targetQuestion =
-        requestedTarget === "last_answered"
+      // 「現在、暗記モードで解いている問題」の明示指定では、
+      // 直前に答え合わせした問題へ絶対にフォールバックしない。
+      // Cloudflareの分類結果にかかわらず、現在問題の有無だけで厳密に決める。
+      const explicitlyRequestsCurrentQuestion =
+        /現在.{0,12}暗記モードで解いている問題|暗記モードで解いている問題|今解いている問題/.test(String(message || "").replace(/[！!？?、。,\.\s]/g, ""));
+      const targetQuestion = explicitlyRequestsCurrentQuestion
+        ? (activeQuestion ? "current" : "none")
+        : requestedTarget === "last_answered"
           ? (lastAnsweredQuestion ? "last_answered" : activeQuestion ? "current" : "none")
           : requestedTarget === "current"
             ? (activeQuestion ? "current" : lastAnsweredQuestion ? "last_answered" : "none")
             : "none";
+      const confirmedStudyQuestionRequest =
+        (isStudyQuestionRequest || explicitlyRequestsCurrentQuestion) && targetQuestion !== "none";
       return jsonResponse({
         success: true,
         classifier: trackedCall.provider || "cloudflare",
         model: trackedCall.model || Deno.env.get("CLOUDFLARE_MODEL") || "@cf/zai-org/glm-4.7-flash",
-        isStudyQuestionRequest: isStudyQuestionRequest && targetQuestion !== "none",
-        targetQuestion: isStudyQuestionRequest ? targetQuestion : "none",
+        isStudyQuestionRequest: confirmedStudyQuestionRequest,
+        targetQuestion: confirmedStudyQuestionRequest ? targetQuestion : "none",
         confidence: ["high", "medium", "low"].includes(classification?.confidence)
           ? classification.confidence
           : "medium",
