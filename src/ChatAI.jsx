@@ -4149,12 +4149,11 @@ function ChatAI({
         const targetQuestion =
           isLatestAnsweredRequest
             ? latestAnsweredQuestion
-            : lastShownQuestionsRef.current[0]
-              ? {
-                  question:
-                    lastShownQuestionsRef.current[0],
-                }
-              : null
+            : activeStudyQuestion?.question
+              ? activeStudyQuestion
+              : lastShownQuestionsRef.current[0]
+                ? { question: lastShownQuestionsRef.current[0] }
+                : null
 
         responseMessage = {
           role: 'ai',
