@@ -5343,7 +5343,7 @@ function ChatAI({
             }
             title="暗記モードで現在表示している問題をCloudflare AIが特定して解説する"
           >
-            📖 今解いた問題の解説
+            📖 今解いている問題の解説
           </button>
 
         </div>
