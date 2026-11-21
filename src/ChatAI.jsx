@@ -3108,6 +3108,9 @@ function ChatAI({
           '勉強に関する質問なら、いつでも答えるよ！',
       }
 
+      userMessage.createdAt = new Date().toISOString()
+      responseMessage.createdAt = new Date().toISOString()
+
       try {
         const { error } = await supabase
           .from('chat_messages')
@@ -4828,6 +4831,10 @@ function ChatAI({
       // 31. Supabaseに会話を保存
       // ===================================
 
+      // 送信時刻を各メッセージに保持し、画面と履歴の両方に表示する。
+      userMessage.createdAt = userMessage.createdAt || new Date().toISOString()
+      responseMessage.createdAt = responseMessage.createdAt || new Date().toISOString()
+
       const assistantMetadata = {
         session_id: currentSessionId,
         ...(responseMessage.type === 'questions'
@@ -5021,7 +5028,8 @@ function ChatAI({
               <div className="chat-small-avatar"><ChatRobotIcon /></div>
             )}
 
-            <div className="chat-bubble">
+            <div className="chat-message-content">
+              <div className="chat-bubble">
               {message.imageDataUrl && <img className="chat-attached-image" src={message.imageDataUrl} alt="添付された写真" loading="lazy" />}
               <MathText text={message.text} />
 
@@ -5049,6 +5057,18 @@ function ChatAI({
                     )
                   )}
                 </div>
+              )}
+              </div>
+              {message.createdAt && (
+                <time
+                  className="chat-message-time"
+                  dateTime={message.createdAt}
+                >
+                  {new Date(message.createdAt).toLocaleTimeString('ja-JP', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </time>
               )}
             </div>
           </div>
