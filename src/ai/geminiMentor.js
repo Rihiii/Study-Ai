@@ -18,7 +18,7 @@ export async function askGeminiMentor({ domain = 'overall', diagnostics, existin
     },
   })
   if (error) throw error
-  if (!data?.success || !data.lesson) throw new Error(data?.error || 'Geminiから有効な教えを受け取れませんでした。')
+  if (!data?.success || !data.lesson) throw new Error(data?.error || 'Cloudflare AIから有効な教えを受け取れませんでした。')
   const { data: userData, error: userError } = await supabase.auth.getUser()
   if (userError) throw userError
   if (!userData.user) throw new Error('ログインしてください。')
@@ -30,7 +30,7 @@ export async function askGeminiMentor({ domain = 'overall', diagnostics, existin
       title: String(data.lesson.title).slice(0, 160),
       lesson: data.lesson,
       status: 'needs_review',
-      evidence: { evidenceLevel: data.lesson.evidence_level || 'weak', model: data.model || 'Gemini' },
+      evidence: { evidenceLevel: data.lesson.evidence_level || 'weak', provider: data.provider || 'cloudflare', model: data.model || 'Workers AI' },
     })
     .select('*')
     .single()
@@ -52,7 +52,7 @@ export async function challengeGeminiMentorLesson(lessonRow) {
   const nextCritique = ['【StudyAI自動反論】', challenge.position || '', '', '【根拠・前提の確認】', ...(challenge.evidence_checks || []), '', '【反例・失敗条件】', ...(challenge.counterexamples || []), '', '【暫定判断】', challenge.verdict + '：' + (challenge.verdict_reason || ''), '', '【次の検証】', ...(challenge.tests || []), '', '【自動返信】', challenge.reply || ''].join('\n').slice(0, 2500)
   const { data: saved, error: saveError } = await supabase.from('studyai_mentor_lessons').update({
     critique: nextCritique,
-    outcome: { ...(lessonRow.outcome && typeof lessonRow.outcome === 'object' ? lessonRow.outcome : {}), automatedChallenge: challenge, challengeModel: data.model || 'Gemini', challengedAt: new Date().toISOString() },
+    outcome: { ...(lessonRow.outcome && typeof lessonRow.outcome === 'object' ? lessonRow.outcome : {}), automatedChallenge: challenge, challengeProvider: data.provider || 'cloudflare', challengeModel: data.model || 'Workers AI', challengedAt: new Date().toISOString() },
     updated_at: new Date().toISOString(),
   }).eq('id', lessonRow.id).eq('user_id', userData.user.id).select('*').single()
   if (saveError) throw saveError
@@ -73,7 +73,7 @@ export async function generateGeminiMentorImprovementPlan(lessonRow) {
   if (userError) throw userError
   if (!userData.user) throw new Error('ログインしてください。')
   const { data: saved, error: saveError } = await supabase.from('studyai_mentor_lessons').update({
-    outcome: { ...(lessonRow.outcome && typeof lessonRow.outcome === 'object' ? lessonRow.outcome : {}), improvementPlan: data.plan, improvementPlanModel: data.model || 'Gemini', improvementPlanCreatedAt: new Date().toISOString(), improvementPlanApproval: 'pending' },
+    outcome: { ...(lessonRow.outcome && typeof lessonRow.outcome === 'object' ? lessonRow.outcome : {}), improvementPlan: data.plan, improvementPlanProvider: data.provider || 'cloudflare', improvementPlanModel: data.model || 'Workers AI', improvementPlanCreatedAt: new Date().toISOString(), improvementPlanApproval: 'pending' },
     updated_at: new Date().toISOString(),
   }).eq('id', lessonRow.id).eq('user_id', userData.user.id).select('*').single()
   if (saveError) throw saveError
