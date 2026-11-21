@@ -214,7 +214,16 @@ Deno.serve(async (req: Request) => {
     if (!tracked.response.ok) return json({ error: "Cloudflare AIによるスキル案の生成に失敗しました。", providerStatus: tracked.response.status }, 502)
 
     const result = await tracked.response.json()
-    const raw = result?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("").trim()
+    // Cloudflare Workers AI chat models return generated text in result.response.
+    // Keep compatibility with OpenAI/Gemini-style payloads as secondary formats.
+    const cloudflareText = result?.result?.response ?? result?.response
+    const raw = typeof cloudflareText === "string"
+      ? cloudflareText.trim()
+      : typeof result?.result?.choices?.[0]?.message?.content === "string"
+      ? result.result.choices[0].message.content.trim()
+      : typeof result?.choices?.[0]?.message?.content === "string"
+      ? result.choices[0].message.content.trim()
+      : result?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("").trim()
     let proposal: any
     try { proposal = JSON.parse(raw || "") } catch { return json({ error: "Cloudflare AIのスキル案をJSONとして読み取れませんでした。" }, 502) }
 
