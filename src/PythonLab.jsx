@@ -47,7 +47,7 @@ print("合計:", total)
 print("平均:", average)
 `
 
-function PythonLab({ onBack }) {
+function PythonLab({ onBack, onSave }) {
   const iframeRef = useRef(null)
   const pendingRef = useRef(null)
   const requestIdRef = useRef(0)
@@ -58,6 +58,9 @@ function PythonLab({ onBack }) {
   const [isRunning, setIsRunning] = useState(false)
   const [isChecking, setIsChecking] = useState(false)
   const [checkResults, setCheckResults] = useState([])
+  const [generatorType, setGeneratorType] = useState('image')
+  const [generatorMessage, setGeneratorMessage] = useState('')
+  const [isGeneratingQuestion, setIsGeneratingQuestion] = useState(false)
   const [frameKey, setFrameKey] = useState(0)
 
   useEffect(() => {
@@ -158,6 +161,85 @@ function PythonLab({ onBack }) {
 
   const passedCount = checkResults.filter((item) => item.passed).length
 
+  const generateInformationQuestion = async () => {
+    if (!onSave || isGeneratingQuestion || !isReady) return
+    setIsGeneratingQuestion(true)
+    setGeneratorMessage('')
+    try {
+      let question
+      if (generatorType === 'image') {
+        const width = [640, 800, 1024][Math.floor(Math.random() * 3)]
+        const height = [480, 600, 768][Math.floor(Math.random() * 3)]
+        const bits = [24, 32][Math.floor(Math.random() * 2)]
+        const result = await runPython(`print(${width} * ${height} * ${bits} // 8)`)
+        const value = result.stdout.trim()
+        if (result.failed || !/^\\d+$/.test(value)) throw new Error('画像データ量の計算結果を確認できませんでした。')
+        question = {
+          id: Date.now() + Math.random(),
+          category: '情報',
+          chapter: '情報のデジタル化',
+          unit: '画像データ量の計算',
+          type: 'written',
+          question: `横${width}画素、縦${height}画素、1画素あたり${bits}ビットの画像がある。非圧縮データ量は何Bか。`,
+          options: [],
+          answer: value + 'B',
+          correctAnswers: [],
+          explanation: `${width}×${height}×${bits}÷8＝${value}B。Pythonで計算結果を検証済み。`,
+          difficulty: bits === 32 ? 'advanced' : 'standard',
+          generatedBy: 'studyai-python',
+        }
+      } else if (generatorType === 'audio') {
+        const rate = [22050, 44100][Math.floor(Math.random() * 2)]
+        const bits = [8, 16][Math.floor(Math.random() * 2)]
+        const channels = [1, 2][Math.floor(Math.random() * 2)]
+        const seconds = [10, 30, 60][Math.floor(Math.random() * 3)]
+        const result = await runPython(`print(${rate} * ${bits} * ${channels} * ${seconds} // 8)`)
+        const value = result.stdout.trim()
+        if (result.failed || !/^\\d+$/.test(value)) throw new Error('音声データ量の計算結果を確認できませんでした。')
+        question = {
+          id: Date.now() + Math.random(),
+          category: '情報',
+          chapter: '情報のデジタル化',
+          unit: '音声データ量の計算',
+          type: 'written',
+          question: `標本化周波数${rate}Hz、量子化ビット数${bits}ビット、${channels === 2 ? 'ステレオ' : 'モノラル'}、再生時間${seconds}秒の音声データの非圧縮データ量は何Bか。`,
+          options: [],
+          answer: value + 'B',
+          correctAnswers: [],
+          explanation: `${rate}×${bits}×${channels}×${seconds}÷8＝${value}B。Pythonで計算結果を検証済み。`,
+          difficulty: 'advanced',
+          generatedBy: 'studyai-python',
+        }
+      } else {
+        const size = [12, 24, 36, 48][Math.floor(Math.random() * 4)]
+        const speed = [2, 3, 4, 6][Math.floor(Math.random() * 4)]
+        const result = await runPython(`print(${size} / ${speed})`)
+        const value = result.stdout.trim()
+        if (result.failed || !/^\\d+(?:\\.0)?$/.test(value)) throw new Error('転送時間の計算結果を確認できませんでした。')
+        question = {
+          id: Date.now() + Math.random(),
+          category: '情報',
+          chapter: '情報のデジタル化',
+          unit: '転送時間の計算',
+          type: 'written',
+          question: `${size}MBのデータを毎秒${speed}MBで転送する。転送に何秒かかるか。`,
+          options: [],
+          answer: Number(value) + '秒',
+          correctAnswers: [],
+          explanation: `${size}÷${speed}＝${Number(value)}秒。Pythonで計算結果を検証済み。`,
+          difficulty: 'standard',
+          generatedBy: 'studyai-python',
+        }
+      }
+      await onSave(question)
+      setGeneratorMessage('Pythonで計算・検証した情報の問題を1問、問題一覧に追加しました！')
+    } catch (generationError) {
+      setGeneratorMessage(generationError?.message || '問題を作成できませんでした。')
+    } finally {
+      setIsGeneratingQuestion(false)
+    }
+  }
+
   return (
     <main className="python-lab-page">
       <iframe
@@ -211,6 +293,20 @@ function PythonLab({ onBack }) {
         <div className="python-section-heading"><div><span>OUTPUT</span><h2>実行結果</h2></div><span className="python-output-label">CONSOLE</span></div>
         <pre className="python-output">{output || (isRunning ? '実行しています…' : '実行結果がここに表示されます。')}</pre>
         {error && <pre className="python-error" role="alert">{error}</pre>}
+      </section>
+
+      <section className="python-check-card python-generator-card">
+        <div className="python-section-heading"><div><span>PYTHON QUESTION MAKER</span><h2>Pythonで情報の問題を作成</h2></div></div>
+        <p>Pythonが数値を計算し、正解と解説を組み立てた問題をあなたの問題一覧に追加します。</p>
+        <select className="python-generator-select" value={generatorType} onChange={(event) => setGeneratorType(event.target.value)}>
+          <option value="image">画像データ量の計算</option>
+          <option value="audio">音声データ量の計算</option>
+          <option value="transfer">データ転送時間の計算</option>
+        </select>
+        <button type="button" className="python-check-button" onClick={generateInformationQuestion} disabled={!isReady || isGeneratingQuestion || isRunning || isChecking}>
+          {isGeneratingQuestion ? 'Pythonで計算・作成中…' : '＋ Pythonで問題を1問作成して追加'}
+        </button>
+        {generatorMessage && <p className="python-generator-message" role="status">{generatorMessage}</p>}
       </section>
 
       <section className="python-check-card">
