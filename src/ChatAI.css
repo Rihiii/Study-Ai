@@ -2302,3 +2302,27 @@ body.study-dark-mode .ai-question-personalized-reason p {
     font-size: 13px !important;
   }
 }
+
+
+/* 数式の分数を分子・分母の上下配置で表示 */
+.study-math-fraction {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin: 0 0.12em;
+  line-height: 1.05;
+  text-align: center;
+  white-space: nowrap;
+}
+.study-math-fraction-numerator,
+.study-math-fraction-denominator {
+  display: block;
+  padding: 0 0.16em;
+  font-size: 0.88em;
+  line-height: 1.15;
+}
+.study-math-fraction-numerator {
+  border-bottom: 1px solid currentColor;
+}
