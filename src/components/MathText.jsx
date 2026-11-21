@@ -3,7 +3,7 @@ import React from 'react'
 // Gemini may return a mixture of LaTeX commands, Unicode mathematical
 // alphabets, and ordinary text. Normalize the common notation before parsing.
 const MATH_EXPRESSION_PATTERN =
-  /(?:\\\\(?:d?frac)\\s*\\{[^{}]+\\}\\s*\\{[^{}]+\\}|[0-9]+[A-Za-z𝑎-𝑧][23]|[A-Za-z0-9𝑎-𝑧α-ωΑ-Ω]+(?:\\s*[=+\\-×÷*/^²³≠≤≥<>′']\\s*[A-Za-z0-9𝑎-𝑧α-ωΑ-Ω(){}²³√⁄]+)+)/gu
+  /(?:\\(?:d?frac)\s*\{[^{}]+\}\s*\{[^{}]+\}|[0-9]+[A-Za-z𝑎-𝑧][23]|[A-Za-z0-9𝑎-𝑧α-ωΑ-Ω]+(?:\s*[=+\-×÷*/^²³≠≤≥<>′']\s*[A-Za-z0-9𝑎-𝑧α-ωΑ-Ω(){}²³√⁄]+)+)/gu
 
 const LATEX_REPLACEMENTS = [
   [/\\times\b/g, '×'],
