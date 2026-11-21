@@ -820,6 +820,13 @@ function QuestionCard({
           '未分類'}
       </div>
 
+      {question.personalizedSelectionReason && (
+        <div className="ai-question-personalized-reason">
+          <span>🤖 AIが選んだ理由</span>
+          <p>{question.personalizedSelectionReason}</p>
+        </div>
+      )}
+
       <p className="ai-question-text">
         <MathText text={question.question} />
       </p>
