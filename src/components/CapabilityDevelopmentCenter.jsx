@@ -407,6 +407,9 @@ export default function CapabilityDevelopmentCenter({
               {neuronBudget.self_development_pause_reason === 'usage_unverified' && (
                 <p style={{ margin: '8px 0 0', fontSize: 12 }}>CloudflareからNeurons実測値を確認できなかった処理があるため、安全のため本日の自動進化を停止しています。</p>
               )}
+              {neuronBudget.self_development_pause_reason === 'daily_neuron_limit' && (
+                <p style={{ margin: '8px 0 0', fontSize: 12 }}>本日の残量では次の処理を安全に実行できないため、自動進化を停止しています。午前9:00（日本時間）のリセット後に自動再開します。</p>
+              )}
               <p style={{ margin: '8px 0 0', fontSize: 11 }}>
                 毎日午前9:00（日本時間）にリセット・自動再開予定：
                 {neuronBudget.self_development_reset_at ? new Date(neuronBudget.self_development_reset_at).toLocaleString('ja-JP') : '取得中'}
