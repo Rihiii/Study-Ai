@@ -5947,3 +5947,55 @@ body.host-account-body.study-dark-mode .app .bulk-header,
 body.host-account-body.study-dark-mode .app .register-header {
   border-color: rgba(167,119,255,.24) !important;
 }
+
+
+/* 2026-11-21: ホーム画面「YOUR PROGRESS／今日の学習目標」も
+   ダークモードでカード・文字・進捗バーを暗色テーマに統一。 */
+body.study-dark-mode .app .goal-card {
+  background: #111416 !important;
+  color: #edf2ef !important;
+  border: 1px solid #292f30 !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.22) !important;
+}
+body.study-dark-mode .app .goal-card .eyebrow {
+  color: #a4b5aa !important;
+}
+body.study-dark-mode .app .goal-card .section-heading h3 {
+  color: #f1f4f2 !important;
+}
+body.study-dark-mode .app .goal-card .goal-tag {
+  background: #202a24 !important;
+  color: #a9e2bd !important;
+  border: 1px solid #34483b !important;
+}
+body.study-dark-mode .app .goal-card .progress-info strong {
+  color: #b8edca !important;
+}
+body.study-dark-mode .app .goal-card .progress-info strong span {
+  color: #9aa9a0 !important;
+}
+body.study-dark-mode .app .goal-card .progress-percent {
+  color: #78d99e !important;
+}
+body.study-dark-mode .app .goal-card .progress-track {
+  background: #29332d !important;
+}
+body.study-dark-mode .app .goal-card .progress-fill {
+  background: linear-gradient(90deg, #55c985, #23885a) !important;
+  box-shadow: 0 0 8px rgba(65,190,120,.18);
+}
+body.study-dark-mode .app .goal-card .goal-message {
+  color: #aab8af !important;
+}
+body.host-account-body.study-dark-mode .app .goal-card .progress-info strong {
+  color: #d1b7ff !important;
+  text-shadow: 0 0 7px rgba(167,119,255,.22);
+}
+body.host-account-body.study-dark-mode .app .goal-card .progress-percent {
+  color: #c4a1ff !important;
+  text-shadow: 0 0 6px rgba(167,119,255,.20);
+}
+body.host-account-body.study-dark-mode .app .goal-card .progress-fill {
+  background: linear-gradient(90deg, #b99aff, #7c3aed) !important;
+  box-shadow: 0 0 9px rgba(139,92,246,.28);
+}
