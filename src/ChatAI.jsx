@@ -1019,6 +1019,7 @@ function ChatAI({
   questions = [],
   studyRecords = [],
   activeStudyQuestion = null,
+  isHostAccount = false,
   lastAnsweredStudyQuestion = null,
   userId,
   onStudyRecordSaved,
@@ -3453,6 +3454,8 @@ function ChatAI({
           const raw = localStorage.getItem(`studyai-active-question-${userId}`)
           const parsed = raw ? JSON.parse(raw) : null
           const savedAt = Number(parsed?.savedAt || 0)
+          const storedQuestionIsHostOnly = parsed?.hostOnly === true || parsed?.isHostOnly === true
+          if (storedQuestionIsHostOnly && !isHostAccount) return null
           return parsed && typeof parsed.question === 'string' && parsed.question.trim() &&
             savedAt > 0 && Date.now() - savedAt <= 12 * 60 * 60 * 1000
             ? parsed
@@ -3462,8 +3465,12 @@ function ChatAI({
           return null
         }
       })()
+      const propQuestionIsHostOnly =
+        activeStudyQuestion?.hostOnly === true || activeStudyQuestion?.isHostOnly === true
       const currentActiveStudyQuestion =
-        activeStudyQuestion?.question ? activeStudyQuestion : storedActiveStudyQuestion
+        activeStudyQuestion?.question && (!propQuestionIsHostOnly || isHostAccount)
+          ? activeStudyQuestion
+          : storedActiveStudyQuestion
       const hasActiveStudyQuestion = Boolean(currentActiveStudyQuestion?.question)
       const hasLastAnsweredStudyQuestion = Boolean(lastAnsweredStudyQuestion?.question)
       const normalizedStudyRequest = String(message || '')
@@ -3511,6 +3518,7 @@ function ChatAI({
           studyQuestionRouteDiagnostics = {
             chatReceivedActiveQuestion: hasActiveStudyQuestion,
             chatActiveQuestionTextLength: String(currentActiveStudyQuestion?.question || '').trim().length,
+            hostOnlyQuestion: Boolean(currentActiveStudyQuestion?.hostOnly || currentActiveStudyQuestion?.isHostOnly),
             edgeReceivedActiveQuestion: routeResult?.diagnostics?.activeQuestionReceived ?? null,
             edgeActiveQuestionTextLength: routeResult?.diagnostics?.activeQuestionTextLength ?? null,
             edgeReceivedLastAnsweredQuestion: routeResult?.diagnostics?.lastAnsweredQuestionReceived ?? null,
@@ -3524,6 +3532,7 @@ function ChatAI({
           studyQuestionRouteDiagnostics = {
             chatReceivedActiveQuestion: hasActiveStudyQuestion,
             chatActiveQuestionTextLength: String(currentActiveStudyQuestion?.question || '').trim().length,
+            hostOnlyQuestion: Boolean(currentActiveStudyQuestion?.hostOnly || currentActiveStudyQuestion?.isHostOnly),
             requestError: String(routeError?.message || routeError).slice(0, 180),
           }
           console.warn('Cloudflareの学習問題ルート判定に失敗:', routeError)
