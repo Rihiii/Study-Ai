@@ -37,25 +37,12 @@ window.addEventListener('message', async (event) => {
 </body>
 </html>`
 
-const STARTER_CODE = `# Pythonで計算してみよう！
-numbers = [80, 65, 90, 75]
-
-total = sum(numbers)
-average = total / len(numbers)
-
-print("合計:", total)
-print("平均:", average)
-`
-
 function PythonLab({ onBack, onSave }) {
   const iframeRef = useRef(null)
   const pendingRef = useRef(null)
   const requestIdRef = useRef(0)
-  const [code, setCode] = useState(STARTER_CODE)
-  const [output, setOutput] = useState('')
   const [error, setError] = useState('')
   const [isReady, setIsReady] = useState(false)
-  const [isRunning, setIsRunning] = useState(false)
   const [isChecking, setIsChecking] = useState(false)
   const [checkResults, setCheckResults] = useState([])
   const [generatorType, setGeneratorType] = useState('image')
@@ -116,24 +103,8 @@ function PythonLab({ onBack, onSave }) {
     iframeRef.current.contentWindow.postMessage({ type: 'studyai-python-run', id, code: String(source).slice(0, 12000) }, '*')
   })
 
-  const handleRun = async () => {
-    if (isRunning || !code.trim()) return
-    setIsRunning(true)
-    setOutput('')
-    setError('')
-    try {
-      const result = await runPython(code)
-      setOutput(result.stdout || '(出力はありません)')
-      if (result.stderr) setError(result.stderr)
-    } catch (runError) {
-      setError(runError?.message || 'Pythonの実行に失敗しました。')
-    } finally {
-      setIsRunning(false)
-    }
-  }
-
   const handleCheckQuestions = async () => {
-    if (isChecking || isRunning) return
+    if (isChecking) return
     setIsChecking(true)
     setCheckResults([])
     setError('')
@@ -269,29 +240,9 @@ function PythonLab({ onBack, onSave }) {
         </div>
       </section>
 
-      <section className="python-editor-card">
-        <div className="python-section-heading">
-          <div><span>CODE EDITOR</span><h2>Pythonコード</h2></div>
-          <button type="button" className="python-reset-button" onClick={() => { setCode(STARTER_CODE); setOutput(''); setError('') }}>サンプルに戻す</button>
-        </div>
-        <textarea
-          className="python-code-editor"
-          value={code}
-          onChange={(event) => setCode(event.target.value)}
-          spellCheck="false"
-          autoCapitalize="off"
-          autoCorrect="off"
-          aria-label="Pythonコード入力欄"
-          placeholder="ここにPythonコードを入力してください"
-        />
-        <button type="button" className="python-run-button" onClick={handleRun} disabled={!isReady || isRunning || isChecking || isGeneratingQuestion || !code.trim()}>
-          {isRunning ? '実行中…' : '▶ Pythonを実行'}
-        </button>
-      </section>
-
       <section className="python-output-card">
-        <div className="python-section-heading"><div><span>OUTPUT</span><h2>実行結果</h2></div><span className="python-output-label">CONSOLE</span></div>
-        <pre className="python-output">{output || (isRunning ? '実行しています…' : '実行結果がここに表示されます。')}</pre>
+        <div className="python-section-heading"><div><span>INFO ONLY</span><h2>情報問題専用エンジン</h2></div></div>
+        <p className="python-output">このエンジンは、情報カテゴリーのデータ量・音声・画像・転送時間などの計算問題の作成と検証にのみ使用します。任意のPythonコードを入力・実行する機能はありません。</p>
         {error && <pre className="python-error" role="alert">{error}</pre>}
       </section>
 
@@ -303,7 +254,7 @@ function PythonLab({ onBack, onSave }) {
           <option value="audio">音声データ量の計算</option>
           <option value="transfer">データ転送時間の計算</option>
         </select>
-        <button type="button" className="python-check-button" onClick={generateInformationQuestion} disabled={!isReady || isGeneratingQuestion || isRunning || isChecking}>
+        <button type="button" className="python-check-button" onClick={generateInformationQuestion} disabled={!isReady || isGeneratingQuestion || isChecking}>
           {isGeneratingQuestion ? 'Pythonで計算・作成中…' : '＋ Pythonで問題を1問作成して追加'}
         </button>
         {generatorMessage && <p className="python-generator-message" role="status">{generatorMessage}</p>}
@@ -315,7 +266,7 @@ function PythonLab({ onBack, onSave }) {
           <strong>{checkResults.length}/{informationPythonChecks.length}</strong>
         </div>
         <p>新しく追加した情報の計算問題について、Pythonで計算した値と正解データを照合します。</p>
-        <button type="button" className="python-check-button" onClick={handleCheckQuestions} disabled={!isReady || isChecking || isRunning}>
+        <button type="button" className="python-check-button" onClick={handleCheckQuestions} disabled={!isReady || isChecking || isGeneratingQuestion}>
           {isChecking ? 'Pythonで順番に検証中…' : '✓ 追加問題を一括検証'}
         </button>
         {checkResults.length > 0 && (
