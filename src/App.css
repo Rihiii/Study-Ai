@@ -5561,3 +5561,38 @@ html body.host-account-body #root .chat-page .ai-explanation > strong,
 html body.host-account-body #root .chat-page .ai-explanation p strong {
   color: #62f0b0 !important;
 }
+
+
+/* 2026-11-21: ナビゲーションのタップ反応を適度に改善。
+   見た目のサイズや配置は変えず、各タブのタップ領域と入力応答だけを安定化。 */
+body .bottom-nav {
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+body .bottom-nav .nav-item {
+  position: relative !important;
+  z-index: 1 !important;
+  min-height: 48px !important;
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+  cursor: pointer !important;
+  transition: color 150ms ease, transform 150ms ease !important;
+}
+
+body .bottom-nav .nav-item:active {
+  transform: scale(.97) !important;
+}
+
+body .bottom-nav .nav-item-icon,
+body .bottom-nav .nav-item small {
+  pointer-events: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .bottom-nav .nav-item {
+    transition: none !important;
+  }
+}
