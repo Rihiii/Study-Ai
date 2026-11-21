@@ -762,7 +762,7 @@ ${message}
       const lastAnsweredQuestion = body?.lastAnsweredStudyQuestion && typeof body.lastAnsweredStudyQuestion === "object"
         ? body.lastAnsweredStudyQuestion
         : null;
-      const normalizedMessage = String(message || "").replace(/[！!？?、。,.\\s]/g, "");
+      const normalizedMessage = String(message || "").replace(/[！!？?、。,.\s]/g, "");
       const explicitlyRequestsLastAnsweredQuestion =
         /今解いた問題|直近に解いた問題|さっき解いた問題|答え合わせした問題/.test(normalizedMessage);
       const explicitlyRequestsCurrentQuestion =
