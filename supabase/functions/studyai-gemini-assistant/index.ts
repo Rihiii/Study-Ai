@@ -1172,12 +1172,14 @@ Deno.serve(async (req) => {
       const prompt = [
         "あなたはStudyAIの個別確認テスト作成AIです。ログイン中の本人の学習統計と、本人の教科別保存問題カタログを分析してください。",
         "重要：新しい問題を創作したり、問題文・答えを改変したりしてはいけません。渡されたカタログのindexから選ぶだけです。indexは0始まりです。",
-        "目標は約5問（大問5つ）です。候補が5問未満なら存在する問題を重複なしで全て選び、候補数を超えて選ばないでください。",
+        "実際の中間テスト・期末テストのように、約5つの大問を作り、その各大問の中に2〜4個の小問（問1、問2、問3…）を配置してください。大問数は候補数に応じて最大5つ。候補が少ない場合は無理に水増ししないでください。",
+        "重要：小問は必ず本人の保存済み問題カタログから選んでください。新しい問題を創作したり、問題文・答えを改変したりしてはいけません。indexは0始まりです。同じindexを複数回使ってはいけません。",
+        "各大問はテーマ・単元・資料・思考の流れなどでまとまりを作り、同じ大問内の小問は関連性を持たせてください。大問ごとに異なる分野を扱い、基礎知識、資料読解、計算・応用、記述・説明、総合問題などを保存済み問題の内容に合わせてバランスよく配置してください。該当する問題がない形式を無理に作らないでください。",
+        "各大問の中に最低1個、できれば2〜4個の小問を配置してください。全体で最大20小問まで選べます。小問数が足りない場合は実際に存在する問題だけで構成してください。",
         "選定では、①本人の正答率が低い問題・誤答が続く内容、②まだ解いていない問題、③教科の基礎として重要な概念、④単元の偏りを避けた出題バランス、⑤難易度のバランスを総合判断してください。",
-        "苦手データが少ない場合は苦手だと決めつけず、重要性と未回答状況を中心に選んでください。正答率が低いだけで重要性の低い問題を過剰に選ばないでください。",
-        "選んだ理由は、統計と問題内容に基づき本人に伝わる自然な日本語で具体的に書いてください。統計にないことを推測して断定しないでください。",
+        "苦手データが少ない場合は苦手だと決めつけず、重要性と未回答状況を中心に選んでください。選んだ理由は統計と問題内容に基づいて具体的に書いてください。",
         "JSONだけを返してください。形式：",
-        JSON.stringify({ title: "確認テストの題名", overview: "選定方針の短い説明", selected: [{ index: 0, reason: "この問題を選んだ具体的な理由", priority: "weakness|important|unanswered|coverage", focus: "確認する力・知識" }] }),
+        JSON.stringify({ title: "確認テストの題名", overview: "選定方針の短い説明", sections: [{ title: "大問のテーマ", reason: "この大問を設けた理由", items: [{ index: 0, reason: "この小問を選んだ理由", priority: "weakness|important|unanswered|coverage", focus: "確認する力・知識" }] }] }),
         "対象教科：" + subject,
         "選定数：" + requestedCount,
         "【本人の全教科・全問題の学習統計】" + JSON.stringify(safeStats),
@@ -1190,7 +1192,7 @@ Deno.serve(async (req) => {
         feature: "personalized_confirmation_test",
         model: geminiModel,
         prompt,
-        generationConfig: { temperature: 0.15, maxOutputTokens: 1600, responseMimeType: "application/json" },
+        generationConfig: { temperature: 0.15, maxOutputTokens: 2800, responseMimeType: "application/json" },
         timeoutMs: 45000,
       });
 
@@ -1219,29 +1221,53 @@ Deno.serve(async (req) => {
         return jsonResponse({ error: "AIの確認テスト選定結果を読み取れませんでした。", code: "INVALID_PERSONALIZED_TEST_JSON" }, 502);
       }
 
-      const selected: any[] = [];
+      const sections: any[] = [];
       const usedIndexes = new Set<number>();
-      if (Array.isArray(generated?.selected)) {
-        for (const item of generated.selected) {
-          const index = Number(item?.index);
-          if (!Number.isInteger(index) || index < 0 || index >= catalog.length || usedIndexes.has(index)) continue;
-          usedIndexes.add(index);
-          selected.push({
-            index,
-            reason: typeof item?.reason === "string" ? item.reason.trim().slice(0, 240) : "学習状況と教科の重要性を考慮して選定しました。",
-            priority: ["weakness", "important", "unanswered", "coverage"].includes(item?.priority) ? item.priority : "coverage",
-            focus: typeof item?.focus === "string" ? item.focus.trim().slice(0, 100) : "",
-          });
-          if (selected.length >= requestedCount) break;
+      if (Array.isArray(generated?.sections)) {
+        for (const rawSection of generated.sections.slice(0, requestedCount)) {
+          const title = typeof rawSection?.title === "string" ? rawSection.title.trim().slice(0, 100) : "";
+          const reason = typeof rawSection?.reason === "string" ? rawSection.reason.trim().slice(0, 240) : "";
+          const items: any[] = [];
+          if (Array.isArray(rawSection?.items)) {
+            for (const rawItem of rawSection.items.slice(0, 4)) {
+              const index = Number(rawItem?.index);
+              if (!Number.isInteger(index) || index < 0 || index >= catalog.length || usedIndexes.has(index)) continue;
+              usedIndexes.add(index);
+              items.push({
+                index,
+                reason: typeof rawItem?.reason === "string" ? rawItem.reason.trim().slice(0, 240) : "学習状況と重要性を考慮して選定しました。",
+                priority: ["weakness", "important", "unanswered", "coverage"].includes(rawItem?.priority) ? rawItem.priority : "coverage",
+                focus: typeof rawItem?.focus === "string" ? rawItem.focus.trim().slice(0, 100) : "",
+              });
+              if (usedIndexes.size >= 20) break;
+            }
+          }
+          if (items.length) sections.push({ title: title || "総合問題", reason, items });
+          if (sections.length >= requestedCount || usedIndexes.size >= 20) break;
         }
       }
-      if (!selected.length) return jsonResponse({ error: "保存済み問題から有効な問題を選べませんでした。", code: "NO_VALID_SELECTION" }, 502);
+
+      const selected: any[] = [];
+      sections.forEach((section, groupIndex) => {
+        section.items.forEach((item: any, itemIndex: number) => {
+          selected.push({
+            ...item,
+            groupNo: groupIndex + 1,
+            subNo: itemIndex + 1,
+            groupTitle: section.title,
+            groupReason: section.reason,
+          });
+        });
+      });
+
+      if (!selected.length) return jsonResponse({ error: "保存済み問題から有効な小問を選べませんでした。", code: "NO_VALID_SELECTION" }, 502);
 
       return jsonResponse({
         success: true,
         subject,
         title: typeof generated?.title === "string" ? generated.title.trim().slice(0, 100) : subject + "の確認テスト",
         overview: typeof generated?.overview === "string" ? generated.overview.trim().slice(0, 400) : "",
+        sections,
         selected,
         generatedBy: trackedCall.provider || "gemini",
         model: trackedCall.model || geminiModel,
