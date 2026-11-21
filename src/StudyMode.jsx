@@ -958,6 +958,10 @@ function StudyMode({
           answer: String(currentQuestion.answer || ''),
           explanation: String(currentQuestion.explanation || ''),
           userAnswer: String(userAnswer || ''),
+          selectedAnswers: Array.isArray(selectedOptions)
+            ? selectedOptions.map((index) => currentQuestion.options?.[index] ?? String(index + 1))
+            : [],
+          orderedAnswer: Array.isArray(orderedItems) ? orderedItems : [],
           isCorrect: finalIsCorrect === true,
           answeredAt: new Date().toISOString(),
         })
