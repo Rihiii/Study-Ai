@@ -59,7 +59,7 @@ function TemplateQuestions({
   const filteredQuestions =
     selectedCategory === 'すべて'
       ? visibleTemplateQuestions
-      : templateQuestions.filter(
+      : visibleTemplateQuestions.filter(
           (q) => q.category === selectedCategory
         )
 
