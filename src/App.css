@@ -7027,3 +7027,151 @@ html body.host-account-body.study-dark-mode #root .app.host-mode .capability-cen
   background-color: #382454 !important;
   border-color: #684d8e !important;
 }
+
+
+/* =========================================================
+   2026-11-22 最終修正：
+   能力開発センターのホスト表示で残る白背景・黒ボタンを解消。
+   body側のテーマclassやinline styleの表記揺れに依存せず、
+   .app.host-mode 配下を直接・高優先度で指定する。
+========================================================= */
+.app.host-mode .capability-center {
+  color: #382653 !important;
+  background: #f7f3ff !important;
+}
+.app.host-mode .capability-center > .capability-center-heading {
+  background: #eee6fb !important;
+  background-color: #eee6fb !important;
+  border: 1px solid #d8c8f0 !important;
+  color: #382653 !important;
+}
+.app.host-mode .capability-center .capability-center-eyebrow {
+  display: inline-flex !important;
+  width: fit-content !important;
+  padding: 5px 9px !important;
+  border: 1px solid #c4acee !important;
+  border-radius: 999px !important;
+  background: #dcccfa !important;
+  background-color: #dcccfa !important;
+  color: #56358a !important;
+}
+.app.host-mode .capability-center :is(
+  section, article, .capability-center-panel, .capability-center-stats article,
+  .capability-center-flow li, .capability-center-test-row,
+  .capability-center-draft-result, .capability-center-adoption-card
+) {
+  background-color: #f1eaff !important;
+  border-color: #ddcff3 !important;
+  color: #382653 !important;
+}
+.app.host-mode .capability-center > section {
+  background: #f4efff !important;
+  background-color: #f4efff !important;
+}
+.app.host-mode .capability-center article,
+.app.host-mode .capability-center > section article {
+  background: #eee6fb !important;
+  background-color: #eee6fb !important;
+  border-color: #d9c8f3 !important;
+  color: #382653 !important;
+}
+.app.host-mode .capability-center :is(
+  h3, h4, strong, b, label, p, li, small, span, em, div
+) {
+  border-color: #ddcff3;
+}
+.app.host-mode .capability-center :is(h3,h4,strong,b,label,p,li,small,span,em) {
+  color: #493565;
+}
+.app.host-mode .capability-center :is(button, .capability-center-tabs button) {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #cdb9eb !important;
+  border-radius: 10px;
+  background: #e9def9 !important;
+  background-color: #e9def9 !important;
+  color: #56358a !important;
+  box-shadow: 0 2px 6px rgba(75, 45, 120, .08);
+  font-weight: 750;
+}
+.app.host-mode .capability-center :is(button, .capability-center-tabs button):disabled {
+  opacity: .58;
+}
+.app.host-mode .capability-center button.capability-center-primary,
+.app.host-mode .capability-center .capability-center-primary {
+  border-color: #7544bd !important;
+  background: linear-gradient(135deg, #8655cf, #6536a8) !important;
+  background-color: #7544bd !important;
+  color: #fff !important;
+}
+.app.host-mode .capability-center :is(textarea, input, select) {
+  border: 1px solid #d3c2ed !important;
+  border-radius: 9px;
+  background: #fcfaff !important;
+  background-color: #fcfaff !important;
+  color: #382653 !important;
+}
+.app.host-mode .capability-center :is(textarea, input, select)::placeholder {
+  color: #9a89b2 !important;
+}
+.app.host-mode .capability-center :is(.capability-center-notice, .capability-center-test-summary) {
+  background: #e9def9 !important;
+  background-color: #e9def9 !important;
+  border-color: #d4c1ef !important;
+  color: #493565 !important;
+}
+
+/* ダークモード：同じ要素を暗い紫で統一 */
+.app.host-mode.study-dark-mode .capability-center,
+.app.host-mode.study-dark-mode .capability-center > section,
+.app.host-mode.study-dark-mode .capability-center article,
+.app.host-mode.study-dark-mode .capability-center > section article,
+.app.host-mode.study-dark-mode .capability-center :is(
+  section, .capability-center-panel, .capability-center-stats article,
+  .capability-center-flow li, .capability-center-test-row,
+  .capability-center-draft-result, .capability-center-adoption-card
+) {
+  background: #211a2d !important;
+  background-color: #211a2d !important;
+  border-color: #49385f !important;
+  color: #eee8f8 !important;
+}
+.app.host-mode.study-dark-mode .capability-center > .capability-center-heading {
+  background: #211a2d !important;
+  background-color: #211a2d !important;
+  border-color: #49385f !important;
+  color: #eee8f8 !important;
+}
+.app.host-mode.study-dark-mode .capability-center .capability-center-eyebrow {
+  background: #382454 !important;
+  background-color: #382454 !important;
+  border-color: #684d8e !important;
+  color: #e3d1ff !important;
+}
+.app.host-mode.study-dark-mode .capability-center :is(h3,h4,strong,b,label,p,li,small,span,em) {
+  color: #e2d6f3 !important;
+}
+.app.host-mode.study-dark-mode .capability-center :is(button, .capability-center-tabs button) {
+  border-color: #684d8e !important;
+  background: #382454 !important;
+  background-color: #382454 !important;
+  color: #e3d1ff !important;
+}
+.app.host-mode.study-dark-mode .capability-center button.capability-center-primary,
+.app.host-mode.study-dark-mode .capability-center .capability-center-primary {
+  border-color: #8b5cf6 !important;
+  background: linear-gradient(135deg, #8050c7, #5d3298) !important;
+  color: #fff !important;
+}
+.app.host-mode.study-dark-mode .capability-center :is(textarea,input,select) {
+  border-color: #594672 !important;
+  background: #120e19 !important;
+  background-color: #120e19 !important;
+  color: #f0eaff !important;
+}
+.app.host-mode.study-dark-mode .capability-center :is(.capability-center-notice, .capability-center-test-summary) {
+  background: #30263d !important;
+  background-color: #30263d !important;
+  border-color: #594672 !important;
+  color: #e2d6f3 !important;
+}
