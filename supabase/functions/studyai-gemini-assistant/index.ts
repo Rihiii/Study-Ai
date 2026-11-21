@@ -190,12 +190,12 @@ async function trackedGeminiRequest(args: {
   }
 
   const hasUnsupportedGroqInput = Boolean(args.imagePart) || Boolean((args.fileParts || []).length);
-
-  // Geminiが利用できない場合の第1予備AI。画像/PDFは非対応経路へ送らない。
-  cloudflareFallback: {
   const cloudflareApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
   const cloudflareAccountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
   const cloudflareModel = Deno.env.get("CLOUDFLARE_MODEL") || "@cf/zai-org/glm-4.7-flash";
+
+  // Geminiが利用できない場合の第1予備AI。画像/PDFは非対応経路へ送らない。
+  cloudflareFallback: {
   if ((!args.forceGroq || args.forceCloudflare) && cloudflareApiToken && cloudflareAccountId && !hasUnsupportedGroqInput) {
     activeProvider = "cloudflare";
     finalModel = cloudflareModel;
