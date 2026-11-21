@@ -6851,3 +6851,77 @@ html body.host-account-body.study-dark-mode .auth-page .auth-card {
 html body.host-account-body.study-dark-mode .auth-page .auth-card :is(h1,p) {
   color: #d9c5ff !important;
 }
+
+
+/* ==========================================
+   ホストアカウント：自己開発プログラムの白いカードを統一
+   既存のレイアウト・操作性は変更せず、背景色のみ調整
+========================================== */
+.host-mode .self-improvement-card,
+.host-mode .self-improvement-proposal,
+.host-mode .self-improvement-approved-list article,
+.host-mode .self-improvement-code-drafts article,
+.host-mode .self-improvement-code-editor,
+.host-mode .self-improvement-code-understanding details,
+.host-mode .self-improvement-code-analysis .self-improvement-evaluation span,
+.host-mode .self-improvement-development-reasoning,
+.host-mode .capability-center,
+.host-mode .capability-center-stats article,
+.host-mode .capability-center-flow li,
+.host-mode .capability-center-test-row,
+.host-mode .capability-center-draft-result,
+.host-mode .capability-center-adoption-card {
+  background: #f5f0ff !important;
+  border-color: #e3d7f7;
+}
+
+.host-mode .self-improvement-code-generation,
+.host-mode .self-improvement-code-drafts,
+.host-mode .self-improvement-code-understanding,
+.host-mode .self-improvement-code-analysis,
+.host-mode .capability-center > section {
+  background: #f8f5ff !important;
+  border-color: #dfd2f5;
+}
+
+.host-mode .self-improvement-action,
+.host-mode .self-improvement-detail,
+.host-mode .self-improvement-safety,
+.host-mode .self-improvement-code-analysis details,
+.host-mode .self-improvement-code-editor select,
+.host-mode .self-improvement-code-editor textarea,
+.host-mode .self-improvement-code-understanding input,
+.host-mode .self-improvement-code-understanding textarea,
+.host-mode .self-improvement-code-understanding pre,
+.host-mode .self-improvement-code-drafts article pre,
+.host-mode .capability-center-notice,
+.host-mode .capability-center-test-summary,
+.host-mode .capability-center > section section,
+.host-mode .capability-center > section section > div {
+  background: #eee7fc !important;
+  border-color: #ddcff3;
+}
+
+.host-mode .capability-center [style*="background: '#fff'"],
+.host-mode .capability-center [style*="background: '#fbfefc'"],
+.host-mode .capability-center [style*="background: '#f2faf4'"],
+.host-mode .capability-center [style*="background: '#f4faf6'"] {
+  background: #f2ecff !important;
+}
+
+.host-mode .capability-center select,
+.host-mode .capability-center textarea {
+  background: #fbf9ff !important;
+  border-color: #d8c9f0 !important;
+  color: #382653 !important;
+}
+
+.host-mode .self-improvement-code-editor select:focus,
+.host-mode .self-improvement-code-editor textarea:focus,
+.host-mode .self-improvement-code-understanding input:focus,
+.host-mode .self-improvement-code-understanding textarea:focus,
+.host-mode .capability-center textarea:focus,
+.host-mode .capability-center select:focus {
+  outline-color: #b69ae8;
+  border-color: #8b5cf6 !important;
+}
