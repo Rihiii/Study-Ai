@@ -340,6 +340,7 @@ function StudyMode({
   onToggleManualReview,
   weakOnly = false,
   onCurrentQuestionChange,
+  onIncompleteChange,
 }) {
   const storageKey = `study-progress-${userId}${weakOnly ? '-weak' : ''}`
 
@@ -505,6 +506,30 @@ function StudyMode({
     finished,
     correctCount,
   ])
+
+  // 未完了の通常暗記セッションをナビゲーション通知として保持する。
+  // 画面を離れても通知を残し、最後まで解き終えたときだけ消す。
+  useEffect(() => {
+    if (weakOnly || !userId) {
+      onIncompleteChange?.(false)
+      return
+    }
+
+    const isIncomplete = studyQuestions.length > 0 && !finished
+    const reminderKey = `study-incomplete-${userId}`
+
+    try {
+      if (isIncomplete) {
+        localStorage.setItem(reminderKey, '1')
+      } else {
+        localStorage.removeItem(reminderKey)
+      }
+    } catch (error) {
+      console.error('暗記モードの未完了状態を保存できませんでした:', error)
+    }
+
+    onIncompleteChange?.(isIncomplete)
+  }, [weakOnly, userId, studyQuestions.length, finished, onIncompleteChange])
 
   // 登録済みカテゴリー
   const categories = [
