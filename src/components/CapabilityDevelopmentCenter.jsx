@@ -48,6 +48,7 @@ export default function CapabilityDevelopmentCenter({
   const [mentorCritiques, setMentorCritiques] = useState({})
   const [mentorOutcomes, setMentorOutcomes] = useState({})
   const [activeSkills, setActiveSkills] = useState([])
+  const [activeSkillsLoading, setActiveSkillsLoading] = useState(false)
   const [skillRegistryError, setSkillRegistryError] = useState('')
   const [skillProposals, setSkillProposals] = useState([])
   const [skillProposalError, setSkillProposalError] = useState('')
@@ -99,21 +100,36 @@ export default function CapabilityDevelopmentCenter({
     return () => { cancelled = true }
   }, [userId])
 
-  useEffect(() => {
-    let cancelled = false
-    const loadActiveSkills = async () => {
-      setSkillRegistryError('')
+  const refreshAdoptedSkills = useCallback(async () => {
+    setActiveSkillsLoading(true)
+    setSkillRegistryError('')
+    try {
+      // 表示件数・一覧は正式採用レジストリを唯一の参照元にする。
       const { data, error } = await supabase.rpc('list_active_studyai_skills')
-      if (cancelled) return
-      if (error) {
-        setSkillRegistryError(error.message || '登録済みスキルを取得できませんでした。')
-        return
-      }
-      setActiveSkills(Array.isArray(data) ? data : [])
+      if (error) throw error
+      const rows = Array.isArray(data) ? data : []
+      setActiveSkills(rows)
+      // チャット側の実行キャッシュも同じ有効レジストリから更新する。
+      await refreshActiveStudyAISkills({ force: true })
+      return rows
+    } catch (error) {
+      setSkillRegistryError(error?.message || '登録済みスキルを取得できませんでした。')
+      return null
+    } finally {
+      setActiveSkillsLoading(false)
     }
-    loadActiveSkills()
-    return () => { cancelled = true }
-  }, [userId])
+  }, [])
+
+  useEffect(() => {
+    refreshAdoptedSkills()
+    const handleFocus = () => refreshAdoptedSkills()
+    window.addEventListener('focus', handleFocus)
+    const timer = window.setInterval(refreshAdoptedSkills, 60_000)
+    return () => {
+      window.removeEventListener('focus', handleFocus)
+      window.clearInterval(timer)
+    }
+  }, [refreshAdoptedSkills, userId])
 
 
   useEffect(() => {
@@ -166,12 +182,10 @@ export default function CapabilityDevelopmentCenter({
       await adoptStudyAISkillProposal(proposal.id)
       const [rows] = await Promise.all([
         listStudyAISkillProposals(20),
-        refreshActiveStudyAISkills({ force: true }),
+        refreshAdoptedSkills(),
       ])
       setSkillProposals(rows)
-      const { data, error } = await supabase.rpc('list_active_studyai_skills')
-      if (error) throw error
-      setActiveSkills(Array.isArray(data) ? data : [])
+      if (!Array.isArray(await Promise.resolve(rows)) ) throw new Error('スキル一覧を更新できませんでした。')
       setSkillGenerationNotice('テスト合格済みスキルを正式採用し、StudyAIの実行用レジストリを更新しました。')
     } catch (error) {
       setSkillProposalError(error.message || 'スキルを正式採用できませんでした。')
@@ -562,10 +576,17 @@ export default function CapabilityDevelopmentCenter({
             <strong>🧠 StudyAIが獲得した能力</strong>
             <p style={{ margin: '5px 0', fontSize: 12, color: '#64756b' }}>ホスト承認済みで、独自AIが参照できる状態のスキルです。</p>
           </div>
-          <strong>{activeSkills.length}件</strong>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <strong>{activeSkillsLoading && activeSkills.length === 0 ? '読み込み中...' : skillRegistryError ? '—件' : `${activeSkills.length}件`}</strong>
+            <button type="button" onClick={refreshAdoptedSkills} disabled={activeSkillsLoading} style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #cfe0d4', background: '#f5faf6', color: '#24543a', fontSize: 12 }}>
+              {activeSkillsLoading ? '更新中...' : '最新状態に更新'}
+            </button>
+          </div>
         </div>
         {skillRegistryError ? (
-          <p role="alert" style={{ color: '#b42318', fontSize: 12 }}>{skillRegistryError}</p>
+          <p role="alert" style={{ color: '#b42318', fontSize: 12 }}>正式採用スキルを取得できませんでした：{skillRegistryError}（取得失敗を0件とは表示しません）</p>
+        ) : activeSkills.length === 0 && activeSkillsLoading ? (
+          <p style={{ fontSize: 13, color: '#718078' }}>正式採用レジストリを確認しています...</p>
         ) : activeSkills.length === 0 ? (
           <p style={{ fontSize: 13, color: '#718078' }}>まだ有効なスキルはありません。Cloudflare AIの教えを検証し、ホストが採用するとここに表示されます。</p>
         ) : activeSkills.map((skill) => (
