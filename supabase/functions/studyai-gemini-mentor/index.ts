@@ -8,12 +8,18 @@ async function trackedGeminiRequest(args: {
   prompt: string;
   generationConfig: Record<string, unknown>;
   timeoutMs?: number;
+  forceCloudflare?: boolean;
 }) {
   const estimatedInputTokens = Math.max(1, Math.ceil(args.prompt.length / 3.5));
   const providerOrder: Array<"gemini" | "groq" | "cloudflare"> = [];
-  if (Deno.env.get("GEMINI_API_KEY")) providerOrder.push("gemini");
-  if (Deno.env.get("GROQ_API_KEY")) providerOrder.push("groq");
-  if (Deno.env.get("CLOUDFLARE_API_TOKEN") && Deno.env.get("CLOUDFLARE_ACCOUNT_ID")) providerOrder.push("cloudflare");
+  if (args.forceCloudflare) {
+    // 自己開発メンターはCloudflare専用。未設定・失敗時にGemini/Groqへ切り替えない。
+    if (Deno.env.get("CLOUDFLARE_API_TOKEN") && Deno.env.get("CLOUDFLARE_ACCOUNT_ID")) providerOrder.push("cloudflare");
+  } else {
+    if (Deno.env.get("GEMINI_API_KEY")) providerOrder.push("gemini");
+    if (Deno.env.get("GROQ_API_KEY")) providerOrder.push("groq");
+    if (Deno.env.get("CLOUDFLARE_API_TOKEN") && Deno.env.get("CLOUDFLARE_ACCOUNT_ID")) providerOrder.push("cloudflare");
+  }
 
   let lastErrorCode = "NO_AI_PROVIDER_CONFIGURED";
   let lastProviderStatus: number | null = null;
@@ -267,20 +273,20 @@ Deno.serve(async (req) => {
       const previousCritique = clean(lesson.critique, 1200)
       if (!title || !lessonText || privateData(lessonText) || privateData(previousCritique)) return json({ error: "反論対象が空、または個人情報を含むため処理できません。" }, 400)
       const challengePrompt = [
-        "あなたはStudyAIの独立した反証・検証担当です。次のGeminiメンターの提案を、賛成することを目的にせず疑って検討してください。",
+        "あなたはStudyAIの独立した反証・検証担当です。次のCloudflare AIメンターの提案を、賛成することを目的にせず疑って検討してください。",
         "前提・根拠不足・適用範囲・反例・失敗条件を具体的に指摘してください。ただし反対自体を目的にせず、妥当なら妥当と認めてください。",
         "未確認の事実や実験結果を捏造せず、推測と確認済み事項を区別してください。コード変更やテスト実行をしたと主張してはいけません。",
         "最後にユーザーへ返す自然な日本語の返信を作成してください。JSONだけを返してください。",
         JSON.stringify({ position: "StudyAIの暫定的な立場", evidence_checks: ["根拠・前提の点検"], counterexamples: ["反例・失敗条件"], verdict: "support|revise|reject|insufficient_evidence", verdict_reason: "判断理由", tests: ["次の比較テスト"], reply: "ユーザーへの返信", confidence: "high|medium|low" }),
         "提案タイトル: " + title,
         "提案領域: " + (clean(lesson.domain, 80) || "overall"),
-        "Geminiメンターの提案: " + lessonText,
+        "Cloudflare AIメンターの提案: " + lessonText,
         "これまでの反論: " + (previousCritique || "なし"),
       ].join("\n")
-      const trackedCall = await trackedGeminiRequest({ adminClient, userId: user.id, feature: "mentor_counterargument", model, prompt: challengePrompt, generationConfig: { temperature: 0.2, maxOutputTokens: 1500, responseMimeType: "application/json" }, timeoutMs: 30000 })
+      const trackedCall = await trackedGeminiRequest({ adminClient, userId: user.id, feature: "mentor_counterargument", model, prompt: challengePrompt, generationConfig: { temperature: 0.2, maxOutputTokens: 1500, responseMimeType: "application/json" }, timeoutMs: 30000, forceCloudflare: true })
       if (trackedCall.blocked) {
         const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable"
-        return json({ error: managerUnavailable ? "Gemini使用量管理に接続できません。" : "StudyAIのGemini利用上限に達しました。", code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT", quota: trackedCall.quota }, managerUnavailable ? 503 : 429)
+        return json({ error: managerUnavailable ? "AI使用量管理に接続できません。" : "StudyAIのAI利用上限に達しました。", code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT", quota: trackedCall.quota }, managerUnavailable ? 503 : 429)
       }
       if (!trackedCall.response.ok) return json({ error: "StudyAIの反論生成に失敗しました。", providerStatus: trackedCall.response.status }, 502)
       const result = await trackedCall.response.json()
@@ -308,10 +314,10 @@ Deno.serve(async (req) => {
         "元の提案: " + lesson.title + "\n" + lessonText,
         "独立反論: " + challengeText,
       ].join("\n");
-      const trackedCall = await trackedGeminiRequest({ adminClient, userId: user.id, feature: "mentor_improvement_plan", model, prompt: planPrompt, generationConfig: { temperature: 0.2, maxOutputTokens: 1800, responseMimeType: "application/json" }, timeoutMs: 30000 });
+      const trackedCall = await trackedGeminiRequest({ adminClient, userId: user.id, feature: "mentor_improvement_plan", model, prompt: planPrompt, generationConfig: { temperature: 0.2, maxOutputTokens: 1800, responseMimeType: "application/json" }, timeoutMs: 30000, forceCloudflare: true });
       if (trackedCall.blocked) {
         const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable";
-        return json({ error: managerUnavailable ? "Gemini使用量管理に接続できません。" : "StudyAIのGemini利用上限に達しました。", code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT", quota: trackedCall.quota }, managerUnavailable ? 503 : 429);
+        return json({ error: managerUnavailable ? "AI使用量管理に接続できません。" : "StudyAIのAI利用上限に達しました。", code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT", quota: trackedCall.quota }, managerUnavailable ? 503 : 429);
       }
       if (!trackedCall.response.ok) return json({ error: "改善計画の生成に失敗しました。", providerStatus: trackedCall.response.status }, 502);
       const result = await trackedCall.response.json();
@@ -355,22 +361,23 @@ ${JSON.stringify(existingLessons).slice(0,5000)}
       prompt,
       generationConfig: { temperature: 0.35, maxOutputTokens: 2200, responseMimeType: "application/json" },
       timeoutMs: 30000,
+      forceCloudflare: true,
     })
     if (trackedCall.blocked) {
       const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable"
       return json({
-        error: managerUnavailable ? "Gemini使用量管理に接続できません。" : "StudyAIのGemini利用上限に達しました。",
+        error: managerUnavailable ? "AI使用量管理に接続できません。" : "StudyAIのAI利用上限に達しました。",
         code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT",
         quota: trackedCall.quota,
       }, managerUnavailable ? 503 : 429)
     }
     const response = trackedCall.response
-    if (!response.ok) return json({ error: "Gemini mentor request failed.", providerStatus: response.status }, 502)
+    if (!response.ok) return json({ error: "Cloudflare AI mentor request failed.", providerStatus: response.status }, 502)
     const result = await response.json()
     const raw = result?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("").trim()
     let lesson: any
-    try { lesson = JSON.parse(raw || "") } catch { return json({ error: "Geminiの回答をJSONとして読み取れませんでした。" }, 502) }
-    if (!lesson?.title || !lesson?.lesson || lesson.do_not_lock_in !== true) return json({ error: "Geminiの回答形式が不完全です。" }, 502)
+    try { lesson = JSON.parse(raw || "") } catch { return json({ error: "Cloudflare AIの回答をJSONとして読み取れませんでした。" }, 502) }
+    if (!lesson?.title || !lesson?.lesson || lesson.do_not_lock_in !== true) return json({ error: "Cloudflare AIの回答形式が不完全です。" }, 502)
     return json({ success: true, lesson, provider: trackedCall.provider || "gemini", model: trackedCall.model || model })
   } catch (error) {
     console.error("StudyAI mentor error:", error)
