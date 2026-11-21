@@ -6967,3 +6967,63 @@ html body.host-account-body.study-dark-mode #root .app.host-mode .capability-cen
   color: #f0eaff !important;
   border-color: #594672 !important;
 }
+
+
+/* =========================================================
+   能力開発センター見出し（STUDYAI AUTONOMOUS LAB）の背景修正
+   見出し帯と英字ラベルを個別に指定し、白い背景が残らないようにする。
+========================================================= */
+html body.host-account-body #root .app.host-mode .capability-center > .capability-center-heading {
+  background: #eee6fb !important;
+  background-color: #eee6fb !important;
+  border: 1px solid #d8c8f0 !important;
+  border-radius: 16px !important;
+  padding: 14px !important;
+  color: #382653 !important;
+}
+html body.host-account-body #root .app.host-mode .capability-center .capability-center-eyebrow {
+  display: inline-flex !important;
+  align-items: center !important;
+  width: fit-content !important;
+  padding: 5px 9px !important;
+  border-radius: 999px !important;
+  background: #dcccfa !important;
+  background-color: #dcccfa !important;
+  color: #56358a !important;
+  border: 1px solid #c4acee !important;
+}
+html body.host-account-body #root .app.host-mode .capability-center .capability-center-heading h3 {
+  color: #382653 !important;
+}
+html body.host-account-body #root .app.host-mode .capability-center .capability-center-heading p {
+  color: #68577e !important;
+}
+html body.host-account-body #root .app.host-mode .capability-center .capability-center-icon {
+  background: #dfd0f7 !important;
+  background-color: #dfd0f7 !important;
+  border: 1px solid #cbb5ee !important;
+}
+
+html body.host-account-body.study-dark-mode #root .app.host-mode .capability-center > .capability-center-heading {
+  background: #211a2d !important;
+  background-color: #211a2d !important;
+  border-color: #49385f !important;
+  color: #eee8f8 !important;
+}
+html body.host-account-body.study-dark-mode #root .app.host-mode .capability-center .capability-center-eyebrow {
+  background: #382454 !important;
+  background-color: #382454 !important;
+  color: #e3d1ff !important;
+  border-color: #684d8e !important;
+}
+html body.host-account-body.study-dark-mode #root .app.host-mode .capability-center .capability-center-heading h3 {
+  color: #f0eaff !important;
+}
+html body.host-account-body.study-dark-mode #root .app.host-mode .capability-center .capability-center-heading p {
+  color: #b8a9cc !important;
+}
+html body.host-account-body.study-dark-mode #root .app.host-mode .capability-center .capability-center-icon {
+  background: #382454 !important;
+  background-color: #382454 !important;
+  border-color: #684d8e !important;
+}
