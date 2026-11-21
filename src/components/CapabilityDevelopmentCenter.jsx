@@ -385,8 +385,8 @@ export default function CapabilityDevelopmentCenter({
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <strong>⚡ 自動進化 Neurons 使用量</strong>
-            <strong style={{ color: neuronBudget?.self_development_paused ? '#b42318' : '#16834b' }}>
-              {neuronBudget?.self_development_paused ? '自動進化 停止中' : '自動進化 利用可能'}
+            <strong style={{ color: neuronBudgetError ? '#b42318' : !neuronBudget ? '#9a6b16' : neuronBudget.self_development_paused ? '#b42318' : '#16834b' }}>
+              {neuronBudgetError ? '使用量を確認できません' : !neuronBudget ? '使用量を確認中...' : neuronBudget.self_development_paused ? '自動進化 停止中' : '自動進化 利用可能'}
             </strong>
           </div>
           {neuronBudgetError ? (
