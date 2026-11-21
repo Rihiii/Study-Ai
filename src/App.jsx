@@ -2651,7 +2651,7 @@ function App() {
   // ---------------------------------
   else if (page === 'pythonLab') {
     pageContent = (
-      <PythonLab onBack={() => navigateTo('home')} />
+      <PythonLab onBack={() => navigateTo('home')} onSave={handleSave} />
     )
   }
 
