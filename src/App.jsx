@@ -316,11 +316,9 @@ function BottomNav({ page, navigateTo }) {
     pointerStartRef.current = { x: event.clientX, y: event.clientY }
     setIsPressed(true)
     draggingRef.current = false
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId)
-    } catch {
-      // Pointer capture is not available in every embedded browser.
-    }
+    // 通常のタップではPointer Captureを使わない。
+    // captureするとクリックがnav側へ retarget される環境があるため、
+    // 横ドラッグが成立した瞬間だけcaptureして誤タップを防ぐ。
   }
 
   const handlePointerMove = (event) => {
@@ -329,9 +327,14 @@ function BottomNav({ page, navigateTo }) {
     if (!start) return
     const deltaX = event.clientX - start.x
     const deltaY = event.clientY - start.y
-    if (!draggingRef.current && Math.abs(deltaX) > 5 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) {
+    if (!draggingRef.current && Math.abs(deltaX) >= 7 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) {
       draggingRef.current = true
       setIsDragging(true)
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId)
+      } catch {
+        // Pointer capture is unavailable in some embedded browsers.
+      }
       const initial = getPosition(start.x)
       if (initial && glassRef.current) {
         glassRef.current.style.width = `${initial.itemWidth}px`
