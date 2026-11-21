@@ -173,7 +173,7 @@ function PythonLab({ onBack, onSave }) {
         const bits = [24, 32][Math.floor(Math.random() * 2)]
         const result = await runPython(`print(${width} * ${height} * ${bits} // 8)`)
         const value = result.stdout.trim()
-        if (result.failed || !/^\\d+$/.test(value)) throw new Error('画像データ量の計算結果を確認できませんでした。')
+        if (result.failed || !/^\d+$/.test(value)) throw new Error('画像データ量の計算結果を確認できませんでした。')
         question = {
           id: Date.now() + Math.random(),
           category: '情報',
@@ -195,7 +195,7 @@ function PythonLab({ onBack, onSave }) {
         const seconds = [10, 30, 60][Math.floor(Math.random() * 3)]
         const result = await runPython(`print(${rate} * ${bits} * ${channels} * ${seconds} // 8)`)
         const value = result.stdout.trim()
-        if (result.failed || !/^\\d+$/.test(value)) throw new Error('音声データ量の計算結果を確認できませんでした。')
+        if (result.failed || !/^\d+$/.test(value)) throw new Error('音声データ量の計算結果を確認できませんでした。')
         question = {
           id: Date.now() + Math.random(),
           category: '情報',
@@ -215,7 +215,7 @@ function PythonLab({ onBack, onSave }) {
         const speed = [2, 3, 4, 6][Math.floor(Math.random() * 4)]
         const result = await runPython(`print(${size} / ${speed})`)
         const value = result.stdout.trim()
-        if (result.failed || !/^\\d+(?:\\.0)?$/.test(value)) throw new Error('転送時間の計算結果を確認できませんでした。')
+        if (result.failed || !/^\d+(?:\.0)?$/.test(value)) throw new Error('転送時間の計算結果を確認できませんでした。')
         question = {
           id: Date.now() + Math.random(),
           category: '情報',
