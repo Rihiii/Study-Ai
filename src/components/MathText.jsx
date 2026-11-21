@@ -60,7 +60,6 @@ function normalizeLatex(value) {
     result = result.replace(pattern, replacement)
   }
 
-  result = result.replace(/\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, '$1⁄$2')
   result = result.replace(/([A-Za-z𝑎-𝑧])([23])(?=\s|[+\-=),.;]|$)/gu, '$1^$2')
 
   return result
@@ -68,6 +67,35 @@ function normalizeLatex(value) {
 
 function renderMathContent(value, keyPrefix = 'math') {
   const normalized = normalizeLatex(value)
+  const fractionPattern = /\\(?:d?frac)\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g
+  const parts = []
+  let lastIndex = 0
+  let fractionMatch
+
+  while ((fractionMatch = fractionPattern.exec(normalized)) !== null) {
+    if (fractionMatch.index > lastIndex) {
+      parts.push(...renderMathTokens(normalized.slice(lastIndex, fractionMatch.index), keyPrefix + '-before-' + fractionMatch.index))
+    }
+    parts.push(
+      <span className="study-math-fraction" key={keyPrefix + '-fraction-' + fractionMatch.index}>
+        <span className="study-math-fraction-numerator">{renderMathTokens(fractionMatch[1], keyPrefix + '-num-' + fractionMatch.index)}</span>
+        <span className="study-math-fraction-denominator">{renderMathTokens(fractionMatch[2], keyPrefix + '-den-' + fractionMatch.index)}</span>
+      </span>
+    )
+    lastIndex = fractionMatch.index + fractionMatch[0].length
+  }
+
+  if (lastIndex > 0) {
+    if (lastIndex < normalized.length) {
+      parts.push(...renderMathTokens(normalized.slice(lastIndex), keyPrefix + '-after'))
+    }
+    return parts
+  }
+
+  return renderMathTokens(normalized, keyPrefix)
+}
+
+function renderMathTokens(normalized, keyPrefix) {
   const tokens = normalized.split(/(\^\{[^{}]*\}|\^[A-Za-z0-9]+|_\{[^{}]*\}|_[A-Za-z0-9]+)/g)
 
   return tokens.map((token, index) => {
