@@ -3454,7 +3454,7 @@ function ChatAI({
         .replace(/[！!？?、。,.\s]/g, '')
         .toLowerCase()
       const isCloudflareStudyShortcutRequest =
-        /暗記モードで解いている問題|現在解いている問題|今解いている問題/.test(normalizedStudyRequest) &&
+        /現在暗記モードで解いている問題|現在暗記モードで解いてる問題|暗記モードで解いている問題|暗記モードで解いてる問題|現在解いている問題|今解いている問題|今解いてる問題/.test(normalizedStudyRequest) &&
         /解説|説明|詳しく/.test(normalizedStudyRequest)
       // 「今解いた問題」は答え合わせ済みの直近問題を指す専用ショートカット。
       const isCloudflareLastAnsweredShortcutRequest =
@@ -3471,8 +3471,8 @@ function ChatAI({
         if (isCloudflareStudyShortcutRequest || isCloudflareLastAnsweredShortcutRequest) {
           await showThinking(
             isCloudflareLastAnsweredShortcutRequest
-              ? '🤖 Cloudflare AIが判断しています…（直近に解いた問題を特定中）'
-              : '🤖 Cloudflare AIが判断しています…（現在表示中の問題を特定中）',
+              ? '🤖 Cloudflare AIが判断しています…（答え合わせ済みの直近問題を特定中）'
+              : '🤖 Cloudflare AIが判断しています…（現在の暗記モードの問題を特定中）',
             'Cloudflare Workers AI → 学習問題の照合・判定中'
           )
         }
@@ -3501,8 +3501,7 @@ function ChatAI({
         }
       }
 
-      // このショートカットは「現在の暗記モードの問題」を明示している。
-      // Cloudflareの返答が誤って last_answered でも、直前問題を解説対象にしない。
+      // 2つの専用ショートカットは対象を固定し、Cloudflareの判定が別の対象を返しても混同しない。
       const selectedStudyQuestion = isCloudflareStudyShortcutRequest
         ? (studyQuestionRoute === 'current' ? activeStudyQuestion : null)
         : isCloudflareLastAnsweredShortcutRequest
@@ -3527,7 +3526,7 @@ function ChatAI({
           role: 'ai',
           text: isCloudflareLastAnsweredShortcutRequest
             ? 'Cloudflare AIが学習履歴を確認したけれど、直近に答え合わせした問題データが見つからなかったよ。まず暗記モードで1問解いて「答え合わせ」まで完了してから、もう一度このショートカットを押してね。'
-            : 'Cloudflare AIが問題を判定したけれど、現在の暗記モードの問題データを受け取れなかったよ。暗記モードで問題を表示したまま、もう一度試してね。',
+            : 'Cloudflare AIが「現在解いている問題」を指定されたと判断したけれど、現在表示中の問題データが届いていなかったよ。暗記モードで問題を表示してから、もう一度このショートカットを押してね。',
         }
       } else if (selectedStudyQuestion && (wantsExplanation || wantsStudyHint)) {
         await showThinking(
@@ -5359,6 +5358,23 @@ function ChatAI({
             title="Cloudflare AIが直近に答え合わせした問題を特定して解説する"
           >
             📖 今解いた問題の解説
+          </button>
+
+          <button
+            type="button"
+            disabled={
+              isSending ||
+              isLoadingMessages ||
+              isLoadingMemory
+            }
+            onClick={() =>
+              sendQuickMessage(
+                '現在、暗記モードで解いている問題の解説をして'
+              )
+            }
+            title="Cloudflare AIが現在暗記モードで表示中の問題を特定して解説する"
+          >
+            📘 現在解いている問題の解説
           </button>
 
         </div>
