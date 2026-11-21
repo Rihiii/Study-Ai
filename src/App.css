@@ -6560,3 +6560,93 @@ html body.study-dark-mode #root .app .weak-page .menu-card {
   color: #e8f1eb !important;
   border-color: #303d36 !important;
 }
+
+
+/* =========================================================
+   ダークモード追加：ホーム最上部ヘッダーと暗記画面最下部
+========================================================= */
+
+/* ホーム画面の最上部（ロゴ・プロフィールボタン周辺） */
+html body.study-dark-mode #root .app.home-page > .page-transition > .header,
+html body.study-dark-mode #root .app.home-page .header {
+  background: #050607 !important;
+  color: #edf2ef !important;
+  border-bottom: 1px solid #202925 !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,.18) !important;
+}
+html body.study-dark-mode #root .app.home-page .header .logo-title-row h1,
+html body.study-dark-mode #root .app.home-page .header .logo p {
+  color: #edf2ef !important;
+}
+html body.study-dark-mode #root .app.home-page .header .host-account-badge {
+  background: #29203b !important;
+  color: #d9c4ff !important;
+  border-color: #59417b !important;
+}
+html body.study-dark-mode #root .app.home-page .header .profile-button {
+  background: #171d19 !important;
+  color: #edf2ef !important;
+  border: 1px solid #35443a !important;
+  box-shadow: 0 3px 12px rgba(0,0,0,.25) !important;
+}
+
+/* 暗記モード：最下部までスクロールした際の余白・結果カード */
+html body.study-dark-mode #root .app .study-page {
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  box-sizing: border-box !important;
+  background: #050607 !important;
+  color: #edf2ef !important;
+  padding-bottom: max(35px, env(safe-area-inset-bottom)) !important;
+}
+html body.study-dark-mode #root .app .study-page .study-result-page,
+html body.study-dark-mode #root .app .study-page .study-final-card,
+html body.study-dark-mode #root .app .study-page .study-result-hero,
+html body.study-dark-mode #root .app .study-page .study-result-chart-grid,
+html body.study-dark-mode #root .app .study-page .study-result-insights {
+  background: transparent !important;
+  color: #edf2ef !important;
+}
+html body.study-dark-mode #root .app .study-page .study-donut-card,
+html body.study-dark-mode #root .app .study-page .study-result-insight-card {
+  background: #111619 !important;
+  color: #e8f1eb !important;
+  border-color: #303d36 !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.25) !important;
+}
+html body.study-dark-mode #root .app .study-page .study-donut-heading h3,
+html body.study-dark-mode #root .app .study-page .study-donut-center strong,
+html body.study-dark-mode #root .app .study-page .study-donut-legend strong,
+html body.study-dark-mode #root .app .study-page .study-result-insight-heading h3,
+html body.study-dark-mode #root .app .study-page .study-result-insight-card li,
+html body.study-dark-mode #root .app .study-page .study-result-question-number {
+  color: #e8f1eb !important;
+}
+html body.study-dark-mode #root .app .study-page .study-donut-center {
+  background: #080d0a !important;
+  border: 1px solid #35443a !important;
+}
+html body.study-dark-mode #root .app .study-page .study-donut-heading p,
+html body.study-dark-mode #root .app .study-page .study-donut-center span,
+html body.study-dark-mode #root .app .study-page .study-donut-legend li,
+html body.study-dark-mode #root .app .study-page .study-donut-legend small,
+html body.study-dark-mode #root .app .study-page .study-result-empty-text,
+html body.study-dark-mode #root .app .study-page .study-result-subline {
+  color: #a8b9ad !important;
+}
+html body.study-dark-mode #root .app .study-page .study-result-insight-card.tone-success,
+html body.study-dark-mode #root .app .study-page .study-result-insight-card.tone-warning,
+html body.study-dark-mode #root .app .study-page .study-result-insight-card.tone-focus,
+html body.study-dark-mode #root .app .study-page .study-result-insight-card.tone-review {
+  background: #151c18 !important;
+  border-color: #35443a !important;
+}
+html body.study-dark-mode #root .app .study-page .study-result-insight-heading > span,
+html body.study-dark-mode #root .app .study-page .study-result-question-number {
+  background: #202d25 !important;
+  color: #b9e8c7 !important;
+}
+html body.study-dark-mode #root .app .study-page .study-ordering-bank,
+html body.study-dark-mode #root .app .study-page .study-ordering-area {
+  background: transparent !important;
+}
