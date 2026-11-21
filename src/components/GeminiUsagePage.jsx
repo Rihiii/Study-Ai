@@ -764,12 +764,28 @@ function GeminiUsagePageContent({ onBack }) {
           </section>
 
           <section className="gemini-usage-section">
-            <h3>プロバイダー別トークン使用量（本日）</h3>
+            <h3>プロバイダー別使用量（本日）</h3>
             {providers.length === 0 ? (
-              <p className="gemini-usage-note">本日のトークン利用記録はまだありません。</p>
+              <p className="gemini-usage-note">本日のAPI利用記録はまだありません。</p>
             ) : providers.map((provider) => {
               const minuteProvider = (summary.minute_providers || []).find((item) => item.provider === provider.provider) || {}
               const label = provider.provider === 'groq' ? 'Groq' : provider.provider === 'cloudflare' ? 'Cloudflare Workers AI' : 'Gemini'
+              if (provider.provider === 'cloudflare') {
+                return (
+                  <article className="gemini-usage-provider-card" key={provider.provider}>
+                    <div className="gemini-usage-provider-card-head">
+                      <strong>{label}</strong>
+                      <b>{neurons(neuronUsage?.today_neurons)} Neurons</b>
+                    </div>
+                    <div className="gemini-usage-provider-card-grid">
+                      <span>本日の消費量<strong>{neurons(neuronUsage?.today_neurons)} Neurons</strong></span>
+                      <span>累計消費量<strong>{neurons(neuronUsage?.total_neurons)} Neurons</strong></span>
+                      <span>本日のリクエスト<strong>{number(provider.requests)} 回</strong></span>
+                      <span>使用単位<strong>Neurons</strong></span>
+                    </div>
+                  </article>
+                )
+              }
               return (
                 <article className="gemini-usage-provider-card" key={provider.provider}>
                   <div className="gemini-usage-provider-card-head">
@@ -785,7 +801,7 @@ function GeminiUsagePageContent({ onBack }) {
                 </article>
               )
             })}
-            <p className="gemini-usage-note">トークン数はStudyAI経由の実測値または推定値です。Cloudflare Workers AIのNeurons消費量・残量はCloudflare側の実際の利用状況と区別して扱います。</p>
+            <p className="gemini-usage-note">Gemini・Groqはtokens、Cloudflare Workers AIはCloudflareが返す実測Neuronsで表示します。Neuronsはトークン数とは異なるGPU計算量の単位です。</p>
           </section>
 
           <section className="gemini-usage-section">
