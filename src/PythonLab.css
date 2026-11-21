@@ -34,3 +34,7 @@
 .python-check-row small{display:block;margin-top:4px;font-size:10px;color:#7a8c80;overflow-wrap:anywhere}
 .python-lab-footnote{font-size:10px;line-height:1.7;color:#91a196;padding:0 3px}
 @media(max-width:380px){.python-lab-page{padding-left:13px;padding-right:13px}.python-editor-card,.python-output-card,.python-check-card{padding:13px}.python-code-editor{font-size:12px}}
+
+.python-generator-select{width:100%;border:1px solid #dce9df;border-radius:11px;background:#f7fbf8;color:#31533f;padding:12px;font:inherit;font-size:12px;outline:none}
+.python-generator-select:focus{border-color:#40a477;box-shadow:0 0 0 3px #e0f3e6}
+.python-generator-message{font-size:11px;line-height:1.7;color:#217348;background:#eff8f1;border-radius:10px;padding:10px;margin:10px 0 0}
