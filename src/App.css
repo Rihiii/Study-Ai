@@ -5641,3 +5641,23 @@ body .bottom-nav .study-reminder-dot {
     animation: none;
   }
 }
+
+
+/* 2026-11-21: 通常アカウントのみ、選択中ナビアイコンの発光をほんの少し穏やかにする。
+   ホストアカウントの虹色アニメーションには触れず、色味と動きは維持する。 */
+@keyframes regularNavGreenBlueFlowSoft {
+  0%, 100% {
+    filter: hue-rotate(0deg) saturate(1.9) brightness(1.48)
+      drop-shadow(0 0 2.5px rgba(65, 220, 150, .62))
+      drop-shadow(0 0 4px rgba(55, 155, 255, .36));
+  }
+  50% {
+    filter: hue-rotate(24deg) saturate(2.08) brightness(1.64)
+      drop-shadow(0 0 4px rgba(65, 220, 150, .78))
+      drop-shadow(0 0 6px rgba(55, 155, 255, .54));
+  }
+}
+
+body:not(.host-account-body) .bottom-nav .nav-item.active .nav-item-icon .study-icon {
+  animation: regularNavGreenBlueFlowSoft 1.8s ease-in-out infinite !important;
+}
