@@ -385,6 +385,7 @@ export default function CapabilityDevelopmentCenter({
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <strong>⚡ 自動進化 Neurons 使用量</strong>
+            <p style={{ margin: '4px 0 0', fontSize: 11, color: '#64756b' }}>他のStudyAI機能が使った分を除く、その日の残りNeuronsの50%を自動進化用に確保します。</p>
             <strong style={{ color: neuronBudgetError ? '#b42318' : !neuronBudget ? '#9a6b16' : neuronBudget.self_development_paused ? '#b42318' : '#16834b' }}>
               {neuronBudgetError ? '使用量を確認できません' : !neuronBudget ? '使用量を確認中...' : neuronBudget.self_development_paused ? '自動進化 停止中' : '自動進化 利用可能'}
             </strong>
@@ -395,7 +396,7 @@ export default function CapabilityDevelopmentCenter({
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 9, fontSize: 12, flexWrap: 'wrap' }}>
                 <span>実測消費：{Number(neuronBudget.self_development_today_neurons || 0).toLocaleString('ja-JP', { maximumFractionDigits: 2 })} Neurons</span>
-                <b>残量：{Number(neuronBudget.self_development_remaining_neurons || 0).toLocaleString('ja-JP', { maximumFractionDigits: 2 })} / 5,000</b>
+                <b>残量：{Number(neuronBudget.self_development_remaining_neurons || 0).toLocaleString('ja-JP', { maximumFractionDigits: 2 })} / {Number(neuronBudget.self_development_limit_neurons || 0).toLocaleString('ja-JP', { maximumFractionDigits: 2 })}</b>
               </div>
               <div style={{ height: 9, marginTop: 7, borderRadius: 99, overflow: 'hidden', background: 'rgba(60,100,75,0.16)' }}>
                 <div style={{ height: '100%', width: `${Math.min(100, Number(neuronBudget.self_development_usage_percent || 0))}%`, borderRadius: 99, background: neuronBudget.self_development_paused ? '#c65b50' : 'linear-gradient(90deg,#37a66b,#187849)', transition: 'width .3s ease' }} />
