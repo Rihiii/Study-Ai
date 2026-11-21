@@ -490,9 +490,16 @@ function QuestionCard({
   onEnsureQuestionSaved,
   onAnswerSaved,
 }) {
-  const [selected, setSelected] = useState([])
-  const [writtenAnswer, setWrittenAnswer] = useState('')
-  const [submitted, setSubmitted] = useState(false)
+  const [selected, setSelected] = useState(() => {
+    const savedAnswer = String(question?._studyAiUserAnswer || '')
+    if (!savedAnswer || question.type === 'written' || question.type === 'explain' || !Array.isArray(question.options) || question.options.length === 0) return []
+    const answers = savedAnswer.split('、').map((value) => normalizeAnswer(value)).filter(Boolean)
+    return question.options
+      .map((option, optionIndex) => answers.includes(normalizeAnswer(option)) ? optionIndex : -1)
+      .filter((optionIndex) => optionIndex >= 0)
+  })
+  const [writtenAnswer, setWrittenAnswer] = useState(() => String(question?._studyAiUserAnswer || ''))
+  const [submitted, setSubmitted] = useState(() => typeof question?._studyAiIsCorrect === 'boolean')
   const [saving, setSaving] = useState(false)
   const [geminiExplanationGrade, setGeminiExplanationGrade] = useState(null)
 
@@ -578,6 +585,11 @@ function QuestionCard({
   }
 
   const isCorrect = (() => {
+    // 保存済みの採点結果を優先し、画面を移動して戻っても判定を変えない。
+    if (submitted && typeof question?._studyAiIsCorrect === 'boolean') {
+      return question._studyAiIsCorrect
+    }
+
     if (isExplanation) {
       return (geminiExplanationGrade?.isCorrect ?? explanationGrade?.isCorrect) === true
     }
@@ -1107,6 +1119,68 @@ function ChatAI({
         if (error) throw error
         if (!isMounted) return
 
+        // AIチャット内で解いた問題の回答状態も、学習記録から復元する。
+        // 古いチャット履歴に問題IDが保存されていない場合に備え、問題文でも照合する。
+        const { data: answerRecords, error: answerRecordsError } = await supabase
+          .from('study_records')
+          .select('question_id, is_correct, created_at, question_snapshot')
+          .eq('user_id', userId)
+          .not('question_id', 'is', null)
+          .order('created_at', { ascending: false })
+          .limit(1000)
+
+        if (answerRecordsError) {
+          console.warn('AIチャットの回答状態を復元できませんでした:', answerRecordsError.message)
+        }
+
+        const answerByQuestionId = new Map()
+        const answerByQuestionText = new Map()
+        ;(answerRecords || []).forEach((record) => {
+          const snapshot = record.question_snapshot && typeof record.question_snapshot === 'object'
+            ? record.question_snapshot
+            : {}
+          const savedQuestionText = normalizeText(snapshot.question)
+          const savedCategory = normalizeText(snapshot.category || snapshot.subject || '')
+          const answerState = {
+            _studyAiUserAnswer: String(snapshot._studyAiUserAnswer || ''),
+            _studyAiIsCorrect: typeof snapshot._studyAiIsCorrect === 'boolean'
+              ? snapshot._studyAiIsCorrect
+              : record.is_correct === true,
+            _studyAiAnsweredAt: snapshot._studyAiAnsweredAt || record.created_at || null,
+            cloudId: record.question_id,
+          }
+
+          if (record.question_id !== null && record.question_id !== undefined) {
+            const id = String(record.question_id)
+            if (!answerByQuestionId.has(id)) answerByQuestionId.set(id, answerState)
+          }
+          if (savedQuestionText) {
+            const signature = savedCategory + '|' + savedQuestionText
+            if (!answerByQuestionText.has(signature)) answerByQuestionText.set(signature, answerState)
+            if (!answerByQuestionText.has('|' + savedQuestionText)) {
+              answerByQuestionText.set('|' + savedQuestionText, answerState)
+            }
+          }
+        })
+
+        const restoreQuestionAnswers = (sessionMessages) => sessionMessages.map((message) => {
+          if (message?.type !== 'questions' || !Array.isArray(message.questions)) return message
+          return {
+            ...message,
+            questions: message.questions.map((question) => {
+              const questionId = question?.cloudId ?? question?.questionId ?? question?.question_id
+              const category = normalizeText(question?.category || question?.subject || '')
+              const questionText = normalizeText(question?.question)
+              const savedAnswer = (questionId !== null && questionId !== undefined
+                ? answerByQuestionId.get(String(questionId))
+                : null) ||
+                answerByQuestionText.get(category + '|' + questionText) ||
+                answerByQuestionText.get('|' + questionText)
+              return savedAnswer ? { ...question, ...savedAnswer } : question
+            }),
+          }
+        })
+
         if (data?.length > 0) {
           // created_at が同一になるユーザー質問・AI回答のペアは、
           // DBの降順取得→reverseだけだと順番が逆転することがある。
@@ -1180,10 +1254,14 @@ function ChatAI({
           })
 
           const loadedSessions = [...grouped.values()]
-            .map((session) => ({
-              ...session,
-              title: getChatSessionTitle(session.messages),
-            }))
+            .map((session) => {
+              const restoredMessages = restoreQuestionAnswers(session.messages)
+              return {
+                ...session,
+                messages: restoredMessages,
+                title: getChatSessionTitle(restoredMessages),
+              }
+            })
             .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
 
           setChatSessions(loadedSessions)
