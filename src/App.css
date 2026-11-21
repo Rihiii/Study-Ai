@@ -4795,3 +4795,169 @@ body.host-account-body .bottom-nav .nav-selection-glass {
     font-size: 8px;
   }
 }
+
+
+/* 2026-11-21 FIX: iPhone mini bottom navigation vertical alignment.
+   The previous small-screen rule added the iPhone safe-area inset to the
+   bottom padding even though the dock already sits above that safe area.
+   This collapsed the flex content height and pushed the icons out of place. */
+@media (max-width: 390px) {
+  .bottom-nav:not(.ai-dark-nav) {
+    position: fixed !important;
+    inset: auto 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    width: min(calc(100% - 16px), 456px) !important;
+    max-width: 456px !important;
+    height: 66px !important;
+    min-height: 66px !important;
+    box-sizing: border-box !important;
+    padding: 6px 8px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-around !important;
+  }
+
+  .bottom-nav:not(.ai-dark-nav) .nav-item {
+    flex: 1 1 20% !important;
+    width: 20% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 4px 1px !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    transform: none;
+    touch-action: manipulation;
+  }
+
+  .bottom-nav:not(.ai-dark-nav) .nav-item-icon {
+    display: grid !important;
+    place-items: center !important;
+    width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    flex: 0 0 30px !important;
+    margin: 0 !important;
+    line-height: 1 !important;
+    transform: none !important;
+  }
+
+  .bottom-nav:not(.ai-dark-nav) .nav-item-icon .study-icon {
+    display: block !important;
+    width: 25px !important;
+    height: 25px !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+
+  .bottom-nav:not(.ai-dark-nav) .nav-item.active .nav-item-icon,
+  .bottom-nav:not(.ai-dark-nav).is-dragging .nav-item.active .nav-item-icon {
+    transform: none !important;
+  }
+
+  .bottom-nav:not(.ai-dark-nav) .nav-item small {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 9px !important;
+    line-height: 12px !important;
+    height: 12px !important;
+    white-space: nowrap !important;
+    transform: none !important;
+  }
+
+  .header {
+    min-height: 72px !important;
+    height: auto !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+  }
+
+  .profile-button {
+    position: relative !important;
+    z-index: 90 !important;
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    flex: 0 0 48px !important;
+    margin-left: 4px !important;
+    display: grid !important;
+    place-items: center !important;
+    touch-action: manipulation !important;
+  }
+
+  .list-back,
+  .study-back,
+  .back-button,
+  .bulk-header button,
+  .ai-reports-back,
+  .chat-back {
+    min-width: 46px !important;
+    min-height: 46px !important;
+    flex: 0 0 auto !important;
+    padding: 10px 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    touch-action: manipulation !important;
+  }
+
+  .study-header,
+  .list-header,
+  .bulk-header {
+    gap: 10px !important;
+    align-items: center !important;
+  }
+
+  .study-page,
+  .list-page,
+  .weak-page,
+  .register-page,
+  .bulk-page {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .bottom-nav:not(.ai-dark-nav) {
+    height: 66px !important;
+    min-height: 66px !important;
+    inset-inline: 8px !important;
+    width: calc(100% - 16px) !important;
+    padding: 6px 5px !important;
+  }
+
+  .bottom-nav:not(.ai-dark-nav) .nav-item small {
+    font-size: 8px !important;
+  }
+
+  .header {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  .profile-button {
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    min-height: 46px !important;
+    flex-basis: 46px !important;
+  }
+
+  .list-back,
+  .study-back,
+  .back-button,
+  .bulk-header button,
+  .ai-reports-back,
+  .chat-back {
+    min-width: 46px !important;
+    min-height: 46px !important;
+  }
+}
