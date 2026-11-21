@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import React, { Component, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 
 const FEATURE_LABELS = {
@@ -42,7 +42,45 @@ function UsageMeter({ title, used, appLimit, providerLimit, unit = '回' }) {
   )
 }
 
-export default function GeminiUsagePage({ onBack }) {
+class GeminiUsageErrorBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { hasError: false }
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error) {
+    console.error('StudyAI API管理画面の描画エラー:', error)
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main className="main-content gemini-usage-page" role="alert">
+          <section className="gemini-usage-heading">
+            <div>
+              <span className="welcome-label">HOST TOOLS</span>
+              <h2>AI API管理</h2>
+              <p>画面の表示中にエラーが発生しました。</p>
+            </div>
+            <span className="gemini-usage-icon">⚠️</span>
+          </section>
+          <section className="gemini-usage-state">
+            <strong>API管理画面を読み込めませんでした</strong>
+            <p>画面の表示処理で問題が発生しました。ホームへ戻ってから、もう一度開いてください。</p>
+            <button type="button" onClick={this.props.onBack}>ホームへ戻る</button>
+          </section>
+        </main>
+      )
+    }
+    return this.props.children
+  }
+}
+
+function GeminiUsagePageContent({ onBack }) {
   const [summary, setSummary] = useState(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -61,22 +99,48 @@ export default function GeminiUsagePage({ onBack }) {
     const load = async () => {
       setLoading(true)
       setError('')
-      const [{ data, error: queryError }, statusResult] = await Promise.all([
-        supabase.rpc('get_gemini_usage_summary'),
-        supabase.functions.invoke('studyai-gemini-assistant', { body: { mode: 'provider_status' } }),
-      ])
-      if (cancelled) return
-      if (!statusResult.error && statusResult.data?.success) {
-        setProviderStatus(statusResult.data.providers || null)
+      try {
+        const [summaryResult, statusResult] = await Promise.all([
+          supabase.rpc('get_gemini_usage_summary').catch((requestError) => ({
+            data: null,
+            error: requestError,
+          })),
+          supabase.functions.invoke('studyai-gemini-assistant', {
+            body: { mode: 'provider_status' },
+          }).catch((requestError) => ({
+            data: null,
+            error: requestError,
+          })),
+        ])
+        if (cancelled) return
+
+        if (!statusResult.error && statusResult.data?.success) {
+          setProviderStatus(statusResult.data.providers || null)
+        } else {
+          setProviderStatus(null)
+        }
+
+        if (summaryResult.error) {
+          setError(summaryResult.error.message || '使用量データを取得できませんでした。')
+          setSummary(null)
+        } else if (summaryResult.data && typeof summaryResult.data === 'object') {
+          setSummary(summaryResult.data)
+        } else {
+          setError('使用量データの形式を確認できませんでした。')
+          setSummary(null)
+        }
+      } catch (loadError) {
+        if (!cancelled) {
+          console.error('StudyAI API使用量の読み込みエラー:', loadError)
+          setError(loadError?.message || 'API管理データの読み込みに失敗しました。')
+          setSummary(null)
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+          setRefreshing(false)
+        }
       }
-      if (queryError) {
-        setError(queryError.message || '使用量データを取得できませんでした。')
-        setSummary(null)
-      } else {
-        setSummary(data || null)
-      }
-      setLoading(false)
-      setRefreshing(false)
     }
     load()
     return () => { cancelled = true }
@@ -210,9 +274,12 @@ export default function GeminiUsagePage({ onBack }) {
     }
   }
 
-  const limits = summary?.limits || {}
-  const today = summary?.today || {}
-  const minute = summary?.minute || {}
+  const limits = summary?.limits && typeof summary.limits === 'object' ? summary.limits : {}
+  const today = summary?.today && typeof summary.today === 'object' ? summary.today : {}
+  const minute = summary?.minute && typeof summary.minute === 'object' ? summary.minute : {}
+  const providers = Array.isArray(summary?.providers) ? summary.providers : []
+  const features = Array.isArray(summary?.features) ? summary.features : []
+  const recent = Array.isArray(summary?.recent) ? summary.recent : []
 
   return (
     <main className="main-content gemini-usage-page">
@@ -442,11 +509,11 @@ export default function GeminiUsagePage({ onBack }) {
 
           <section className="gemini-usage-section">
             <h3>プロバイダー別の利用状況（本日）</h3>
-            {(summary.providers || []).length === 0 ? (
+            {providers.length === 0 ? (
               <p className="gemini-usage-note">本日のAPI利用記録はまだありません。</p>
-            ) : (summary.providers || []).map((provider) => (
+            ) : providers.map((provider) => (
               <div className="gemini-usage-feature" key={provider.provider}>
-                <span>{provider.provider === 'groq' ? 'Groq' : 'Gemini'}</span>
+                <span>{provider.provider === 'groq' ? 'Groq' : provider.provider === 'cloudflare' ? 'Cloudflare Workers AI' : 'Gemini'}</span>
                 <b>{number(provider.requests)}回（成功 {number(provider.success)} / 失敗 {number(provider.errors)} / 上限停止 {number(provider.blocked)}）</b>
               </div>
             ))}
@@ -455,9 +522,9 @@ export default function GeminiUsagePage({ onBack }) {
 
           <section className="gemini-usage-section">
             <h3>プロバイダー別トークン使用量（本日）</h3>
-            {(summary.providers || []).length === 0 ? (
+            {providers.length === 0 ? (
               <p className="gemini-usage-note">本日のトークン利用記録はまだありません。</p>
-            ) : (summary.providers || []).map((provider) => {
+            ) : providers.map((provider) => {
               const minuteProvider = (summary.minute_providers || []).find((item) => item.provider === provider.provider) || {}
               const label = provider.provider === 'groq' ? 'Groq' : provider.provider === 'cloudflare' ? 'Cloudflare Workers AI' : 'Gemini'
               return (
@@ -488,9 +555,9 @@ export default function GeminiUsagePage({ onBack }) {
 
           <section className="gemini-usage-section">
             <h3>機能別の利用状況（本日）</h3>
-            {(summary.features || []).length === 0 ? (
+            {features.length === 0 ? (
               <p className="gemini-usage-note">本日のAPI利用記録はまだありません。</p>
-            ) : (summary.features || []).map((item) => (
+            ) : features.map((item) => (
               <div className="gemini-usage-feature" key={item.feature}>
                 <span>{FEATURE_LABELS[item.feature] || item.feature}</span>
                 <b>{number(item.requests)}回（成功 {number(item.success)} / 失敗 {number(item.errors)}）</b>
@@ -500,9 +567,9 @@ export default function GeminiUsagePage({ onBack }) {
 
           <section className="gemini-usage-section">
             <h3>直近のAPIリクエスト</h3>
-            {(summary.recent || []).length === 0 ? (
+            {recent.length === 0 ? (
               <p className="gemini-usage-note">まだ記録はありません。</p>
-            ) : (summary.recent || []).map((event, index) => (
+            ) : recent.map((event, index) => (
               <article className="gemini-usage-event" key={event.created_at + '-' + index}>
                 <div className="gemini-usage-event-top">
                   <strong>{FEATURE_LABELS[event.feature] || event.feature}</strong>
@@ -514,9 +581,9 @@ export default function GeminiUsagePage({ onBack }) {
                   <strong className={'gemini-usage-provider ' + (event.provider === 'groq' ? 'groq' : event.provider === 'cloudflare' ? 'cloudflare' : 'gemini')}>
                     {event.provider === 'groq' ? 'Groq' : event.provider === 'cloudflare' ? 'Cloudflare' : 'Gemini'}
                   </strong>
-                  <span>{String(event.model || '').replace(/^groq:/i, '')}</span>
+                  <span>{String(event.model || '').replace(/^(groq|cloudflare):/i, '')}</span>
                 </div>
-                <small>{new Date(event.created_at).toLocaleString('ja-JP')} · 入力 {number(event.prompt_tokens)} / 出力 {number(event.output_tokens)} tokens{event.provider_status ? ' · HTTP ' + event.provider_status : ''}{event.error_code ? ' · ' + event.error_code : ''}</small>
+                <small>{(Number.isFinite(Date.parse(event.created_at)) ? new Date(event.created_at).toLocaleString('ja-JP') : '日時不明')} · 入力 {number(event.prompt_tokens)} / 出力 {number(event.output_tokens)} tokens{event.provider_status ? ' · HTTP ' + event.provider_status : ''}{event.error_code ? ' · ' + event.error_code : ''}</small>
               </article>
             ))}
           </section>
@@ -526,5 +593,13 @@ export default function GeminiUsagePage({ onBack }) {
         <section className="gemini-usage-state">使用量データがありません。</section>
       )}
     </main>
+  )
+}
+
+export default function GeminiUsagePage(props) {
+  return (
+    <GeminiUsageErrorBoundary onBack={props.onBack}>
+      <GeminiUsagePageContent onBack={props.onBack} />
+    </GeminiUsageErrorBoundary>
   )
 }

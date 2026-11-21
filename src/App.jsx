@@ -2692,11 +2692,17 @@ function App() {
   // ---------------------------------
   // Gemini API使用量管理（ホストアカウント専用）
   // ---------------------------------
-  else if (page === 'geminiUsage' && isHostAccount) {
-    pageContent = (
-      <GeminiUsagePage
-        onBack={() => navigateTo('home')}
-      />
+  else if (page === 'geminiUsage') {
+    pageContent = isHostAccount ? (
+      <GeminiUsagePage onBack={() => navigateTo('home')} />
+    ) : (
+      <main className="main-content">
+        <section className="gemini-usage-state" role="alert">
+          <strong>この画面を表示する権限がありません。</strong>
+          <p>ホストアカウントでログインし直してください。</p>
+          <button type="button" onClick={() => navigateTo('home')}>ホームへ戻る</button>
+        </section>
+      </main>
     )
   }
 
