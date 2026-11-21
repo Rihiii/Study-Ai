@@ -22,7 +22,13 @@ const getDifficultyInfo = (difficulty) => {
     },
   }
 
-  return settings[difficulty] || settings.normal
+  const normalizedDifficulty = {
+    basic: 'easy',
+    standard: 'normal',
+    advanced: 'hard',
+  }[difficulty] || difficulty
+
+  return settings[normalizedDifficulty] || settings.normal
 }
 
 function TemplateQuestions({
