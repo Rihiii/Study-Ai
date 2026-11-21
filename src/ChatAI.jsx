@@ -3470,9 +3470,7 @@ function ChatAI({
       if (mayReferToStudyQuestion) {
         if (isCloudflareStudyShortcutRequest || isCloudflareLastAnsweredShortcutRequest) {
           await showThinking(
-            isCloudflareLastAnsweredShortcutRequest
-              ? '🤖 Cloudflare AIが判断しています…（答え合わせ済みの直近問題を特定中）'
-              : '🤖 Cloudflare AIが判断しています…（現在の暗記モードの問題を特定中）',
+            'Cloudflareが問題の出し方を判定しています',
             'Cloudflare Workers AI → 学習問題の照合・判定中'
           )
         }
