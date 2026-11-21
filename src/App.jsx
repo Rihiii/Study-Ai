@@ -13,6 +13,7 @@ import AIQuestionGenerator from './AIQuestionGenerator'
 import WeakQuestions from './WeakQuestions'
 import ChatAI from './ChatAI'
 import TemplateQuestions from './TemplateQuestions'
+import PythonLab from './PythonLab'
 import CapabilityDevelopmentCenter from './components/CapabilityDevelopmentCenter'
 import GeminiUsagePage from './components/GeminiUsagePage'
 import StudyIcon from './components/StudyIcon'
@@ -1463,6 +1464,7 @@ function App() {
       selfImprovement: 10,
       geminiUsage: 11,
       aiGenerate: 12,
+      pythonLab: 13,
     }
 
     if (nextPage === page) return
@@ -2645,6 +2647,15 @@ function App() {
   }
 
   // ---------------------------------
+  // Python実行エンジン
+  // ---------------------------------
+  else if (page === 'pythonLab') {
+    pageContent = (
+      <PythonLab onBack={() => navigateTo('home')} />
+    )
+  }
+
+  // ---------------------------------
   // StudyAI問題作成
   // ---------------------------------
   else if (page === 'aiGenerate') {
@@ -2992,8 +3003,20 @@ function App() {
               </button>
 
               <button
+                className="menu-card question-list"
+                onClick={() => navigateTo('pythonLab')}
+              >
+                <span className="menu-icon"><StudyIcon name="code" /></span>
+                <span className="menu-title">Python実行エンジン</span>
+                <span className="menu-description">
+                  Pythonを実行・計算問題を自動検証
+                </span>
+                <span className="menu-arrow">›</span>
+              </button>
+
+              <button
                 className="menu-card ai-menu"
-                onClick={() => navigateTo('aiGenerate')}
+                onClick={() => navigateTo('aiGenerate')
               >
                 <span className="menu-icon"><StudyIcon name="brain" /></span>
                 <span className="menu-title">StudyAIに問題を作ってもらう</span>
