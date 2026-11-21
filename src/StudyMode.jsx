@@ -608,7 +608,8 @@ function StudyMode({
   // useLayoutEffectにして、AIチャットへ移動した直後でもcurrent問題がnullにならないようにする。
   useLayoutEffect(() => {
     if (!onCurrentQuestionChange) return
-    onCurrentQuestionChange(currentQuestion ? {
+
+    const sharedCurrentQuestion = currentQuestion ? {
       id: String(currentQuestion.cloudId || currentQuestion.id || ''),
       question: String(currentQuestion.question || ''),
       category: String(currentQuestion.category || '未分類'),
@@ -618,8 +619,22 @@ function StudyMode({
       options: Array.isArray(currentQuestion.options) ? currentQuestion.options : [],
       answer: String(currentQuestion.answer || ''),
       explanation: String(currentQuestion.explanation || ''),
-    } : null)
-  }, [currentQuestion, onCurrentQuestionChange])
+      savedAt: Date.now(),
+    } : null
+
+    try {
+      const storageKey = `studyai-active-question-${userId}`
+      if (sharedCurrentQuestion?.question) {
+        localStorage.setItem(storageKey, JSON.stringify(sharedCurrentQuestion))
+      } else {
+        localStorage.removeItem(storageKey)
+      }
+    } catch (storageError) {
+      console.warn('現在の学習問題を端末内に共有できませんでした:', storageError)
+    }
+
+    onCurrentQuestionChange(sharedCurrentQuestion)
+  }, [currentQuestion, onCurrentQuestionChange, userId])
 
   const type = currentQuestion?.type || 'written'
   const orderedItems = type === 'ordering'
