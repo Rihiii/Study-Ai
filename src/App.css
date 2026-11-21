@@ -6930,3 +6930,40 @@ html body.host-account-body.study-dark-mode .auth-page .auth-card :is(h1,p) {
   outline-color: #b69ae8;
   border-color: #8b5cf6 !important;
 }
+
+
+/* =========================================================
+   2026-11-21 追加修正：
+   能力開発センター内はReactのinline styleで背景色を指定しているため、
+   通常のclass指定だけでは白背景が残る。ホスト画面内のinline背景も統一する。
+========================================================= */
+html body.host-account-body #root .app.host-mode .capability-center [style*="background"],
+html body.host-account-body #root .app.host-mode .capability-center [style*="backgroundColor"] {
+  background: #f1eaff !important;
+  background-color: #f1eaff !important;
+  border-color: #d9c8f3 !important;
+  color: #382653 !important;
+}
+
+html body.host-account-body #root .app.host-mode .capability-center [style*="background"] :is(h1,h2,h3,h4,strong,b,label,p,span,small,li),
+html body.host-account-body #root .app.host-mode .capability-center [style*="backgroundColor"] :is(h1,h2,h3,h4,strong,b,label,p,span,small,li) {
+  color: #382653 !important;
+}
+
+/* ダークモードでは白・薄紫のinline背景を暗い紫に統一 */
+html body.host-account-body.study-dark-mode #root .app.host-mode .capability-center [style*="background"],
+html body.host-account-body.study-dark-mode #root .app.host-mode .capability-center [style*="backgroundColor"] {
+  background: #211a2d !important;
+  background-color: #211a2d !important;
+  border-color: #49385f !important;
+  color: #eee8f8 !important;
+}
+html body.host-account-body.study-dark-mode #root .app.host-mode .capability-center [style*="background"] :is(h1,h2,h3,h4,strong,b,label,p,span,small,li),
+html body.host-account-body.study-dark-mode #root .app.host-mode .capability-center [style*="backgroundColor"] :is(h1,h2,h3,h4,strong,b,label,p,span,small,li) {
+  color: #eee8f8 !important;
+}
+html body.host-account-body.study-dark-mode #root .app.host-mode .capability-center :is(input,textarea,select) {
+  background: #120e19 !important;
+  color: #f0eaff !important;
+  border-color: #594672 !important;
+}
