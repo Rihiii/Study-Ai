@@ -245,7 +245,7 @@ Deno.serve(async (req) => {
     const url = Deno.env.get("SUPABASE_URL")
     const anon = Deno.env.get("SUPABASE_ANON_KEY")
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
-    const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite"
+    const model = Deno.env.get("CLOUDFLARE_MODEL") || "@cf/zai-org/glm-4.7-flash"
     if (!url || !anon || !serviceRoleKey) return json({ error: "Supabase configuration missing." }, 500)
     const authorization = req.headers.get("Authorization") || ""
     if (!authorization.startsWith("Bearer ")) return json({ error: "Authentication required." }, 401)
@@ -296,7 +296,7 @@ Deno.serve(async (req) => {
       const verdicts = ["support", "revise", "reject", "insufficient_evidence"]
       if (!challenge?.position || !challenge?.reply || !verdicts.includes(challenge.verdict)) return json({ error: "自動反論の回答形式が不完全です。" }, 502)
       const cleanList = (value: unknown) => Array.isArray(value) ? value.filter((v: any) => typeof v === "string").slice(0, 5).map((v: string) => clean(v, 220)) : []
-      return json({ success: true, provider: trackedCall.provider || "gemini", model: trackedCall.model || model, challenge: { position: clean(challenge.position, 700), evidence_checks: cleanList(challenge.evidence_checks), counterexamples: cleanList(challenge.counterexamples), verdict: challenge.verdict, verdict_reason: clean(challenge.verdict_reason, 500), tests: cleanList(challenge.tests), reply: clean(challenge.reply, 900), confidence: ["high", "medium", "low"].includes(challenge.confidence) ? challenge.confidence : "low" } })
+      return json({ success: true, provider: trackedCall.provider || "cloudflare", model: trackedCall.model || model, challenge: { position: clean(challenge.position, 700), evidence_checks: cleanList(challenge.evidence_checks), counterexamples: cleanList(challenge.counterexamples), verdict: challenge.verdict, verdict_reason: clean(challenge.verdict_reason, 500), tests: cleanList(challenge.tests), reply: clean(challenge.reply, 900), confidence: ["high", "medium", "low"].includes(challenge.confidence) ? challenge.confidence : "low" } })
     }
 
     if (body?.mode === "improvement_plan") {
@@ -326,7 +326,7 @@ Deno.serve(async (req) => {
       try { plan = JSON.parse(raw || ""); } catch { return json({ error: "改善計画をJSONとして読み取れませんでした。" }, 502); }
       if (!plan?.title || !plan?.objective || !plan?.rollback) return json({ error: "改善計画の回答形式が不完全です。" }, 502);
       const cleanList = (value: unknown) => Array.isArray(value) ? value.filter((v: any) => typeof v === "string").slice(0, 6).map((v: string) => clean(v, 260)) : [];
-      return json({ success: true, provider: trackedCall.provider || "gemini", model: trackedCall.model || model, plan: { title: clean(plan.title, 160), objective: clean(plan.objective, 500), changes: cleanList(plan.changes), steps: cleanList(plan.steps), tests: cleanList(plan.tests), metrics: cleanList(plan.metrics), acceptance_criteria: cleanList(plan.acceptance_criteria), risks: cleanList(plan.risks), rollback: clean(plan.rollback, 500), scope: clean(plan.scope, 240), confidence: ["high", "medium", "low"].includes(plan.confidence) ? plan.confidence : "low" } });
+      return json({ success: true, provider: trackedCall.provider || "cloudflare", model: trackedCall.model || model, plan: { title: clean(plan.title, 160), objective: clean(plan.objective, 500), changes: cleanList(plan.changes), steps: cleanList(plan.steps), tests: cleanList(plan.tests), metrics: cleanList(plan.metrics), acceptance_criteria: cleanList(plan.acceptance_criteria), risks: cleanList(plan.risks), rollback: clean(plan.rollback, 500), scope: clean(plan.scope, 240), confidence: ["high", "medium", "low"].includes(plan.confidence) ? plan.confidence : "low" } });
     }
     const prompt = `
 あなたはStudyAIの技術・学習設計メンターです。StudyAIの独自JavaScriptエンジンを全面的に育てるため、分析・推論・記憶・学習者モデル・出題生成・弱点検出・自己評価・安全性・評価設計について具体的に教えてください。
@@ -378,7 +378,7 @@ ${JSON.stringify(existingLessons).slice(0,5000)}
     let lesson: any
     try { lesson = JSON.parse(raw || "") } catch { return json({ error: "Cloudflare AIの回答をJSONとして読み取れませんでした。" }, 502) }
     if (!lesson?.title || !lesson?.lesson || lesson.do_not_lock_in !== true) return json({ error: "Cloudflare AIの回答形式が不完全です。" }, 502)
-    return json({ success: true, lesson, provider: trackedCall.provider || "gemini", model: trackedCall.model || model })
+    return json({ success: true, lesson, provider: trackedCall.provider || "cloudflare", model: trackedCall.model || model })
   } catch (error) {
     console.error("StudyAI mentor error:", error)
     return json({ error: error instanceof Error ? error.message : "Internal server error." }, 500)
