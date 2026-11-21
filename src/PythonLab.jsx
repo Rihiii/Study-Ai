@@ -284,7 +284,7 @@ function PythonLab({ onBack, onSave }) {
           aria-label="Pythonコード入力欄"
           placeholder="ここにPythonコードを入力してください"
         />
-        <button type="button" className="python-run-button" onClick={handleRun} disabled={!isReady || isRunning || !code.trim()}>
+        <button type="button" className="python-run-button" onClick={handleRun} disabled={!isReady || isRunning || isChecking || isGeneratingQuestion || !code.trim()}>
           {isRunning ? '実行中…' : '▶ Pythonを実行'}
         </button>
       </section>
