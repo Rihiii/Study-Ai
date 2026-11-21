@@ -3160,10 +3160,18 @@ function ChatAI({
         message,
         Array.isArray(parsedRequest.subjects) ? parsedRequest.subjects : []
       )
-      const isPersonalizedTestRequest = isAwaitingTestSubject
-        ? detectedTestSubjects.length > 0 || /キャンセル|やめる|取り消し/.test(lowerMessage)
-        : /確認テスト|実力テスト|模擬テスト/.test(lowerMessage) &&
-          /作|作成|出して|お願い|つくって/.test(lowerMessage)
+      // 「生成」を含む依頼は、確認テストの教科選択や保存済み問題の選択より
+      // Geminiへの直接生成を優先する。
+      const isGeminiGenerationRequest =
+        /生成/.test(lowerMessage) &&
+        !/生成(?:しないで|しなくていい|しなくてよい|不要|中止|やめて)/.test(lowerMessage)
+
+      const isPersonalizedTestRequest = !isGeminiGenerationRequest && (
+        isAwaitingTestSubject
+          ? detectedTestSubjects.length > 0 || /キャンセル|やめる|取り消し/.test(lowerMessage)
+          : /確認テスト|実力テスト|模擬テスト/.test(lowerMessage) &&
+            /作|作成|出して|お願い|つくって/.test(lowerMessage)
+      )
 
       // 「文字で解きたい」は、数値計算なしの物理・熱分野の記述問題を出す専用リクエスト。
       const isTextOnlyHeatRequest =
@@ -3190,23 +3198,14 @@ function ChatAI({
           ? analyzeIntent(message)
           : parsedRequest.intent
 
-      // 「AIに生成して」という明示指示は、ローカルの問題検索や
-      // 通常の回答生成よりGeminiへの生成依頼を優先する。
-      const isGeminiGenerationRequest =
-        /生成して|生成してください|生成してほしい|生成して欲しい|生成してくれ/i.test(message)
-
-      // Geminiによる問題の新規生成は、ユーザーが「生成して」と
-      // 明示した場合だけ許可する。「問題を出して」は登録済み問題の検索に限定。
-      const isGeminiQuestionGenerationRequest =
-        isGeminiGenerationRequest &&
-        /問題|クイズ|出題/.test(lowerMessage)
-
-      const questionCommand =
+      // 「生成」を含む依頼は、問題・クイズの語が含まれていても
+      // ローカルの問題選択ルートへ流さず、後段のGemini生成ルートへ送る。
+      const questionCommand = !isGeminiGenerationRequest && (
         parsedRequest.intent === 'question' ||
         isQuestionFollowUp ||
         isQuestionCommand(message) ||
-        isTextOnlyHeatRequest ||
-        isGeminiQuestionGenerationRequest
+        isTextOnlyHeatRequest
+      )
 
       const isExplanationRequest =
         lowerMessage.includes('解説') ||
@@ -3677,7 +3676,7 @@ function ChatAI({
       // 1. 最近の学習傾向分析
       // ===================================
 
-      else if (isGeminiGenerationRequest && !isGeminiQuestionGenerationRequest) {
+      else if (isGeminiGenerationRequest) {
         await showThinking(
           'Geminiに生成を依頼しています…',
           'ChatAI.jsx → Supabase Edge Function → Gemini'
