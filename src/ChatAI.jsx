@@ -3383,7 +3383,13 @@ function ChatAI({
                 if (!linked) return
                 const key = String(linked.cloudId ?? linked.id ?? linked.question ?? '')
                 if (!key) return
-                const current = perQuestionStats.get(key) || { attempts: 0, correct: 0, incorrect: 0, lastAnsweredAt: null }
+                const current = perQuestionStats.get(key) || {
+                  subject: getQuestionCategory(linked) || '未分類',
+                  attempts: 0,
+                  correct: 0,
+                  incorrect: 0,
+                  lastAnsweredAt: null,
+                }
                 current.attempts += 1
                 if (record.is_correct === true) current.correct += 1
                 else current.incorrect += 1
@@ -3424,6 +3430,13 @@ function ChatAI({
                 totalIncorrect: analysis.incorrect,
                 overallAccuracy: analysis.accuracy,
                 subjectStats: analysis.subjects,
+                questionStats: Array.from(perQuestionStats.values()).map((item) => ({
+                  subject: item.subject || '未分類',
+                  attempts: item.attempts,
+                  correct: item.correct,
+                  incorrect: item.incorrect,
+                  accuracy: item.attempts ? Math.round(item.correct / item.attempts * 100) : 0,
+                })),
                 weakQuestions: analysis.weakQuestions.map((item) => ({
                   subject: getQuestionCategory(item.question) || '未分類',
                   question: String(item.question?.question || '').slice(0, 180),
