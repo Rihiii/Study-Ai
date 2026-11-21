@@ -189,6 +189,8 @@ async function trackedGeminiRequest(args: {
     }
   }
 
+  const hasUnsupportedGroqInput = Boolean(args.imagePart) || Boolean((args.fileParts || []).length);
+
   // Geminiが利用できない場合の第1予備AI。画像/PDFは非対応経路へ送らない。
   cloudflareFallback: {
   const cloudflareApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
@@ -365,7 +367,6 @@ async function trackedGeminiRequest(args: {
   // GeminiとCloudflareが利用できない場合のみ、テキスト入力をGroqへ切り替える。
   // 画像/PDFはGroqのこの経路では扱わず、誤ったテキスト化を避けるためGemini専用にする。
   const groqApiKey = Deno.env.get("GROQ_API_KEY");
-  const hasUnsupportedGroqInput = Boolean(args.imagePart) || Boolean((args.fileParts || []).length);
   if (!args.forceCloudflare && groqApiKey && !hasUnsupportedGroqInput) {
     const groqModel = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
     activeProvider = "groq";
