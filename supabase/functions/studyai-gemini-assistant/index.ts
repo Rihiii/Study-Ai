@@ -272,7 +272,7 @@ async function trackedGeminiRequest(args: {
         ? cloudflareData.choices[0].message.content.trim()
         : "";
       const usage = cloudflareData?.result?.usage || cloudflareData?.usage || {};
-      const neuronValue = Number(usage.neurons ?? cloudflareData?.result?.neurons ?? cloudflareData?.neurons);
+      const neuronValue = Number(usage.neurons ?? cloudflareData?.result?.neurons ?? cloudflareData?.neurons ?? cloudflareResponse.headers.get("cf-ai-neurons"));
       if (Number.isFinite(neuronValue) && neuronValue > 0) {
         const { error: neuronInsertError } = await args.adminClient
           .from("cloudflare_ai_neuron_usage")
