@@ -1241,11 +1241,12 @@ function ChatAI({
 
     setChatSessions((previous) => {
       const existing = previous.find((session) => session.id === currentSessionId)
+      const hasNewMessages = !existing || (existing.messages?.length || 0) < messages.length
       const updated = {
         id: currentSessionId,
         title: getChatSessionTitle(messages),
         messages,
-        updatedAt: new Date().toISOString(),
+        updatedAt: hasNewMessages ? new Date().toISOString() : (existing.updatedAt || new Date().toISOString()),
       }
       return [updated, ...previous.filter((session) => session.id !== currentSessionId)]
         .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
