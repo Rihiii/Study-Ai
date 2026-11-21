@@ -1235,7 +1235,10 @@ Deno.serve(async (req) => {
               if (!Number.isInteger(sourceIndex) || sourceIndex < 0 || sourceIndex >= catalog.length) continue;
               const question = typeof rawItem?.question === "string" ? rawItem.question.trim().slice(0, 1200) : "";
               const answer = typeof rawItem?.answer === "string" ? rawItem.answer.trim().slice(0, 800) : "";
-              if (!question || !answer) continue;
+              const normalizedGenerated = question.normalize("NFKC").replace(/[\\s　。、，．！？!?]/g, "").toLowerCase();
+              const normalizedSource = catalog[sourceIndex].question.normalize("NFKC").replace(/[\\s　。、，．！？!?]/g, "").toLowerCase();
+              // 元の問いを一字一句そのまま返す出力は採用しない。
+              if (!question || !answer || normalizedGenerated === normalizedSource) continue;
               const type = ["single", "multiple", "written", "explain"].includes(rawItem?.type) ? rawItem.type : "written";
               const options = cleanStrings(rawItem?.options, 8, 180);
               const correctAnswers = Array.isArray(rawItem?.correctAnswers)
