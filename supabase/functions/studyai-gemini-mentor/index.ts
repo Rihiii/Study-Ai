@@ -67,7 +67,7 @@ async function trackedGeminiRequest(args: {
         return {
           blocked: true,
           quota: neuronReserveError
-            ? { reason: "neuron_manager_unavailable" }
+            ? { reason: "usage_manager_unavailable" }
             : neuronReservation,
         };
       }
