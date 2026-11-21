@@ -2256,9 +2256,10 @@ body.study-dark-mode .ai-question-personalized-reason p {
   width: fit-content !important;
   max-width: 100% !important;
   min-width: 0 !important;
-  max-height: min(68vh, 680px) !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  overflow-wrap: anywhere !important;
   white-space: pre-wrap !important;
   overflow-wrap: anywhere !important;
   word-break: break-word !important;
@@ -2297,7 +2298,9 @@ body.study-dark-mode .ai-question-personalized-reason p {
     max-width: calc(100% - 38px) !important;
   }
   .chat-page .chat-bubble {
-    max-height: 62vh !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
     padding: 11px 12px !important;
     font-size: 13px !important;
   }
