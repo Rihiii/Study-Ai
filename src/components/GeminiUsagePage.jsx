@@ -450,6 +450,120 @@ function GeminiUsagePageContent({ onBack }) {
         @media (max-width:360px) {
           .gemini-usage-page .gemini-usage-grid { grid-template-columns:1fr; }
         }
+
+        /* 白モードでは従来の明るい配色に戻す。黒モード時のみ上記ダーク配色を適用 */
+        body:not(.study-dark-mode) .gemini-usage-page {
+          background: #f3effb !important;
+          color: #35234f !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-heading {
+          background: linear-gradient(135deg,#e8f6ee,#f5fbf7) !important;
+          border: 1px solid #cfe9d8 !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-heading h2,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-section h3,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-groq-test h3 {
+          color: #185c3a !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-heading p,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-note,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-stat span,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-stat small,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-provider-card-grid span,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-provider-status-item span,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-groq-test p,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-event small,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-meter-foot {
+          color: #718078 !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-state,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-section,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-groq-test,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-stat {
+          background: #fbf9ff !important;
+          border: 1px solid #e4d9f5 !important;
+          color: #52665a !important;
+          box-shadow: none !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-provider-card {
+          background: #f5f0fc !important;
+          border: 1px solid #e6ddf3 !important;
+          color: #28583e !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-provider-status-item {
+          background: #f7f2fd !important;
+          border: 1px solid #e4d9f5 !important;
+          color: #315b43 !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-groq-test-result {
+          background: #f3f6f4 !important;
+          border: 1px solid transparent !important;
+          color: #405448 !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-stat strong,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-provider-card-grid strong {
+          color: #1c6942 !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-provider-card-head,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-feature b,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-meter-head,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-meter-head b,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-provider-status-item strong {
+          color: #28583e !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-feature,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-event {
+          border-color: #edf1ee !important;
+          color: #304d3c !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-track {
+          background: #edf2ee !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-fill {
+          background: linear-gradient(90deg,#42a66b,#167a49) !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-back {
+          background: #edf3ef !important;
+          color: #345b46 !important;
+          border: 0 !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-refresh,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-groq-test button {
+          background: #218653 !important;
+          color: #ffffff !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-groq-test-result.success {
+          background: #edf8f0 !important;
+          border: 1px solid #cde9d4 !important;
+          color: #1c6942 !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-groq-test-result.error,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-pill.error,
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-pill.blocked {
+          background: #fff0ed !important;
+          border-color: #f2d6d1 !important;
+          color: #b84c3e !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-pill {
+          background: #edf4ef !important;
+          color: #39704e !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-provider {
+          background: #eaf5ee !important;
+          color: #237448 !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-provider.groq {
+          background: #f1edff !important;
+          color: #6846a8 !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-provider.gemini {
+          background: #e8f3ff !important;
+          color: #2868a7 !important;
+        }
+        body:not(.study-dark-mode) .gemini-usage-page .gemini-usage-provider.cloudflare {
+          background: #e8f7ef !important;
+          color: #176b43 !important;
+        }
       `}</style>
 
       <section className="gemini-usage-heading">
