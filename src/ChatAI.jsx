@@ -953,7 +953,7 @@ function QuestionCard({
 
           {isExplanation && (
             <div className="ai-explanation">
-              <strong>🤖 Geminiの解説</strong>
+              <strong>💡 解説</strong>
               {(geminiExplanationGrade || explanationGrade)?.aiReviewed ? (
                 <>
                   {(geminiExplanationGrade || {}).understoodPoints && (
@@ -974,8 +974,9 @@ function QuestionCard({
                 </>
               ) : (
                 <>
-                  <p>Geminiに接続できなかったため、通常の判定を表示しているよ。</p>
-                  {!isCorrect && <p>{(geminiExplanationGrade || explanationGrade)?.reason}</p>}
+                  {!isCorrect && (geminiExplanationGrade || explanationGrade)?.reason && (
+                    <p>{(geminiExplanationGrade || explanationGrade).reason}</p>
+                  )}
                   {question.explanation && <p><MathText text={question.explanation} /></p>}
                 </>
               )}
@@ -990,7 +991,7 @@ function QuestionCard({
 
           {!isCorrect && question.explanation && (
             <div className="ai-explanation">
-              <strong>💡 StudyAIの解説</strong>
+              <strong>💡 解説</strong>
               <p><MathText text={question.explanation} /></p>
             </div>
           )}
@@ -1001,7 +1002,7 @@ function QuestionCard({
             </p>
           )}
           {isExplanation && !geminiExplanationGrade?.aiReviewed && (
-            <p>※Geminiの解説を取得できなかったため、ローカル判定を使用したよ。</p>
+            <p>※登録された模範解答をもとに判定しているよ。</p>
           )}
         </div>
       )}
@@ -1141,11 +1142,20 @@ function ChatAI({
             : {}
           const savedQuestionText = normalizeText(snapshot.question)
           const savedCategory = normalizeText(snapshot.category || snapshot.subject || '')
+          // 回答本文と正誤の両方が明示的に保存された記録だけを復元対象にする。
+          // 通常の問題進捗レコードや未回答レコードを、AIチャットの回答済み扱いにしない。
+          const savedUserAnswer = String(snapshot._studyAiUserAnswer || '').trim()
+          const savedCorrectness = typeof snapshot._studyAiIsCorrect === 'boolean'
+            ? snapshot._studyAiIsCorrect
+            : (typeof record.is_correct === 'boolean' && savedUserAnswer
+              ? record.is_correct
+              : null)
+
+          if (!savedUserAnswer || typeof savedCorrectness !== 'boolean') return
+
           const answerState = {
-            _studyAiUserAnswer: String(snapshot._studyAiUserAnswer || ''),
-            _studyAiIsCorrect: typeof snapshot._studyAiIsCorrect === 'boolean'
-              ? snapshot._studyAiIsCorrect
-              : record.is_correct === true,
+            _studyAiUserAnswer: savedUserAnswer,
+            _studyAiIsCorrect: savedCorrectness,
             _studyAiAnsweredAt: snapshot._studyAiAnsweredAt || record.created_at || null,
             cloudId: record.question_id,
           }
