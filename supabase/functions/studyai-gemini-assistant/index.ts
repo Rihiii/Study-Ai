@@ -873,6 +873,13 @@ ${message}
         confidence: ["high", "medium", "low"].includes(classification?.confidence)
           ? classification.confidence
           : "medium",
+        // 問題本文は返さず、データ受信状況だけを一時的に返してフロント側の欠落箇所を特定する。
+        diagnostics: {
+          activeQuestionReceived: Boolean(activeQuestion && typeof activeQuestion.question === "string" && activeQuestion.question.trim()),
+          activeQuestionTextLength: typeof activeQuestion?.question === "string" ? activeQuestion.question.trim().length : 0,
+          lastAnsweredQuestionReceived: Boolean(lastAnsweredQuestion && typeof lastAnsweredQuestion.question === "string" && lastAnsweredQuestion.question.trim()),
+          explicitTarget,
+        },
       });
     }
 
