@@ -35,7 +35,12 @@ function TemplateQuestions({
   onBack,
   onSave,
   questions = [],
+  isHostAccount = false,
 }) {
+  // ホスト専用テンプレはホストアカウントでのみ表示する。
+  const visibleTemplateQuestions = templateQuestions.filter(
+    (question) => !question.hostOnly || isHostAccount
+  )
   const [selectedCategory, setSelectedCategory] = useState('すべて')
   const [selectedQuestion, setSelectedQuestion] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -46,14 +51,14 @@ function TemplateQuestions({
   const categories = [
     'すべて',
     ...new Set(
-      templateQuestions.map((q) => q.category)
+      visibleTemplateQuestions.map((q) => q.category)
     ),
   ]
 
   // カテゴリーで問題を絞り込む
   const filteredQuestions =
     selectedCategory === 'すべて'
-      ? templateQuestions
+      ? visibleTemplateQuestions
       : templateQuestions.filter(
           (q) => q.category === selectedCategory
         )
@@ -174,7 +179,7 @@ function TemplateQuestions({
   const handleAddSelected = async () => {
     if (saving || selectedCount === 0) return
 
-    const targets = templateQuestions.filter(
+    const targets = visibleTemplateQuestions.filter(
       (q) =>
         selectedIds.includes(q.id) &&
         !isAdded(q.id)
