@@ -4588,14 +4588,6 @@ function ChatAI({
       <form
         className="chat-input-area"
         onSubmit={handleSend}
-        style={{
-          width: '100vw',
-          maxWidth: '100vw',
-          marginLeft: 'calc((100% - 100vw) / 2)',
-          marginRight: 0,
-          boxSizing: 'border-box',
-          transform: 'translate3d(0, 16px, 0)',
-        }}
       >
         <input ref={imageInputRef} className="chat-image-file-input" type="file" accept="image/*,.pdf,.txt,.md,.csv,application/pdf,text/plain,text/markdown,text/csv"
           onChange={async (event) => {
