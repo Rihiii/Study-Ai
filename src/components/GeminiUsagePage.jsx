@@ -735,7 +735,7 @@ function GeminiUsagePageContent({ onBack }) {
             <article className="gemini-usage-stat">
               <span>成功 / 失敗 / 上限停止</span>
               <strong>{number(today.success)} / {number(today.errors)} / {number(today.blocked)}</strong>
-              <small>日本時間の午前0:00にリセット</small>
+              <small>毎日 午前9:00（日本時間）に集計を切り替え</small>
             </article>
           </div>
 
@@ -793,7 +793,7 @@ function GeminiUsagePageContent({ onBack }) {
                     <small>記録済みの全期間</small>
                   </article>
                 </div>
-                <p className="gemini-usage-note">NeuronsはCloudflareがAPI応答で実際に返した値だけを記録します。無料枠の上限値や残量は、未確認の数値を表示しません。</p>
+                <p className="gemini-usage-note">NeuronsはCloudflareがAPI応答で実際に返した値だけを記録します。日次集計は毎日午前9:00（日本時間／00:00 UTC）で切り替わります。Cloudflare側の実際の制限判定は直近24時間の利用状況などにより、午前9:00直後も解除が遅れる場合があります。</p>
                 {Array.isArray(neuronUsage.recent) && neuronUsage.recent.length > 0 ? (
                   neuronUsage.recent.map((event, index) => (
                     <article className="gemini-usage-event" key={event.created_at + '-neuron-' + index}>
