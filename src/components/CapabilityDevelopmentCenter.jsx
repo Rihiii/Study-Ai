@@ -180,12 +180,12 @@ export default function CapabilityDevelopmentCenter({
     setSkillProposalError('')
     try {
       await adoptStudyAISkillProposal(proposal.id)
-      const [rows] = await Promise.all([
+      const [proposalRows, activeRows] = await Promise.all([
         listStudyAISkillProposals(20),
         refreshAdoptedSkills(),
       ])
-      setSkillProposals(rows)
-      if (!Array.isArray(await Promise.resolve(rows)) ) throw new Error('スキル一覧を更新できませんでした。')
+      setSkillProposals(proposalRows)
+      if (!Array.isArray(activeRows)) throw new Error('正式採用スキル一覧を更新できませんでした。')
       setSkillGenerationNotice('テスト合格済みスキルを正式採用し、StudyAIの実行用レジストリを更新しました。')
     } catch (error) {
       setSkillProposalError(error.message || 'スキルを正式採用できませんでした。')
