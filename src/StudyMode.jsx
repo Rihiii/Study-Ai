@@ -340,6 +340,7 @@ function StudyMode({
   onToggleManualReview,
   weakOnly = false,
   onCurrentQuestionChange,
+  onLastAnsweredQuestionChange,
   onIncompleteChange,
 }) {
   const storageKey = `study-progress-${userId}${weakOnly ? '-weak' : ''}`
@@ -942,6 +943,24 @@ function StudyMode({
           )
           return
         }
+      }
+
+      // 直近で答え合わせした問題と回答をAIチャットへ共有する。
+      if (onLastAnsweredQuestionChange) {
+        onLastAnsweredQuestionChange({
+          id: String(currentQuestion.cloudId || currentQuestion.id || ''),
+          question: String(currentQuestion.question || ''),
+          category: String(currentQuestion.category || '未分類'),
+          chapter: String(currentQuestion.chapter || ''),
+          type: String(currentQuestion.type || 'written'),
+          difficulty: String(currentQuestion.difficulty || 'normal'),
+          options: Array.isArray(currentQuestion.options) ? currentQuestion.options : [],
+          answer: String(currentQuestion.answer || ''),
+          explanation: String(currentQuestion.explanation || ''),
+          userAnswer: String(userAnswer || ''),
+          isCorrect: finalIsCorrect === true,
+          answeredAt: new Date().toISOString(),
+        })
       }
 
       // 回答済みにする
