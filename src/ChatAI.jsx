@@ -3441,37 +3441,50 @@ function ChatAI({
       let responseMessage
       let usedGeminiForUnknownPhrase = false
 
-      // 暗記モードで現在解いている問題へのヒント依頼は、共有された出題内容を最優先で参照する。
+      // 暗記モードで現在解いている問題への質問は、共有された出題内容を最優先で参照する。
+      // 「問題を解説して」のような短い依頼でも、現在の問題に結び付ける。
+      const hasActiveStudyQuestion = Boolean(activeStudyQuestion?.question)
+      const isActiveStudyExplanationRequest =
+        hasActiveStudyQuestion &&
+        /問題を解説|解説して|解説をして|詳しく説明|説明して|答えと理由|正解と理由|なぜ.*正解|どうして.*正解/.test(message)
       const isActiveStudyHintRequest =
-        Boolean(activeStudyQuestion?.question) &&
-        /今解いている問題|今解いてる問題|現在解いている問題|現在の問題|この問題のヒント|ヒントを教えて|ヒントちょうだい|ヒントください/.test(message)
+        hasActiveStudyQuestion &&
+        /今解いている問題|今解いてる問題|現在解いている問題|現在の問題|この問題のヒント|ヒントを教えて|ヒントちょうだい|ヒントください|ヒントを出して/.test(message)
 
-      if (isActiveStudyHintRequest) {
+      if (isActiveStudyExplanationRequest || isActiveStudyHintRequest) {
+        const wantsExplanation = isActiveStudyExplanationRequest
         await showThinking(
-          '暗記モードの現在の問題を確認しています…',
+          wantsExplanation
+            ? '暗記モードで解いている問題の解説を準備しています…'
+            : '暗記モードの現在の問題を確認しています…',
           'ChatAI.jsx → 現在の学習問題'
         )
 
         const activeQuestionPrompt =
-          'あなたはStudyAIの学習ヒント担当です。ユーザーが暗記モードで現在解いている問題についてヒントを求めています。必ず以下の現在の問題だけを対象に回答してください。' +
+          'あなたはStudyAIの学習サポート担当です。ユーザーが暗記モードで現在解いている問題について質問しています。必ず以下の現在の問題だけを対象に回答し、別の問題を推測しないでください。' +
           '\n\n【現在の問題】\n' +
           '問題文：' + String(activeStudyQuestion.question || '').slice(0, 1800) +
           '\nカテゴリー：' + String(activeStudyQuestion.category || '未分類') +
           '\n章：' + String(activeStudyQuestion.chapter || '未設定') +
           '\n問題形式：' + String(activeStudyQuestion.type || 'written') +
           '\n選択肢：' + (Array.isArray(activeStudyQuestion.options) ? activeStudyQuestion.options.join(' / ') : '') +
-          '\n正解（ヒント作成の内部参考。ユーザーに直接明かさない）：' + String(activeStudyQuestion.answer || '').slice(0, 1000) +
-          '\n解説（ヒント作成の内部参考）：' + String(activeStudyQuestion.explanation || '').slice(0, 1400) +
-          '\n\n【回答ルール】\n' +
-          '・今の問題に直接関係するヒントだけを出す。別の問題を推測しない。\n' +
-          '・最初は答えを明かさず、考える方向や注目する用語を短く示す。\n' +
-          '・必要なら「ヒント1」「もう少しヒント」「最後のヒント」のように段階的に説明する。\n' +
-          '・ユーザーが答えそのものを明確に求めた場合だけ、答えと理由を説明する。\n' +
-          '・問題文が不足している場合は、勝手に補わずその旨を伝える。\n\n' +
-          'ユーザーの依頼：' + message
+          '\n正解（回答に必要な場合は明示してよい）：' + String(activeStudyQuestion.answer || '').slice(0, 1000) +
+          '\n登録済み解説：' + String(activeStudyQuestion.explanation || '').slice(0, 1400) +
+          (wantsExplanation
+            ? '\n\n【詳しい解説のルール】\n' +
+              '・正解を最初に明示し、その理由を順序立てて説明する。\n' +
+              '・問題文のどこに注目するか、重要語句や考え方、正解に至る手順を具体的に説明する。\n' +
+              '・選択肢がある場合は、正解の選択肢が正しい理由と、誤りの選択肢がなぜ違うのかも説明する。\n' +
+              '・登録済み解説がある場合は必ず活用し、内容を省略せず学習者に分かる言葉に言い換える。登録済み解説が空なら、問題文と正解から正確に説明する。\n' +
+              '・問題にない条件や事実を作らない。情報不足なら不足点を明示する。\n' +
+              '・最後に覚えるべきポイントを短くまとめる。'
+            : '\n\n【ヒントのルール】\n' +
+              '・最初は答えを明かさず、考える方向や注目する用語を短く示す。\n' +
+              '・必要なら段階的にヒントを出す。ユーザーが答えを明確に求めた場合だけ答えと理由を説明する。') +
+          '\n\nユーザーの依頼：' + message
 
         try {
-          const { data: hintResult, error: hintError } =
+          const { data: activeQuestionResult, error: activeQuestionError } =
             await supabase.functions.invoke('studyai-gemini-assistant', {
               body: {
                 message: activeQuestionPrompt,
@@ -3480,28 +3493,32 @@ function ChatAI({
               },
             })
 
-          if (hintError) throw hintError
+          if (activeQuestionError) throw activeQuestionError
           if (
-            !hintResult?.success ||
-            typeof hintResult.answer !== 'string' ||
-            !hintResult.answer.trim()
+            !activeQuestionResult?.success ||
+            typeof activeQuestionResult.answer !== 'string' ||
+            !activeQuestionResult.answer.trim()
           ) {
-            throw new Error(hintResult?.error || 'AIからヒントを取得できませんでした。')
+            throw new Error(activeQuestionResult?.error || 'AIから回答を取得できませんでした。')
           }
 
           responseMessage = {
             role: 'ai',
-            text: '📘 【今解いている問題のヒント】\n' + hintResult.answer.trim(),
+            text: (wantsExplanation
+              ? '📖 【今解いている問題の解説】\n'
+              : '📘 【今解いている問題のヒント】\n') + activeQuestionResult.answer.trim(),
           }
-        } catch (hintError) {
-          console.warn('現在の問題のAIヒント取得に失敗。ローカルAIへ切り替えます:', hintError)
-          const localHint = generateResponse(activeQuestionPrompt, {
+        } catch (activeQuestionError) {
+          console.warn('現在の問題のAI回答取得に失敗。ローカルAIへ切り替えます:', activeQuestionError)
+          const localAnswer = generateResponse(activeQuestionPrompt, {
             longTermMemory,
             messages,
           })
           responseMessage = {
             role: 'ai',
-            text: '📘 【今解いている問題のヒント】\n' + localHint,
+            text: (wantsExplanation
+              ? '📖 【今解いている問題の解説】\n'
+              : '📘 【今解いている問題のヒント】\n') + localAnswer,
           }
         }
       }
