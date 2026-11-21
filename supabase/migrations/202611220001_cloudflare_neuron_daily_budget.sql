@@ -20,6 +20,23 @@ alter table public.cloudflare_ai_neuron_budget_reservations enable row level sec
 revoke all on public.cloudflare_ai_neuron_budget_reservations from anon, authenticated;
 grant all on public.cloudflare_ai_neuron_budget_reservations to service_role;
 
+create index if not exists cloudflare_neuron_budget_reservations_user_idx
+  on public.cloudflare_ai_neuron_budget_reservations (user_id, created_at desc);
+
+drop policy if exists host_read_cloudflare_neuron_usage on public.cloudflare_ai_neuron_usage;
+create policy host_read_cloudflare_neuron_usage
+  on public.cloudflare_ai_neuron_usage
+  for select to authenticated
+  using ((select auth.uid()) = '61e80743-15a3-4618-b69c-d494b4c8aeb0'::uuid);
+grant select on public.cloudflare_ai_neuron_usage to authenticated;
+
+drop policy if exists host_read_cloudflare_neuron_budget_reservations on public.cloudflare_ai_neuron_budget_reservations;
+create policy host_read_cloudflare_neuron_budget_reservations
+  on public.cloudflare_ai_neuron_budget_reservations
+  for select to authenticated
+  using ((select auth.uid()) = '61e80743-15a3-4618-b69c-d494b4c8aeb0'::uuid);
+grant select on public.cloudflare_ai_neuron_budget_reservations to authenticated;
+
 create or replace function public.reserve_studyai_evolution_neurons(
   p_user_id uuid, p_feature text, p_estimated_tokens integer
 ) returns jsonb
@@ -234,3 +251,4 @@ revoke all on function public.get_cloudflare_neuron_usage_summary() from public,
 grant execute on function public.reserve_studyai_evolution_neurons(uuid,text,integer) to service_role;
 grant execute on function public.settle_studyai_evolution_neurons(uuid,uuid,text,numeric,integer,integer,integer,text,boolean) to service_role;
 grant execute on function public.get_cloudflare_neuron_usage_summary() to authenticated;
+alter function public.get_cloudflare_neuron_usage_summary() security invoker;
