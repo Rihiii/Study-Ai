@@ -1,0 +1,36 @@
+.python-lab-page{max-width:760px;margin:0 auto;padding:22px 18px 120px;color:#234333}
+.python-lab-sandbox{position:fixed;width:1px;height:1px;left:-10px;top:-10px;border:0;opacity:0;pointer-events:none}
+.python-lab-header{display:flex;align-items:center;gap:13px;margin:4px 0 22px}
+.python-back-button{width:42px;height:42px;flex:0 0 42px;border:0;border-radius:14px;background:#e7f3eb;color:#176747;font-size:23px}
+.python-eyebrow{font-size:10px;letter-spacing:1.5px;font-weight:800;color:#36946b}
+.python-lab-header h1{font-size:21px;margin:3px 0 2px;color:#174d37}
+.python-lab-header p{font-size:12px;color:#718779;margin:0}
+.python-status-card,.python-editor-card,.python-output-card,.python-check-card{background:#fff;border:1px solid #e6eee8;border-radius:19px;padding:17px;margin-bottom:15px;box-shadow:0 5px 18px #1a57320a}
+.python-status-card{display:flex;align-items:center;gap:11px;background:#f1f8f3}
+.python-status-card strong{font-size:13px}
+.python-status-card p{margin:4px 0 0;font-size:11px;color:#718779}
+.python-status-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:#d8a23a;box-shadow:0 0 0 4px #f9edcf}
+.python-status-dot.ready{background:#28a66b;box-shadow:0 0 0 4px #dff4e7}
+.python-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+.python-section-heading span{font-size:9px;letter-spacing:1.3px;color:#83a08e;font-weight:800}
+.python-section-heading h2{font-size:15px;margin:3px 0 0;color:#214c37}
+.python-reset-button{border:0;background:#eef5f0;border-radius:9px;padding:8px 10px;color:#4b6a57;font-size:11px;font-weight:700}
+.python-code-editor{display:block;width:100%;min-height:220px;resize:vertical;border:1px solid #263f35;border-radius:13px;background:#14231d;color:#d7f5df;padding:15px;font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;outline:none;tab-size:4;white-space:pre;overflow:auto}
+.python-code-editor:focus{border-color:#42a875;box-shadow:0 0 0 3px #dff2e5}
+.python-run-button,.python-check-button{width:100%;border:0;border-radius:12px;padding:13px 15px;margin-top:12px;background:linear-gradient(110deg,#176747,#259565);color:#fff;font-weight:800;font-size:13px}
+.python-run-button:disabled,.python-check-button:disabled{opacity:.48}
+.python-output-label{background:#edf5ef;border-radius:20px;padding:5px 9px}
+.python-output{min-height:68px;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#14231d;border-radius:12px;padding:14px;color:#c8f1d5;font:13px/1.7 ui-monospace,monospace}
+.python-error{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff1ef;color:#a43d34;border-radius:10px;padding:11px;font:12px/1.6 ui-monospace,monospace}
+.python-check-card>p{font-size:12px;line-height:1.7;color:#6c8073;margin:0 0 10px}
+.python-check-summary{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 8px;padding:11px;border-radius:11px;background:#eff8f1;color:#216b46;font-size:12px}
+.python-check-summary span{font-size:11px}
+.python-check-list{display:grid;gap:7px}
+.python-check-row{display:flex;gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid #edf1ed}
+.python-check-icon{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;font-weight:900;flex:0 0 22px}
+.python-check-icon.pass{background:#e2f5e8;color:#21824f}
+.python-check-icon.fail{background:#ffebe8;color:#b84b3f}
+.python-check-row strong{display:block;font-size:11px;color:#355543}
+.python-check-row small{display:block;margin-top:4px;font-size:10px;color:#7a8c80;overflow-wrap:anywhere}
+.python-lab-footnote{font-size:10px;line-height:1.7;color:#91a196;padding:0 3px}
+@media(max-width:380px){.python-lab-page{padding-left:13px;padding-right:13px}.python-editor-card,.python-output-card,.python-check-card{padding:13px}.python-code-editor{font-size:12px}}
