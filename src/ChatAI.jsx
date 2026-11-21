@@ -3488,7 +3488,8 @@ function ChatAI({
                 // 大問（セクション）ごとに小問をまとめ、定期テストと同じ階層で表示する。
                 const selectedQuestions = testResult.selected
                   .map((generatedQuestion) => {
-                    const original = subjectQuestions[Number(generatedQuestion.sourceIndex)]
+                    const catalogEntry = questionCatalog[Number(generatedQuestion.sourceIndex)]
+                    const original = catalogEntry ? subjectQuestions[Number(catalogEntry.index)] : null
                     if (!original || !generatedQuestion.question || !generatedQuestion.answer) return null
                     return {
                       ...original,
