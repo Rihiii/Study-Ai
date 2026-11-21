@@ -3160,11 +3160,76 @@ function ChatAI({
         message,
         Array.isArray(parsedRequest.subjects) ? parsedRequest.subjects : []
       )
-      // 「生成」を含む依頼は、確認テストの教科選択や保存済み問題の選択より
-      // Geminiへの直接生成を優先する。
-      const isGeminiGenerationRequest =
+      // 明示的な生成表現はローカルで検出し、問題の出題方法はCloudflareに判定させる。
+      let isGeminiGenerationRequest =
         /生成/.test(lowerMessage) &&
         !/生成(?:しないで|しなくていい|しなくてよい|不要|中止|やめて)/.test(lowerMessage)
+
+      const isQuestionRoutingCandidate =
+        !isWeaknessReviewRequest(message) &&
+        !/確認テスト|実力テスト|模擬テスト/.test(lowerMessage) &&
+        !/解説|説明|教えて|求めよ|求めて|計算して|解いて|文字で解きたい/.test(lowerMessage) &&
+        (
+          parsedRequest.intent === 'question' ||
+          (parsedRequest.intent === 'follow_up' && Boolean(parsedRequest.conversation?.previousQuestionRequest)) ||
+          isQuestionCommand(message) ||
+          (/問題|クイズ|出題/.test(lowerMessage) && /生成|作|出して|だして|選んで|ください|お願い/.test(lowerMessage))
+        )
+
+      let cloudflareQuestionRoute = null
+      if (isQuestionRoutingCandidate) {
+        await showThinking(
+          'Cloudflareが問題の出し方を判定しています…',
+          'StudyAI → Cloudflare Workers AI'
+        )
+
+        const classifierConversation = messages
+          .slice(-4)
+          .filter((item) => item?.role === 'user' || item?.role === 'ai' || item?.role === 'assistant')
+          .map((item) => ({
+            role: item.role,
+            text: String(item.text || '').slice(0, 350),
+          }))
+          .filter((item) =>
+            item.text &&
+            !/[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}/.test(item.text) &&
+            !/(?:password|パスワード|暗証番号)\s*[:：=]?\s*\S+/i.test(item.text) &&
+            !/\b\d{10,}\b/.test(item.text)
+          )
+
+        try {
+          const { data: routeResult, error: routeError } =
+            await supabase.functions.invoke('studyai-gemini-assistant', {
+              body: {
+                mode: 'classify_question_route',
+                message,
+                conversation: classifierConversation,
+              },
+            })
+
+          if (routeError) throw routeError
+
+          if (
+            routeResult?.success === true &&
+            routeResult.isQuestionRequest === true &&
+            typeof routeResult.useRegisteredQuestions === 'boolean'
+          ) {
+            isGeminiGenerationRequest = !routeResult.useRegisteredQuestions
+            cloudflareQuestionRoute = routeResult.useRegisteredQuestions ? 'registered' : 'generate'
+            console.info('Cloudflare question route classified:', {
+              route: cloudflareQuestionRoute,
+              confidence: routeResult.confidence || 'unknown',
+            })
+          } else if (routeResult?.success === true && routeResult.isQuestionRequest === false) {
+            cloudflareQuestionRoute = 'other'
+          } else {
+            throw new Error(routeResult?.error || 'Cloudflareの出題判定結果が不正です。')
+          }
+        } catch (routeError) {
+          // 判定AIに接続できない場合は既存のローカル判定を維持し、誤生成を防ぐ。
+          console.warn('Cloudflare question route classification failed; using safe local routing:', routeError)
+        }
+      }
 
       const isPersonalizedTestRequest = !isGeminiGenerationRequest && (
         isAwaitingTestSubject
@@ -3202,8 +3267,7 @@ function ChatAI({
           ? analyzeIntent(message)
           : parsedRequest.intent
 
-      // 「生成」を含む依頼は、問題・クイズの語が含まれていても
-      // ローカルの問題選択ルートへ流さず、後段のGemini生成ルートへ送る。
+      // Cloudflareが登録済み問題を選ぶと判定した場合だけ、ローカルの問題選択ルートへ送る。
       const questionCommand = !isGeminiGenerationRequest && (
         parsedRequest.intent === 'question' ||
         isQuestionFollowUp ||
