@@ -25,6 +25,31 @@ async function trackedCloudflareRequest(args: {
   if (reserveError) return { blocked: true, managerUnavailable: true }
   if (!reservation?.allowed) return { blocked: true, quota: reservation }
 
+  const { data: neuronReservation, error: neuronReserveError } = await args.admin.rpc(
+    "reserve_studyai_evolution_neurons",
+    {
+      p_user_id: args.userId,
+      p_feature: "mentor_skill_generation",
+      p_estimated_tokens: estimatedInputTokens + 1800,
+    },
+  )
+  if (neuronReserveError || !neuronReservation?.allowed) {
+    await args.admin.rpc("complete_gemini_api_request", {
+      p_request_id: reservation.request_id,
+      p_status: "error",
+      p_prompt_tokens: estimatedInputTokens,
+      p_output_tokens: 0,
+      p_provider_status: null,
+      p_error_code: neuronReserveError ? "NEURON_MANAGER_UNAVAILABLE" : "STUDYAI_NEURON_BUDGET_BLOCKED",
+    })
+    return {
+      blocked: true,
+      managerUnavailable: Boolean(neuronReserveError),
+      quota: neuronReserveError ? null : neuronReservation,
+    }
+  }
+
+  const neuronReservationId = neuronReservation.reservation_id
   const requestId = reservation.request_id
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 30000)
@@ -48,9 +73,10 @@ async function trackedCloudflareRequest(args: {
       },
     )
     let usage: any = {}
+    let payload: any = null
     let responseText = ""
     if (response.ok) {
-      const payload = await response.clone().json().catch(() => ({}))
+      payload = await response.clone().json().catch(() => ({}))
       usage = payload?.result?.usage || payload?.usage || {}
       responseText = typeof payload?.result?.response === "string"
         ? payload.result.response.trim()
@@ -58,6 +84,30 @@ async function trackedCloudflareRequest(args: {
         ? payload.result.choices[0].message.content.trim()
         : ""
     }
+
+    const promptTokens = Number(usage.prompt_tokens ?? usage.input_tokens) || estimatedInputTokens
+    const completionTokens = Number(usage.completion_tokens ?? usage.output_tokens) ||
+      (responseText ? Math.max(1, Math.ceil(responseText.length / 3.5)) : 0)
+    const reportedNeurons = Number(
+      usage.neurons ?? payload?.result?.neurons ?? payload?.neurons ?? response.headers.get("cf-ai-neurons"),
+    )
+    const hasMeasuredNeurons = Number.isFinite(reportedNeurons) && reportedNeurons > 0
+    const { error: neuronSettleError } = await args.admin.rpc(
+      "settle_studyai_evolution_neurons",
+      {
+        p_reservation_id: neuronReservationId,
+        p_user_id: args.userId,
+        p_model: args.model,
+        p_actual_neurons: hasMeasuredNeurons ? reportedNeurons : null,
+        p_prompt_tokens: promptTokens,
+        p_completion_tokens: completionTokens,
+        p_output_characters: responseText ? responseText.length : null,
+        p_status: response.ok && Boolean(responseText) ? "success" : "error",
+        p_uncertain: !hasMeasuredNeurons,
+      },
+    )
+    if (neuronSettleError) console.error("StudyAI skill builder Neurons settlement failed:", neuronSettleError.message)
+
     if (response.ok && !responseText) {
       await args.admin.rpc("complete_gemini_api_request", {
         p_request_id: requestId,
@@ -72,13 +122,24 @@ async function trackedCloudflareRequest(args: {
     await args.admin.rpc("complete_gemini_api_request", {
       p_request_id: requestId,
       p_status: response.ok ? "success" : "error",
-      p_prompt_tokens: Number(usage.prompt_tokens ?? usage.input_tokens) || estimatedInputTokens,
-      p_output_tokens: Number(usage.completion_tokens ?? usage.output_tokens) || Math.max(1, Math.ceil(responseText.length / 3.5)),
+      p_prompt_tokens: promptTokens,
+      p_output_tokens: completionTokens,
       p_provider_status: response.status,
       p_error_code: response.ok ? null : `CLOUDFLARE_HTTP_${response.status}`,
     })
     return { blocked: false, response }
   } catch (error) {
+    await args.admin.rpc("settle_studyai_evolution_neurons", {
+      p_reservation_id: neuronReservationId,
+      p_user_id: args.userId,
+      p_model: args.model,
+      p_actual_neurons: null,
+      p_prompt_tokens: estimatedInputTokens,
+      p_completion_tokens: 0,
+      p_output_characters: null,
+      p_status: "error",
+      p_uncertain: true,
+    })
     await args.admin.rpc("complete_gemini_api_request", {
       p_request_id: requestId, p_status: "error", p_prompt_tokens: estimatedInputTokens,
       p_output_tokens: 0, p_provider_status: null,
