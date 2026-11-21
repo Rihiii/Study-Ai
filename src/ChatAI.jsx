@@ -3444,12 +3444,25 @@ function ChatAI({
       // 暗記モードで現在解いている問題への質問は、共有された出題内容を最優先で参照する。
       // 「問題を解説して」のような短い依頼でも、現在の問題に結び付ける。
       const hasActiveStudyQuestion = Boolean(activeStudyQuestion?.question)
+      const normalizedStudyRequest = String(message || '')
+        .replace(/[！!？?、。,.\s]/g, '')
+        .toLowerCase()
+      // 暗記モード中は「解説して」「これを説明して」などの自然な言い方も
+      // 現在表示中の問題への依頼として扱う。言い回しの完全一致に依存させない。
       const isActiveStudyExplanationRequest =
         hasActiveStudyQuestion &&
-        /問題を解説|解説して|解説をして|詳しく説明|説明して|答えと理由|正解と理由|なぜ.*正解|どうして.*正解/.test(message)
+        /解説|説明|なぜ|どうして|理由|答えを教えて|正解を教えて/.test(normalizedStudyRequest) &&
+        (
+          /問題|これ|この|今|現在|さっき|解いて|暗記モード/.test(normalizedStudyRequest) ||
+          normalizedStudyRequest.length <= 24
+        )
       const isActiveStudyHintRequest =
         hasActiveStudyQuestion &&
-        /今解いている問題|今解いてる問題|現在解いている問題|現在の問題|この問題のヒント|ヒントを教えて|ヒントちょうだい|ヒントください|ヒントを出して/.test(message)
+        /ヒント/.test(normalizedStudyRequest) &&
+        (
+          /問題|これ|この|今|現在|解いて|暗記モード/.test(normalizedStudyRequest) ||
+          normalizedStudyRequest.length <= 24
+        )
 
       if (isActiveStudyExplanationRequest || isActiveStudyHintRequest) {
         const wantsExplanation = isActiveStudyExplanationRequest
