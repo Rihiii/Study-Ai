@@ -2329,3 +2329,72 @@ body.study-dark-mode .ai-question-personalized-reason p {
 .study-math-fraction-numerator {
   border-bottom: 1px solid currentColor;
 }
+
+
+/* 横方向のスクロール・はみ出しをチャット全体で防止する。
+   縦方向の会話スクロールや長文メッセージの自然な高さは維持する。 */
+.chat-page,
+.chat-page .chat-header,
+.chat-page .chat-messages,
+.chat-page .chat-quick-section,
+.chat-page .chat-input-area,
+.chat-page .chat-image-preview {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-x: clip !important;
+}
+.chat-page .chat-messages {
+  width: 100% !important;
+  overscroll-behavior-x: none !important;
+  touch-action: pan-y !important;
+}
+.chat-page .chat-message,
+.chat-page .chat-message-content,
+.chat-page .chat-bubble {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.chat-page .chat-bubble {
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+.chat-page .chat-bubble img,
+.chat-page .chat-bubble video,
+.chat-page .chat-bubble iframe,
+.chat-page .chat-bubble table {
+  max-width: 100% !important;
+}
+.chat-page .chat-input-area {
+  display: flex !important;
+  width: 100% !important;
+  flex-wrap: nowrap !important;
+  gap: 7px !important;
+}
+.chat-page .chat-input-area > input[type="text"] {
+  flex: 1 1 0% !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+  text-overflow: clip !important;
+}
+.chat-page .chat-input-area > button {
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+}
+@media (max-width: 520px) {
+  .chat-page .chat-input-area {
+    padding-left: 9px !important;
+    padding-right: 9px !important;
+    gap: 6px !important;
+  }
+  .chat-page .chat-input-area > button {
+    flex-basis: 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+  }
+}
