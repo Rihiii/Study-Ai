@@ -400,6 +400,24 @@ async function trackedGeminiRequest(args: {
         ? cloudflareData.choices[0].message.content.trim()
         : "";
       const usage = cloudflareData?.result?.usage || cloudflareData?.usage || {};
+      const neuronValue = Number(usage.neurons ?? cloudflareData?.result?.neurons ?? cloudflareData?.neurons);
+      if (Number.isFinite(neuronValue) && neuronValue > 0) {
+        const { error: neuronInsertError } = await args.adminClient
+          .from("cloudflare_ai_neuron_usage")
+          .insert({
+            user_id: args.userId,
+            feature: args.feature,
+            model: cloudflareModel,
+            neurons: neuronValue,
+            prompt_tokens: Number(usage.prompt_tokens ?? usage.input_tokens) || estimatedInputTokens,
+            completion_tokens: Number(usage.completion_tokens ?? usage.output_tokens) ||
+              (responseText ? Math.max(1, Math.ceil(responseText.length / 3.5)) : 0),
+            output_characters: responseText ? responseText.length : null,
+            source: "automatic",
+            status: cloudflareResponse.ok && Boolean(responseText) ? "success" : "error",
+          });
+        if (neuronInsertError) console.error("Cloudflare Neurons usage insert failed:", neuronInsertError.message);
+      }
       const promptTokens = Number(usage.prompt_tokens ?? usage.input_tokens) || estimatedInputTokens;
       const completionTokens = Number(usage.completion_tokens ?? usage.output_tokens) ||
         (responseText ? Math.max(1, Math.ceil(responseText.length / 3.5)) : 0);
