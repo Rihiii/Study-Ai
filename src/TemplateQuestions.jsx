@@ -286,6 +286,7 @@ function TemplateQuestions({
 
       {/* 説明カード */}
       <section
+        className="template-intro-card"
         style={{
           background: '#e8f7ed',
           borderRadius: '20px',
@@ -330,6 +331,7 @@ function TemplateQuestions({
             {categories.map((category) => (
               <button
                 type="button"
+                className={`template-category-button ${selectedCategory === category ? 'active' : ''}`}
                 key={category}
                 onClick={() => {
                   setSelectedCategory(category)
@@ -388,6 +390,7 @@ function TemplateQuestions({
             >
               <button
                 type="button"
+                className="template-select-all-button"
                 onClick={toggleSelectAll}
                 disabled={
                   saving ||
@@ -412,6 +415,7 @@ function TemplateQuestions({
 
               <button
                 type="button"
+                className="template-add-selected-button"
                 onClick={handleAddSelected}
                 disabled={saving || selectedCount === 0}
                 style={{
@@ -441,6 +445,7 @@ function TemplateQuestions({
 
           {/* 選択状態 */}
           <div
+            className="template-selection-summary"
             style={{
               background: '#f0f7f2',
               borderRadius: '12px',
@@ -496,6 +501,7 @@ function TemplateQuestions({
               return (
                 <div
                   key={q.id}
+                  className={`template-question-card ${checked ? 'selected' : ''} ${added ? 'added' : ''}`}
                   style={{
                     background: checked
                       ? '#f0faf3'
@@ -672,6 +678,7 @@ function TemplateQuestions({
 
           {/* 一括追加ボタン */}
           <div
+            className="template-sticky-add"
             style={{
               position: 'sticky',
               bottom: '12px',
@@ -743,6 +750,7 @@ function TemplateQuestions({
           </button>
 
           <div
+            className="template-question-detail-card"
             style={{
               background: 'white',
               border: '1px solid #e2ebe5',
@@ -827,6 +835,7 @@ function TemplateQuestions({
 
             {/* 正解 */}
             <div
+              className="template-answer-box"
               style={{
                 background: '#e8f7ed',
                 borderRadius: '14px',
@@ -843,6 +852,7 @@ function TemplateQuestions({
 
             {/* 解説 */}
             <div
+              className="template-explanation-box"
               style={{
                 background: '#fff8e8',
                 borderRadius: '14px',
