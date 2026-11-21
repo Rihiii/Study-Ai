@@ -3487,16 +3487,28 @@ function ChatAI({
 
                 // 大問（セクション）ごとに小問をまとめ、定期テストと同じ階層で表示する。
                 const selectedQuestions = testResult.selected
-                  .map((selection) => {
-                    const original = subjectQuestions[Number(selection.index)]
-                    if (!original) return null
+                  .map((generatedQuestion) => {
+                    const original = subjectQuestions[Number(generatedQuestion.sourceIndex)]
+                    if (!original || !generatedQuestion.question || !generatedQuestion.answer) return null
                     return {
                       ...original,
+                      // 保存済み問題の文章を再利用せず、AIが新規作成した問題・正答・解説で上書きする。
+                      question: String(generatedQuestion.question).slice(0, 1200),
+                      type: generatedQuestion.type || 'written',
+                      options: Array.isArray(generatedQuestion.options) ? generatedQuestion.options : [],
+                      answer: String(generatedQuestion.answer).slice(0, 800),
+                      correctAnswers: Array.isArray(generatedQuestion.correctAnswers) ? generatedQuestion.correctAnswers : [],
+                      explanation: String(generatedQuestion.explanation || '').slice(0, 1800),
+                      requiredKeywords: Array.isArray(generatedQuestion.requiredKeywords) ? generatedQuestion.requiredKeywords : [],
+                      difficulty: ['basic', 'standard', 'advanced'].includes(generatedQuestion.difficulty)
+                        ? generatedQuestion.difficulty
+                        : 'standard',
                       isPersonalizedTestQuestion: true,
-                      questionGroupNo: Math.max(1, Number(selection.groupNo) || 1),
-                      questionSubNo: Math.max(1, Number(selection.subNo) || 1),
-                      questionGroupTitle: String(selection.groupTitle || '').slice(0, 80),
-                      personalizedSelectionReason: String(selection.reason || '').slice(0, 220),
+                      questionGroupNo: Math.max(1, Number(generatedQuestion.groupNo) || 1),
+                      questionSubNo: Math.max(1, Number(generatedQuestion.subNo) || 1),
+                      questionGroupTitle: String(generatedQuestion.groupTitle || '').slice(0, 80),
+                      personalizedSelectionReason: String(generatedQuestion.reason || '').slice(0, 220),
+                      personalizedSourceIndex: Number(generatedQuestion.sourceIndex),
                     }
                   })
                   .filter(Boolean)
@@ -3519,8 +3531,8 @@ function ChatAI({
                   type: 'questions',
                   text:
                     `🤖 ${targetSubject}のあなた専用・定期テスト形式を作成したよ！！\n\n` +
-                    `保存されている${subjectQuestions.length}問を確認し、学習統計も照合して${groupCount}つの大問・${selectedQuestions.length}個の小問を構成したよ。\n` +
-                    '大問の中に「問1」「問2」のような小問が並ぶ、中間・期末テストに近い形式だよ。\n\n' +
+                    `保存されている${subjectQuestions.length}問を出題範囲の資料として分析し、問題文・選択肢・解答を新しく作成して${groupCount}つの大問・${selectedQuestions.length}個の小問にしたよ。\n` +
+                    '大問の中に「問1」「問2」のような小問が並ぶ、本番の中間・期末テストに近い新作問題だよ。元の問題文をそのまま出しているわけではないよ。\n\n' +
                     `【大問の構成】\n${reasons}\n\n` +
                     '本番のテストのつもりで、一問ずつ解いてみよう！採点結果も次の学習分析に反映されるよ！',
                   questions: selectedQuestions,
