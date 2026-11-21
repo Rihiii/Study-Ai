@@ -6650,3 +6650,204 @@ html body.study-dark-mode #root .app .study-page .study-ordering-bank,
 html body.study-dark-mode #root .app .study-page .study-ordering-area {
   background: transparent !important;
 }
+
+
+/* =========================================================
+   2026-11-21: ホストアカウント専用・全画面ダークテーマ統一
+   通常テーマと一般アカウントには影響させず、ホストのダーク時だけ
+   残っていた白いカード・入力欄・補助パネルを紫系の暗色に統一する。
+========================================================= */
+html body.host-account-body.study-dark-mode {
+  background: #08070d !important;
+  color: #eee8f8 !important;
+  color-scheme: dark !important;
+}
+html body.host-account-body.study-dark-mode #root,
+html body.host-account-body.study-dark-mode #root .app,
+html body.host-account-body.study-dark-mode #root .app > .page-transition,
+html body.host-account-body.study-dark-mode #root .app .page-transition,
+html body.host-account-body.study-dark-mode #root .app .main-content {
+  background-color: #08070d !important;
+  color: #eee8f8 !important;
+}
+html body.host-account-body.study-dark-mode #root .app .header,
+html body.host-account-body.study-dark-mode #root .app .study-header,
+html body.host-account-body.study-dark-mode #root .app .list-header,
+html body.host-account-body.study-dark-mode #root .app .bulk-header,
+html body.host-account-body.study-dark-mode #root .app .register-header {
+  background-color: #08070d !important;
+  color: #d9c5ff !important;
+  border-color: #30263e !important;
+}
+html body.host-account-body.study-dark-mode #root .app :is(
+  .goal-card, .stat-card, .menu-card, .tip-card,
+  .question-item, .question-item-main, .question-answer-area,
+  .question-edit-form, .register-form, .bulk-form, .bulk-question-item,
+  .list-empty, .bulk-empty, .weak-empty, .weak-question-card,
+  .study-card, .study-empty, .study-ordering-section, .study-ordering-answer,
+  .study-ordering-item, .study-donut-card, .study-result-insight-card,
+  .template-intro-card, .template-question-card, .template-question-detail-card,
+  .template-selection-summary, .template-sticky-add,
+  .ai-question-panel, .ai-question-results, .ai-question-card, .ai-question-file,
+  .python-status-card, .python-editor-card, .python-output-card, .python-check-card,
+  .ai-report-card, .ai-reports-state, .self-improvement-card,
+  .chat-input-area, .chat-header, .chat-settings, .theme-card,
+  .settings-card, .profile-card, .mypage-card, .usage-card,
+  .usage-stat-card, .report-card, .analysis-card, .insight-card,
+  .chapter-card, .category-card, .question-card, .result-card,
+  .modal-card, .dialog-card, .drawer-panel, .bottom-sheet
+) {
+  background-color: #15121d !important;
+  color: #eee8f8 !important;
+  border-color: #3a2d4d !important;
+  box-shadow: 0 5px 20px rgba(0,0,0,.28) !important;
+}
+html body.host-account-body.study-dark-mode #root .app :is(
+  .goal-card, .stat-card, .menu-card, .question-item, .question-edit-form,
+  .register-form, .bulk-form, .bulk-question-item, .list-empty, .bulk-empty,
+  .weak-empty, .weak-question-card, .study-card, .study-empty,
+  .study-ordering-section, .study-ordering-answer, .study-ordering-item,
+  .study-donut-card, .study-result-insight-card, .template-question-card,
+  .template-question-detail-card, .ai-question-panel, .ai-question-results,
+  .ai-question-card, .ai-question-file, .python-status-card,
+  .python-editor-card, .python-output-card, .python-check-card,
+  .ai-report-card, .ai-reports-state
+) * {
+  border-color: #3a2d4d;
+}
+html body.host-account-body.study-dark-mode #root .app :is(
+  [class*="card"], [class*="panel"], [class*="surface"], [class*="empty"],
+  [class*="summary"], [class*="toolbar"], [class*="filter"], [class*="form"],
+  [class*="sheet"], [class*="modal"], [class*="dialog"]
+):not(.welcome-card):not(.ai-reports-heading):not(.ai-question-intro):not(.bulk-intro) {
+  background-color: #15121d !important;
+  border-color: #3a2d4d !important;
+  color: #eee8f8 !important;
+}
+html body.host-account-body.study-dark-mode #root .app :is(
+  .welcome-card, .ai-reports-heading, .ai-question-intro, .bulk-intro
+) {
+  color: #fff !important;
+}
+html body.host-account-body.study-dark-mode #root .app :is(
+  h1, h2, h3, h4, h5, strong, label, legend,
+  .menu-title, .section-heading, .question-item-text,
+  .question-answer-area, .study-card h2, .study-result strong,
+  .ai-report-phrase, .ai-question-text, .python-check-row strong
+) {
+  color: #f0eaff !important;
+}
+html body.host-account-body.study-dark-mode #root .app :is(
+  p, small, time, .eyebrow, .menu-description, .menu-note,
+  .goal-message, .register-help, .bulk-help, .weak-number,
+  .weak-category, .study-progress, .study-label, .study-ordering-hint,
+  .chat-subtitle, .muted, .description, .helper-text
+) {
+  color: #b8a9cc !important;
+}
+html body.host-account-body.study-dark-mode #root .app :is(
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea, select, .chat-input-area input, .ai-written-input,
+  .study-input-area textarea, .python-generator-select
+) {
+  background-color: #0e0b14 !important;
+  color: #f0eaff !important;
+  border-color: #49385f !important;
+  caret-color: #c4a1ff !important;
+  color-scheme: dark !important;
+}
+html body.host-account-body.study-dark-mode #root .app :is(
+  input, textarea, select
+)::placeholder {
+  color: #9383a8 !important;
+  opacity: 1;
+}
+html body.host-account-body.study-dark-mode #root .app :is(
+  .profile-button, .list-back, .back-button, .bulk-header button,
+  .study-back, .study-navigation button, .study-option,
+  .question-type-buttons button, .bulk-type-buttons button,
+  .template-category-button, .template-select-all-button,
+  .edit-cancel, .edit-add-option, .bulk-cancel-button,
+  .python-back-button, .python-reset-button, .ai-reports-back,
+  .ai-reports-refresh, .theme-choice-button
+) {
+  background-color: #211a2d !important;
+  color: #e6d8ff !important;
+  border-color: #49385f !important;
+}
+html body.host-account-body.study-dark-mode #root .app :is(
+  .category-chip.active, .question-type-buttons button.selected,
+  .bulk-type-buttons button.selected, .template-category-button.active,
+  .study-option.selected, .study-option.correct-option-result,
+  .theme-choice-button.selected
+) {
+  background: #382454 !important;
+  color: #eadcff !important;
+  border-color: #956bd1 !important;
+  box-shadow: 0 0 10px rgba(167,119,255,.15) !important;
+}
+html body.host-account-body.study-dark-mode #root .app :is(
+  .goal-tag, .stat-icon, .menu-icon, .host-account-badge,
+  .question-category, .question-type, .bulk-type-label, .weak-category,
+  .study-category, .study-difficulty, .list-count, .template-question-card span,
+  .study-result-question-number, .ai-report-label
+) {
+  background-color: #292039 !important;
+  color: #d4bdff !important;
+  border-color: #49385f !important;
+}
+html body.host-account-body.study-dark-mode #root .app :is(
+  .progress-track, .study-progress-bar, .bulk-count-bar,
+  .weak-progress-bar, .study-donut-ring
+) {
+  background-color: #30263d !important;
+}
+html body.host-account-body.study-dark-mode #root .app :is(
+  .progress-fill, .study-progress-fill, .weak-progress-fill
+) {
+  background: linear-gradient(90deg,#bd9aff,#7c3aed) !important;
+  box-shadow: 0 0 9px rgba(167,119,255,.24) !important;
+}
+html body.host-account-body.study-dark-mode #root .app :is(
+  .chat-messages, .chat-page, .ai-reports-page, .self-improvement-page,
+  .template-questions-page, .list-page, .register-page, .bulk-page,
+  .weak-page, .study-page, .ai-question-page, .python-lab-page,
+  .mypage-page, .profile-page, .settings-page
+) {
+  background: #08070d !important;
+  color: #eee8f8 !important;
+  color-scheme: dark !important;
+}
+html body.host-account-body.study-dark-mode #root .app [style*="background: white"],
+html body.host-account-body.study-dark-mode #root .app [style*="background:white"],
+html body.host-account-body.study-dark-mode #root .app [style*="background-color: white"],
+html body.host-account-body.study-dark-mode #root .app [style*="background-color:white"],
+html body.host-account-body.study-dark-mode #root .app [style*="background: rgb(255, 255, 255)"],
+html body.host-account-body.study-dark-mode #root .app [style*="background-color: rgb(255, 255, 255)"] {
+  background: #15121d !important;
+  color: #eee8f8 !important;
+  border-color: #3a2d4d !important;
+}
+html body.host-account-body.study-dark-mode .bottom-nav {
+  background: rgba(13,10,19,.97) !important;
+  border-top-color: #3a2d4d !important;
+  box-shadow: 0 -5px 20px rgba(0,0,0,.28) !important;
+}
+html body.host-account-body.study-dark-mode .bottom-nav .nav-item {
+  color: #9d8db2 !important;
+}
+html body.host-account-body.study-dark-mode .bottom-nav .nav-item.active {
+  color: #d5bcff !important;
+}
+html body.host-account-body.study-dark-mode .auth-page {
+  background: #08070d !important;
+  color: #eee8f8 !important;
+}
+html body.host-account-body.study-dark-mode .auth-page .auth-card {
+  background: #15121d !important;
+  color: #eee8f8 !important;
+  border-color: #49385f !important;
+}
+html body.host-account-body.study-dark-mode .auth-page .auth-card :is(h1,p) {
+  color: #d9c5ff !important;
+}
