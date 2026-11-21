@@ -3269,6 +3269,7 @@ function ChatAI({
 
       // Cloudflareが登録済み問題を選ぶと判定した場合だけ、ローカルの問題選択ルートへ送る。
       const questionCommand = !isGeminiGenerationRequest && (
+        cloudflareQuestionRoute === 'registered' ||
         parsedRequest.intent === 'question' ||
         isQuestionFollowUp ||
         isQuestionCommand(message) ||
