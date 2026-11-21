@@ -1467,6 +1467,7 @@ function App() {
       pythonLab: 13,
     }
 
+    if (nextPage === 'pythonLab' && String(session?.user?.email || '').trim().toLowerCase() !== HOST_ACCOUNT_EMAIL.toLowerCase()) return
     if (nextPage === page) return
 
     setSlideDirection(
@@ -2649,7 +2650,7 @@ function App() {
   // ---------------------------------
   // Python実行エンジン
   // ---------------------------------
-  else if (page === 'pythonLab') {
+  else if (page === 'pythonLab' && isHostAccount) {
     pageContent = (
       <PythonLab onBack={() => navigateTo('home')} onSave={handleSave} />
     )
@@ -3002,17 +3003,19 @@ function App() {
                 <span className="menu-arrow">›</span>
               </button>
 
-              <button
-                className="menu-card question-list"
-                onClick={() => navigateTo('pythonLab')}
-              >
-                <span className="menu-icon"><StudyIcon name="pencil" /></span>
-                <span className="menu-title">Python実行エンジン</span>
-                <span className="menu-description">
-                  Pythonを実行・計算問題を自動検証
-                </span>
-                <span className="menu-arrow">›</span>
-              </button>
+{isHostAccount && (
+                <button
+                  className="menu-card question-list"
+                  onClick={() => navigateTo('pythonLab')}
+                >
+                  <span className="menu-icon"><StudyIcon name="pencil" /></span>
+                  <span className="menu-title">Python実行エンジン</span>
+                  <span className="menu-description">
+                    情報の計算問題専用・計算結果を検証
+                  </span>
+                  <span className="menu-arrow">›</span>
+                </button>
+              )}
 
               <button
                 className="menu-card ai-menu"
