@@ -3448,7 +3448,23 @@ function ChatAI({
 
       // 暗記モードで現在解いている問題への質問は、共有された出題内容を最優先で参照する。
       // 「問題を解説して」のような短い依頼でも、現在の問題に結び付ける。
-      const hasActiveStudyQuestion = Boolean(activeStudyQuestion?.question)
+      const storedActiveStudyQuestion = (() => {
+        try {
+          const raw = localStorage.getItem(`studyai-active-question-${userId}`)
+          const parsed = raw ? JSON.parse(raw) : null
+          const savedAt = Number(parsed?.savedAt || 0)
+          return parsed && typeof parsed.question === 'string' && parsed.question.trim() &&
+            savedAt > 0 && Date.now() - savedAt <= 12 * 60 * 60 * 1000
+            ? parsed
+            : null
+        } catch (storageError) {
+          console.warn('端末内の現在問題データを読み取れませんでした:', storageError)
+          return null
+        }
+      })()
+      const currentActiveStudyQuestion =
+        activeStudyQuestion?.question ? activeStudyQuestion : storedActiveStudyQuestion
+      const hasActiveStudyQuestion = Boolean(currentActiveStudyQuestion?.question)
       const hasLastAnsweredStudyQuestion = Boolean(lastAnsweredStudyQuestion?.question)
       const normalizedStudyRequest = String(message || '')
         .replace(/[！!？?、。,.\s]/g, '')
@@ -3486,7 +3502,7 @@ function ChatAI({
                   role: item.role,
                   text: String(item.text || '').slice(0, 700),
                 })),
-                activeStudyQuestion: hasActiveStudyQuestion ? activeStudyQuestion : null,
+                activeStudyQuestion: hasActiveStudyQuestion ? currentActiveStudyQuestion : null,
                 lastAnsweredStudyQuestion: hasLastAnsweredStudyQuestion ? lastAnsweredStudyQuestion : null,
               },
             }
@@ -3494,7 +3510,7 @@ function ChatAI({
           if (routeError) throw routeError
           studyQuestionRouteDiagnostics = {
             chatReceivedActiveQuestion: hasActiveStudyQuestion,
-            chatActiveQuestionTextLength: String(activeStudyQuestion?.question || '').trim().length,
+            chatActiveQuestionTextLength: String(currentActiveStudyQuestion?.question || '').trim().length,
             edgeReceivedActiveQuestion: routeResult?.diagnostics?.activeQuestionReceived ?? null,
             edgeActiveQuestionTextLength: routeResult?.diagnostics?.activeQuestionTextLength ?? null,
             edgeReceivedLastAnsweredQuestion: routeResult?.diagnostics?.lastAnsweredQuestionReceived ?? null,
@@ -3507,7 +3523,7 @@ function ChatAI({
         } catch (routeError) {
           studyQuestionRouteDiagnostics = {
             chatReceivedActiveQuestion: hasActiveStudyQuestion,
-            chatActiveQuestionTextLength: String(activeStudyQuestion?.question || '').trim().length,
+            chatActiveQuestionTextLength: String(currentActiveStudyQuestion?.question || '').trim().length,
             requestError: String(routeError?.message || routeError).slice(0, 180),
           }
           console.warn('Cloudflareの学習問題ルート判定に失敗:', routeError)
@@ -3516,13 +3532,13 @@ function ChatAI({
 
       // 2つの専用ショートカットは対象を固定し、Cloudflareの判定が別の対象を返しても混同しない。
       const selectedStudyQuestion = isCloudflareStudyShortcutRequest
-        ? (studyQuestionRoute === 'current' ? activeStudyQuestion : null)
+        ? (studyQuestionRoute === 'current' ? currentActiveStudyQuestion : null)
         : isCloudflareLastAnsweredShortcutRequest
           ? (studyQuestionRoute === 'last_answered' ? lastAnsweredStudyQuestion : null)
           : studyQuestionRoute === 'last_answered'
             ? lastAnsweredStudyQuestion
             : studyQuestionRoute === 'current'
-              ? activeStudyQuestion
+              ? currentActiveStudyQuestion
               : null
       const wantsExplanation =
         studyQuestionRoute !== null &&
@@ -4208,7 +4224,7 @@ function ChatAI({
           isLatestAnsweredRequest
             ? latestAnsweredQuestion
             : isCurrentQuestionRequest
-              ? (activeStudyQuestion?.question ? activeStudyQuestion : null)
+              ? (currentActiveStudyQuestion?.question ? currentActiveStudyQuestion : null)
               : lastShownQuestionsRef.current[0]
                 ? { question: lastShownQuestionsRef.current[0] }
                 : null
