@@ -1088,8 +1088,7 @@ Deno.serve(async (req) => {
       })
     }
 
-    // 学習者本人の統計と、その教科の保存済み問題全体から個別確認テストを選定する。
-    // 問題本文は新規生成せず、必ず本人の問題カタログ内のindexだけを返す。
+    // 学習者本人の統計と保存済み問題を出題範囲の根拠にして、定期テスト形式の新しい問題を生成する。
     if (body?.mode === "personalized_test") {
       const subject = typeof body?.subject === "string" ? body.subject.normalize("NFKC").trim().slice(0, 40) : "";
       const requestedCount = Math.max(1, Math.min(5, Number(body?.requestedCount) || 5));
@@ -1170,20 +1169,22 @@ Deno.serve(async (req) => {
       };
 
       const prompt = [
-        "あなたはStudyAIの個別確認テスト作成AIです。ログイン中の本人の学習統計と、本人の教科別保存問題カタログを分析してください。",
-        "重要：新しい問題を創作したり、問題文・答えを改変したりしてはいけません。渡されたカタログのindexから選ぶだけです。indexは0始まりです。",
-        "実際の中間テスト・期末テストのように、約5つの大問を作り、その各大問の中に2〜4個の小問（問1、問2、問3…）を配置してください。大問数は候補数に応じて最大5つ。候補が少ない場合は無理に水増ししないでください。",
-        "重要：小問は必ず本人の保存済み問題カタログから選んでください。新しい問題を創作したり、問題文・答えを改変したりしてはいけません。indexは0始まりです。同じindexを複数回使ってはいけません。",
-        "各大問はテーマ・単元・資料・思考の流れなどでまとまりを作り、同じ大問内の小問は関連性を持たせてください。大問ごとに異なる分野を扱い、基礎知識、資料読解、計算・応用、記述・説明、総合問題などを保存済み問題の内容に合わせてバランスよく配置してください。該当する問題がない形式を無理に作らないでください。",
-        "各大問の中に最低1個、できれば2〜4個の小問を配置してください。全体で最大20小問まで選べます。小問数が足りない場合は実際に存在する問題だけで構成してください。",
-        "選定では、①本人の正答率が低い問題・誤答が続く内容、②まだ解いていない問題、③教科の基礎として重要な概念、④単元の偏りを避けた出題バランス、⑤難易度のバランスを総合判断してください。",
-        "苦手データが少ない場合は苦手だと決めつけず、重要性と未回答状況を中心に選んでください。選んだ理由は統計と問題内容に基づいて具体的に書いてください。",
-        "JSONだけを返してください。形式：",
-        JSON.stringify({ title: "確認テストの題名", overview: "選定方針の短い説明", sections: [{ title: "大問のテーマ", reason: "この大問を設けた理由", items: [{ index: 0, reason: "この小問を選んだ理由", priority: "weakness|important|unanswered|coverage", focus: "確認する力・知識" }] }] }),
+        "あなたは中学校・高校の中間テストと期末テストを作成する、経験豊富な教科担当教員です。ログイン中の本人の学習統計と、本人の教科別保存問題カタログを使い、本人専用の本格的な定期テストを新規作成してください。",
+        "最重要：保存済み問題をそのまま出題してはいけません。保存済み問題は出題範囲・学習内容・正答根拠を把握するための資料です。各小問の問い方、場面設定、文章、選択肢、数値、資料の読み取り方は新しく作り直してください。同じ語尾に変えるだけの言い換えでは不十分です。",
+        "保存済み問題の正解・解説・必須語句を根拠として、同じ学習目標を別の角度から問う問題を作成してください。暗記だけでなく、理由説明、因果関係、比較、具体例への適用、実験・資料の考察、計算過程などを取り入れてください。",
+        "実際の中間テスト・期末テストの構成にしてください。最大5つの大問を設け、各大問に2〜4個の小問（問1、問2、問3…）を配置し、全体で最大20小問にしてください。保存範囲が狭い場合は大問数・小問数を無理に水増ししないでください。",
+        "各大問は単元や共通テーマでまとまりを作り、同じ大問の小問は前後の関連性を持たせてください。問題構成は、知識確認、資料・実験の読み取り、計算・応用、記述・説明、複数単元の総合問題などを範囲に合わせて組み合わせてください。",
+        "選定・配分では、本人の正答率が低い内容、誤答が続く内容、未回答の重要内容、基礎概念、単元の網羅性、難易度を総合判断してください。学習履歴が少ない場合は苦手と断定しないでください。",
+        "範囲外の専門知識を必要とする問題は禁止です。元資料にない細かい事実を正解として要求しないでください。応用問題のために架空の実験条件や数値を設定する場合は、問題文内に必要な条件をすべて明記し、その条件から一意に正解を導けるようにしてください。計算は必ず自分で検算してください。",
+        "選択問題は紛らわしいが明確に誤りと判断できる選択肢を作り、正解を一つまたは複数に明示してください。記述問題は採点に必要な必須語句を2〜6個設定してください。解答・解説は新しい問題文と完全に整合させてください。",
+        "難易度は basic / standard / advanced。定期テスト相当を基本とし、簡単な一問一答ばかりにしないでください。",
+        "各小問には、根拠として使った保存問題のindexをsourceIndexに一つ指定してください。indexは0始まりです。同じ元問題に偏らず、可能な限り複数の保存問題・単元を活用してください。",
+        "JSONだけを返してください。Markdownやコードフェンスは禁止です。形式：",
+        JSON.stringify({ title: "確認テストの題名", overview: "テストの出題方針", sections: [{ title: "大問のテーマ", reason: "大問の狙い", items: [{ sourceIndex: 0, question: "新しく作成した問題文", type: "single|multiple|written|explain", options: ["選択肢A", "選択肢B", "選択肢C", "選択肢D"], answer: "正答", correctAnswers: [1], explanation: "解答の根拠と考え方", requiredKeywords: ["必須語句"], difficulty: "standard", reason: "本人にこの問題が必要な理由", focus: "確認する力・知識" }] }] }),
         "対象教科：" + subject,
-        "選定数：" + requestedCount,
+        "大問の目安：" + requestedCount,
         "【本人の全教科・全問題の学習統計】" + JSON.stringify(safeStats),
-        "【本人がこの教科で保存している全問題と各問題の学習統計】" + catalogText,
+        "【出題範囲の根拠となる本人の保存問題カタログ】" + catalogText,
       ].join("\n");
 
       const trackedCall = await trackedGeminiRequest({
@@ -1192,7 +1193,7 @@ Deno.serve(async (req) => {
         feature: "personalized_confirmation_test",
         model: geminiModel,
         prompt,
-        generationConfig: { temperature: 0.15, maxOutputTokens: 2800, responseMimeType: "application/json" },
+        generationConfig: { temperature: 0.45, maxOutputTokens: 7500, responseMimeType: "application/json" },
         timeoutMs: 45000,
       });
 
@@ -1222,7 +1223,7 @@ Deno.serve(async (req) => {
       }
 
       const sections: any[] = [];
-      const usedIndexes = new Set<number>();
+      let totalItems = 0;
       if (Array.isArray(generated?.sections)) {
         for (const rawSection of generated.sections.slice(0, requestedCount)) {
           const title = typeof rawSection?.title === "string" ? rawSection.title.trim().slice(0, 100) : "";
@@ -1230,20 +1231,37 @@ Deno.serve(async (req) => {
           const items: any[] = [];
           if (Array.isArray(rawSection?.items)) {
             for (const rawItem of rawSection.items.slice(0, 4)) {
-              const index = Number(rawItem?.index);
-              if (!Number.isInteger(index) || index < 0 || index >= catalog.length || usedIndexes.has(index)) continue;
-              usedIndexes.add(index);
+              const sourceIndex = Number(rawItem?.sourceIndex);
+              if (!Number.isInteger(sourceIndex) || sourceIndex < 0 || sourceIndex >= catalog.length) continue;
+              const question = typeof rawItem?.question === "string" ? rawItem.question.trim().slice(0, 1200) : "";
+              const answer = typeof rawItem?.answer === "string" ? rawItem.answer.trim().slice(0, 800) : "";
+              if (!question || !answer) continue;
+              const type = ["single", "multiple", "written", "explain"].includes(rawItem?.type) ? rawItem.type : "written";
+              const options = cleanStrings(rawItem?.options, 8, 180);
+              const correctAnswers = Array.isArray(rawItem?.correctAnswers)
+                ? rawItem.correctAnswers.map((value: any) => Number(value)).filter((value: number) => Number.isInteger(value) && value >= 0 && value < options.length).slice(0, 8)
+                : [];
+              if ((type === "single" || type === "multiple") && (options.length < 2 || correctAnswers.length < 1)) continue;
+              if (type === "single" && correctAnswers.length !== 1) continue;
               items.push({
-                index,
-                reason: typeof rawItem?.reason === "string" ? rawItem.reason.trim().slice(0, 240) : "学習状況と重要性を考慮して選定しました。",
-                priority: ["weakness", "important", "unanswered", "coverage"].includes(rawItem?.priority) ? rawItem.priority : "coverage",
+                sourceIndex,
+                question,
+                type,
+                options: (type === "single" || type === "multiple") ? options : [],
+                answer,
+                correctAnswers,
+                explanation: typeof rawItem?.explanation === "string" ? rawItem.explanation.trim().slice(0, 1800) : "",
+                requiredKeywords: cleanStrings(rawItem?.requiredKeywords, 8, 80),
+                difficulty: ["basic", "standard", "advanced"].includes(rawItem?.difficulty) ? rawItem.difficulty : "standard",
+                reason: typeof rawItem?.reason === "string" ? rawItem.reason.trim().slice(0, 240) : "学習状況と出題範囲を考慮して作成しました。",
                 focus: typeof rawItem?.focus === "string" ? rawItem.focus.trim().slice(0, 100) : "",
               });
-              if (usedIndexes.size >= 20) break;
+              totalItems++;
+              if (totalItems >= 20) break;
             }
           }
           if (items.length) sections.push({ title: title || "総合問題", reason, items });
-          if (sections.length >= requestedCount || usedIndexes.size >= 20) break;
+          if (sections.length >= requestedCount || totalItems >= 20) break;
         }
       }
 
@@ -1260,7 +1278,7 @@ Deno.serve(async (req) => {
         });
       });
 
-      if (!selected.length) return jsonResponse({ error: "保存済み問題から有効な小問を選べませんでした。", code: "NO_VALID_SELECTION" }, 502);
+      if (!selected.length) return jsonResponse({ error: "AIが有効な新規問題を作成できませんでした。もう一度お試しください。", code: "NO_VALID_GENERATED_QUESTIONS" }, 502);
 
       return jsonResponse({
         success: true,
