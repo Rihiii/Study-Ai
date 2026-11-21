@@ -3507,21 +3507,21 @@ function ChatAI({
         const activeQuestionPrompt =
           'あなたはStudyAIの学習サポート担当です。Cloudflare AIが選択した対象問題だけを解説してください。別の問題を推測したり、現在の問題と直前に解いた問題を混同したりしないでください。' +
           (isLastAnsweredStudyQuestion
-            ? '\\n対象：直前に答え合わせをした問題'
-            : '\\n対象：暗記モードで現在解いている問題') +
-          '\\n\\n【対象の問題】\\n' +
+            ? '\n対象：直前に答え合わせをした問題'
+            : '\n対象：暗記モードで現在解いている問題') +
+          '\n\n【対象の問題】\n' +
           '問題文：' + String(selectedStudyQuestion.question || '').slice(0, 1800) +
-          '\\nカテゴリー：' + String(selectedStudyQuestion.category || '未分類') +
-          '\\n章：' + String(selectedStudyQuestion.chapter || '未設定') +
-          '\\n問題形式：' + String(selectedStudyQuestion.type || 'written') +
-          '\\n選択肢：' + (Array.isArray(selectedStudyQuestion.options) ? selectedStudyQuestion.options.join(' / ') : '') +
-          '\\n正解（回答に必要な場合は明示してよい）：' + String(selectedStudyQuestion.answer || '').slice(0, 1000) +
-          '\\n登録済み解説：' + String(selectedStudyQuestion.explanation || '').slice(0, 1400) +
+          '\nカテゴリー：' + String(selectedStudyQuestion.category || '未分類') +
+          '\n章：' + String(selectedStudyQuestion.chapter || '未設定') +
+          '\n問題形式：' + String(selectedStudyQuestion.type || 'written') +
+          '\n選択肢：' + (Array.isArray(selectedStudyQuestion.options) ? selectedStudyQuestion.options.join(' / ') : '') +
+          '\n正解（回答に必要な場合は明示してよい）：' + String(selectedStudyQuestion.answer || '').slice(0, 1000) +
+          '\n登録済み解説：' + String(selectedStudyQuestion.explanation || '').slice(0, 1400) +
           (isLastAnsweredStudyQuestion
-            ? '\\n直前に入力した回答：' + String(selectedStudyQuestion.userAnswer || '').slice(0, 1200) +
-              '\\n選択した選択肢：' + (Array.isArray(selectedStudyQuestion.selectedAnswers) ? selectedStudyQuestion.selectedAnswers.join(' / ') : '') +
-              '\\n並べ替えた回答：' + (Array.isArray(selectedStudyQuestion.orderedAnswer) ? selectedStudyQuestion.orderedAnswer.join(' → ') : '') +
-              '\\n答え合わせ結果：' + (selectedStudyQuestion.isCorrect ? '正解' : '不正解')
+            ? '\n直前に入力した回答：' + String(selectedStudyQuestion.userAnswer || '').slice(0, 1200) +
+              '\n選択した選択肢：' + (Array.isArray(selectedStudyQuestion.selectedAnswers) ? selectedStudyQuestion.selectedAnswers.join(' / ') : '') +
+              '\n並べ替えた回答：' + (Array.isArray(selectedStudyQuestion.orderedAnswer) ? selectedStudyQuestion.orderedAnswer.join(' → ') : '') +
+              '\n答え合わせ結果：' + (selectedStudyQuestion.isCorrect ? '正解' : '不正解')
             : '') +
           (wantsExplanation
             ? '\n\n【詳しい解説のルール】\n' +
