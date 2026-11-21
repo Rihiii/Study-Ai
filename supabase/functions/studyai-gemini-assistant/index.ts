@@ -762,6 +762,21 @@ ${message}
       const lastAnsweredQuestion = body?.lastAnsweredStudyQuestion && typeof body.lastAnsweredStudyQuestion === "object"
         ? body.lastAnsweredStudyQuestion
         : null;
+      const normalizedMessage = String(message || "").replace(/[！!？?、。,.\\s]/g, "");
+      const explicitlyRequestsLastAnsweredQuestion =
+        /今解いた問題|直近に解いた問題|さっき解いた問題|答え合わせした問題/.test(normalizedMessage);
+      const explicitlyRequestsCurrentQuestion =
+        /現在.{0,12}暗記モードで解いている問題|現在.{0,12}暗記モードで解いてる問題|暗記モードで解いている問題|暗記モードで解いてる問題|今解いている問題|今解いてる問題|現在解いている問題/.test(normalizedMessage);
+      const explicitTarget = explicitlyRequestsLastAnsweredQuestion
+        ? "last_answered"
+        : explicitlyRequestsCurrentQuestion
+          ? "current"
+          : null;
+      const explicitTargetHasData = explicitTarget === "current"
+        ? Boolean(activeQuestion && typeof activeQuestion.question === "string" && activeQuestion.question.trim())
+        : explicitTarget === "last_answered"
+          ? Boolean(lastAnsweredQuestion && typeof lastAnsweredQuestion.question === "string" && lastAnsweredQuestion.question.trim())
+          : false;
       const classifierPrompt = `
 あなたはStudyAIの学習問題参照先を決める専用ルーターです。
 ユーザーが解説・説明・ヒントを求めている場合、どの問題を対象にしているかを判定してください。
@@ -816,6 +831,23 @@ ${message}
       }
 
       if (!trackedCall.response.ok) {
+        if (explicitTarget && explicitTargetHasData) {
+          return jsonResponse({
+            success: true,
+            classifier: "explicit_shortcut_fallback",
+            model: "deterministic-explicit-target-guard",
+            isStudyQuestionRequest: true,
+            targetQuestion: explicitTarget,
+            confidence: "high",
+            diagnostics: {
+              activeQuestionReceived: Boolean(activeQuestion && typeof activeQuestion.question === "string" && activeQuestion.question.trim()),
+              activeQuestionTextLength: typeof activeQuestion?.question === "string" ? activeQuestion.question.trim().length : 0,
+              lastAnsweredQuestionReceived: Boolean(lastAnsweredQuestion && typeof lastAnsweredQuestion.question === "string" && lastAnsweredQuestion.question.trim()),
+              explicitTarget,
+              cloudflareUnavailable: true,
+            },
+          });
+        }
         const failure = await trackedCall.response.json().catch(() => ({}));
         return jsonResponse({
           success: false,
@@ -841,18 +873,7 @@ ${message}
       const requestedTarget = ["current", "last_answered"].includes(classification?.target_question)
         ? classification.target_question
         : "none";
-      // 専用ショートカットの対象は、AIの曖昧な推測やデータの有無によるfallbackで入れ替えない。
-      // 先にユーザーの明示表現を正規化し、明示された対象を厳密に固定する。
-      const normalizedMessage = String(message || "").replace(/[！!？?、。,\.\s]/g, "");
-      const explicitlyRequestsLastAnsweredQuestion =
-        /今解いた問題|直近に解いた問題|さっき解いた問題|答え合わせした問題/.test(normalizedMessage);
-      const explicitlyRequestsCurrentQuestion =
-        /現在.{0,12}暗記モードで解いている問題|現在.{0,12}暗記モードで解いてる問題|暗記モードで解いている問題|暗記モードで解いてる問題|今解いている問題|今解いてる問題|現在解いている問題/.test(normalizedMessage);
-      const explicitTarget = explicitlyRequestsLastAnsweredQuestion
-        ? "last_answered"
-        : explicitlyRequestsCurrentQuestion
-          ? "current"
-          : null;
+      // 明示された対象は、AIの推測やデータの有無によるfallbackで入れ替えない。
       const targetQuestion = explicitTarget
         ? (explicitTarget === "last_answered"
             ? (lastAnsweredQuestion ? "last_answered" : "none")
