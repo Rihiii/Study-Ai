@@ -487,6 +487,7 @@ function QuestionCard({
   onStudyRecordSaved,
   onLearningResultSaved,
   onQuestionAnswered,
+  onEnsureQuestionSaved,
 }) {
   const [selected, setSelected] = useState([])
   const [writtenAnswer, setWrittenAnswer] = useState('')
@@ -754,15 +755,27 @@ function QuestionCard({
         })
       }
 
+      // AI生成問題も通常問題と同じテーブルに保存し、進捗管理用IDを付与する。
+      let savedQuestion = question
+      if (onEnsureQuestionSaved) savedQuestion = await onEnsureQuestionSaved(question)
+      if (!savedQuestion?.cloudId) throw new Error('問題を保存できなかったため、学習記録を登録できませんでした。')
+
+      const submittedAnswer = isWritten
+        ? writtenAnswer.trim()
+        : selected.map((optionIndex) => options[optionIndex]).filter(Boolean).join('、')
+      const answeredAt = new Date().toISOString()
+
       const { error } = await supabase
         .from('study_records')
         .insert({
           user_id: userId,
-          question_id: question.cloudId || null,
+          question_id: savedQuestion.cloudId,
           is_correct: finalIsCorrect,
-          // 問題本体とGemini呼び出し診断を回答時点のスナップショットとして保存する。
           question_snapshot: {
-            ...question,
+            ...savedQuestion,
+            _studyAiUserAnswer: submittedAnswer,
+            _studyAiIsCorrect: finalIsCorrect,
+            _studyAiAnsweredAt: answeredAt,
             _studyAiGeminiDiagnostics: geminiDiagnostic,
           },
         })
@@ -775,24 +788,10 @@ function QuestionCard({
         playSuccessSound()
       }
 
-      const submittedAnswer = isWritten
-        ? writtenAnswer.trim()
-        : selected
-            .map((optionIndex) => options[optionIndex])
-            .filter(Boolean)
-            .join('、')
+      onQuestionAnswered?.({ question: savedQuestion, userAnswer: submittedAnswer, isCorrect: finalIsCorrect, answeredAt })
 
-      onQuestionAnswered?.({
-        question,
-        userAnswer: submittedAnswer,
-        isCorrect: finalIsCorrect,
-        answeredAt: new Date().toISOString(),
-      })
-
-      await onLearningResultSaved?.(
-        question,
-        finalIsCorrect
-      )
+      const learningResult = await onLearningResultSaved?.(savedQuestion, finalIsCorrect)
+      if (learningResult === false) throw new Error('回答履歴は保存されましたが、学習進捗の更新に失敗しました。')
 
       onStudyRecordSaved?.()
 
@@ -1005,6 +1004,7 @@ function ChatAI({
   activeStudyQuestion = null,
   userId,
   onStudyRecordSaved,
+  onEnsureQuestionSaved,
 }) {
   const initialMessage = {
     role: 'ai',
@@ -4817,6 +4817,7 @@ function ChatAI({
                         onQuestionAnswered={
                           setLatestAnsweredQuestion
                         }
+                        onEnsureQuestionSaved={onEnsureQuestionSaved}
                       />
                     )
                   )}
