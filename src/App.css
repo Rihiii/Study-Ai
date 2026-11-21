@@ -5205,13 +5205,13 @@ body:not(.host-account-body) .bottom-nav:not(.ai-dark-nav) .nav-item.active {
   flex: 1 1 0 !important;
   min-height: 0 !important;
   min-width: 0 !important;
-  padding: 16px 14px 20px !important;
+  padding: 16px 14px 2px !important;
   overflow-x: hidden !important;
   overflow-y: auto !important;
   overscroll-behavior: contain !important;
   -webkit-overflow-scrolling: touch !important;
   overflow-anchor: none !important;
-  scroll-padding-bottom: 20px !important;
+  scroll-padding-bottom: 2px !important;
 }
 
 .app.ai-page .chat-message {
@@ -5390,7 +5390,7 @@ html body #root .app.ai-page .chat-quick-actions.is-hidden {
   }
 
   .app.ai-page .chat-messages {
-    padding: 12px 11px 16px !important;
+    padding: 12px 11px 2px !important;
     gap: 14px !important;
   }
 
