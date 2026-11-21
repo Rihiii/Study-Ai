@@ -2728,6 +2728,7 @@ function App() {
     pageContent = (
       <TemplateQuestions
         questions={questions}
+        isHostAccount={isHostAccount}
         onBack={() => navigateTo('home')}
         onSave={handleSave}
       />
