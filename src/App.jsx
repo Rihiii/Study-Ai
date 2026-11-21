@@ -1558,6 +1558,7 @@ function App() {
   const [weakQuestions, setWeakQuestions] = useState([])
   const [activeStudyQuestion, setActiveStudyQuestion] = useState(null)
   const activeStudyQuestionRef = useRef(null)
+  const previousStudyUserIdRef = useRef(null)
   const [lastAnsweredStudyQuestion, setLastAnsweredStudyQuestion] = useState(null)
 
   // 現在の問題はRefにも同期する。
@@ -1573,11 +1574,18 @@ function App() {
     setActiveStudyQuestion(nextQuestion)
   }, [])
 
-  // アカウント切り替え時に、前のユーザーの学習問題をAIチャットへ引き継がない。
+  // ログイン直後はStudyModeのuseLayoutEffectが先に現在の問題を共有する。
+  // 初回のユーザーID確定時にそれを消さず、ログアウト・別アカウントへの切替時だけ消去する。
   useEffect(() => {
-    activeStudyQuestionRef.current = null
-    setActiveStudyQuestion(null)
-    setLastAnsweredStudyQuestion(null)
+    const nextUserId = session?.user?.id || null
+    const previousUserId = previousStudyUserIdRef.current
+    previousStudyUserIdRef.current = nextUserId
+
+    if (previousUserId && previousUserId !== nextUserId) {
+      activeStudyQuestionRef.current = null
+      setActiveStudyQuestion(null)
+      setLastAnsweredStudyQuestion(null)
+    }
   }, [session?.user?.id])
   const [hasIncompleteStudy, setHasIncompleteStudy] = useState(false)
 
