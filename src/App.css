@@ -6884,6 +6884,11 @@ html body.host-account-body.study-dark-mode .auth-page .auth-card :is(h1,p) {
   border-color: #dfd2f5;
 }
 
+.host-mode .capability-center > section article {
+  background: #f2ecff !important;
+  border-color: #dfd2f5 !important;
+}
+
 .host-mode .self-improvement-action,
 .host-mode .self-improvement-detail,
 .host-mode .self-improvement-safety,
