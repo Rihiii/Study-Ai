@@ -164,6 +164,14 @@ function GeminiUsagePageContent({ onBack }) {
     setRefreshKey((value) => value + 1)
   }
 
+  // 直近1分の値が画面を開いたままでも古くならないよう、30秒ごとに集計を再取得する。
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setRefreshKey((value) => value + 1)
+    }, 30000)
+    return () => window.clearInterval(timer)
+  }, [])
+
   const runGroqConnectionTest = async () => {
     if (groqTestRunning) return
     setGroqTestRunning(true)
@@ -735,9 +743,12 @@ function GeminiUsagePageContent({ onBack }) {
             <article className="gemini-usage-stat">
               <span>成功 / 失敗 / 上限停止</span>
               <strong>{number(today.success)} / {number(today.errors)} / {number(today.blocked)}</strong>
-              <small>毎日 午前9:00（日本時間）に集計を切り替え</small>
+              <small>毎日 0:00（日本時間）に日次集計を切り替え</small>
             </article>
           </div>
+          <p className="gemini-usage-note">
+            直近1分の数値は過去60秒間の実績です。30秒ごとに自動更新 · 最終更新：{summary.updated_at ? new Date(summary.updated_at).toLocaleTimeString('ja-JP') : '取得中'}
+          </p>
 
           <section className="gemini-usage-section">
             <h3>プロバイダー別の利用状況（本日）</h3>
@@ -749,7 +760,7 @@ function GeminiUsagePageContent({ onBack }) {
                 <b>{number(provider.requests)}回（成功 {number(provider.success)} / 失敗 {number(provider.errors)} / 上限停止 {number(provider.blocked)}）</b>
               </div>
             ))}
-            <p className="gemini-usage-note">日次集計は毎日午前9:00（日本時間）に切り替わります。Cloudflare側の利用制限の解除時刻とは異なる場合があります。</p>
+            <p className="gemini-usage-note">APIリクエストの日次集計は毎日0:00（日本時間）に切り替わります。表示値は30秒ごとに自動更新されます。</p>
           </section>
 
           <section className="gemini-usage-section">
