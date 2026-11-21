@@ -10,78 +10,210 @@ async function trackedGeminiRequest(args: {
   timeoutMs?: number;
 }) {
   const estimatedInputTokens = Math.max(1, Math.ceil(args.prompt.length / 3.5));
-  const { data: reservation, error: reserveError } = await args.adminClient.rpc(
-    "reserve_gemini_api_request",
-    {
-      p_user_id: args.userId,
-      p_feature: args.feature,
-      p_model: args.model,
-      p_estimated_input_tokens: estimatedInputTokens,
-    },
-  );
-  if (reserveError) {
-    console.error("Gemini usage reservation failed:", reserveError.message);
-    return { blocked: true, quota: { reason: "usage_manager_unavailable" } };
-  }
-  if (!reservation?.allowed) return { blocked: true, quota: reservation };
+  const providerOrder: Array<"gemini" | "groq" | "cloudflare"> = [];
+  if (Deno.env.get("GEMINI_API_KEY")) providerOrder.push("gemini");
+  if (Deno.env.get("GROQ_API_KEY")) providerOrder.push("groq");
+  if (Deno.env.get("CLOUDFLARE_API_TOKEN") && Deno.env.get("CLOUDFLARE_ACCOUNT_ID")) providerOrder.push("cloudflare");
 
-  const requestId = reservation.request_id;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), args.timeoutMs ?? 25000);
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(args.model)}:generateContent`,
+  let lastErrorCode = "NO_AI_PROVIDER_CONFIGURED";
+  let lastProviderStatus: number | null = null;
+
+  for (const provider of providerOrder) {
+    const groqModel = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
+    const cloudflareModel = Deno.env.get("CLOUDFLARE_MODEL") || "@cf/zai-org/glm-4.7-flash";
+    const activeModel = provider === "gemini" ? args.model : provider === "groq" ? groqModel : cloudflareModel;
+    const trackedModel = provider === "gemini" ? activeModel : `${provider}:${activeModel}`;
+    const { data: reservation, error: reserveError } = await args.adminClient.rpc(
+      "reserve_gemini_api_request",
       {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": Deno.env.get("GEMINI_API_KEY") || "",
-        },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: args.prompt }] }],
-          generationConfig: args.generationConfig,
-        }),
-        signal: controller.signal,
+        p_user_id: args.userId,
+        p_feature: args.feature,
+        p_model: trackedModel,
+        p_estimated_input_tokens: estimatedInputTokens,
       },
     );
-    let usage: any = {};
-    if (response.ok) {
-      try {
-        usage = (await response.clone().json())?.usageMetadata || {};
-      } catch {
-        usage = {};
-      }
+    if (reserveError) {
+      console.error(`${provider} usage reservation failed:`, reserveError.message);
+      return { blocked: true, quota: { reason: "usage_manager_unavailable" } };
     }
-    const { error: completeError } = await args.adminClient.rpc(
-      "complete_gemini_api_request",
-      {
-        p_request_id: requestId,
-        p_status: response.ok ? "success" : "error",
-        p_prompt_tokens: Number(usage.promptTokenCount) || estimatedInputTokens,
-        p_output_tokens: Number(usage.candidatesTokenCount) || 0,
-        p_provider_status: response.status,
-        p_error_code: response.ok ? null : `HTTP_${response.status}`,
-      },
-    );
-    if (completeError) console.error("Gemini usage completion failed:", completeError.message);
-    return { blocked: false, response, quota: reservation };
-  } catch (error) {
-    const { error: completeError } = await args.adminClient.rpc(
-      "complete_gemini_api_request",
-      {
-        p_request_id: requestId,
-        p_status: "error",
-        p_prompt_tokens: estimatedInputTokens,
-        p_output_tokens: 0,
-        p_provider_status: null,
-        p_error_code: error instanceof Error && error.name === "AbortError" ? "TIMEOUT" : "NETWORK_ERROR",
-      },
-    );
-    if (completeError) console.error("Gemini usage completion failed:", completeError.message);
-    throw error;
-  } finally {
-    clearTimeout(timeout);
+    if (!reservation?.allowed) return { blocked: true, quota: reservation };
+
+    const requestId = reservation.request_id;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), Math.min(args.timeoutMs ?? 20000, 20000));
+    try {
+      let response: Response;
+      let responseText = "";
+      let usage: any = {};
+
+      if (provider === "gemini") {
+        response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": Deno.env.get("GEMINI_API_KEY") || "",
+            },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: args.prompt }] }],
+              generationConfig: args.generationConfig,
+            }),
+            signal: controller.signal,
+          },
+        );
+        if (response.ok) {
+          const data = await response.clone().json().catch(() => ({}));
+          usage = data?.usageMetadata || {};
+          responseText = data?.candidates?.[0]?.content?.parts
+            ?.map((part: any) => typeof part?.text === "string" ? part.text : "")
+            .join("").trim() || "";
+        }
+      } else if (provider === "groq") {
+        const maxOutputTokens = Math.max(128, Math.min(Number(args.generationConfig.maxOutputTokens) || 1200, 2400));
+        const requestBody: Record<string, unknown> = {
+          model: activeModel,
+          messages: [{ role: "user", content: args.prompt }],
+          max_completion_tokens: maxOutputTokens,
+          stream: false,
+        };
+        if (args.generationConfig.responseMimeType === "application/json") {
+          requestBody.response_format = { type: "json_object" };
+        }
+        response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${Deno.env.get("GROQ_API_KEY") || ""}`,
+          },
+          body: JSON.stringify(requestBody),
+          signal: controller.signal,
+        });
+        if (response.ok) {
+          const data = await response.json();
+          usage = data?.usage || {};
+          responseText = typeof data?.choices?.[0]?.message?.content === "string"
+            ? data.choices[0].message.content.trim()
+            : "";
+        }
+      } else {
+        const maxOutputTokens = Math.max(128, Math.min(Number(args.generationConfig.maxOutputTokens) || 1200, 2400));
+        const requestBody: Record<string, unknown> = {
+          messages: [{ role: "user", content: args.prompt }],
+          max_tokens: maxOutputTokens,
+          temperature: Number(args.generationConfig.temperature ?? 0.2),
+          chat_template_kwargs: { enable_thinking: false },
+        };
+        if (args.generationConfig.responseMimeType === "application/json") {
+          requestBody.response_format = { type: "json_object" };
+        }
+        response = await fetch(
+          `https://api.cloudflare.com/client/v4/accounts/${Deno.env.get("CLOUDFLARE_ACCOUNT_ID")}/ai/run/${cloudflareModel}`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${Deno.env.get("CLOUDFLARE_API_TOKEN") || ""}`,
+            },
+            body: JSON.stringify(requestBody),
+            signal: controller.signal,
+          },
+        );
+        if (response.ok) {
+          const data = await response.json();
+          usage = data?.result?.usage || data?.usage || {};
+          responseText = typeof data?.result?.response === "string"
+            ? data.result.response.trim()
+            : typeof data?.result?.choices?.[0]?.message?.content === "string"
+            ? data.result.choices[0].message.content.trim()
+            : "";
+        }
+      }
+
+      const success = response.ok && Boolean(responseText);
+      const promptTokens = Number(
+        provider === "gemini" ? usage.promptTokenCount : usage.prompt_tokens ?? usage.input_tokens,
+      ) || estimatedInputTokens;
+      const outputTokens = Number(
+        provider === "gemini" ? usage.candidatesTokenCount : usage.completion_tokens ?? usage.output_tokens,
+      ) || (responseText ? Math.max(1, Math.ceil(responseText.length / 3.5)) : 0);
+
+      const { error: completeError } = await args.adminClient.rpc(
+        "complete_gemini_api_request",
+        {
+          p_request_id: requestId,
+          p_status: success ? "success" : "error",
+          p_prompt_tokens: promptTokens,
+          p_output_tokens: outputTokens,
+          p_provider_status: response.status,
+          p_error_code: success ? null : `${provider.toUpperCase()}_HTTP_${response.status}`,
+        },
+      );
+      if (completeError) console.error(`${provider} usage completion failed:`, completeError.message);
+
+      if (success) {
+        if (provider === "gemini") {
+          return { blocked: false, response, quota: reservation, provider, model: activeModel };
+        }
+        const compatibleResponse = new Response(JSON.stringify({
+          candidates: [{
+            content: { parts: [{ text: responseText }] },
+            finishReason: "STOP",
+          }],
+          usageMetadata: {
+            promptTokenCount: promptTokens,
+            candidatesTokenCount: outputTokens,
+          },
+        }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+        return { blocked: false, response: compatibleResponse, quota: reservation, provider, model: activeModel };
+      }
+
+      lastProviderStatus = response.status;
+      lastErrorCode = response.status === 429
+        ? `${provider.toUpperCase()}_RATE_LIMITED`
+        : response.ok ? `${provider.toUpperCase()}_EMPTY_RESPONSE` : `${provider.toUpperCase()}_UPSTREAM_ERROR`;
+      console.warn("StudyAI mentor provider unavailable:", JSON.stringify({ provider, model: activeModel, status: response.status, code: lastErrorCode }));
+    } catch (error) {
+      lastErrorCode = error instanceof Error && error.name === "AbortError"
+        ? `${provider.toUpperCase()}_TIMEOUT`
+        : `${provider.toUpperCase()}_NETWORK_ERROR`;
+      const { error: completeError } = await args.adminClient.rpc(
+        "complete_gemini_api_request",
+        {
+          p_request_id: requestId,
+          p_status: "error",
+          p_prompt_tokens: estimatedInputTokens,
+          p_output_tokens: 0,
+          p_provider_status: null,
+          p_error_code: lastErrorCode,
+        },
+      );
+      if (completeError) console.error(`${provider} usage completion failed:`, completeError.message);
+      console.warn("StudyAI mentor provider transport failure:", lastErrorCode);
+    } finally {
+      clearTimeout(timeout);
+    }
   }
+
+  return {
+    blocked: false,
+    response: new Response(JSON.stringify({
+      error: "Gemini・Groq・Cloudflareのいずれからも回答を取得できませんでした。",
+      code: "AI_PROVIDERS_UNAVAILABLE",
+      failureCode: lastErrorCode,
+      providerStatus: lastProviderStatus,
+      retryable: true,
+    }), {
+      status: lastProviderStatus === 429 ? 429 : 503,
+      headers: { "Content-Type": "application/json" },
+    }),
+    quota: null,
+    provider: "none",
+    model: "",
+  };
 }
 
 
@@ -107,10 +239,8 @@ Deno.serve(async (req) => {
     const url = Deno.env.get("SUPABASE_URL")
     const anon = Deno.env.get("SUPABASE_ANON_KEY")
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
-    const key = Deno.env.get("GEMINI_API_KEY")
     const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite"
     if (!url || !anon || !serviceRoleKey) return json({ error: "Supabase configuration missing." }, 500)
-    if (!key) return json({ error: "GEMINI_API_KEY が設定されていません。" }, 503)
     const authorization = req.headers.get("Authorization") || ""
     if (!authorization.startsWith("Bearer ")) return json({ error: "Authentication required." }, 401)
     const client = createClient(url, anon, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } })
@@ -160,7 +290,7 @@ Deno.serve(async (req) => {
       const verdicts = ["support", "revise", "reject", "insufficient_evidence"]
       if (!challenge?.position || !challenge?.reply || !verdicts.includes(challenge.verdict)) return json({ error: "自動反論の回答形式が不完全です。" }, 502)
       const cleanList = (value: unknown) => Array.isArray(value) ? value.filter((v: any) => typeof v === "string").slice(0, 5).map((v: string) => clean(v, 220)) : []
-      return json({ success: true, model, challenge: { position: clean(challenge.position, 700), evidence_checks: cleanList(challenge.evidence_checks), counterexamples: cleanList(challenge.counterexamples), verdict: challenge.verdict, verdict_reason: clean(challenge.verdict_reason, 500), tests: cleanList(challenge.tests), reply: clean(challenge.reply, 900), confidence: ["high", "medium", "low"].includes(challenge.confidence) ? challenge.confidence : "low" } })
+      return json({ success: true, provider: trackedCall.provider || "gemini", model: trackedCall.model || model, challenge: { position: clean(challenge.position, 700), evidence_checks: cleanList(challenge.evidence_checks), counterexamples: cleanList(challenge.counterexamples), verdict: challenge.verdict, verdict_reason: clean(challenge.verdict_reason, 500), tests: cleanList(challenge.tests), reply: clean(challenge.reply, 900), confidence: ["high", "medium", "low"].includes(challenge.confidence) ? challenge.confidence : "low" } })
     }
 
     if (body?.mode === "improvement_plan") {
@@ -190,7 +320,7 @@ Deno.serve(async (req) => {
       try { plan = JSON.parse(raw || ""); } catch { return json({ error: "改善計画をJSONとして読み取れませんでした。" }, 502); }
       if (!plan?.title || !plan?.objective || !plan?.rollback) return json({ error: "改善計画の回答形式が不完全です。" }, 502);
       const cleanList = (value: unknown) => Array.isArray(value) ? value.filter((v: any) => typeof v === "string").slice(0, 6).map((v: string) => clean(v, 260)) : [];
-      return json({ success: true, model, plan: { title: clean(plan.title, 160), objective: clean(plan.objective, 500), changes: cleanList(plan.changes), steps: cleanList(plan.steps), tests: cleanList(plan.tests), metrics: cleanList(plan.metrics), acceptance_criteria: cleanList(plan.acceptance_criteria), risks: cleanList(plan.risks), rollback: clean(plan.rollback, 500), scope: clean(plan.scope, 240), confidence: ["high", "medium", "low"].includes(plan.confidence) ? plan.confidence : "low" } });
+      return json({ success: true, provider: trackedCall.provider || "gemini", model: trackedCall.model || model, plan: { title: clean(plan.title, 160), objective: clean(plan.objective, 500), changes: cleanList(plan.changes), steps: cleanList(plan.steps), tests: cleanList(plan.tests), metrics: cleanList(plan.metrics), acceptance_criteria: cleanList(plan.acceptance_criteria), risks: cleanList(plan.risks), rollback: clean(plan.rollback, 500), scope: clean(plan.scope, 240), confidence: ["high", "medium", "low"].includes(plan.confidence) ? plan.confidence : "low" } });
     }
     const prompt = `
 あなたはStudyAIの技術・学習設計メンターです。StudyAIの独自JavaScriptエンジンを全面的に育てるため、分析・推論・記憶・学習者モデル・出題生成・弱点検出・自己評価・安全性・評価設計について具体的に教えてください。
@@ -241,7 +371,7 @@ ${JSON.stringify(existingLessons).slice(0,5000)}
     let lesson: any
     try { lesson = JSON.parse(raw || "") } catch { return json({ error: "Geminiの回答をJSONとして読み取れませんでした。" }, 502) }
     if (!lesson?.title || !lesson?.lesson || lesson.do_not_lock_in !== true) return json({ error: "Geminiの回答形式が不完全です。" }, 502)
-    return json({ success: true, lesson, model })
+    return json({ success: true, lesson, provider: trackedCall.provider || "gemini", model: trackedCall.model || model })
   } catch (error) {
     console.error("StudyAI mentor error:", error)
     return json({ error: error instanceof Error ? error.message : "Internal server error." }, 500)
