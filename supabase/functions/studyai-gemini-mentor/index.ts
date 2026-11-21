@@ -44,6 +44,36 @@ async function trackedGeminiRequest(args: {
     }
     if (!reservation?.allowed) return { blocked: true, quota: reservation };
 
+    let neuronReservationId: string | null = null;
+    if (provider === "cloudflare") {
+      const maxOutputTokens = Math.max(128, Math.min(Number(args.generationConfig.maxOutputTokens) || 1200, 2400));
+      const { data: neuronReservation, error: neuronReserveError } = await args.adminClient.rpc(
+        "reserve_studyai_evolution_neurons",
+        {
+          p_user_id: args.userId,
+          p_feature: args.feature,
+          p_estimated_tokens: estimatedInputTokens + maxOutputTokens,
+        },
+      );
+      if (neuronReserveError || !neuronReservation?.allowed) {
+        await args.adminClient.rpc("complete_gemini_api_request", {
+          p_request_id: reservation.request_id,
+          p_status: "error",
+          p_prompt_tokens: estimatedInputTokens,
+          p_output_tokens: 0,
+          p_provider_status: null,
+          p_error_code: neuronReserveError ? "NEURON_MANAGER_UNAVAILABLE" : "STUDYAI_NEURON_BUDGET_BLOCKED",
+        });
+        return {
+          blocked: true,
+          quota: neuronReserveError
+            ? { reason: "neuron_manager_unavailable" }
+            : neuronReservation,
+        };
+      }
+      neuronReservationId = neuronReservation.reservation_id;
+    }
+
     const requestId = reservation.request_id;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), Math.min(args.timeoutMs ?? 20000, 20000));
@@ -51,6 +81,7 @@ async function trackedGeminiRequest(args: {
       let response: Response;
       let responseText = "";
       let usage: any = {};
+      let cloudflareData: any = null;
 
       if (provider === "gemini") {
         response = await fetch(
@@ -126,12 +157,12 @@ async function trackedGeminiRequest(args: {
           },
         );
         if (response.ok) {
-          const data = await response.json();
-          usage = data?.result?.usage || data?.usage || {};
-          responseText = typeof data?.result?.response === "string"
-            ? data.result.response.trim()
-            : typeof data?.result?.choices?.[0]?.message?.content === "string"
-            ? data.result.choices[0].message.content.trim()
+          cloudflareData = await response.json();
+          usage = cloudflareData?.result?.usage || cloudflareData?.usage || {};
+          responseText = typeof cloudflareData?.result?.response === "string"
+            ? cloudflareData.result.response.trim()
+            : typeof cloudflareData?.result?.choices?.[0]?.message?.content === "string"
+            ? cloudflareData.result.choices[0].message.content.trim()
             : "";
         }
       }
@@ -143,6 +174,31 @@ async function trackedGeminiRequest(args: {
       const outputTokens = Number(
         provider === "gemini" ? usage.candidatesTokenCount : usage.completion_tokens ?? usage.output_tokens,
       ) || (responseText ? Math.max(1, Math.ceil(responseText.length / 3.5)) : 0);
+
+      if (provider === "cloudflare" && neuronReservationId) {
+        const reportedNeurons = Number(
+          usage.neurons ??
+          cloudflareData?.result?.neurons ??
+          cloudflareData?.neurons ??
+          response.headers.get("cf-ai-neurons"),
+        );
+        const hasMeasuredNeurons = Number.isFinite(reportedNeurons) && reportedNeurons > 0;
+        const { error: neuronSettleError } = await args.adminClient.rpc(
+          "settle_studyai_evolution_neurons",
+          {
+            p_reservation_id: neuronReservationId,
+            p_user_id: args.userId,
+            p_model: activeModel,
+            p_actual_neurons: hasMeasuredNeurons ? reportedNeurons : null,
+            p_prompt_tokens: promptTokens,
+            p_completion_tokens: outputTokens,
+            p_output_characters: responseText ? responseText.length : null,
+            p_status: success ? "success" : "error",
+            p_uncertain: !hasMeasuredNeurons,
+          },
+        );
+        if (neuronSettleError) console.error("StudyAI Neurons settlement failed:", neuronSettleError.message);
+      }
 
       const { error: completeError } = await args.adminClient.rpc(
         "complete_gemini_api_request",
@@ -186,6 +242,23 @@ async function trackedGeminiRequest(args: {
       lastErrorCode = error instanceof Error && error.name === "AbortError"
         ? `${provider.toUpperCase()}_TIMEOUT`
         : `${provider.toUpperCase()}_NETWORK_ERROR`;
+      if (provider === "cloudflare" && neuronReservationId) {
+        const { error: neuronSettleError } = await args.adminClient.rpc(
+          "settle_studyai_evolution_neurons",
+          {
+            p_reservation_id: neuronReservationId,
+            p_user_id: args.userId,
+            p_model: activeModel,
+            p_actual_neurons: null,
+            p_prompt_tokens: estimatedInputTokens,
+            p_completion_tokens: 0,
+            p_output_characters: null,
+            p_status: "error",
+            p_uncertain: true,
+          },
+        );
+        if (neuronSettleError) console.error("StudyAI Neurons uncertainty recording failed:", neuronSettleError.message);
+      }
       const { error: completeError } = await args.adminClient.rpc(
         "complete_gemini_api_request",
         {
