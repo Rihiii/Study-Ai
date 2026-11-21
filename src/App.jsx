@@ -426,6 +426,8 @@ function MyPage({
   onLogout,
   dailyGoal,
   onSaveGoal,
+  studyTheme,
+  onToggleStudyTheme,
 }) {
   const [goalInput, setGoalInput] = useState(String(dailyGoal))
   const [savingGoal, setSavingGoal] = useState(false)
@@ -464,6 +466,34 @@ function MyPage({
           <p>自分の学習情報を確認しよう！</p>
         </div>
         <div className="welcome-icon">👤</div>
+      </section>
+
+      <section className="tip-card theme-setting-card">
+        <span className="tip-icon">🎨</span>
+        <div className="theme-setting-content">
+          <strong>画面テーマ</strong>
+          <p>StudyAI全体の表示モードを切り替えます。</p>
+          <div className="theme-switch-row">
+            <div className="theme-choice-group" role="group" aria-label="画面テーマ">
+              <button
+                type="button"
+                className={`theme-choice-button ${studyTheme === 'light' ? 'selected' : ''}`}
+                aria-pressed={studyTheme === 'light'}
+                onClick={() => onToggleStudyTheme('light')}
+              >
+                ☀️ 白モード
+              </button>
+              <button
+                type="button"
+                className={`theme-choice-button ${studyTheme === 'dark' ? 'selected' : ''}`}
+                aria-pressed={studyTheme === 'dark'}
+                onClick={() => onToggleStudyTheme('dark')}
+              >
+                🌙 黒モード
+              </button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="stats">
@@ -1484,6 +1514,42 @@ function App() {
   // ---------------------------------
   const [session, setSession] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
+  const [studyTheme, setStudyTheme] = useState('light')
+
+  // テーマ設定はログインユーザーごとに端末へ保存する。
+  useEffect(() => {
+    const userId = session?.user?.id
+    if (!userId) {
+      setStudyTheme('light')
+      return
+    }
+
+    try {
+      const savedTheme = localStorage.getItem(`study-theme-${userId}`)
+      setStudyTheme(savedTheme === 'dark' ? 'dark' : 'light')
+    } catch {
+      setStudyTheme('light')
+    }
+  }, [session?.user?.id])
+
+  const handleToggleStudyTheme = (nextTheme) => {
+    const normalizedTheme = nextTheme === 'dark' ? 'dark' : 'light'
+    setStudyTheme(normalizedTheme)
+
+    const userId = session?.user?.id
+    if (userId) {
+      try {
+        localStorage.setItem(`study-theme-${userId}`, normalizedTheme)
+      } catch (error) {
+        console.warn('テーマ設定を保存できませんでした:', error)
+      }
+    }
+  }
+
+  useEffect(() => {
+    document.body.classList.toggle('study-dark-mode', studyTheme === 'dark')
+    return () => document.body.classList.remove('study-dark-mode')
+  }, [studyTheme])
 
   const [questions, setQuestions] = useState([])
   const [loadingQuestions, setLoadingQuestions] = useState(true)
@@ -2791,6 +2857,8 @@ function App() {
         onLogout={handleLogout}
         dailyGoal={dailyGoal}
         onSaveGoal={handleSaveGoal}
+        studyTheme={studyTheme}
+        onToggleStudyTheme={handleToggleStudyTheme}
       />
     )
   }
@@ -3106,7 +3174,7 @@ function App() {
   return (
     <>
       <div
-        className={`app ${isHostAccount ? 'host-mode ' : ''}${
+        className={`app ${studyTheme === 'dark' ? 'study-dark-mode ' : ''}${isHostAccount ? 'host-mode ' : ''}${
           page === 'ai'
             ? 'ai-page'
             : page === 'home'
