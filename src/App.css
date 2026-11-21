@@ -5999,3 +5999,35 @@ body.host-account-body.study-dark-mode .app .goal-card .progress-fill {
   background: linear-gradient(90deg, #b99aff, #7c3aed) !important;
   box-shadow: 0 0 9px rgba(139,92,246,.28);
 }
+
+
+/* 2026-11-21: 起動・ログイン後の読み込み画面も選択中テーマに追従。
+   auth-pageは.appの外で描画されるため、専用ルートにも明示適用する。 */
+body.study-dark-mode .auth-page,
+.auth-page.study-dark-mode {
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  background: #050607 !important;
+  color: #f1f4f2 !important;
+  color-scheme: dark;
+}
+body.study-dark-mode .auth-page .auth-card,
+.auth-page.study-dark-mode .auth-card {
+  background: #111416 !important;
+  color: #f1f4f2 !important;
+  border: 1px solid #292f30 !important;
+  box-shadow: 0 8px 28px rgba(0,0,0,.32) !important;
+}
+body.study-dark-mode .auth-page .auth-card h1,
+body.study-dark-mode .auth-page .auth-card p,
+.auth-page.study-dark-mode .auth-card h1,
+.auth-page.study-dark-mode .auth-card p {
+  color: #f1f4f2 !important;
+}
+body.host-account-body.study-dark-mode .auth-page .auth-card h1,
+body.host-account-body.study-dark-mode .auth-page .auth-card p,
+body.host-account-body .auth-page.study-dark-mode .auth-card h1,
+body.host-account-body .auth-page.study-dark-mode .auth-card p {
+  color: #d1b7ff !important;
+  text-shadow: 0 0 7px rgba(167,119,255,.24);
+}
