@@ -3019,7 +3019,7 @@ function App() {
 
               <button
                 className="menu-card ai-menu"
-                onClick={() => navigateTo('aiGenerate')
+                onClick={() => navigateTo('aiGenerate')}
               >
                 <span className="menu-icon"><StudyIcon name="brain" /></span>
                 <span className="menu-title">StudyAIに問題を作ってもらう</span>
