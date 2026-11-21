@@ -117,7 +117,7 @@ const buildWeakQuestions = (questions, progressMap, history = []) => {
 // ===================================
 // 下部ナビゲーション
 // ===================================
-function BottomNav({ page, navigateTo }) {
+function BottomNav({ page, navigateTo, showStudyReminder = false }) {
   const tabs = [
     { id: 'home', icon: 'home', label: 'ホーム' },
     { id: 'list', icon: 'books', label: '問題' },
@@ -398,11 +398,16 @@ function BottomNav({ page, navigateTo }) {
         <button
           key={tab.id}
           type="button"
-          className={`nav-item ${page === tab.id ? 'active' : ''}`}
+          className={`nav-item ${page === tab.id ? 'active' : ''} ${tab.id === 'study' && showStudyReminder ? 'has-study-reminder' : ''}`}
           onClick={() => navigateTo(tab.id)}
           aria-current={page === tab.id ? 'page' : undefined}
         >
-          <span className="nav-item-icon"><StudyIcon name={tab.icon} variant="nav" /></span>
+          <span className="nav-item-icon">
+            <StudyIcon name={tab.icon} variant="nav" />
+            {tab.id === 'study' && showStudyReminder && (
+              <span className="study-reminder-dot" aria-label="暗記の続きがあります" />
+            )}
+          </span>
           <small>{tab.label}</small>
         </button>
       ))}
@@ -1483,6 +1488,24 @@ function App() {
   const [questionProgress, setQuestionProgress] = useState({})
   const [weakQuestions, setWeakQuestions] = useState([])
   const [activeStudyQuestion, setActiveStudyQuestion] = useState(null)
+  const [hasIncompleteStudy, setHasIncompleteStudy] = useState(false)
+
+  // ログインユーザーごとに、未完了の暗記セッション通知を復元する。
+  useEffect(() => {
+    const userId = session?.user?.id
+    if (!userId) {
+      setHasIncompleteStudy(false)
+      return
+    }
+
+    try {
+      setHasIncompleteStudy(
+        localStorage.getItem(`study-incomplete-${userId}`) === '1'
+      )
+    } catch {
+      setHasIncompleteStudy(false)
+    }
+  }, [session?.user?.id])
 
   const [studyRecords, setStudyRecords] = useState([])
   const [studyRecordsVersion, setStudyRecordsVersion] = useState(0)
@@ -2706,6 +2729,7 @@ function App() {
         onQuestionAsked={handleQuestionAsked}
         onToggleManualReview={handleToggleManualReview}
         onCurrentQuestionChange={setActiveStudyQuestion}
+        onIncompleteChange={setHasIncompleteStudy}
       />
     )
   }
@@ -3076,6 +3100,7 @@ function App() {
         <BottomNav
           page={page}
           navigateTo={navigateTo}
+          showStudyReminder={hasIncompleteStudy}
         />,
         document.body
       )}
