@@ -35,7 +35,7 @@ async function trackedGeminiRequest(args: {
   let finalModel = args.model;
 
   // Geminiキーが未設定でも、Groqが設定されていれば直接フォールバックできる。
-  for (let modelIndex = 0; !args.forceGroq && modelIndex < models.length && Boolean(Deno.env.get("GEMINI_API_KEY")); modelIndex++) {
+  geminiAttempts: for (let modelIndex = 0; !args.forceGroq && modelIndex < models.length && Boolean(Deno.env.get("GEMINI_API_KEY")); modelIndex++) {
     const activeModel = models[modelIndex];
     activeProvider = "gemini";
     finalModel = activeModel;
@@ -59,7 +59,12 @@ async function trackedGeminiRequest(args: {
         console.error("Gemini usage reservation failed:", reserveError.message);
         return { blocked: true, quota: { reason: "usage_manager_unavailable" } };
       }
-      if (!reservation?.allowed) return { blocked: true, quota: reservation };
+      if (!reservation?.allowed) {
+        // Gemini側の利用上限はGroqとは別枠。Gemini枠だけで停止せず、Groqの予約へ進む。
+        lastErrorCode = "GEMINI_QUOTA_LIMIT";
+        console.warn("Gemini quota unavailable; trying Groq fallback:", args.feature);
+        break geminiAttempts;
+      }
 
       const requestId = reservation.request_id;
       const controller = new AbortController();
@@ -121,7 +126,13 @@ async function trackedGeminiRequest(args: {
         lastErrorCode = `HTTP_${response.status}`;
         const retryable = [429, 500, 502, 503, 504].includes(response.status);
         if (!retryable) {
-          return { blocked: false, response, quota: reservation, model: activeModel, provider: "gemini" };
+          // Geminiの認証・モデル・リクエストエラーも、説明問題はGroqで再試行する。
+          console.warn("Gemini returned a non-retryable error; trying Groq fallback:", JSON.stringify({
+            feature: args.feature,
+            status: response.status,
+            model: activeModel,
+          }));
+          break geminiAttempts;
         }
 
         console.warn("Gemini provider temporarily unavailable:", JSON.stringify({
