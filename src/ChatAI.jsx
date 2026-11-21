@@ -3456,17 +3456,24 @@ function ChatAI({
       const isCloudflareStudyShortcutRequest =
         /暗記モードで解いている問題|現在解いている問題|今解いている問題/.test(normalizedStudyRequest) &&
         /解説|説明|詳しく/.test(normalizedStudyRequest)
+      // 「今解いた問題」は答え合わせ済みの直近問題を指す専用ショートカット。
+      const isCloudflareLastAnsweredShortcutRequest =
+        /今解いた問題|直近で解いた問題|最後に解いた問題/.test(normalizedStudyRequest) &&
+        /解説|説明|詳しく/.test(normalizedStudyRequest)
       const mayReferToStudyQuestion =
         isCloudflareStudyShortcutRequest ||
+        isCloudflareLastAnsweredShortcutRequest ||
         ((hasActiveStudyQuestion || hasLastAnsweredStudyQuestion) &&
           /解説|説明|なぜ|どうして|理由|答え|正解|ヒント|今解いた|さっき解いた|答え合わせ/.test(normalizedStudyRequest))
 
       let studyQuestionRoute = null
       if (mayReferToStudyQuestion) {
-        if (isCloudflareStudyShortcutRequest) {
+        if (isCloudflareStudyShortcutRequest || isCloudflareLastAnsweredShortcutRequest) {
           await showThinking(
-            'Cloudflare AIが解説する問題を判断しています…',
-            'StudyAI → Cloudflare Workers AI → 学習問題ルーター'
+            isCloudflareLastAnsweredShortcutRequest
+              ? 'Cloudflare AIが直近に解いた問題を判断しています…'
+              : 'Cloudflare AIが現在表示中の問題を判断しています…',
+            'Cloudflare Workers AI が問題データを照合・判定中'
           )
         }
         try {
@@ -3498,11 +3505,13 @@ function ChatAI({
       // Cloudflareの返答が誤って last_answered でも、直前問題を解説対象にしない。
       const selectedStudyQuestion = isCloudflareStudyShortcutRequest
         ? (studyQuestionRoute === 'current' ? activeStudyQuestion : null)
-        : studyQuestionRoute === 'last_answered'
-          ? lastAnsweredStudyQuestion
-          : studyQuestionRoute === 'current'
-            ? activeStudyQuestion
-            : null
+        : isCloudflareLastAnsweredShortcutRequest
+          ? (studyQuestionRoute === 'last_answered' ? lastAnsweredStudyQuestion : null)
+          : studyQuestionRoute === 'last_answered'
+            ? lastAnsweredStudyQuestion
+            : studyQuestionRoute === 'current'
+              ? activeStudyQuestion
+              : null
       const wantsExplanation =
         studyQuestionRoute !== null &&
         /解説|説明|なぜ|どうして|理由|答え|正解/.test(normalizedStudyRequest)
@@ -3510,10 +3519,15 @@ function ChatAI({
         studyQuestionRoute !== null &&
         /ヒント/.test(normalizedStudyRequest)
 
-      if (isCloudflareStudyShortcutRequest && !selectedStudyQuestion) {
+      if (
+        (isCloudflareStudyShortcutRequest || isCloudflareLastAnsweredShortcutRequest) &&
+        !selectedStudyQuestion
+      ) {
         responseMessage = {
           role: 'ai',
-          text: 'Cloudflare AIに解説する問題の判定を依頼したけれど、現在の暗記モードの問題データを受け取れなかったよ。暗記モードで問題を表示したまま、もう一度試してね。',
+          text: isCloudflareLastAnsweredShortcutRequest
+            ? 'Cloudflare AIが学習履歴を確認したけれど、直近に答え合わせした問題データが見つからなかったよ。まず暗記モードで1問解いて「答え合わせ」まで完了してから、もう一度このショートカットを押してね。'
+            : 'Cloudflare AIが問題を判定したけれど、現在の暗記モードの問題データを受け取れなかったよ。暗記モードで問題を表示したまま、もう一度試してね。',
         }
       } else if (selectedStudyQuestion && (wantsExplanation || wantsStudyHint)) {
         await showThinking(
@@ -4155,6 +4169,7 @@ function ChatAI({
 
       else if (
         !isCloudflareStudyShortcutRequest &&
+        !isCloudflareLastAnsweredShortcutRequest &&
         (
           isLatestAnsweredRequest ||
           (
@@ -5338,12 +5353,12 @@ function ChatAI({
             }
             onClick={() =>
               sendQuickMessage(
-                '現在、暗記モードで解いている問題を詳しく解説して'
+                '今解いた問題の解説をして'
               )
             }
-            title="暗記モードで現在表示している問題をCloudflare AIが特定して解説する"
+            title="Cloudflare AIが直近に答え合わせした問題を特定して解説する"
           >
-            📖 今解いている問題の解説
+            📖 今解いた問題の解説
           </button>
 
         </div>
