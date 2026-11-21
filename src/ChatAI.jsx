@@ -3467,6 +3467,7 @@ function ChatAI({
           /解説|説明|なぜ|どうして|理由|答え|正解|ヒント|今解いた|さっき解いた|答え合わせ/.test(normalizedStudyRequest))
 
       let studyQuestionRoute = null
+      let studyQuestionRouteDiagnostics = null
       if (mayReferToStudyQuestion) {
         if (isCloudflareStudyShortcutRequest || isCloudflareLastAnsweredShortcutRequest) {
           await showThinking(
@@ -3491,10 +3492,24 @@ function ChatAI({
             }
           )
           if (routeError) throw routeError
+          studyQuestionRouteDiagnostics = {
+            chatReceivedActiveQuestion: hasActiveStudyQuestion,
+            chatActiveQuestionTextLength: String(activeStudyQuestion?.question || '').trim().length,
+            edgeReceivedActiveQuestion: routeResult?.diagnostics?.activeQuestionReceived ?? null,
+            edgeActiveQuestionTextLength: routeResult?.diagnostics?.activeQuestionTextLength ?? null,
+            edgeReceivedLastAnsweredQuestion: routeResult?.diagnostics?.lastAnsweredQuestionReceived ?? null,
+            explicitTarget: routeResult?.diagnostics?.explicitTarget ?? null,
+            returnedTarget: routeResult?.targetQuestion ?? null,
+          }
           if (routeResult?.success === true && routeResult.isStudyQuestionRequest === true) {
             studyQuestionRoute = routeResult.targetQuestion
           }
         } catch (routeError) {
+          studyQuestionRouteDiagnostics = {
+            chatReceivedActiveQuestion: hasActiveStudyQuestion,
+            chatActiveQuestionTextLength: String(activeStudyQuestion?.question || '').trim().length,
+            requestError: String(routeError?.message || routeError).slice(0, 180),
+          }
           console.warn('Cloudflareの学習問題ルート判定に失敗:', routeError)
         }
       }
@@ -3524,7 +3539,17 @@ function ChatAI({
           role: 'ai',
           text: isCloudflareLastAnsweredShortcutRequest
             ? 'Cloudflare AIが学習履歴を確認したけれど、直近に答え合わせした問題データが見つからなかったよ。まず暗記モードで1問解いて「答え合わせ」まで完了してから、もう一度このショートカットを押してね。'
-            : 'Cloudflare AIが「現在解いている問題」を指定されたと判断したけれど、現在表示中の問題データが届いていなかったよ。暗記モードで問題を表示してから、もう一度このショートカットを押してね。',
+            : 'Cloudflare AIが「現在解いている問題」を指定されたと判断したけれど、現在表示中の問題データが届いていなかったよ。暗記モードで問題を表示してから、もう一度このショートカットを押してね。' +
+              (studyQuestionRouteDiagnostics
+                ? '\n\n【一時診断】' +
+                  '\nChatAI受信: ' + (studyQuestionRouteDiagnostics.chatReceivedActiveQuestion ? 'あり' : 'なし') +
+                  '（問題文 ' + (studyQuestionRouteDiagnostics.chatActiveQuestionTextLength ?? 0) + '文字）' +
+                  '\nEdge Function受信: ' + (studyQuestionRouteDiagnostics.edgeReceivedActiveQuestion === null || studyQuestionRouteDiagnostics.edgeReceivedActiveQuestion === undefined ? '不明' : studyQuestionRouteDiagnostics.edgeReceivedActiveQuestion ? 'あり' : 'なし') +
+                  (studyQuestionRouteDiagnostics.edgeActiveQuestionTextLength !== null && studyQuestionRouteDiagnostics.edgeActiveQuestionTextLength !== undefined ? '（問題文 ' + studyQuestionRouteDiagnostics.edgeActiveQuestionTextLength + '文字）' : '') +
+                  (studyQuestionRouteDiagnostics.explicitTarget ? '\n明示対象: ' + studyQuestionRouteDiagnostics.explicitTarget : '') +
+                  (studyQuestionRouteDiagnostics.returnedTarget ? '\n判定結果: ' + studyQuestionRouteDiagnostics.returnedTarget : '') +
+                  (studyQuestionRouteDiagnostics.requestError ? '\n通信エラー: ' + studyQuestionRouteDiagnostics.requestError : '')
+                : ''),
         }
       } else if (selectedStudyQuestion && (wantsExplanation || wantsStudyHint)) {
         await showThinking(
