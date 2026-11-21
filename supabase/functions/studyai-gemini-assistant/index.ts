@@ -1088,6 +1088,161 @@ Deno.serve(async (req) => {
       })
     }
 
+    // 学習者本人の統計と、その教科の保存済み問題全体から個別確認テストを選定する。
+    // 問題本文は新規生成せず、必ず本人の問題カタログ内のindexだけを返す。
+    if (body?.mode === "personalized_test") {
+      const subject = typeof body?.subject === "string" ? body.subject.normalize("NFKC").trim().slice(0, 40) : "";
+      const requestedCount = Math.max(1, Math.min(5, Number(body?.requestedCount) || 5));
+      const rawCatalog = Array.isArray(body?.questionCatalog) ? body.questionCatalog : [];
+      const learnerStats = body?.learnerStats && typeof body.learnerStats === "object" && !Array.isArray(body.learnerStats)
+        ? body.learnerStats
+        : {};
+
+      if (!subject) return jsonResponse({ error: "教科を指定してください。", code: "SUBJECT_REQUIRED" }, 400);
+      if (!rawCatalog.length) return jsonResponse({ error: "この教科の保存済み問題がありません。", code: "NO_SAVED_QUESTIONS" }, 400);
+      if (rawCatalog.length > 500) return jsonResponse({ error: "この教科の問題数が多いため、一度に分析できません。問題を単元ごとに分けてください。", code: "QUESTION_CATALOG_TOO_LARGE" }, 413);
+
+      const catalog = rawCatalog.map((item: any, index: number) => ({
+        index,
+        subject: typeof item?.subject === "string" ? item.subject.slice(0, 40) : subject,
+        chapter: typeof item?.chapter === "string" ? item.chapter.slice(0, 80) : "",
+        type: typeof item?.type === "string" ? item.type.slice(0, 24) : "written",
+        difficulty: ["basic", "standard", "advanced"].includes(item?.difficulty) ? item.difficulty : "standard",
+        question: typeof item?.question === "string" ? item.question.trim().slice(0, 500) : "",
+        options: cleanStrings(item?.options, 8, 100),
+        answer: typeof item?.answer === "string" ? item.answer.trim().slice(0, 250) : "",
+        explanation: typeof item?.explanation === "string" ? item.explanation.trim().slice(0, 350) : "",
+        requiredKeywords: cleanStrings(item?.requiredKeywords, 8, 60),
+        stats: {
+          attempts: Math.max(0, Number(item?.stats?.attempts) || 0),
+          correct: Math.max(0, Number(item?.stats?.correct) || 0),
+          incorrect: Math.max(0, Number(item?.stats?.incorrect) || 0),
+          accuracy: Number.isFinite(Number(item?.stats?.accuracy)) ? Number(item.stats.accuracy) : null,
+          lastAnsweredAt: typeof item?.stats?.lastAnsweredAt === "string" ? item.stats.lastAnsweredAt.slice(0, 32) : null,
+        },
+      })).filter((item: any) => item.question && item.answer);
+
+      if (!catalog.length) return jsonResponse({ error: "分析できる保存済み問題がありません。", code: "NO_VALID_QUESTIONS" }, 400);
+      const catalogText = JSON.stringify(catalog);
+      if (catalog.some((item: any) => containsPrivateData(item.question) || containsPrivateData(item.answer) || containsPrivateData(item.explanation))) {
+        return jsonResponse({ error: "問題データに個人情報らしい内容が含まれているため、外部AIへの送信を停止しました。", code: "PRIVATE_DATA_DETECTED" }, 400);
+      }
+
+      const safeStats = {
+        totalAnswered: Math.max(0, Number(learnerStats.totalAnswered) || 0),
+        totalCorrect: Math.max(0, Number(learnerStats.totalCorrect) || 0),
+        totalIncorrect: Math.max(0, Number(learnerStats.totalIncorrect) || 0),
+        overallAccuracy: Math.max(0, Math.min(100, Number(learnerStats.overallAccuracy) || 0)),
+        subjectStats: Array.isArray(learnerStats.subjectStats) ? learnerStats.subjectStats.slice(0, 40).map((item: any) => ({
+          subject: typeof item?.subject === "string" ? item.subject.slice(0, 40) : "未分類",
+          total: Math.max(0, Number(item?.total) || 0),
+          correct: Math.max(0, Number(item?.correct) || 0),
+          accuracy: Math.max(0, Math.min(100, Number(item?.accuracy) || 0)),
+        })) : [],
+        weakQuestions: Array.isArray(learnerStats.weakQuestions) ? learnerStats.weakQuestions.slice(0, 100).map((item: any) => ({
+          subject: typeof item?.subject === "string" ? item.subject.slice(0, 40) : subject,
+          question: typeof item?.question === "string" ? item.question.slice(0, 180) : "",
+          attempts: Math.max(0, Number(item?.attempts) || 0),
+          correct: Math.max(0, Number(item?.correct) || 0),
+          accuracy: Math.max(0, Math.min(100, Number(item?.accuracy) || 0)),
+        })) : [],
+        recentResults: Array.isArray(learnerStats.recentResults) ? learnerStats.recentResults.slice(-40).map((item: any) => ({
+          subject: typeof item?.subject === "string" ? item.subject.slice(0, 40) : "未分類",
+          isCorrect: item?.isCorrect === true,
+          answeredAt: typeof item?.answeredAt === "string" ? item.answeredAt.slice(0, 32) : null,
+        })) : [],
+        longTermMemory: learnerStats.longTermMemory && typeof learnerStats.longTermMemory === "object"
+          ? {
+              totalAnswered: Math.max(0, Number(learnerStats.longTermMemory.totalAnswered) || 0),
+              totalCorrect: Math.max(0, Number(learnerStats.longTermMemory.totalCorrect) || 0),
+              subjectStats: learnerStats.longTermMemory.subjectStats && typeof learnerStats.longTermMemory.subjectStats === "object"
+                ? learnerStats.longTermMemory.subjectStats
+                : {},
+            }
+          : null,
+      };
+
+      const prompt = [
+        "あなたはStudyAIの個別確認テスト作成AIです。ログイン中の本人の学習統計と、本人の教科別保存問題カタログを分析してください。",
+        "重要：新しい問題を創作したり、問題文・答えを改変したりしてはいけません。渡されたカタログのindexから選ぶだけです。indexは0始まりです。",
+        "目標は約5問（大問5つ）です。候補が5問未満なら存在する問題を重複なしで全て選び、候補数を超えて選ばないでください。",
+        "選定では、①本人の正答率が低い問題・誤答が続く内容、②まだ解いていない問題、③教科の基礎として重要な概念、④単元の偏りを避けた出題バランス、⑤難易度のバランスを総合判断してください。",
+        "苦手データが少ない場合は苦手だと決めつけず、重要性と未回答状況を中心に選んでください。正答率が低いだけで重要性の低い問題を過剰に選ばないでください。",
+        "選んだ理由は、統計と問題内容に基づき本人に伝わる自然な日本語で具体的に書いてください。統計にないことを推測して断定しないでください。",
+        "JSONだけを返してください。形式：",
+        JSON.stringify({ title: "確認テストの題名", overview: "選定方針の短い説明", selected: [{ index: 0, reason: "この問題を選んだ具体的な理由", priority: "weakness|important|unanswered|coverage", focus: "確認する力・知識" }] }),
+        "対象教科：" + subject,
+        "選定数：" + requestedCount,
+        "【本人の学習統計】" + JSON.stringify(safeStats),
+        "【本人がこの教科で保存している全問題と各問題の学習統計】" + catalogText,
+      ].join("\n");
+
+      const trackedCall = await trackedGeminiRequest({
+        adminClient,
+        userId: user.id,
+        feature: "personalized_confirmation_test",
+        model: geminiModel,
+        prompt,
+        generationConfig: { temperature: 0.15, maxOutputTokens: 1600, responseMimeType: "application/json" },
+        timeoutMs: 45000,
+      });
+
+      if (trackedCall.blocked) {
+        const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable";
+        return jsonResponse({
+          error: managerUnavailable ? "AI使用量管理に接続できないため、確認テストを停止しました。" : "AI利用上限に達したため、確認テストを停止しました。",
+          code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT",
+          quota: trackedCall.quota,
+        }, managerUnavailable ? 503 : 429);
+      }
+      if (!trackedCall.response.ok) {
+        const providerError = await trackedCall.response.text();
+        console.error("Personalized test provider error:", trackedCall.response.status, providerError.slice(0, 700));
+        return jsonResponse({ error: "AIによる確認テストの選定に失敗しました。", providerStatus: trackedCall.response.status }, 502);
+      }
+
+      const generationData = await trackedCall.response.json();
+      const generatedText = generationData?.candidates?.[0]?.content?.parts
+        ?.map((part: any) => typeof part?.text === "string" ? part.text : "")
+        .join("").trim();
+      let generated: any;
+      try {
+        generated = JSON.parse(generatedText || "");
+      } catch {
+        return jsonResponse({ error: "AIの確認テスト選定結果を読み取れませんでした。", code: "INVALID_PERSONALIZED_TEST_JSON" }, 502);
+      }
+
+      const selected: any[] = [];
+      const usedIndexes = new Set<number>();
+      if (Array.isArray(generated?.selected)) {
+        for (const item of generated.selected) {
+          const index = Number(item?.index);
+          if (!Number.isInteger(index) || index < 0 || index >= catalog.length || usedIndexes.has(index)) continue;
+          usedIndexes.add(index);
+          selected.push({
+            index,
+            reason: typeof item?.reason === "string" ? item.reason.trim().slice(0, 240) : "学習状況と教科の重要性を考慮して選定しました。",
+            priority: ["weakness", "important", "unanswered", "coverage"].includes(item?.priority) ? item.priority : "coverage",
+            focus: typeof item?.focus === "string" ? item.focus.trim().slice(0, 100) : "",
+          });
+          if (selected.length >= requestedCount) break;
+        }
+      }
+      if (!selected.length) return jsonResponse({ error: "保存済み問題から有効な問題を選べませんでした。", code: "NO_VALID_SELECTION" }, 502);
+
+      return jsonResponse({
+        success: true,
+        subject,
+        title: typeof generated?.title === "string" ? generated.title.trim().slice(0, 100) : subject + "の確認テスト",
+        overview: typeof generated?.overview === "string" ? generated.overview.trim().slice(0, 400) : "",
+        selected,
+        generatedBy: trackedCall.provider || "gemini",
+        model: trackedCall.model || geminiModel,
+        analyzedQuestionCount: catalog.length,
+        analyzedStudyRecordCount: safeStats.totalAnswered,
+      });
+    }
+
     // 保存済み問題がないときに呼び出す、学習問題の生成モード。
     // 問題生成は共有フレーズ辞書へ保存せず、その場限りの問題として返す。
     if (body?.mode === "generate_questions") {
