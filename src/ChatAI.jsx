@@ -811,7 +811,13 @@ function QuestionCard({
   return (
     <div className="ai-question-card">
       <div className="ai-question-number">
-        {question.isPersonalizedTestQuestion ? `大問${index + 1}` : `第${index + 1}問`}
+        {question.isPersonalizedTestQuestion ? (
+          <>
+            <span>大問{question.questionGroupNo || 1}</span>
+            {question.questionGroupTitle && <small>{question.questionGroupTitle}</small>}
+            <strong>問{question.questionSubNo || index + 1}</strong>
+          </>
+        ) : `第${index + 1}問`}
       </div>
 
       <div className="ai-question-category">
@@ -3479,6 +3485,7 @@ function ChatAI({
                   throw new Error(testResult?.error || 'AIが確認テストを作成できませんでした。')
                 }
 
+                // 大問（セクション）ごとに小問をまとめ、定期テストと同じ階層で表示する。
                 const selectedQuestions = testResult.selected
                   .map((selection) => {
                     const original = subjectQuestions[Number(selection.index)]
@@ -3486,11 +3493,14 @@ function ChatAI({
                     return {
                       ...original,
                       isPersonalizedTestQuestion: true,
+                      questionGroupNo: Math.max(1, Number(selection.groupNo) || 1),
+                      questionSubNo: Math.max(1, Number(selection.subNo) || 1),
+                      questionGroupTitle: String(selection.groupTitle || '').slice(0, 80),
                       personalizedSelectionReason: String(selection.reason || '').slice(0, 220),
                     }
                   })
                   .filter(Boolean)
-                  .slice(0, 5)
+                  .slice(0, 20)
 
                 if (!selectedQuestions.length) {
                   throw new Error('AIが保存済み問題から有効な問題を選べませんでした。')
@@ -3498,26 +3508,28 @@ function ChatAI({
 
                 lastShownQuestionsRef.current = selectedQuestions
                 selectedQuestions.forEach((question) => shownQuestionIdsRef.current.add(getQuestionKey(question)))
-                const reasons = testResult.selected
-                  .slice(0, selectedQuestions.length)
-                  .map((selection, index) => `大問${index + 1}：${String(selection.reason || '学習状況と重要度を考慮して選定').slice(0, 100)}`)
-                  .join('\n')
+                const groupCount = Math.max(...selectedQuestions.map((question) => question.questionGroupNo || 1))
+                const reasons = [...new Map(selectedQuestions.map((question) => [
+                  question.questionGroupNo,
+                  `大問${question.questionGroupNo}（${question.questionGroupTitle || '総合問題'}）：${String(question.personalizedSelectionReason || '学習状況と重要度を考慮して選定').slice(0, 100)}`,
+                ])).values()].join('\n')
 
                 responseMessage = {
                   role: 'ai',
                   type: 'questions',
                   text:
-                    `🤖 ${targetSubject}のあなた専用・確認テストを作成したよ！！\n\n` +
-                    `保存されている${subjectQuestions.length}問を確認し、学習統計も照合して${selectedQuestions.length}問を選んだよ。\n` +
-                    `苦手な内容・まだ解いていない重要問題・理解を確認したい内容をバランスよく組み合わせているよ。\n\n` +
-                    `【AIが選んだポイント】\n${reasons}\n\n` +
-                    '一問ずつ解いてみよう！採点結果も次の学習分析に反映されるよ！',
+                    `🤖 ${targetSubject}のあなた専用・定期テスト形式を作成したよ！！\n\n` +
+                    `保存されている${subjectQuestions.length}問を確認し、学習統計も照合して${groupCount}つの大問・${selectedQuestions.length}個の小問を構成したよ。\n` +
+                    '大問の中に「問1」「問2」のような小問が並ぶ、中間・期末テストに近い形式だよ。\n\n' +
+                    `【大問の構成】\n${reasons}\n\n` +
+                    '本番のテストのつもりで、一問ずつ解いてみよう！採点結果も次の学習分析に反映されるよ！',
                   questions: selectedQuestions,
                 }
                 console.info('StudyAI personalized test created:', {
                   subject: targetSubject,
                   savedQuestionCount: subjectQuestions.length,
                   studyRecordCount: studyRecords.length,
+                  groupCount,
                   selectedCount: selectedQuestions.length,
                   provider: testResult.generatedBy || 'AI',
                 })
