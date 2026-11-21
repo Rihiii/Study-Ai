@@ -1822,3 +1822,366 @@ html body #root .chat-page.chat-page-ai-responding > .chat-messages > .chat-auro
     box-sizing: border-box;
   }
 }
+
+
+
+/* =========================================================
+   ChatGPT / Gemini風チャット履歴ドロワー
+   右上の履歴ボタンから、最近の会話を右側へ滑らかに表示する。
+========================================================= */
+.chat-page {
+  position: relative;
+  isolation: isolate;
+}
+.chat-header {
+  position: relative;
+  z-index: 5;
+}
+.chat-header-info {
+  flex: 1;
+  min-width: 0;
+}
+.chat-history-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 66px;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid #dcebe0;
+  border-radius: 12px;
+  background: #f4faf5;
+  color: #267c56;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.chat-history-toggle:hover,
+.chat-history-toggle.is-open {
+  background: #e5f5eb;
+  border-color: #9dd6b4;
+  box-shadow: 0 3px 12px rgba(38,155,104,.12);
+}
+.chat-history-toggle:active {
+  transform: scale(.96);
+}
+.chat-history-toggle-icon {
+  font-size: 19px;
+  line-height: 1;
+}
+.chat-history-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: rgba(8,12,10,.34);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .28s ease, visibility .28s ease;
+}
+.chat-history-backdrop.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.chat-history-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  width: min(350px, 88vw);
+  max-width: 100%;
+  padding: 18px 14px max(16px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #fbfefc;
+  border-left: 1px solid #dcebe0;
+  box-shadow: -12px 0 36px rgba(12,35,22,.18);
+  transform: translate3d(105%,0,0);
+  visibility: hidden;
+  transition: transform .34s cubic-bezier(.22,.8,.25,1), visibility .34s ease;
+  will-change: transform;
+}
+.chat-history-panel.is-open {
+  transform: translate3d(0,0,0);
+  visibility: visible;
+}
+.chat-history-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 3px 16px;
+  border-bottom: 1px solid #e6eee8;
+}
+.chat-history-panel-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.chat-history-panel-header strong {
+  color: #234b36;
+  font-size: 18px;
+}
+.chat-history-panel-header span {
+  color: #87968c;
+  font-size: 11px;
+}
+.chat-history-panel-header > button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 11px;
+  background: #edf5ef;
+  color: #53675a;
+  font-size: 22px;
+  cursor: pointer;
+}
+.chat-history-new-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 45px;
+  margin: 14px 0 12px;
+  border: 1px solid #b9e2c8;
+  border-radius: 13px;
+  background: linear-gradient(135deg,#e8f8ee,#d9f1e2);
+  color: #207b4e;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.chat-history-new-button:hover {
+  box-shadow: 0 5px 15px rgba(38,155,104,.12);
+  transform: translateY(-1px);
+}
+.chat-history-new-button > span {
+  font-size: 20px;
+  line-height: 1;
+}
+.chat-history-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 2px 1px 12px;
+}
+.chat-history-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 61px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  color: #354b3d;
+  text-align: left;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+.chat-history-item:hover {
+  background: #f0f8f2;
+}
+.chat-history-item.is-current {
+  background: #e9f6ed;
+  border-color: #c7e8d1;
+}
+.chat-history-item:active {
+  transform: scale(.985);
+}
+.chat-history-item-icon {
+  flex: 0 0 31px;
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 10px;
+  background: #e7f3eb;
+  color: #299464;
+  font-size: 21px;
+}
+.chat-history-item-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.chat-history-item-copy strong {
+  overflow: hidden;
+  color: #304c3b;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-history-item-copy small {
+  color: #91a095;
+  font-size: 10px;
+}
+.chat-history-item time {
+  flex: 0 0 auto;
+  color: #94a197;
+  font-size: 10px;
+}
+.chat-history-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 180px;
+  padding: 20px;
+  color: #87968c;
+  text-align: center;
+}
+.chat-history-empty > span {
+  margin-bottom: 10px;
+  font-size: 30px;
+}
+.chat-history-empty strong {
+  color: #52675a;
+  font-size: 13px;
+}
+.chat-history-empty p {
+  margin: 7px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+@media (max-width: 520px) {
+  .chat-header {
+    gap: 9px;
+    padding: 11px 10px;
+  }
+  .chat-history-toggle {
+    min-width: 58px;
+    height: 36px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  .chat-history-panel {
+    width: min(330px, 88vw);
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+/* ホストアカウント：通常の紫テーマ */
+body.host-account-body .chat-history-toggle {
+  background: rgba(139,92,246,.10);
+  border-color: rgba(139,92,246,.24);
+  color: #7543c6;
+}
+body.host-account-body .chat-history-toggle:hover,
+body.host-account-body .chat-history-toggle.is-open {
+  background: rgba(139,92,246,.17);
+  border-color: rgba(139,92,246,.42);
+}
+body.host-account-body .chat-history-panel {
+  background: #fbf9ff;
+  border-left-color: #e5d9f8;
+}
+body.host-account-body .chat-history-panel-header strong,
+body.host-account-body .chat-history-item-copy strong {
+  color: #493365;
+}
+body.host-account-body .chat-history-new-button {
+  background: linear-gradient(135deg,#f1eaff,#e7dafa);
+  border-color: #d8c4f4;
+  color: #7043b4;
+}
+body.host-account-body .chat-history-item.is-current {
+  background: #f0e9fb;
+  border-color: #d9c6f4;
+}
+body.host-account-body .chat-history-item-icon {
+  background: #eee5fb;
+  color: #8a5bd0;
+}
+
+/* ダークモードは黒紫のパネルに切り替える */
+body.study-dark-mode .chat-history-toggle {
+  background: #211a2d !important;
+  color: #e4d5ff !important;
+  border-color: #49385f !important;
+}
+body.study-dark-mode .chat-history-panel {
+  background: #15121d !important;
+  border-left-color: #3a2d4d !important;
+  color: #eee8f8 !important;
+}
+body.study-dark-mode .chat-history-panel-header {
+  border-bottom-color: #3a2d4d !important;
+}
+body.study-dark-mode .chat-history-panel-header strong,
+body.study-dark-mode .chat-history-item-copy strong,
+body.study-dark-mode .chat-history-empty strong {
+  color: #f0eaff !important;
+}
+body.study-dark-mode .chat-history-panel-header span,
+body.study-dark-mode .chat-history-item-copy small,
+body.study-dark-mode .chat-history-item time,
+body.study-dark-mode .chat-history-empty p {
+  color: #aa9bbb !important;
+}
+body.study-dark-mode .chat-history-panel-header > button,
+body.study-dark-mode .chat-history-item-icon {
+  background: #292039 !important;
+  color: #d4bdff !important;
+}
+body.study-dark-mode .chat-history-new-button {
+  background: linear-gradient(135deg,#382454,#281b3b) !important;
+  border-color: #624783 !important;
+  color: #eadcff !important;
+}
+body.study-dark-mode .chat-history-item:hover,
+body.study-dark-mode .chat-history-item.is-current {
+  background: #241b32 !important;
+  border-color: #594276 !important;
+}
+body.study-dark-mode .chat-history-backdrop {
+  background: rgba(0,0,0,.58);
+}
+body.host-account-body.study-dark-mode .chat-history-toggle {
+  background: #211a2d !important;
+  color: #e4d5ff !important;
+  border-color: #624783 !important;
+}
+body.host-account-body.study-dark-mode .chat-history-panel {
+  background: #15121d !important;
+  border-left-color: #49385f !important;
+  box-shadow: -12px 0 36px rgba(0,0,0,.42) !important;
+}
+body.host-account-body.study-dark-mode .chat-history-new-button {
+  background: linear-gradient(135deg,#382454,#281b3b) !important;
+  color: #eadcff !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-history-panel,
+  .chat-history-backdrop,
+  .chat-history-toggle,
+  .chat-history-item {
+    transition: none !important;
+  }
+}
