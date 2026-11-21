@@ -119,6 +119,33 @@ async function prepareChatAttachment(file) {
 // 1. 共通ユーティリティ
 // ===================================
 
+const createChatSessionId = () => {
+  try {
+    return globalThis.crypto?.randomUUID?.() || `chat-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+  } catch {
+    return `chat-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+  }
+}
+
+const getChatSessionTitle = (messages = []) => {
+  const firstUserMessage = messages.find((message) => message.role === 'user')
+  const title = String(firstUserMessage?.text || '').replace(/\s+/g, ' ').trim()
+  return title ? (title.length > 34 ? `${title.slice(0, 34)}…` : title) : '新しいチャット'
+}
+
+const formatChatSessionDate = (value) => {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const now = new Date()
+  const sameDay = date.toDateString() === now.toDateString()
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  if (sameDay) return '今日'
+  if (date.toDateString() === yesterday.toDateString()) return '昨日'
+  return `${date.getMonth() + 1}/${date.getDate()}`
+}
+
 const normalizeText = (value) =>
   String(value ?? '')
     .normalize('NFKC')
@@ -977,6 +1004,9 @@ function ChatAI({
   const [messages, setMessages] = useState([
     initialMessage,
   ])
+  const [currentSessionId, setCurrentSessionId] = useState(() => createChatSessionId())
+  const [chatSessions, setChatSessions] = useState([])
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false)
 
   const messagesRef = useRef(messages)
   const historyLearningUserRef = useRef(null)
@@ -1076,44 +1106,86 @@ function ChatAI({
             return (roleOrder[a.role] ?? 2) - (roleOrder[b.role] ?? 2)
           })
 
-          const loadedMessages = orderedData
-            .map((item) => {
-              const message = {
-                id: item.id,
-                role:
-                  item.role === 'assistant'
-                    ? 'ai'
-                    : 'user',
-                text: item.content,
+          // session_id がある会話はそのIDで分離する。
+          // 旧データ（session_idなし）は45分以上の空白を境に会話を推定し、既存履歴も表示する。
+          const grouped = new Map()
+          let legacyGroup = null
+          let legacyLastTime = 0
+
+          orderedData.forEach((item) => {
+            const explicitSessionId = item.metadata?.session_id
+            const createdAt = item.created_at || new Date().toISOString()
+            const timestamp = new Date(createdAt).getTime() || Date.now()
+            let group
+
+            if (explicitSessionId) {
+              if (!grouped.has(explicitSessionId)) {
+                grouped.set(explicitSessionId, {
+                  id: explicitSessionId,
+                  messages: [],
+                  updatedAt: createdAt,
+                })
               }
-
-              if (
-                item.metadata?.type === 'questions' &&
-                Array.isArray(item.metadata.questions)
-              ) {
-                message.type = 'questions'
-                message.questions =
-                  item.metadata.questions
+              group = grouped.get(explicitSessionId)
+            } else {
+              if (!legacyGroup || timestamp - legacyLastTime > 45 * 60 * 1000) {
+                const legacyId = `legacy-${createdAt}-${item.id}`
+                legacyGroup = {
+                  id: legacyId,
+                  messages: [],
+                  updatedAt: createdAt,
+                }
+                grouped.set(legacyId, legacyGroup)
               }
+              group = legacyGroup
+              legacyLastTime = timestamp
+            }
 
-              return message
-            })
+            const message = {
+              id: item.id,
+              role: item.role === 'assistant' ? 'ai' : 'user',
+              text: item.content,
+              createdAt,
+            }
 
-          const lastQuestionMessage = [
-            ...loadedMessages,
-          ]
-            .reverse()
-            .find(
-              (message) =>
-                message.role === 'ai' &&
-                message.type === 'questions'
+            if (
+              item.metadata?.type === 'questions' &&
+              Array.isArray(item.metadata.questions)
+            ) {
+              message.type = 'questions'
+              message.questions = item.metadata.questions
+            }
+
+            group.messages.push(message)
+            group.updatedAt = createdAt
+          })
+
+          const loadedSessions = [...grouped.values()]
+            .map((session) => ({
+              ...session,
+              title: getChatSessionTitle(session.messages),
+            }))
+            .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+
+          setChatSessions(loadedSessions)
+          const latestSession = loadedSessions[0]
+
+          if (latestSession) {
+            setCurrentSessionId(latestSession.id)
+            setMessages(latestSession.messages)
+            const lastQuestionMessage = [...latestSession.messages].reverse().find(
+              (message) => message.role === 'ai' && message.type === 'questions'
             )
-
-          lastShownQuestionsRef.current =
-            lastQuestionMessage?.questions || []
-
-          setMessages(loadedMessages)
+            lastShownQuestionsRef.current = lastQuestionMessage?.questions || []
+          } else {
+            const newId = createChatSessionId()
+            setCurrentSessionId(newId)
+            setMessages([initialMessage])
+          }
         } else {
+          const newId = createChatSessionId()
+          setCurrentSessionId(newId)
+          setChatSessions([])
           setMessages([initialMessage])
         }
 
@@ -1140,6 +1212,46 @@ function ChatAI({
       isMounted = false
     }
   }, [userId])
+
+  const startNewChat = () => {
+    const nextId = createChatSessionId()
+    setCurrentSessionId(nextId)
+    setMessages([initialMessage])
+    setLatestAnsweredQuestion(null)
+    lastShownQuestionsRef.current = []
+    setIsHistoryOpen(false)
+  }
+
+  const openChatSession = (session) => {
+    if (!session) return
+    setCurrentSessionId(session.id)
+    setMessages(session.messages || [initialMessage])
+    const lastQuestionMessage = [...(session.messages || [])].reverse().find(
+      (message) => message.role === 'ai' && message.type === 'questions'
+    )
+    lastShownQuestionsRef.current = lastQuestionMessage?.questions || []
+    setLatestAnsweredQuestion(null)
+    setIsHistoryOpen(false)
+  }
+
+  // 現在の会話のタイトル・最終更新時刻を一覧へ反映する。
+  useEffect(() => {
+    if (!userId || isLoadingMessages || !currentSessionId) return
+    if (!messages.some((message) => message.role === 'user')) return
+
+    setChatSessions((previous) => {
+      const existing = previous.find((session) => session.id === currentSessionId)
+      const updated = {
+        id: currentSessionId,
+        title: getChatSessionTitle(messages),
+        messages,
+        updatedAt: new Date().toISOString(),
+      }
+      return [updated, ...previous.filter((session) => session.id !== currentSessionId)]
+        .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+        .slice(0, 100)
+    })
+  }, [messages, currentSessionId, userId, isLoadingMessages])
 
   // 読み込んだ本人の会話履歴を、アプリが利用可能な間に少しずつ個人学習へ反映する。
   // 履歴全文を共有せず、抽出した学習メモだけを本人のpersonal_knowledgeへ保存する。
@@ -2896,13 +3008,13 @@ function ChatAI({
               user_id: userId,
               role: 'user',
               content: userMessage.text,
-              metadata: null,
+              metadata: { session_id: currentSessionId },
             },
             {
               user_id: userId,
               role: 'assistant',
               content: responseMessage.text,
-              metadata: null,
+              metadata: { session_id: currentSessionId },
             },
           ])
 
@@ -4231,13 +4343,15 @@ function ChatAI({
       // 31. Supabaseに会話を保存
       // ===================================
 
-      const assistantMetadata =
-        responseMessage.type === 'questions'
+      const assistantMetadata = {
+        session_id: currentSessionId,
+        ...(responseMessage.type === 'questions'
           ? {
               type: 'questions',
               questions: responseMessage.questions,
             }
-          : null
+          : {}),
+      }
 
       const {
         data: savedMessages,
@@ -4249,7 +4363,7 @@ function ChatAI({
             user_id: userId,
             role: 'user',
             content: userMessage.text,
-            metadata: null,
+            metadata: { session_id: currentSessionId },
           },
           {
             user_id: userId,
@@ -4328,7 +4442,77 @@ function ChatAI({
             あなた専用の学習アシスタント
           </span>
         </div>
+
+        <button
+          type="button"
+          className={`chat-history-toggle${isHistoryOpen ? ' is-open' : ''}`}
+          onClick={() => setIsHistoryOpen((open) => !open)}
+          aria-label="チャット履歴を開く"
+          aria-expanded={isHistoryOpen}
+          aria-controls="studyai-chat-history-panel"
+          title="チャット履歴"
+        >
+          <span className="chat-history-toggle-icon" aria-hidden="true">☷</span>
+          <span>履歴</span>
+        </button>
       </header>
+
+      <button
+        type="button"
+        className={`chat-history-backdrop${isHistoryOpen ? ' is-visible' : ''}`}
+        onClick={() => setIsHistoryOpen(false)}
+        aria-label="チャット履歴を閉じる"
+        tabIndex={isHistoryOpen ? 0 : -1}
+      />
+
+      <aside
+        id="studyai-chat-history-panel"
+        className={`chat-history-panel${isHistoryOpen ? ' is-open' : ''}`}
+        aria-hidden={!isHistoryOpen}
+      >
+        <div className="chat-history-panel-header">
+          <div>
+            <strong>チャット履歴</strong>
+            <span>過去の会話に戻れます</span>
+          </div>
+          <button type="button" onClick={() => setIsHistoryOpen(false)} aria-label="閉じる">×</button>
+        </div>
+
+        <button
+          type="button"
+          className="chat-history-new-button"
+          onClick={startNewChat}
+        >
+          <span aria-hidden="true">＋</span>
+          新しいチャット
+        </button>
+
+        <div className="chat-history-list">
+          {chatSessions.length === 0 ? (
+            <div className="chat-history-empty">
+              <span aria-hidden="true">💬</span>
+              <strong>まだ履歴はありません</strong>
+              <p>会話を始めると、ここに保存されます。</p>
+            </div>
+          ) : (
+            chatSessions.map((session) => (
+              <button
+                type="button"
+                key={session.id}
+                className={`chat-history-item${session.id === currentSessionId ? ' is-current' : ''}`}
+                onClick={() => openChatSession(session)}
+              >
+                <span className="chat-history-item-icon" aria-hidden="true">◌</span>
+                <span className="chat-history-item-copy">
+                  <strong>{session.title || '新しいチャット'}</strong>
+                  <small>{session.messages?.filter((item) => item.role === 'user').length || 0}件のメッセージ</small>
+                </span>
+                <time>{formatChatSessionDate(session.updatedAt)}</time>
+              </button>
+            ))
+          )}
+        </div>
+      </aside>
 
       <section ref={chatMessagesRef} className="chat-messages">
         {isLoadingMessages && (
