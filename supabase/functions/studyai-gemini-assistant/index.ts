@@ -190,6 +190,7 @@ async function trackedGeminiRequest(args: {
   }
 
   // Geminiが利用できない場合の第1予備AI。画像/PDFは非対応経路へ送らない。
+  cloudflareFallback: {
   const cloudflareApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
   const cloudflareAccountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
   const cloudflareModel = Deno.env.get("CLOUDFLARE_MODEL") || "@cf/zai-org/glm-4.7-flash";
@@ -210,7 +211,11 @@ async function trackedGeminiRequest(args: {
       console.error("Cloudflare usage reservation failed:", reserveError.message);
       return { blocked: true, quota: { reason: "usage_manager_unavailable" } };
     }
-    if (!reservation?.allowed) return { blocked: true, quota: reservation };
+    if (!reservation?.allowed) {
+      // Cloudflareの利用枠だけが上限の場合は、第2予備のGroqへ進む。
+      lastErrorCode = "CLOUDFLARE_QUOTA_LIMIT";
+      break cloudflareFallback;
+    }
 
     const requestId = reservation.request_id;
     const controller = new AbortController();
@@ -354,6 +359,7 @@ async function trackedGeminiRequest(args: {
     lastErrorCode = "CLOUDFLARE_KEY_OR_ACCOUNT_MISSING";
   } else if (hasUnsupportedGroqInput) {
     lastErrorCode = "CLOUDFLARE_UNSUPPORTED_INPUT";
+  }
   }
 
   // GeminiとCloudflareが利用できない場合のみ、テキスト入力をGroqへ切り替える。
