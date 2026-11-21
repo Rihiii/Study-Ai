@@ -5299,3 +5299,32 @@ body:not(.host-account-body) .bottom-nav:not(.ai-dark-nav) .nav-item.active {
   border-radius: 0 !important;
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
 }
+
+
+/* 2026-11-21 FIX: 固定入力欄の背後に隠れていたショートカットを復元。
+   入力欄は画面最下端のまま、チャットの通常フローに入力欄ぶんの退避領域を確保する。 */
+.app.ai-page .chat-page {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+  box-sizing: border-box !important;
+}
+.app.ai-page .chat-quick-section {
+  position: relative !important;
+  z-index: 2 !important;
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+  max-height: none !important;
+  min-height: 42px !important;
+  overflow: visible !important;
+  opacity: 1 !important;
+  transform: none !important;
+  margin-bottom: 0 !important;
+}
+.app.ai-page .chat-quick-actions {
+  max-height: 90px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+.app.ai-page .chat-quick-actions.is-hidden {
+  max-height: 0 !important;
+  overflow: hidden !important;
+}
