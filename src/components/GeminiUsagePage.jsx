@@ -348,6 +348,100 @@ function GeminiUsagePageContent({ onBack }) {
         .gemini-groq-test-result.error { background:#fff3f1; border:1px solid #f2d6d1; color:#9d4138; }
         .gemini-groq-test-answer { display:block; margin-top:7px; white-space:pre-wrap; font-weight:700; }
         @media (max-width:360px) { .gemini-usage-grid { grid-template-columns:1fr; } .gemini-usage-meter-foot { flex-direction:column; gap:3px; } }
+
+        /* API管理画面：白いカードを残さず、ホスト専用の紫系パネルに統一 */
+        .gemini-usage-page {
+          background: #eee7f8 !important;
+          color: #382653 !important;
+        }
+        .gemini-usage-page .gemini-usage-heading {
+          background: linear-gradient(135deg,#e2d5f4,#eee6fa) !important;
+          border-color: #cdb9e8 !important;
+        }
+        .gemini-usage-page .gemini-usage-heading h2,
+        .gemini-usage-page .gemini-usage-section h3,
+        .gemini-usage-page .gemini-groq-test h3 {
+          color: #573681 !important;
+        }
+        .gemini-usage-page .gemini-usage-heading p,
+        .gemini-usage-page .gemini-usage-note {
+          color: #76628f !important;
+        }
+        .gemini-usage-page .gemini-usage-state,
+        .gemini-usage-page .gemini-usage-section,
+        .gemini-usage-page .gemini-groq-test,
+        .gemini-usage-page .gemini-usage-stat {
+          background: #e9e0f5 !important;
+          border-color: #d2c2e8 !important;
+          color: #493263 !important;
+          box-shadow: 0 3px 12px rgba(83,54,129,.06) !important;
+        }
+        .gemini-usage-page .gemini-usage-provider-card,
+        .gemini-usage-page .gemini-provider-status-item,
+        .gemini-usage-page .gemini-groq-test-result {
+          background: #ded1ef !important;
+          border-color: #c9b5e4 !important;
+          color: #493263 !important;
+        }
+        .gemini-usage-page .gemini-usage-stat span,
+        .gemini-usage-page .gemini-usage-stat small,
+        .gemini-usage-page .gemini-usage-provider-card-grid span,
+        .gemini-usage-page .gemini-provider-status-item span,
+        .gemini-usage-page .gemini-groq-test p,
+        .gemini-usage-page .gemini-usage-event small {
+          color: #76628f !important;
+        }
+        .gemini-usage-page .gemini-usage-stat strong,
+        .gemini-usage-page .gemini-usage-provider-card-grid strong,
+        .gemini-usage-page .gemini-usage-provider-card-head,
+        .gemini-usage-page .gemini-usage-feature b,
+        .gemini-usage-page .gemini-usage-meter-head,
+        .gemini-usage-page .gemini-usage-meter-head b {
+          color: #573681 !important;
+        }
+        .gemini-usage-page .gemini-usage-feature,
+        .gemini-usage-page .gemini-usage-event {
+          border-color: #d2c2e8 !important;
+          color: #493263 !important;
+        }
+        .gemini-usage-page .gemini-usage-track {
+          background: #d8cbe9 !important;
+        }
+        .gemini-usage-page .gemini-usage-fill {
+          background: linear-gradient(90deg,#a987d4,#7045a5) !important;
+        }
+        .gemini-usage-page .gemini-provider-status-item strong {
+          color: #573681 !important;
+        }
+        .gemini-usage-page .gemini-usage-back {
+          background: #ded1ef !important;
+          color: #573681 !important;
+          border: 1px solid #c9b5e4 !important;
+        }
+        .gemini-usage-page .gemini-usage-refresh,
+        .gemini-usage-page .gemini-groq-test button {
+          background: linear-gradient(135deg,#8055b5,#633a98) !important;
+          color: #fff !important;
+        }
+        .gemini-usage-page .gemini-groq-test-result.success {
+          background: #e0e9df !important;
+          border-color: #b9d0b8 !important;
+          color: #315b3a !important;
+        }
+        .gemini-usage-page .gemini-groq-test-result.error,
+        .gemini-usage-page .gemini-usage-pill.error,
+        .gemini-usage-page .gemini-usage-pill.blocked {
+          background: #f1dddd !important;
+          border-color: #e4bcbc !important;
+          color: #963f4a !important;
+        }
+        .gemini-usage-page .gemini-usage-pill {
+          background: #ded1ef !important;
+          color: #573681 !important;
+        }
+        @media (max-width:360px) {
+          .gemini-usage-page .gemini-usage-grid { grid-template-columns:1fr; }
+        }
       `}</style>
 
       <section className="gemini-usage-heading">
