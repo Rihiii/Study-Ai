@@ -3488,9 +3488,31 @@ function ChatAI({
                 // 大問（セクション）ごとに小問をまとめ、定期テストと同じ階層で表示する。
                 const selectedQuestions = testResult.selected
                   .map((generatedQuestion) => {
-                    const catalogEntry = questionCatalog[Number(generatedQuestion.sourceIndex)]
-                    const original = catalogEntry ? subjectQuestions[Number(catalogEntry.index)] : null
-                    if (!original || !generatedQuestion.question || !generatedQuestion.answer) return null
+                    const rawSourceIndex = Number(generatedQuestion?.sourceIndex)
+                    if (!generatedQuestion?.question || !generatedQuestion?.answer) return null
+
+                    // AIが返すsourceIndexが「絞り込み後の配列位置」でも
+                    // 「保存済み問題の元index」でも対応できるように解決する。
+                    const catalogEntry =
+                      (Number.isInteger(rawSourceIndex) ? questionCatalog[rawSourceIndex] : null) ||
+                      questionCatalog.find((entry) => Number(entry.index) === rawSourceIndex) ||
+                      null
+                    const originalIndex = Number(catalogEntry?.index)
+                    const original =
+                      (Number.isInteger(originalIndex) ? subjectQuestions[originalIndex] : null) ||
+                      (catalogEntry ? subjectQuestions.find((item) =>
+                        String(item.cloudId ?? item.id ?? item.question ?? '') ===
+                        String(catalogEntry.question || '')
+                      ) : null) ||
+                      catalogEntry
+                    if (!original) {
+                      console.warn('AI確認テストの出典問題を解決できませんでした:', {
+                        sourceIndex: generatedQuestion?.sourceIndex,
+                        catalogLength: questionCatalog.length,
+                        savedQuestionCount: subjectQuestions.length,
+                      })
+                      return null
+                    }
                     return {
                       ...original,
                       // 保存済み問題の文章を再利用せず、AIが新規作成した問題・正答・解説で上書きする。
