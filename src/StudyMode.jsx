@@ -120,18 +120,19 @@ function getAnswerCorrectness(question, answer) {
 }
 
 function StudyDonutChart({ title, description, segments, total, centerLabel }) {
-  const circumference = 2 * Math.PI * 43
   const segmentTotal = segments.reduce((sum, segment) => sum + segment.value, 0)
-  let offset = 0
-
-  const chartSegments = segments.map((segment) => {
-    const length = segmentTotal > 0
-      ? circumference * (segment.value / segmentTotal)
-      : 0
-    const current = { ...segment, length, offset }
-    offset += length
-    return current
-  })
+  let accumulated = 0
+  const gradientStops = segments
+    .filter((segment) => segment.value > 0 && segmentTotal > 0)
+    .map((segment) => {
+      const start = (accumulated / segmentTotal) * 100
+      accumulated += segment.value
+      const end = (accumulated / segmentTotal) * 100
+      return `${segment.color} ${start}% ${end}%`
+    })
+  const ringBackground = gradientStops.length > 0
+    ? `conic-gradient(${gradientStops.join(', ')})`
+    : '#edf3ee'
 
   return (
     <section className="study-donut-card">
@@ -146,40 +147,15 @@ function StudyDonutChart({ title, description, segments, total, centerLabel }) {
           role="img"
           aria-label={`${title}: ${segments.map((segment) => `${segment.label} ${segment.value}件`).join('、')}`}
         >
-          <svg viewBox="0 0 120 120" aria-hidden="true">
-            <circle
-              className="study-donut-track"
-              cx="60"
-              cy="60"
-              r="43"
-              fill="none"
-              strokeWidth="13"
-            />
-            <g transform="rotate(-90 60 60)">
-              {chartSegments.map((segment, index) => segment.length > 0 && (
-                <circle
-                  key={segment.label}
-                  className="study-donut-segment"
-                  cx="60"
-                  cy="60"
-                  r="43"
-                  fill="none"
-                  stroke={segment.color}
-                  strokeWidth="13"
-                  strokeLinecap="butt"
-                  strokeDasharray={`${segment.length} ${circumference}`}
-                  strokeDashoffset={-segment.offset}
-                  style={{
-                    '--study-donut-length': `${segment.length} ${circumference}`,
-                    '--study-donut-delay': `${index * 110}ms`,
-                  }}
-                />
-              ))}
-            </g>
-          </svg>
-          <div className="study-donut-center">
-            <strong>{total}</strong>
-            <span>{centerLabel}</span>
+          <div
+            className="study-donut-ring"
+            style={{ background: ringBackground }}
+            aria-hidden="true"
+          >
+            <div className="study-donut-center">
+              <strong>{total}</strong>
+              <span>{centerLabel}</span>
+            </div>
           </div>
         </div>
 
