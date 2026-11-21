@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { supabase } from './supabase'
 import './StudyMode.css'
 import { gradeExplanationAnswer } from './ai/explanationGrader'
@@ -604,8 +604,9 @@ function StudyMode({
 
   const currentQuestion = studyQuestions[currentIndex]
 
-  // 現在の出題内容をアプリ全体へ共有し、AIアシスタントから参照できるようにする。
-  useEffect(() => {
+  // 現在の出題内容を画面遷移より先にアプリ全体へ共有する。
+  // useLayoutEffectにして、AIチャットへ移動した直後でもcurrent問題がnullにならないようにする。
+  useLayoutEffect(() => {
     if (!onCurrentQuestionChange) return
     onCurrentQuestionChange(currentQuestion ? {
       id: String(currentQuestion.cloudId || currentQuestion.id || ''),
