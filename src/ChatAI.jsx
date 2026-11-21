@@ -3453,12 +3453,22 @@ function ChatAI({
       const normalizedStudyRequest = String(message || '')
         .replace(/[！!？?、。,.\s]/g, '')
         .toLowerCase()
+      const isCloudflareStudyShortcutRequest =
+        /暗記モードで解いている問題|現在解いている問題|今解いている問題/.test(normalizedStudyRequest) &&
+        /解説|説明|詳しく/.test(normalizedStudyRequest)
       const mayReferToStudyQuestion =
-        (hasActiveStudyQuestion || hasLastAnsweredStudyQuestion) &&
-        /解説|説明|なぜ|どうして|理由|答え|正解|ヒント|今解いた|さっき解いた|答え合わせ/.test(normalizedStudyRequest)
+        isCloudflareStudyShortcutRequest ||
+        ((hasActiveStudyQuestion || hasLastAnsweredStudyQuestion) &&
+          /解説|説明|なぜ|どうして|理由|答え|正解|ヒント|今解いた|さっき解いた|答え合わせ/.test(normalizedStudyRequest))
 
       let studyQuestionRoute = null
       if (mayReferToStudyQuestion) {
+        if (isCloudflareStudyShortcutRequest) {
+          await showThinking(
+            'Cloudflare AIが解説する問題を判断しています…',
+            'StudyAI → Cloudflare Workers AI → 学習問題ルーター'
+          )
+        }
         try {
           const { data: routeResult, error: routeError } = await supabase.functions.invoke(
             'studyai-gemini-assistant',
@@ -3497,7 +3507,12 @@ function ChatAI({
         studyQuestionRoute !== null &&
         /ヒント/.test(normalizedStudyRequest)
 
-      if (selectedStudyQuestion && (wantsExplanation || wantsStudyHint)) {
+      if (isCloudflareStudyShortcutRequest && !selectedStudyQuestion) {
+        responseMessage = {
+          role: 'ai',
+          text: 'Cloudflare AIに解説する問題の判定を依頼したけれど、現在の暗記モードの問題データを受け取れなかったよ。暗記モードで問題を表示したまま、もう一度試してね。',
+        }
+      } else if (selectedStudyQuestion && (wantsExplanation || wantsStudyHint)) {
         await showThinking(
           wantsExplanation
             ? (studyQuestionRoute === 'last_answered'
@@ -4136,10 +4151,13 @@ function ChatAI({
       // ===================================
 
       else if (
-        isLatestAnsweredRequest ||
+        !isCloudflareStudyShortcutRequest &&
         (
-          isExplanationRequest &&
-          isCurrentQuestionRequest
+          isLatestAnsweredRequest ||
+          (
+            isExplanationRequest &&
+            isCurrentQuestionRequest
+          )
         )
       ) {
         await showThinking(
