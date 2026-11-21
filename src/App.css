@@ -6484,3 +6484,79 @@ html body.study-dark-mode #root .app .study-page textarea {
   color: #edf2ef !important;
   border-color: #3a4940 !important;
 }
+
+
+/* =========================================================
+   苦手問題ページ：一回間違い・復習カード内の白いパーツを暗色化
+========================================================= */
+html body.study-dark-mode #root .app .weak-page {
+  background: #050607 !important;
+  color: #edf2ef !important;
+  color-scheme: dark;
+}
+html body.study-dark-mode #root .app .weak-page .welcome-card,
+html body.study-dark-mode #root .app .weak-page .stat-card,
+html body.study-dark-mode #root .app .weak-page .weak-question-card,
+html body.study-dark-mode #root .app .weak-page .weak-empty {
+  background: #111619 !important;
+  color: #edf2ef !important;
+  border: 1px solid #303d36 !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.25) !important;
+}
+html body.study-dark-mode #root .app .weak-page .welcome-card {
+  background: linear-gradient(135deg, #172a20, #1c3528) !important;
+  border-color: #34483b !important;
+}
+html body.study-dark-mode #root .app .weak-page .welcome-card *,
+html body.study-dark-mode #root .app .weak-page .stat-card *,
+html body.study-dark-mode #root .app .weak-page .section-heading *,
+html body.study-dark-mode #root .app .weak-page .weak-question-card h3,
+html body.study-dark-mode #root .app .weak-page .weak-learning-info strong,
+html body.study-dark-mode #root .app .weak-page .weak-progress-heading > span,
+html body.study-dark-mode #root .app .weak-page .weak-score-text,
+html body.study-dark-mode #root .app .weak-page .weak-empty h3 {
+  color: #e8f1eb !important;
+}
+html body.study-dark-mode #root .app .weak-page .weak-count {
+  background: #3a2422 !important;
+  color: #ffb9a9 !important;
+  border: 1px solid #67403a !important;
+}
+html body.study-dark-mode #root .app .weak-page .weak-number,
+html body.study-dark-mode #root .app .weak-page .weak-category,
+html body.study-dark-mode #root .app .weak-page .weak-empty p,
+html body.study-dark-mode #root .app .weak-page .weak-learning-info span {
+  color: #a8b9ad !important;
+}
+html body.study-dark-mode #root .app .weak-page .weak-category {
+  background: #1b2a21 !important;
+  border: 1px solid #35483c !important;
+}
+html body.study-dark-mode #root .app .weak-page .weak-progress-info,
+html body.study-dark-mode #root .app .weak-page .weak-learning-info {
+  background: #19221d !important;
+  border: 1px solid #35443a !important;
+  color: #dce9e0 !important;
+}
+html body.study-dark-mode #root .app .weak-page .weak-progress-bar {
+  background: #29352e !important;
+}
+html body.study-dark-mode #root .app .weak-page .weak-progress-fill {
+  background: linear-gradient(90deg, #238653, #55bd80) !important;
+}
+html body.study-dark-mode #root .app .weak-page .weak-manual-label {
+  background: #202d25 !important;
+  color: #b9e8c7 !important;
+  border: 1px solid #3b5143 !important;
+}
+html body.study-dark-mode #root .app .weak-page .weak-level-high,
+html body.study-dark-mode #root .app .weak-page .weak-level-medium,
+html body.study-dark-mode #root .app .weak-page .weak-level-low,
+html body.study-dark-mode #root .app .weak-page .weak-level-cleared {
+  color: #b9e8c7 !important;
+}
+html body.study-dark-mode #root .app .weak-page .menu-card {
+  background: #111619 !important;
+  color: #e8f1eb !important;
+  border-color: #303d36 !important;
+}
