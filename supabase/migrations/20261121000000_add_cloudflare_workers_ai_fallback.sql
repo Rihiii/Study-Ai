@@ -9,6 +9,11 @@ begin
   select pg_get_functiondef('public.get_gemini_usage_summary()'::regprocedure)
     into v_definition;
 
+  -- Idempotent: direct deployment may have already applied this function update.
+  if position('cloudflare:%' in v_definition) > 0 then
+    return;
+  end if;
+
   v_original := 'case when lower(model) like ''groq:%'' then ''groq'' else ''gemini'' end';
   if position(v_original in v_definition) = 0 then
     raise exception 'Expected provider grouping expression was not found in get_gemini_usage_summary()';
