@@ -56,6 +56,38 @@ export default function CapabilityDevelopmentCenter({
   const [skillGenerationNotice, setSkillGenerationNotice] = useState('')
   const [experimentDatasetText, setExperimentDatasetText] = useState(() => JSON.stringify(DEFAULT_INTENT_BENCHMARK_DATA, null, 2))
   const [experimentRunningId, setExperimentRunningId] = useState('')
+  const [neuronBudget, setNeuronBudget] = useState(null)
+  const [neuronBudgetError, setNeuronBudgetError] = useState('')
+
+  const refreshNeuronBudget = useCallback(async () => {
+    const { data, error } = await supabase.rpc('get_cloudflare_neuron_usage_summary')
+    if (error) {
+      setNeuronBudgetError(error.message || 'Neurons使用量を取得できませんでした。')
+      return
+    }
+    setNeuronBudgetError('')
+    setNeuronBudget(data && typeof data === 'object' ? data : null)
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      const { data, error } = await supabase.rpc('get_cloudflare_neuron_usage_summary')
+      if (cancelled) return
+      if (error) {
+        setNeuronBudgetError(error.message || 'Neurons使用量を取得できませんでした。')
+        return
+      }
+      setNeuronBudgetError('')
+      setNeuronBudget(data && typeof data === 'object' ? data : null)
+    }
+    load()
+    const timer = window.setInterval(load, 30000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [userId])
 
   useEffect(() => {
     let cancelled = false
@@ -122,6 +154,7 @@ export default function CapabilityDevelopmentCenter({
       setSkillProposalError(error.message || 'スキルの生成・検証に失敗しました。')
     } finally {
       setSkillGenerationLoading(false)
+      refreshNeuronBudget()
     }
   }
 
@@ -170,6 +203,7 @@ export default function CapabilityDevelopmentCenter({
       setMentorError(error.message || 'Cloudflare AIへの相談に失敗しました。')
     } finally {
       setMentorLoading(false)
+      refreshNeuronBudget()
     }
   }
 
@@ -185,6 +219,7 @@ export default function CapabilityDevelopmentCenter({
       setMentorError(error.message || 'StudyAIの自動反論に失敗しました。')
     } finally {
       setChallengingLessonId('')
+      refreshNeuronBudget()
     }
   }
 
@@ -199,6 +234,7 @@ export default function CapabilityDevelopmentCenter({
       setMentorError(error.message || '改善計画の生成に失敗しました。')
     } finally {
       setPlanningLessonId('')
+      refreshNeuronBudget()
     }
   }
 
@@ -342,6 +378,44 @@ export default function CapabilityDevelopmentCenter({
       </header>
 
       <section style={{ margin: '16px 0', padding: '16px', border: '1px solid #cfe8d8', borderRadius: '16px', background: 'rgba(238, 250, 242, 0.7)' }}>
+        <div
+          className="capability-center-neuron-budget"
+          style={{ marginBottom: 14, padding: 13, border: '1px solid #b9d9c5', borderRadius: 13, background: 'rgba(255,255,255,0.72)', color: '#24543a' }}
+          role="status"
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <strong>⚡ 自動進化 Neurons 使用量</strong>
+            <strong style={{ color: neuronBudget?.self_development_paused ? '#b42318' : '#16834b' }}>
+              {neuronBudget?.self_development_paused ? '自動進化 停止中' : '自動進化 利用可能'}
+            </strong>
+          </div>
+          {neuronBudgetError ? (
+            <p style={{ margin: '8px 0 0', fontSize: 12 }}>使用量を取得できません：{neuronBudgetError} サーバー側の上限判定は継続します。</p>
+          ) : neuronBudget ? (
+            <>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 9, fontSize: 12, flexWrap: 'wrap' }}>
+                <span>実測消費：{Number(neuronBudget.self_development_today_neurons || 0).toLocaleString('ja-JP', { maximumFractionDigits: 2 })} Neurons</span>
+                <b>残量：{Number(neuronBudget.self_development_remaining_neurons || 0).toLocaleString('ja-JP', { maximumFractionDigits: 2 })} / 5,000</b>
+              </div>
+              <div style={{ height: 9, marginTop: 7, borderRadius: 99, overflow: 'hidden', background: 'rgba(60,100,75,0.16)' }}>
+                <div style={{ height: '100%', width: `${Math.min(100, Number(neuronBudget.self_development_usage_percent || 0))}%`, borderRadius: 99, background: neuronBudget.self_development_paused ? '#c65b50' : 'linear-gradient(90deg,#37a66b,#187849)', transition: 'width .3s ease' }} />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 5, fontSize: 11, flexWrap: 'wrap' }}>
+                <span>使用率：{Number(neuronBudget.self_development_usage_percent || 0).toLocaleString('ja-JP')}%</span>
+                <span>予約中（推定）：{Number(neuronBudget.self_development_reserved_neurons || 0).toLocaleString('ja-JP', { maximumFractionDigits: 2 })} Neurons</span>
+              </div>
+              {neuronBudget.self_development_pause_reason === 'usage_unverified' && (
+                <p style={{ margin: '8px 0 0', fontSize: 12 }}>CloudflareからNeurons実測値を確認できなかった処理があるため、安全のため本日の自動進化を停止しています。</p>
+              )}
+              <p style={{ margin: '8px 0 0', fontSize: 11 }}>
+                毎日午前9:00（日本時間）にリセット・自動再開予定：
+                {neuronBudget.self_development_reset_at ? new Date(neuronBudget.self_development_reset_at).toLocaleString('ja-JP') : '取得中'}
+              </p>
+            </>
+          ) : (
+            <p style={{ margin: '8px 0 0', fontSize: 12 }}>Cloudflareの使用量を読み込んでいます...</p>
+          )}
+        </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           <div>
             <strong>🤖 Cloudflare AIメンター｜教えを疑いながら成長する</strong>
@@ -357,7 +431,7 @@ export default function CapabilityDevelopmentCenter({
             <option value="evaluation">自己評価・検証</option>
             <option value="safety">安全性・信頼性</option>
           </select>
-          <button type="button" onClick={requestMentorLesson} disabled={mentorLoading} className="capability-center-primary">
+          <button type="button" onClick={requestMentorLesson} disabled={mentorLoading || Boolean(neuronBudget?.self_development_paused)} className="capability-center-primary">
             {mentorLoading ? 'Cloudflare AIが分析・指導中...' : 'Cloudflare AIに新しい教えを求める'}
           </button>
         </div>
@@ -375,9 +449,9 @@ export default function CapabilityDevelopmentCenter({
               {Array.isArray(lesson.alternatives) && <><b>別の考え方</b><ul>{lesson.alternatives.map((v, i) => <li key={i}>{v}</li>)}</ul></>}
               {Array.isArray(lesson.counterarguments) && <><b>StudyAIが疑うべき点</b><ul>{lesson.counterarguments.map((v, i) => <li key={i}>{v}</li>)}</ul></>}
               {Array.isArray(lesson.experiments) && <><b>検証実験</b>{lesson.experiments.map((v, i) => <p key={i} style={{ margin: '6px 0' }}>仮説：{v.hypothesis}<br />方法：{v.method}<br />指標：{v.metric}<br />採用条件：{v.success_criteria}</p>)}</>}
-              <button type="button" onClick={() => runAutomaticChallenge(item)} disabled={Boolean(challengingLessonId)} style={{ marginTop: 8 }}>{challengingLessonId === item.id ? 'StudyAIが反論を検証中...' : 'StudyAIに自動反論・返信を作らせる'}</button>
+              <button type="button" onClick={() => runAutomaticChallenge(item)} disabled={Boolean(challengingLessonId) || Boolean(neuronBudget?.self_development_paused)} style={{ marginTop: 8 }}>{challengingLessonId === item.id ? 'StudyAIが反論を検証中...' : 'StudyAIに自動反論・返信を作らせる'}</button>
 
-              <button type="button" onClick={() => runImprovementPlan(item)} disabled={Boolean(planningLessonId) || !item.outcome?.automatedChallenge} style={{ margin: '8px 6px 0 0' }}>{planningLessonId === item.id ? '反論を踏まえて改善計画を作成中...' : '反論から改善計画を自動生成'}</button>
+              <button type="button" onClick={() => runImprovementPlan(item)} disabled={Boolean(planningLessonId) || !item.outcome?.automatedChallenge || Boolean(neuronBudget?.self_development_paused)} style={{ margin: '8px 6px 0 0' }}>{planningLessonId === item.id ? '反論を踏まえて改善計画を作成中...' : '反論から改善計画を自動生成'}</button>
               {item.outcome?.improvementPlan && (
                 <section style={{ marginTop: 12, padding: 12, borderRadius: 10, background: '#f2faf4', border: '1px solid #cfe8d8' }}>
                   <strong>🧭 {item.outcome.improvementPlan.title}</strong>
@@ -443,7 +517,7 @@ export default function CapabilityDevelopmentCenter({
             <strong>🧬 新しい能力を自動開発</strong>
             <p style={{ margin: '5px 0', fontSize: 12, color: '#64756b' }}>Cloudflare AIが狭い用途のスキル案と肯定・否定テストを生成し、Supabase側の独立テストで検証します。合格しても自動採用はしません。</p>
           </div>
-          <button type="button" className="capability-center-primary" onClick={generateSkillFromDiagnostics} disabled={skillGenerationLoading}>
+          <button type="button" className="capability-center-primary" onClick={generateSkillFromDiagnostics} disabled={skillGenerationLoading || Boolean(neuronBudget?.self_development_paused)}>
             {skillGenerationLoading ? 'スキルを設計・検証中...' : 'Cloudflare AIで新しい能力を開発する'}
           </button>
         </div>
