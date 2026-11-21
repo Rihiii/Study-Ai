@@ -6457,7 +6457,7 @@ html body.study-dark-mode #root .app .list-page .question-list-bulk-select butto
   color: #e5eee8 !important;
   border-color: #3a4940 !important;
 }
-html body.study-dark-mode #root .app .list-page .question-list-bulk-select button[style*="background"] {
+html body.study-dark-mode #root .app .list-page .question-list-bulk-select button[style*="background: rgb(220, 85, 85)"] {
   background: #702f36 !important;
   color: #fff !important;
   border-color: #88424a !important;
