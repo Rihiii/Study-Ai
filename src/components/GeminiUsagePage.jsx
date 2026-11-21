@@ -749,7 +749,7 @@ function GeminiUsagePageContent({ onBack }) {
                 <b>{number(provider.requests)}回（成功 {number(provider.success)} / 失敗 {number(provider.errors)} / 上限停止 {number(provider.blocked)}）</b>
               </div>
             ))}
-            <p className="gemini-usage-note">日次集計・リクエスト上限は日本時間の午前0:00に切り替わります。</p>
+            <p className="gemini-usage-note">日次集計は毎日午前9:00（日本時間）に切り替わります。Cloudflare側の利用制限の解除時刻とは異なる場合があります。</p>
           </section>
 
           <section className="gemini-usage-section">
@@ -785,7 +785,7 @@ function GeminiUsagePageContent({ onBack }) {
                   <article className="gemini-usage-stat">
                     <span>本日のNeurons消費量</span>
                     <strong>{neurons(neuronUsage.today_neurons)}</strong>
-                    <small>日本時間の午前0:00にリセット</small>
+                    <small>毎日午前9:00（日本時間）に集計を切り替え</small>
                   </article>
                   <article className="gemini-usage-stat">
                     <span>累計Neurons消費量</span>
