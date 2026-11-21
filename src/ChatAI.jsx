@@ -3494,8 +3494,11 @@ function ChatAI({
         }
       }
 
-      const selectedStudyQuestion =
-        studyQuestionRoute === 'last_answered'
+      // このショートカットは「現在の暗記モードの問題」を明示している。
+      // Cloudflareの返答が誤って last_answered でも、直前問題を解説対象にしない。
+      const selectedStudyQuestion = isCloudflareStudyShortcutRequest
+        ? (studyQuestionRoute === 'current' ? activeStudyQuestion : null)
+        : studyQuestionRoute === 'last_answered'
           ? lastAnsweredStudyQuestion
           : studyQuestionRoute === 'current'
             ? activeStudyQuestion
