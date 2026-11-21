@@ -811,7 +811,7 @@ function QuestionCard({
   return (
     <div className="ai-question-card">
       <div className="ai-question-number">
-        第{index + 1}問
+        {question.isPersonalizedTestQuestion ? `大問${index + 1}` : `第${index + 1}問`}
       </div>
 
       <div className="ai-question-category">
@@ -3472,6 +3472,7 @@ function ChatAI({
                     if (!original) return null
                     return {
                       ...original,
+                      isPersonalizedTestQuestion: true,
                       personalizedSelectionReason: String(selection.reason || '').slice(0, 220),
                     }
                   })
