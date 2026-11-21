@@ -167,7 +167,7 @@ export default function CapabilityDevelopmentCenter({
       })
       setMentorLessons((rows) => [saved, ...rows])
     } catch (error) {
-      setMentorError(error.message || 'Geminiへの相談に失敗しました。')
+      setMentorError(error.message || 'Cloudflare AIへの相談に失敗しました。')
     } finally {
       setMentorLoading(false)
     }
@@ -344,8 +344,8 @@ export default function CapabilityDevelopmentCenter({
       <section style={{ margin: '16px 0', padding: '16px', border: '1px solid #cfe8d8', borderRadius: '16px', background: 'rgba(238, 250, 242, 0.7)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           <div>
-            <strong>🤖 Geminiメンター｜教えを疑いながら成長する</strong>
-            <p style={{ margin: '6px 0', fontSize: 13 }}>Geminiの提案はすべて仮説。反証・代替案・実験方法も受け取り、採用後も見直せます。</p>
+            <strong>🤖 Cloudflare AIメンター｜教えを疑いながら成長する</strong>
+            <p style={{ margin: '6px 0', fontSize: 13 }}>Cloudflare AIの提案はすべて仮説。反証・代替案・実験方法も受け取り、採用後も見直せます。</p>
           </div>
           <select value={mentorDomain} onChange={(event) => setMentorDomain(event.target.value)} aria-label="相談する領域" style={{ padding: 9, borderRadius: 9 }}>
             <option value="overall">全面的に教わる</option>
@@ -358,7 +358,7 @@ export default function CapabilityDevelopmentCenter({
             <option value="safety">安全性・信頼性</option>
           </select>
           <button type="button" onClick={requestMentorLesson} disabled={mentorLoading} className="capability-center-primary">
-            {mentorLoading ? 'Geminiが分析・指導中...' : 'Geminiに新しい教えを求める'}
+            {mentorLoading ? 'Cloudflare AIが分析・指導中...' : 'Cloudflare AIに新しい教えを求める'}
           </button>
         </div>
         {mentorError && <p role="alert" style={{ color: '#b42318' }}>{mentorError}</p>}
@@ -433,7 +433,7 @@ export default function CapabilityDevelopmentCenter({
               <small>根拠の強さ：{lesson.evidence_level || '不明'} ・ 教えは固定ルールではありません。</small>
             </article>
           })}
-          {mentorLessons.length === 0 && <p style={{ fontSize: 13 }}>まだGeminiからの教えはありません。上のボタンから最初の指導を受けられます。</p>}
+          {mentorLessons.length === 0 && <p style={{ fontSize: 13 }}>まだCloudflare AIからの教えはありません。上のボタンから最初の指導を受けられます。</p>}
         </div>
       </section>
 
