@@ -93,6 +93,7 @@ function GeminiUsagePageContent({ onBack }) {
   const [cloudflareTestRunning, setCloudflareTestRunning] = useState(false)
   const [cloudflareTestResult, setCloudflareTestResult] = useState(null)
   const [providerStatus, setProviderStatus] = useState(null)
+  const [providerStatusChecked, setProviderStatusChecked] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -100,20 +101,24 @@ function GeminiUsagePageContent({ onBack }) {
       setLoading(true)
       setError('')
       try {
+        // Supabaseの戻り値はPromise風オブジェクトの場合があるため、
+        // .catch()を直接つなげず、async関数内のtry/catchで統一する。
+        const safeRequest = async (request) => {
+          try {
+            return await request()
+          } catch (requestError) {
+            return { data: null, error: requestError }
+          }
+        }
         const [summaryResult, statusResult] = await Promise.all([
-          supabase.rpc('get_gemini_usage_summary').catch((requestError) => ({
-            data: null,
-            error: requestError,
-          })),
-          supabase.functions.invoke('studyai-gemini-assistant', {
+          safeRequest(() => supabase.rpc('get_gemini_usage_summary')),
+          safeRequest(() => supabase.functions.invoke('studyai-gemini-assistant', {
             body: { mode: 'provider_status' },
-          }).catch((requestError) => ({
-            data: null,
-            error: requestError,
           })),
         ])
         if (cancelled) return
 
+        setProviderStatusChecked(true)
         if (!statusResult.error && statusResult.data?.success) {
           setProviderStatus(statusResult.data.providers || null)
         } else {
@@ -131,6 +136,7 @@ function GeminiUsagePageContent({ onBack }) {
         }
       } catch (loadError) {
         if (!cancelled) {
+          setProviderStatusChecked(true)
           console.error('StudyAI API使用量の読み込みエラー:', loadError)
           setError(loadError?.message || 'API管理データの読み込みに失敗しました。')
           setSummary(null)
@@ -284,7 +290,7 @@ function GeminiUsagePageContent({ onBack }) {
   return (
     <main className="main-content gemini-usage-page">
       <style>{`
-        .gemini-usage-page { padding-bottom: 110px; }
+        .gemini-usage-page { padding:18px 14px 110px; min-height:100vh; box-sizing:border-box; background:#f3effb !important; color:#35234f; border-radius:18px; }
         .gemini-usage-heading { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:22px; border-radius:20px; background:linear-gradient(135deg,#e8f6ee,#f5fbf7); border:1px solid #cfe9d8; margin-bottom:16px; }
         .gemini-usage-heading h2 { margin:5px 0; color:#185c3a; font-size:24px; }
         .gemini-usage-heading p { margin:0; color:#557264; font-size:13px; }
@@ -293,13 +299,13 @@ function GeminiUsagePageContent({ onBack }) {
         .gemini-usage-actions button { border:0; border-radius:12px; padding:11px 15px; font-weight:700; cursor:pointer; }
         .gemini-usage-back { background:#edf3ef; color:#345b46; }
         .gemini-usage-refresh { background:#218653; color:white; margin-left:auto; }
-        .gemini-usage-state { background:white; border:1px solid #e0ebe3; border-radius:16px; padding:20px; color:#52665a; }
+        .gemini-usage-state { background:#fbf9ff; border:1px solid #e4d9f5; border-radius:16px; padding:20px; color:#52665a; }
         .gemini-usage-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-bottom:15px; }
-        .gemini-usage-stat { background:white; border:1px solid #e0ebe3; border-radius:16px; padding:15px; min-width:0; }
+        .gemini-usage-stat { background:#fbf9ff; border:1px solid #e4d9f5; border-radius:16px; padding:15px; min-width:0; }
         .gemini-usage-stat span { display:block; color:#718078; font-size:12px; margin-bottom:7px; }
         .gemini-usage-stat strong { display:block; color:#1c6942; font-size:25px; line-height:1.2; overflow-wrap:anywhere; }
         .gemini-usage-stat small { color:#77877e; font-size:11px; }
-        .gemini-usage-section { background:white; border:1px solid #e0ebe3; border-radius:17px; padding:16px; margin:13px 0; }
+        .gemini-usage-section { background:#fbf9ff; border:1px solid #e4d9f5; border-radius:17px; padding:16px; margin:13px 0; }
         .gemini-usage-section h3 { margin:0 0 13px; color:#28583e; font-size:16px; }
         .gemini-usage-meter { margin:13px 0 17px; }
         .gemini-usage-meter-head,.gemini-usage-meter-foot { display:flex; justify-content:space-between; gap:10px; font-size:12px; }
@@ -308,7 +314,7 @@ function GeminiUsagePageContent({ onBack }) {
         .gemini-usage-track { height:10px; border-radius:99px; background:#edf2ee; overflow:hidden; }
         .gemini-usage-fill { height:100%; border-radius:99px; background:linear-gradient(90deg,#42a66b,#167a49); transition:width .25s ease; }
         .gemini-usage-meter-foot { color:#7a8980; font-size:10px; margin-top:6px; }
-        .gemini-usage-provider-card { border:1px solid #e5eee8; border-radius:14px; padding:13px; margin:10px 0; background:#fbfdfb; }
+        .gemini-usage-provider-card { border:1px solid #e6ddf3; border-radius:14px; padding:13px; margin:10px 0; background:#f5f0fc; }
         .gemini-usage-provider-card-head { display:flex; justify-content:space-between; gap:10px; align-items:center; color:#28583e; margin-bottom:10px; }
         .gemini-usage-provider-card-head b { font-size:15px; overflow-wrap:anywhere; }
         .gemini-usage-provider-card-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
@@ -323,7 +329,7 @@ function GeminiUsagePageContent({ onBack }) {
         .gemini-usage-event small { color:#78867e; }\n        .gemini-usage-event-provider { display:flex; align-items:center; gap:8px; margin:3px 0 5px; font-size:12px; color:#53645a; overflow-wrap:anywhere; }\n        .gemini-usage-provider { border-radius:99px; padding:3px 8px; font-size:10px; background:#eaf5ee; color:#237448; }\n        .gemini-usage-provider.groq { background:#f1edff; color:#6846a8; }\n        .gemini-usage-provider.gemini { background:#e8f3ff; color:#2868a7; }
         .gemini-usage-provider.cloudflare { background:#e8f7ef; color:#176b43; }
         .gemini-provider-status { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
-        .gemini-provider-status-item { border:1px solid #e1ebe4; border-radius:12px; padding:10px; background:#fff; min-width:0; }
+        .gemini-provider-status-item { border:1px solid #e4d9f5; border-radius:12px; padding:10px; background:#f7f2fd; min-width:0; }
         .gemini-provider-status-item strong { display:block; color:#315b43; font-size:12px; }
         .gemini-provider-status-item span { display:block; margin-top:5px; font-size:11px; color:#718078; }
         .gemini-provider-status-item .configured { color:#16834b; font-weight:700; }
@@ -332,7 +338,7 @@ function GeminiUsagePageContent({ onBack }) {
         .gemini-usage-pill { border-radius:99px; padding:3px 8px; background:#edf4ef; color:#39704e; font-weight:700; white-space:nowrap; }
         .gemini-usage-pill.error,.gemini-usage-pill.blocked { background:#fff0ed; color:#b84c3e; }
         .gemini-usage-note { color:#718078; font-size:11px; line-height:1.6; margin:10px 0 0; }
-        .gemini-groq-test { background:#fff; border:1px solid #d9e9df; border-radius:17px; padding:16px; margin:13px 0; }
+        .gemini-groq-test { background:#fbf9ff; border:1px solid #e4d9f5; border-radius:17px; padding:16px; margin:13px 0; }
         .gemini-groq-test h3 { margin:0 0 8px; color:#28583e; font-size:16px; }
         .gemini-groq-test p { margin:0 0 12px; color:#718078; font-size:12px; line-height:1.6; }
         .gemini-groq-test button { width:100%; border:0; border-radius:12px; padding:13px 16px; background:#218653; color:#fff; font-weight:700; cursor:pointer; }
@@ -373,11 +379,14 @@ function GeminiUsagePageContent({ onBack }) {
             <div className="gemini-provider-status-item" key={label}>
               <strong>{label}</strong>
               <span className={configured ? 'configured' : 'missing'}>
-                {providerStatus ? (configured ? '✓ Secret設定済み' : '未設定') : '状態を確認中'}
+                {providerStatus ? (configured ? '✓ Secret設定済み' : '未設定') : providerStatusChecked ? '接続状態を取得できません' : '状態を確認中'}
               </span>
             </div>
           ))}
         </div>
+        {!providerStatus && providerStatusChecked && (
+          <p className="gemini-usage-note">接続状態を取得できませんでした。更新ボタンでもう一度確認してください。</p>
+        )}
         {providerStatus?.cloudflare?.model && (
           <p className="gemini-usage-note">Cloudflareモデル：{providerStatus.cloudflare.model}</p>
         )}
