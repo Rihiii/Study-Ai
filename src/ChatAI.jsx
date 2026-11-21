@@ -3471,9 +3471,9 @@ function ChatAI({
         if (isCloudflareStudyShortcutRequest || isCloudflareLastAnsweredShortcutRequest) {
           await showThinking(
             isCloudflareLastAnsweredShortcutRequest
-              ? 'Cloudflare AIが直近に解いた問題を判断しています…'
-              : 'Cloudflare AIが現在表示中の問題を判断しています…',
-            'Cloudflare Workers AI が問題データを照合・判定中'
+              ? '🤖 Cloudflare AIが判断しています…（直近に解いた問題を特定中）'
+              : '🤖 Cloudflare AIが判断しています…（現在表示中の問題を特定中）',
+            'Cloudflare Workers AI → 学習問題の照合・判定中'
           )
         }
         try {
