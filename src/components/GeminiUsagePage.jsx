@@ -775,13 +775,13 @@ function GeminiUsagePageContent({ onBack }) {
                   <article className="gemini-usage-provider-card" key={provider.provider}>
                     <div className="gemini-usage-provider-card-head">
                       <strong>{label}</strong>
-                      <b>{neurons(neuronUsage?.today_neurons)} Neurons</b>
+                      <b>{neurons(neuronUsage?.today_neurons)} ニューロン</b>
                     </div>
                     <div className="gemini-usage-provider-card-grid">
-                      <span>本日の消費量<strong>{neurons(neuronUsage?.today_neurons)} Neurons</strong></span>
-                      <span>累計消費量<strong>{neurons(neuronUsage?.total_neurons)} Neurons</strong></span>
+                      <span>本日の消費量<strong>{neurons(neuronUsage?.today_neurons)} ニューロン</strong></span>
+                      <span>累計消費量<strong>{neurons(neuronUsage?.total_neurons)} ニューロン</strong></span>
                       <span>本日のリクエスト<strong>{number(provider.requests)} 回</strong></span>
-                      <span>使用単位<strong>Neurons</strong></span>
+                      <span>使用単位<strong>ニューロン</strong></span>
                     </div>
                   </article>
                 )
@@ -801,40 +801,40 @@ function GeminiUsagePageContent({ onBack }) {
                 </article>
               )
             })}
-            <p className="gemini-usage-note">Gemini・Groqはtokens、Cloudflare Workers AIはCloudflareが返す実測Neuronsで表示します。Neuronsはトークン数とは異なるGPU計算量の単位です。</p>
+            <p className="gemini-usage-note">Gemini・Groqはtokens、Cloudflare Workers AIはCloudflareが返す実測ニューロンで表示します。ニューロンはトークン数とは異なるGPU計算量の単位です。</p>
           </section>
 
           <section className="gemini-usage-section">
-            <h3>Cloudflare Workers AI Neurons使用量</h3>
+            <h3>Cloudflare Workers AI ニューロン使用量</h3>
             {neuronUsage ? (
               <>
                 <div className="gemini-usage-grid">
                   <article className="gemini-usage-stat">
-                    <span>本日のNeurons消費量</span>
+                    <span>本日のニューロン消費量</span>
                     <strong>{neurons(neuronUsage.today_neurons)}</strong>
                     <small>毎日午前9:00（日本時間）に集計を切り替え</small>
                   </article>
                   <article className="gemini-usage-stat">
-                    <span>累計Neurons消費量</span>
+                    <span>累計ニューロン消費量</span>
                     <strong>{neurons(neuronUsage.total_neurons)}</strong>
                     <small>記録済みの全期間</small>
                   </article>
                 </div>
-                <p className="gemini-usage-note">NeuronsはCloudflareがAPI応答で実際に返した値だけを記録します。日次集計は毎日午前9:00（日本時間／00:00 UTC）で切り替わります。Cloudflare側の実際の制限判定は直近24時間の利用状況などにより、午前9:00直後も解除が遅れる場合があります。</p>
+                <p className="gemini-usage-note">ニューロンはCloudflareがAPI応答で実際に返した値だけを記録します。日次集計は毎日午前9:00（日本時間／00:00 UTC）で切り替わります。Cloudflare側の実際の制限判定は直近24時間の利用状況などにより、午前9:00直後も解除が遅れる場合があります。</p>
                 {Array.isArray(neuronUsage.recent) && neuronUsage.recent.length > 0 ? (
                   neuronUsage.recent.map((event, index) => (
                     <article className="gemini-usage-event" key={event.created_at + '-neuron-' + index}>
                       <div className="gemini-usage-event-top">
                         <strong>{event.source === 'manual_baseline' ? '初回の直接テスト（手動登録）' : (FEATURE_LABELS[event.feature] || event.feature)}</strong>
-                        <b>{neurons(event.neurons)} Neurons</b>
+                        <b>{neurons(event.neurons)} ニューロン</b>
                       </div>
                       <small>{new Date(event.created_at).toLocaleString('ja-JP')} · 入力 {number(event.prompt_tokens)} / 出力 {number(event.completion_tokens)} tokens{Number.isFinite(Number(event.output_characters)) ? ' · 出力 ' + number(event.output_characters) + '文字' : ' · 出力文字数は未計測'}</small>
                     </article>
                   ))
-                ) : <p className="gemini-usage-note">Neurons記録はまだありません。</p>}
+                ) : <p className="gemini-usage-note">ニューロン記録はまだありません。</p>}
               </>
             ) : (
-              <p className="gemini-usage-note">Neurons使用量を取得できませんでした。更新ボタンでもう一度確認してください。</p>
+              <p className="gemini-usage-note">ニューロン使用量を取得できませんでした。更新ボタンでもう一度確認してください。</p>
             )}
           </section>
 
