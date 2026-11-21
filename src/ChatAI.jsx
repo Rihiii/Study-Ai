@@ -488,6 +488,7 @@ function QuestionCard({
   onLearningResultSaved,
   onQuestionAnswered,
   onEnsureQuestionSaved,
+  onAnswerSaved,
 }) {
   const [selected, setSelected] = useState([])
   const [writtenAnswer, setWrittenAnswer] = useState('')
@@ -791,7 +792,10 @@ function QuestionCard({
       onQuestionAnswered?.({ question: savedQuestion, userAnswer: submittedAnswer, isCorrect: finalIsCorrect, answeredAt })
 
       const learningResult = await onLearningResultSaved?.(savedQuestion, finalIsCorrect)
-      if (learningResult === false) throw new Error('回答履歴は保存されましたが、学習進捗の更新に失敗しました。')
+      if (learningResult === false) throw new Error('学習メモリの保存に失敗しました。')
+
+      const progressResult = await onAnswerSaved?.(savedQuestion, finalIsCorrect)
+      if (progressResult === false) throw new Error('回答履歴は保存されましたが、学習進捗の更新に失敗しました。')
 
       onStudyRecordSaved?.()
 
@@ -1005,6 +1009,7 @@ function ChatAI({
   userId,
   onStudyRecordSaved,
   onEnsureQuestionSaved,
+  onAnswerSaved,
 }) {
   const initialMessage = {
     role: 'ai',
@@ -4818,6 +4823,7 @@ function ChatAI({
                           setLatestAnsweredQuestion
                         }
                         onEnsureQuestionSaved={onEnsureQuestionSaved}
+                        onAnswerSaved={onAnswerSaved}
                       />
                     )
                   )}
