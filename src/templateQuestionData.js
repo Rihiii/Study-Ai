@@ -5632,8 +5632,241 @@ export const templateQuestions = [
       "伝わる"
     ]
   },
+
+  // ==========================================
+  // 情報：追加計算・データ表現演習（Python検証済み）
+  // ==========================================
+  {
+    id: 'info-127', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '画像データ量の計算',
+    question: '横800画素、縦600画素、1画素あたり24ビットのカラー画像がある。非圧縮のデータ量をB（バイト）で求めよ。単位はBまで答えること。',
+    options: [], answer: '1440000B', correctAnswers: [],
+    explanation: '画素数は800×600＝480,000画素。1画素24ビットなので、480,000×24÷8＝1,440,000B。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-128', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '画像データ量の計算',
+    question: '横1024画素、縦768画素、1画素あたり32ビットの画像の非圧縮データ量は何Bか。',
+    options: [], answer: '3145728B', correctAnswers: [],
+    explanation: '1024×768×32÷8＝3,145,728B。1画素32ビットは4バイトである。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-129', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '音声データ量の計算',
+    question: '標本化周波数44,100Hz、量子化ビット数16ビット、ステレオ（2チャンネル）、再生時間60秒の音声データがある。非圧縮データ量をBで求めよ。',
+    options: [], answer: '10584000B', correctAnswers: [],
+    explanation: '44,100×16×2×60÷8＝10,584,000B。標本化周波数×量子化ビット数×チャンネル数×秒数でビット数を求め、8で割ってバイトに直す。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-130', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '音声データ量の計算',
+    question: '標本化周波数48,000Hz、量子化ビット数24ビット、モノラル、再生時間30秒の音声データの非圧縮データ量は何Bか。',
+    options: [], answer: '4320000B', correctAnswers: [],
+    explanation: '48,000×24×1×30÷8＝4,320,000B。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-131', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '音声データ量の計算',
+    question: 'ビットレート128kbit/sの音声を180秒保存する。1kbit＝1000bitとして、データ量は何Bか。',
+    options: [], answer: '2880000B', correctAnswers: [],
+    explanation: '128,000×180÷8＝2,880,000B。ビットからバイトに直すときは8で割る。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-132', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '動画データの計算',
+    question: '毎秒30フレームの動画を2分間撮影した。フレームの総数はいくつか。',
+    options: [], answer: '3600フレーム', correctAnswers: [],
+    explanation: '2分＝120秒。30×120＝3,600フレーム。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-133', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '動画データの計算',
+    question: '1920×1080画素、1画素24ビット、毎秒30フレームの非圧縮動画がある。1秒あたりのデータ量は何Bか。',
+    options: [], answer: '186624000B', correctAnswers: [],
+    explanation: '1920×1080×24÷8×30＝186,624,000B/s。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-134', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '転送時間の計算',
+    question: 'データ量が24MBのファイルを、毎秒6MBで転送する。転送に何秒かかるか。',
+    options: [], answer: '4秒', correctAnswers: [],
+    explanation: '24÷6＝4秒。転送時間はデータ量÷1秒あたりの転送量で求める。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-135', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '転送時間の計算',
+    question: '5GBのデータを毎秒20MBで転送する。1GB＝1024MBとして、転送時間は何秒か。',
+    options: [], answer: '256秒', correctAnswers: [],
+    explanation: '5GB＝5×1024＝5,120MB。5,120÷20＝256秒。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-136', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: '圧縮率',
+    question: '圧縮前のデータ量が48MB、圧縮後が12MBである。圧縮率は何%か。',
+    options: ['12.5%', '25%', '40%', '75%'],
+    answer: '25%', correctAnswers: [1],
+    explanation: '12÷48×100＝25%。圧縮率は圧縮後÷圧縮前×100で求める。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-137', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '圧縮率',
+    question: '圧縮前が80MB、圧縮後が20MBである。データ量は何%削減されたか。',
+    options: [], answer: '75%', correctAnswers: [],
+    explanation: '削減率は（圧縮前－圧縮後）÷圧縮前×100。 (80－20)÷80×100＝75%。圧縮率25%とは異なるので注意。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-138', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '色の表現',
+    question: '1画素を16ビットで表現するとき、表現できる色の種類は最大何種類か。',
+    options: [], answer: '65536種類', correctAnswers: [],
+    explanation: '2の16乗＝65,536種類。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-139', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '解像度と階調',
+    question: '8ビットで明るさを表すグレースケール画像では、明るさを最大何段階で表現できるか。',
+    options: [], answer: '256段階', correctAnswers: [],
+    explanation: '8ビットで表せる組み合わせは2の8乗＝256通り。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-140', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '色の表現',
+    question: '赤・緑・青・透明度の4要素をそれぞれ8ビットで表す場合、1画素あたり何ビット必要か。',
+    options: [], answer: '32ビット', correctAnswers: [],
+    explanation: '8ビット×4要素＝32ビット。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-141', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '音のデジタル化',
+    question: '標本化周波数が8kHzのとき、2.5秒間に標本化される回数は何回か。',
+    options: [], answer: '20000回', correctAnswers: [],
+    explanation: '8kHz＝8,000回/秒。8,000×2.5＝20,000回。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-142', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '音声データ量の計算',
+    question: '標本化周波数44,100Hz、量子化ビット数16ビット、ステレオの音声のビットレートは何bit/sか。',
+    options: [], answer: '1411200bit/s', correctAnswers: [],
+    explanation: '44,100×16×2＝1,411,200bit/s。ここでは秒数で掛けず、1秒あたりの情報量を求める。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-143', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '2進法と10進法の変換',
+    question: '2進法の11101010を10進法で表せ。',
+    options: [], answer: '234', correctAnswers: [],
+    explanation: '128＋64＋32＋8＋2＝234。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-144', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '2進法と10進法の変換',
+    question: '10進法の173を2進法で表せ。',
+    options: [], answer: '10101101', correctAnswers: [],
+    explanation: '173＝128＋32＋8＋4＋1なので、2進法では10101101。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-145', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '2進法と16進法の変換',
+    question: '16進法の3Fを10進法で表せ。',
+    options: [], answer: '63', correctAnswers: [],
+    explanation: '3×16＋15＝48＋15＝63。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-146', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: '論理演算',
+    question: 'A＝1、B＝0のとき、A AND Bの結果はどれか。',
+    options: ['0', '1', '10', '判定できない'],
+    answer: '0', correctAnswers: [0],
+    explanation: 'ANDは両方が1のときだけ1になる。A＝1、B＝0なので結果は0。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-147', category: '情報', type: 'single',
+    chapter: '情報のデジタル化', unit: '論理演算',
+    question: 'A＝1、B＝0のとき、A OR Bの結果はどれか。',
+    options: ['0', '1', '10', '判定できない'],
+    answer: '1', correctAnswers: [1],
+    explanation: 'ORは少なくとも一方が1なら1になる。',
+    difficulty: 'basic'
+  },
+  {
+    id: 'info-148', category: '情報', type: 'written',
+    chapter: '情報のデジタル化', unit: '論理演算',
+    question: '8ビットのデータに対してNOT演算を行う。00001111のNOT演算の結果を答えよ。',
+    options: [], answer: '11110000', correctAnswers: [],
+    explanation: 'NOTは各ビットを反転する。0は1に、1は0になる。',
+    difficulty: 'standard'
+  },
+  {
+    id: 'info-149', category: '情報', type: 'explain',
+    chapter: '情報のデジタル化', unit: '標本化と量子化',
+    question: '標本化周波数を高くすると、音のデジタル化にどのような影響があるか。データ量にも触れて説明せよ。',
+    options: [],
+    answer: '標本化する回数が増えるため、元の音の時間的な変化をより細かく記録できる。一方で、同じ時間・量子化ビット数ならデータ量は大きくなる。',
+    requiredKeywords: ['標本化', '回数', '細かく', 'データ量', '大きく'],
+    correctAnswers: [],
+    explanation: '1秒間に記録する標本の数が増えるため、音の変化をより細かく表せるが、保存に必要な情報量も増える。',
+    difficulty: 'advanced'
+  },
+  {
+    id: 'info-150', category: '情報', type: 'explain',
+    chapter: '情報のデジタル化', unit: '量子化と階調',
+    question: '量子化ビット数を増やすと、音や画像の表現にどのような変化が起こるか説明せよ。',
+    options: [],
+    answer: '表現できる段階数が増え、元の値をより細かく近似できるため、量子化による誤差を小さくできる。その分、1標本あたりのデータ量は増える。',
+    requiredKeywords: ['段階数', '細かく', '誤差', 'データ量', '増える'],
+    correctAnswers: [],
+    explanation: '量子化ビット数がnビットなら2のn乗段階で表現できる。段階数が増えると再現性が高まる一方、データ量も増える。',
+    difficulty: 'advanced'
+  },
+
   ...historyTemplateQuestions,
 ]
+
+
+export const informationPythonChecks = [
+  { id: 'info-127', label: '画像データ量（800×600・24bit）', code: 'print(800 * 600 * 24 // 8)', expected: '1440000' },
+  { id: 'info-128', label: '画像データ量（1024×768・32bit）', code: 'print(1024 * 768 * 32 // 8)', expected: '3145728' },
+  { id: 'info-129', label: 'ステレオ音声の容量（60秒）', code: 'print(44100 * 16 * 2 * 60 // 8)', expected: '10584000' },
+  { id: 'info-130', label: 'モノラル音声の容量（30秒）', code: 'print(48000 * 24 * 30 // 8)', expected: '4320000' },
+  { id: 'info-131', label: '128kbit/s音声の容量（180秒）', code: 'print(128000 * 180 // 8)', expected: '2880000' },
+  { id: 'info-132', label: '動画の総フレーム数', code: 'print(30 * 120)', expected: '3600' },
+  { id: 'info-133', label: '非圧縮動画の1秒あたり容量', code: 'print(1920 * 1080 * 24 // 8 * 30)', expected: '186624000' },
+  { id: 'info-134', label: 'ファイル転送時間', code: 'print(24 / 6)', expected: '4.0' },
+  { id: 'info-135', label: 'GBからMBに換算した転送時間', code: 'print(5 * 1024 / 20)', expected: '256.0' },
+  { id: 'info-136', label: '圧縮率', code: 'print(12 / 48 * 100)', expected: '25.0' },
+  { id: 'info-137', label: 'データ削減率', code: 'print((80 - 20) / 80 * 100)', expected: '75.0' },
+  { id: 'info-138', label: '16ビットの色数', code: 'print(2 ** 16)', expected: '65536' },
+  { id: 'info-139', label: '8ビットの階調数', code: 'print(2 ** 8)', expected: '256' },
+  { id: 'info-140', label: '4要素×8ビット', code: 'print(4 * 8)', expected: '32' },
+  { id: 'info-141', label: '8kHzで2.5秒間の標本数', code: 'print(8000 * 2.5)', expected: '20000.0' },
+  { id: 'info-142', label: 'ステレオ音声のビットレート', code: 'print(44100 * 16 * 2)', expected: '1411200' },
+  { id: 'info-143', label: '2進数から10進数', code: 'print(int("11101010", 2))', expected: '234' },
+  { id: 'info-144', label: '10進数から2進数', code: 'print(bin(173)[2:])', expected: '10101101' },
+  { id: 'info-145', label: '16進数から10進数', code: 'print(int("3F", 16))', expected: '63' },
+  { id: 'info-146', label: 'AND論理演算', code: 'print(1 & 0)', expected: '0' },
+  { id: 'info-147', label: 'OR論理演算', code: 'print(1 | 0)', expected: '1' },
+  { id: 'info-148', label: '8ビットNOT論理演算', code: 'print(format((~int("00001111", 2)) & 255, "08b"))', expected: '11110000' },
+]
+
 
 
 // ==========================================
