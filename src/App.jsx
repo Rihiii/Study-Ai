@@ -3006,7 +3006,7 @@ function App() {
                 className="menu-card question-list"
                 onClick={() => navigateTo('pythonLab')}
               >
-                <span className="menu-icon"><StudyIcon name="code" /></span>
+                <span className="menu-icon"><StudyIcon name="pencil" /></span>
                 <span className="menu-title">Python実行エンジン</span>
                 <span className="menu-description">
                   Pythonを実行・計算問題を自動検証
