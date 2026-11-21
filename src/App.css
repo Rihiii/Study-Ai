@@ -6325,3 +6325,162 @@ html body.study-dark-mode #root .app textarea,
 html body.study-dark-mode #root .app select {
   caret-color: #9de5b8 !important;
 }
+
+
+/* =========================================================
+   ダークモード追加修正：テンプレ問題・復習登録・一括選択
+   インライン style が残っていた箇所も !important で統一
+========================================================= */
+
+/* テンプレ問題：説明、カテゴリ、選択サマリー、問題カード */
+html body.study-dark-mode #root .app .template-questions-page {
+  background: #050607 !important;
+  color: #edf2ef !important;
+  color-scheme: dark;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-intro-card {
+  background: linear-gradient(135deg, #172a20, #1c3528) !important;
+  border: 1px solid #34483b !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-intro-card *,
+html body.study-dark-mode #root .app .template-questions-page h2,
+html body.study-dark-mode #root .app .template-questions-page h3,
+html body.study-dark-mode #root .app .template-questions-page strong {
+  color: #edf4ef !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-category-button {
+  background: #1a211d !important;
+  color: #c8d8cd !important;
+  border: 1px solid #35443a !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-category-button.active {
+  background: #216b49 !important;
+  color: #fff !important;
+  border-color: #389b69 !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-selection-summary {
+  background: #17231c !important;
+  border: 1px solid #34483b !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-selection-summary span {
+  color: #dce9e0 !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-question-card,
+html body.study-dark-mode #root .app .template-questions-page .template-question-detail-card {
+  background: #111619 !important;
+  color: #edf2ef !important;
+  border: 1px solid #35413a !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.24) !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-question-card.selected {
+  background: #14271c !important;
+  border: 2px solid #3a9c68 !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-question-card.added {
+  opacity: .72;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-question-card strong,
+html body.study-dark-mode #root .app .template-questions-page .template-question-detail-card h2 {
+  color: #edf4ef !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-question-card span,
+html body.study-dark-mode #root .app .template-questions-page .template-question-detail-card > span {
+  color: #a9c5b2 !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-select-all-button {
+  background: #202925 !important;
+  color: #e3eee7 !important;
+  border: 1px solid #3a4940 !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-add-selected-button,
+html body.study-dark-mode #root .app .template-questions-page .template-sticky-add button,
+html body.study-dark-mode #root .app .template-questions-page .template-question-detail-card > button:last-child {
+  background: linear-gradient(120deg, #238653, #17633e) !important;
+  color: #fff !important;
+  border: 1px solid #34865b !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-sticky-add {
+  background: rgba(14, 19, 16, .97) !important;
+  border: 1px solid #35443a !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.48) !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-sticky-add > div {
+  color: #e3eee7 !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-question-detail-card [style*="background"] {
+  background: #19231d !important;
+  color: #e3eee7 !important;
+  border: 1px solid #35483b !important;
+}
+html body.study-dark-mode #root .app .template-questions-page .template-question-detail-card .template-explanation-box {
+  background: #282318 !important;
+  border-color: #51452d !important;
+}
+html body.study-dark-mode #root .app .template-questions-page button:disabled {
+  background: #303a34 !important;
+  color: #a2afa6 !important;
+  border-color: #3b4840 !important;
+}
+html body.study-dark-mode #root .app .template-questions-page input[type="checkbox"] {
+  accent-color: #55bd80 !important;
+}
+
+/* 暗記モード：復習リストに追加/登録済みの帯 */
+html body.study-dark-mode #root .app .study-page .study-manual-review {
+  background: #17231c !important;
+  border: 1px solid #35483b !important;
+  color: #e5eee8 !important;
+}
+html body.study-dark-mode #root .app .study-page .study-manual-review:has(input:checked) {
+  background: #193326 !important;
+  border-color: #3b8e60 !important;
+}
+html body.study-dark-mode #root .app .study-page .study-manual-review label {
+  color: #c8e5d1 !important;
+}
+html body.study-dark-mode #root .app .study-page .study-manual-review input[type="checkbox"] {
+  accent-color: #55bd80 !important;
+}
+
+/* 問題一覧：全選択エリア・復習リスト登録行 */
+html body.study-dark-mode #root .app .list-page .question-list-bulk-select {
+  background: #17231c !important;
+  border: 1px solid #35483b !important;
+  color: #e5eee8 !important;
+}
+html body.study-dark-mode #root .app .list-page .question-list-bulk-select label,
+html body.study-dark-mode #root .app .list-page .question-list-bulk-select span {
+  color: #d7e6dc !important;
+}
+html body.study-dark-mode #root .app .list-page .question-list-bulk-select button:not([style*="background: rgb(220, 85, 85)"]) {
+  background: #202925 !important;
+  color: #e5eee8 !important;
+  border-color: #3a4940 !important;
+}
+html body.study-dark-mode #root .app .list-page .question-list-bulk-select button[style*="background"] {
+  background: #702f36 !important;
+  color: #fff !important;
+  border-color: #88424a !important;
+}
+html body.study-dark-mode #root .app .list-page .question-list-bulk-select input[type="checkbox"],
+html body.study-dark-mode #root .app .list-page .question-list-review-toggle input[type="checkbox"] {
+  accent-color: #55bd80 !important;
+}
+html body.study-dark-mode #root .app .list-page .question-list-review-toggle {
+  background: #17231c !important;
+  border: 1px solid #35483b !important;
+}
+html body.study-dark-mode #root .app .list-page .question-list-review-toggle label {
+  color: #c8e5d1 !important;
+}
+
+/* 暗記画面と問題一覧のセレクト・入力欄もOS標準の白を抑制 */
+html body.study-dark-mode #root .app .study-page select,
+html body.study-dark-mode #root .app .list-page select,
+html body.study-dark-mode #root .app .list-page input:not([type="checkbox"]),
+html body.study-dark-mode #root .app .study-page input:not([type="checkbox"]),
+html body.study-dark-mode #root .app .study-page textarea {
+  background-color: #0d1310 !important;
+  color: #edf2ef !important;
+  border-color: #3a4940 !important;
+}
