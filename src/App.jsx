@@ -1567,12 +1567,31 @@ function App() {
   const handleCurrentStudyQuestionChange = useCallback((question) => {
     const nextQuestion =
       question && typeof question.question === 'string' && question.question.trim()
-        ? question
+        ? {
+            ...question,
+            hostOnly: question.hostOnly === true,
+            isHostOnly: question.hostOnly === true || question.isHostOnly === true,
+            cloudId: question.cloudId || question.id || null,
+          }
         : null
+
+    const currentUserId = session?.user?.id
+    if (currentUserId) {
+      try {
+        const key = `studyai-active-question-${currentUserId}`
+        if (nextQuestion) {
+          localStorage.setItem(key, JSON.stringify({ ...nextQuestion, savedAt: Date.now() }))
+        } else {
+          localStorage.removeItem(key)
+        }
+      } catch (storageError) {
+        console.warn('Appから現在の学習問題を保存できませんでした:', storageError)
+      }
+    }
 
     activeStudyQuestionRef.current = nextQuestion
     setActiveStudyQuestion(nextQuestion)
-  }, [])
+  }, [session?.user?.id])
 
   // ログイン直後はStudyModeのuseLayoutEffectが先に現在の問題を共有する。
   // 初回のユーザーID確定時にそれを消さず、ログアウト・別アカウントへの切替時だけ消去する。
@@ -2796,6 +2815,7 @@ function App() {
         questions={questions}
         studyRecords={studyRecords}
         activeStudyQuestion={activeStudyQuestionRef.current || activeStudyQuestion}
+        isHostAccount={isHostAccount}
         lastAnsweredStudyQuestion={lastAnsweredStudyQuestion}
         userId={session.user.id}
         onStudyRecordSaved={() => {
