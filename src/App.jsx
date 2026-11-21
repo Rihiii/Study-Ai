@@ -2566,7 +2566,7 @@ function App() {
     // 苦手問題一覧も即時更新
     setWeakQuestions(
       buildWeakQuestions(
-        questions,
+        [...questions.filter((item) => String(item.cloudId) !== String(id)), question],
         nextProgress,
         studyRecords
       )
