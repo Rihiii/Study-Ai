@@ -441,10 +441,10 @@ export default function CapabilityDevelopmentCenter({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
           <div>
             <strong>🧬 新しい能力を自動開発</strong>
-            <p style={{ margin: '5px 0', fontSize: 12, color: '#64756b' }}>Geminiが狭い用途のスキル案と肯定・否定テストを生成し、Supabase側の独立テストで検証します。合格しても自動採用はしません。</p>
+            <p style={{ margin: '5px 0', fontSize: 12, color: '#64756b' }}>Cloudflare AIが狭い用途のスキル案と肯定・否定テストを生成し、Supabase側の独立テストで検証します。合格しても自動採用はしません。</p>
           </div>
           <button type="button" className="capability-center-primary" onClick={generateSkillFromDiagnostics} disabled={skillGenerationLoading}>
-            {skillGenerationLoading ? 'スキルを設計・検証中...' : 'Geminiで新しい能力を開発する'}
+            {skillGenerationLoading ? 'スキルを設計・検証中...' : 'Cloudflare AIで新しい能力を開発する'}
           </button>
         </div>
         {skillGenerationNotice && <p role="status" style={{ color: '#167347', fontSize: 13 }}>{skillGenerationNotice}</p>}
@@ -489,7 +489,7 @@ export default function CapabilityDevelopmentCenter({
         {skillRegistryError ? (
           <p role="alert" style={{ color: '#b42318', fontSize: 12 }}>{skillRegistryError}</p>
         ) : activeSkills.length === 0 ? (
-          <p style={{ fontSize: 13, color: '#718078' }}>まだ有効なスキルはありません。Geminiの教えを検証し、ホストが採用するとここに表示されます。</p>
+          <p style={{ fontSize: 13, color: '#718078' }}>まだ有効なスキルはありません。Cloudflare AIの教えを検証し、ホストが採用するとここに表示されます。</p>
         ) : activeSkills.map((skill) => (
           <article key={skill.id} style={{ marginTop: 10, padding: 12, borderRadius: 11, background: '#f4faf6', border: '1px solid #e0eee4' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
