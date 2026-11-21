@@ -5838,6 +5838,466 @@ export const templateQuestions = [
     difficulty: 'advanced'
   },
 
+
+  // ==========================================
+  // 物理：期末テスト暗記用語・法則・公式（ホストアカウント専用）
+  // ==========================================
+  {
+    id: 'phy-043', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '熱と熱運動',
+    question: '温度の異なる2つの物体を接触させたとき、高温の物体から低温の物体へ移動するエネルギーを何というか。',
+    options: [], answer: '熱（熱量）', correctAnswers: [],
+    explanation: '熱は、温度差によって移動するエネルギーである。物体を構成する原子・分子の熱運動そのものと、移動するエネルギーとしての熱は区別する。',
+    difficulty: 'easy'
+  },
+  {
+    id: 'phy-044', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: 'ブラウン運動',
+    question: '液体や気体中に浮かぶ微粒子が、周囲の分子の不規則な衝突によって不規則に動く現象を何というか。',
+    options: [], answer: 'ブラウン運動', correctAnswers: [],
+    explanation: '目に見える微粒子が、周囲の分子の熱運動による衝突を受けて不規則に動く現象である。'
+  },
+  {
+    id: 'phy-045', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '拡散',
+    question: 'インクなどの物質が、かき混ぜなくても液体全体へ自然に広がっていく現象を何というか。',
+    options: [], answer: '拡散', correctAnswers: [],
+    explanation: '物質を構成する粒子が熱運動によって動き、全体に広がる現象である。一般に温度が高いほど拡散は速くなる。'
+  },
+  {
+    id: 'phy-046', category: '物理', type: 'single', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '温度尺度',
+    question: '水の凝固点を0℃、沸点を100℃として定めた温度尺度はどれか。',
+    options: ['絶対温度', 'セルシウス温度', '熱力学温度', '華氏温度'],
+    answer: 'セルシウス温度', correctAnswers: [1],
+    explanation: 'セルシウス温度（セ氏温度）の単位は℃である。水の凝固点を0℃、標準大気圧での沸点を100℃とする。'
+  },
+  {
+    id: 'phy-047', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '絶対温度',
+    question: '熱運動が理論上なくなる温度を0とする温度尺度を何というか。また、その単位を答えよ。',
+    options: [], answer: '絶対温度（熱力学温度）、K（ケルビン）', correctAnswers: [],
+    explanation: '絶対温度の単位はK（ケルビン）。セルシウス温度tとの関係は T＝t＋273.15（学校の計算ではT＝t＋273としてよい）。'
+  },
+  {
+    id: 'phy-048', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '温度換算',
+    question: '27℃を絶対温度に換算せよ。学校の近似として273を用いること。',
+    options: [], answer: '300K', correctAnswers: [],
+    explanation: 'T＝t＋273より、T＝27＋273＝300K。℃からKへ換算するときは273を足す。'
+  },
+  {
+    id: 'phy-049', category: '物理', type: 'multiple', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '状態変化',
+    question: '物質の三態の間の状態変化の名称として正しい組み合わせをすべて選べ。',
+    options: ['固体→液体：融解', '液体→固体：凝固', '液体→気体：蒸発', '気体→液体：凝縮', '固体→気体：昇華', '気体→固体：凝華'],
+    answer: 'すべて正しい', correctAnswers: [0,1,2,3,4,5],
+    explanation: '固体から液体は融解、液体から固体は凝固、液体から気体は蒸発、気体から液体は凝縮、固体から気体は昇華、気体から固体は凝華である。'
+  },
+  {
+    id: 'phy-050', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '熱膨張・熱収縮',
+    question: '物体を加熱すると一般に長さや体積が大きくなる現象を何というか。反対に冷却して小さくなる現象も答えよ。',
+    options: [], answer: '熱膨張、熱収縮', correctAnswers: [],
+    explanation: '加熱によって粒子の熱運動が活発になり、一般に物体は膨張する。冷却によって小さくなることを熱収縮という。'
+  },
+  {
+    id: 'phy-051', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '断熱変化',
+    question: '外部との熱の出入りがない、または無視できる条件で起こる状態変化を何というか。',
+    options: [], answer: '断熱変化', correctAnswers: [],
+    explanation: '断熱変化では熱の出入りQが0である。気体を急に膨張させる断熱膨張では、気体が外部に仕事をするため内部エネルギーが減少し、温度が下がる。'
+  },
+  {
+    id: 'phy-052', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '線膨張',
+    question: '固体の長さが温度変化によって変化する現象を何というか。また、その変化の割合を表す係数を何というか。',
+    options: [], answer: '線膨張、線膨張率', correctAnswers: [],
+    explanation: '線膨張は固体の長さの変化であり、線膨張率αは温度が1℃（または1K）変化したときの長さの相対的な変化を表す。'
+  },
+  {
+    id: 'phy-053', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '体膨張',
+    question: '固体の体積が温度変化によって変化する現象を何というか。また、その変化の割合を表す係数を何というか。',
+    options: [], answer: '体膨張、体膨張率', correctAnswers: [],
+    explanation: '体膨張は固体の体積の変化であり、体膨張率βは温度変化に対する体積の相対的な変化を表す。'
+  },
+  {
+    id: 'phy-054', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '線膨張の公式',
+    question: '0℃での長さをL₀、線膨張率をα、温度をt℃とするとき、長さLを求める線膨張の公式を書け。',
+    options: [], answer: 'L＝L₀(1＋αt)', correctAnswers: [],
+    explanation: '温度変化が0℃からt℃の場合の式。長さの増加分だけを求めるときはΔL＝L₀αtを用いる。'
+  },
+  {
+    id: 'phy-055', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '体膨張の公式',
+    question: '0℃での体積をV₀、体膨張率をβ、温度をt℃とするとき、体積Vを求める体膨張の公式を書け。',
+    options: [], answer: 'V＝V₀(1＋βt)', correctAnswers: [],
+    explanation: '温度変化が0℃からt℃の場合の式。体積の増加分はΔV＝V₀βt。βは体膨張率を表す。'
+  },
+  {
+    id: 'phy-056', category: '物理', type: 'single', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '水の密度',
+    question: '水の密度が最大になる温度はどれか。',
+    options: ['0℃', '2℃', '4℃', '100℃'],
+    answer: '4℃', correctAnswers: [2],
+    explanation: '水は約4℃で密度が最大になる。この性質のため、冬の湖では比較的温かい4℃の水が底に残りやすく、表面から凍っていく。'
+  },
+  {
+    id: 'phy-057', category: '物理', type: 'explain', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '冬の湖の水',
+    question: '冬の湖が表面から凍り、底の方に4℃の水が残りやすい理由を、水の密度と温度の関係に触れて説明せよ。',
+    options: [], answer: '水は約4℃で密度が最大となるため、4℃の水は下に沈みやすい。表面の水は冷えて凍り、氷は水より密度が小さいため浮かぶ。その結果、湖底には約4℃の水が残りやすい。',
+    correctAnswers: [], requiredKeywords: ['4℃', '密度', '最大', '氷', '浮かぶ'],
+    explanation: '水は4℃で最も密度が大きい。4℃より冷たい水や氷は密度が小さく、上側に位置する。氷が水面を覆うことで、湖全体が凍りきるのを防ぎやすい。'
+  },
+  {
+    id: 'phy-058', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱量・熱容量・比熱', unit: '熱量',
+    question: '移動した熱エネルギーの量を表す物理量を何というか。また、そのSI単位を答えよ。',
+    options: [], answer: '熱量、J（ジュール）', correctAnswers: [],
+    explanation: '熱量Qの単位はジュール（J）である。熱はエネルギーの移動であり、熱量は移動したエネルギーの量を表す。'
+  },
+  {
+    id: 'phy-059', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱量・熱容量・比熱', unit: '熱容量',
+    question: 'ある物体全体の温度を1K上昇させるのに必要な熱量を何というか。記号と単位も答えよ。',
+    options: [], answer: '熱容量、C、J/K', correctAnswers: [],
+    explanation: '熱容量Cは物体全体について定義される。Q＝CΔTより、C＝Q/ΔTである。'
+  },
+  {
+    id: 'phy-060', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱量・熱容量・比熱', unit: '比熱',
+    question: '物質1gあたりの熱容量を何というか。記号と単位も答えよ。',
+    options: [], answer: '比熱、c、J/(g・K)', correctAnswers: [],
+    explanation: '比熱cは単位質量あたりの熱容量である。質量をkgで扱う場合、単位はJ/(kg・K)となる。'
+  },
+  {
+    id: 'phy-061', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱量・熱容量・比熱', unit: '熱容量と比熱',
+    question: '質量m、比熱cの物体の熱容量Cを求める公式を書け。',
+    options: [], answer: 'C＝mc', correctAnswers: [],
+    explanation: '熱容量は物体の質量と比熱の積で求める。mをg、cをJ/(g・K)で表すとCの単位はJ/K。'
+  },
+  {
+    id: 'phy-062', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱量・熱容量・比熱', unit: '熱量の公式',
+    question: '質量m、比熱cの物体の温度をΔTだけ変化させるのに必要な熱量Qの公式を書け。',
+    options: [], answer: 'Q＝mcΔT', correctAnswers: [],
+    explanation: 'Q＝mcΔT。温度差ΔTはKでも℃でも数値が同じである。熱を放出する場合は、熱量の大きさと符号の扱いに注意する。'
+  },
+  {
+    id: 'phy-063', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱量・熱容量・比熱', unit: 'カロリー換算',
+    question: '1calは約何Jか。',
+    options: [], answer: '約4.2J', correctAnswers: [],
+    explanation: '1cal≒4.2J。逆に1J≒0.24calである。'
+  },
+  {
+    id: 'phy-064', category: '物理', type: 'explain', hostOnly: true,
+    chapter: '熱量・熱容量・比熱', unit: '熱平衡・熱量保存',
+    question: '断熱された容器内で高温の物体と低温の物体を接触させたとき、熱平衡に達するまでの熱の移動と熱量保存の関係を説明せよ。',
+    options: [], answer: '高温の物体から低温の物体へ熱が移動し、両者の温度が等しくなる。外部との熱の出入りがなければ、高温側が失った熱量と低温側が得た熱量は等しい。',
+    correctAnswers: [], requiredKeywords: ['高温', '低温', '熱', '等しい', '熱量'],
+    explanation: '熱量保存の関係は「放出した熱量＝吸収した熱量」。容器などの熱容量を考慮する問題では、容器が吸収・放出する熱量も含める。'
+  },
+  {
+    id: 'phy-065', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱量・熱容量・比熱', unit: '潜熱',
+    question: '物質が相変化するとき、温度が一定のまま吸収または放出される熱を何というか。',
+    options: [], answer: '潜熱', correctAnswers: [],
+    explanation: '潜熱は融解・凝固、蒸発・凝縮、昇華・凝華などの相変化に伴う熱である。相変化中は、加えた熱が温度上昇ではなく状態変化に使われる。'
+  },
+  {
+    id: 'phy-066', category: '物理', type: 'multiple', hostOnly: true,
+    chapter: '熱量・熱容量・比熱', unit: '潜熱の名称',
+    question: '状態変化と潜熱の名称の正しい組み合わせをすべて選べ。',
+    options: ['固体と液体の間：融解熱', '液体と気体の間：蒸発熱', '固体と気体の間：昇華熱'],
+    answer: 'すべて正しい', correctAnswers: [0,1,2],
+    explanation: '融解・凝固に関係する熱を融解熱、蒸発・凝縮に関係する熱を蒸発熱、昇華・凝華に関係する熱を昇華熱という。'
+  },
+  {
+    id: 'phy-067', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱量・熱容量・比熱', unit: '潜熱の公式',
+    question: '質量mの物質が相変化するとき、単位質量あたりの潜熱をLとして、必要な熱量Qを求める公式を書け。',
+    options: [], answer: 'Q＝mL', correctAnswers: [],
+    explanation: 'Q＝mL。Lは融解熱・蒸発熱・昇華熱など、対象となる相変化に対応した値を用いる。'
+  },
+  {
+    id: 'phy-068', category: '物理', type: 'single', hostOnly: true,
+    chapter: 'エネルギー・熱効率', unit: 'エネルギーの定義',
+    question: '物理学でいうエネルギーの説明として最も適切なものはどれか。',
+    options: ['物体の重さのこと', '仕事をする能力のこと', '温度そのもののこと', '物体の体積のこと'],
+    answer: '仕事をする能力のこと', correctAnswers: [1],
+    explanation: 'エネルギーは仕事をする能力を表す物理量で、単位はJ（ジュール）。さまざまな形態の間で変換される。'
+  },
+  {
+    id: 'phy-069', category: '物理', type: 'multiple', hostOnly: true,
+    chapter: 'エネルギー・熱効率', unit: 'エネルギーの種類',
+    question: 'エネルギーの形態として正しいものをすべて選べ。',
+    options: ['力学的エネルギー', '熱エネルギー', '化学エネルギー', '電気エネルギー', '光エネルギー', '運動エネルギー'],
+    answer: 'すべて正しい', correctAnswers: [0,1,2,3,4,5],
+    explanation: 'エネルギーには力学的・熱・化学・電気・光などさまざまな形態がある。運動エネルギーは力学的エネルギーを構成する一つである。'
+  },
+  {
+    id: 'phy-070', category: '物理', type: 'written', hostOnly: true,
+    chapter: 'エネルギー・熱効率', unit: 'エネルギー保存則',
+    question: 'エネルギーは形を変えることはあっても、全体の量は変化しないという法則を何というか。',
+    options: [], answer: 'エネルギー保存の法則', correctAnswers: [],
+    explanation: 'エネルギーは別の形に変換されても、外部との出入りを含めて全体の総量は保存される。'
+  },
+  {
+    id: 'phy-071', category: '物理', type: 'multiple', hostOnly: true,
+    chapter: 'エネルギー・熱効率', unit: 'エネルギー変換',
+    question: 'エネルギー変換の例として正しい組み合わせをすべて選べ。',
+    options: ['自動車のブレーキ：運動エネルギー→熱エネルギー', '燃料の燃焼：化学エネルギー→熱エネルギー', '発電所のタービン：熱エネルギー→運動エネルギー', '電熱器：電気エネルギー→熱エネルギー'],
+    answer: 'すべて正しい', correctAnswers: [0,1,2,3],
+    explanation: '摩擦で運動エネルギーが熱に、燃焼で化学エネルギーが熱に、熱機関で熱が運動に、電熱器で電気が熱に変換される。'
+  },
+  {
+    id: 'phy-072', category: '物理', type: 'single', hostOnly: true,
+    chapter: 'エネルギー・熱効率', unit: '発熱反応',
+    question: '発熱反応における反応物と生成物のエネルギーの大小関係として正しいものはどれか。',
+    options: ['反応物の方が大きい', '生成物の方が大きい', '必ず等しい', '大小関係は決まらない'],
+    answer: '反応物の方が大きい', correctAnswers: [0],
+    explanation: '発熱反応では、反応物から生成物になるときにエネルギーが外部へ放出されるため、反応物のエネルギーの方が大きい。'
+  },
+  {
+    id: 'phy-073', category: '物理', type: 'single', hostOnly: true,
+    chapter: 'エネルギー・熱効率', unit: '吸熱反応',
+    question: '吸熱反応における反応物と生成物のエネルギーの大小関係として正しいものはどれか。',
+    options: ['反応物の方が大きい', '生成物の方が大きい', '必ず等しい', '大小関係は決まらない'],
+    answer: '生成物の方が大きい', correctAnswers: [1],
+    explanation: '吸熱反応では、外部からエネルギーを吸収して生成物のエネルギーが高くなる。'
+  },
+  {
+    id: 'phy-074', category: '物理', type: 'written', hostOnly: true,
+    chapter: 'エネルギー・熱効率', unit: 'ジュール熱',
+    question: '電流が抵抗を流れるとき、電気エネルギーが熱に変わって発生する熱を何というか。',
+    options: [], answer: 'ジュール熱', correctAnswers: [],
+    explanation: '導線中を移動する電子などが抵抗部分でエネルギーを渡すことにより発熱する現象である。'
+  },
+  {
+    id: 'phy-075', category: '物理', type: 'written', hostOnly: true,
+    chapter: 'エネルギー・熱効率', unit: 'ジュール熱の公式',
+    question: '抵抗Rに電流Iを時間tだけ流したときに発生するジュール熱Qの公式を書け。',
+    options: [], answer: 'Q＝RI²t（またはQ＝I²Rt）', correctAnswers: [],
+    explanation: 'Q＝I²Rt。QはJ、RはΩ、IはA、tは秒で表す。電力P＝I²Rを用いればQ＝Ptとも表せる。'
+  },
+  {
+    id: 'phy-076', category: '物理', type: 'explain', hostOnly: true,
+    chapter: 'エネルギー・熱効率', unit: '電子レンジのしくみ',
+    question: '電子レンジが食品を温めるしくみを、マイクロ波と食品中の水分に触れて説明せよ。',
+    options: [], answer: 'マグネトロンで発生させたマイクロ波を食品に照射し、食品中の水分子などを振動・回転させる。その運動によるエネルギーの吸収が熱となり、食品が温まる。',
+    correctAnswers: [], requiredKeywords: ['マイクロ波', '水分', '熱'],
+    explanation: 'マグネトロンがマイクロ波を発生させ、導波管などを通じて庫内へ送る。食品中の水分などが電磁波のエネルギーを吸収し、熱に変わる。'
+  },
+  {
+    id: 'phy-077', category: '物理', type: 'written', hostOnly: true,
+    chapter: 'エネルギー・熱効率', unit: '熱機関',
+    question: '熱エネルギーの一部を仕事に変換する装置を何というか。',
+    options: [], answer: '熱機関', correctAnswers: [],
+    explanation: '自動車のエンジンや発電所のタービンなどが例である。受け取った熱のすべてを仕事に変えることはできない。'
+  },
+  {
+    id: 'phy-078', category: '物理', type: 'written', hostOnly: true,
+    chapter: 'エネルギー・熱効率', unit: '熱効率',
+    question: '熱機関が受け取った熱量Q₁のうち、仕事Wとして取り出せた割合を表す物理量を何というか。',
+    options: [], answer: '熱効率（ηまたはe）', correctAnswers: [],
+    explanation: '熱効率はη＝W/Q₁。受け取った熱量に対して、仕事に変換できた割合を表す。'
+  },
+  {
+    id: 'phy-079', category: '物理', type: 'written', hostOnly: true,
+    chapter: 'エネルギー・熱効率', unit: '熱効率の公式',
+    question: '受け取った熱量をQ₁、仕事に使われなかった熱量をQ₂とするとき、仕事Wと熱効率ηの式を書け。',
+    options: [], answer: 'W＝Q₁－Q₂、η＝W/Q₁＝(Q₁－Q₂)/Q₁', correctAnswers: [],
+    explanation: '仕事Wは受け取った熱量から放出した熱量を引いたもの。熱効率は仕事を受け取った熱量で割る。百分率で表すときは100を掛ける。'
+  },
+  {
+    id: 'phy-080', category: '物理', type: 'single', hostOnly: true,
+    chapter: 'エネルギー・熱効率', unit: '熱効率の上限',
+    question: '熱機関の熱効率について正しいものはどれか。',
+    options: ['100%を超えることがある', '必ず100%である', '100%を超えることはない', '必ず0%である'],
+    answer: '100%を超えることはない', correctAnswers: [2],
+    explanation: '受け取った熱量のすべてを仕事に変換することはできず、一部は周囲へ放出される。したがって熱効率は1（100%）以下である。'
+  },
+  {
+    id: 'phy-081', category: '物理', type: 'written', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '標準状態',
+    question: 'この資料でいう気体の標準状態の温度と圧力を答えよ。',
+    options: [], answer: '273K、1気圧（約1.013×10⁵Pa）', correctAnswers: [],
+    explanation: '標準状態は温度273K、圧力1気圧（約1.013×10⁵Pa）として扱う。'
+  },
+  {
+    id: 'phy-082', category: '物理', type: 'written', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '理想気体の状態方程式',
+    question: '圧力P、体積V、物質量n、気体定数R、絶対温度Tの関係を表す理想気体の状態方程式を書け。',
+    options: [], answer: 'PV＝nRT', correctAnswers: [],
+    explanation: 'Pは圧力、Vは体積、nは物質量、Rは気体定数、Tは絶対温度。温度は必ず絶対温度Kで代入する。'
+  },
+  {
+    id: 'phy-083', category: '物理', type: 'written', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '気体定数',
+    question: '理想気体の状態方程式PV＝nRTで用いる気体定数Rの値を、資料の単位系に合わせて有効数字3桁で答えよ。',
+    options: [], answer: '8.31 J/(mol・K)', correctAnswers: [],
+    explanation: 'R＝8.31 J/(mol・K)。圧力をPa、体積をm³、物質量をmol、温度をKで扱うときの値である。'
+  },
+  {
+    id: 'phy-084', category: '物理', type: 'written', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: 'ボイル・シャルルの法則',
+    question: '一定量の理想気体について、温度一定のときの圧力と体積の関係、および圧力一定のときの体積と絶対温度の関係をそれぞれ答えよ。',
+    options: [], answer: '温度一定：PV＝一定（ボイルの法則）。圧力一定：V/T＝一定（シャルルの法則）。',
+    correctAnswers: [],
+    explanation: '温度一定では圧力と体積は反比例する。圧力一定では体積は絶対温度に比例する。'
+  },
+  {
+    id: 'phy-085', category: '物理', type: 'written', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '内部エネルギー',
+    question: '気体を構成する分子の運動エネルギーや分子間の相互作用によるエネルギーなど、気体内部に蓄えられたエネルギーを何というか。',
+    options: [], answer: '内部エネルギー', correctAnswers: [],
+    explanation: '内部エネルギーUは気体内部の微視的なエネルギーの総和を表す。理想気体では内部エネルギーは絶対温度に依存する。'
+  },
+  {
+    id: 'phy-086', category: '物理', type: 'explain', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '熱力学第一法則',
+    question: '熱力学第一法則が表す内容を、熱・仕事・内部エネルギーの関係に触れて説明せよ。',
+    options: [], answer: '気体が吸収した熱や外部からされた仕事は、内部エネルギーの変化に使われる。エネルギーの出入りを含めてエネルギー保存則を表した法則である。',
+    correctAnswers: [], requiredKeywords: ['熱', '仕事', '内部エネルギー', '保存'],
+    explanation: '気体がされる仕事をW、気体が吸収する熱をQと定義するとΔU＝Q＋W。気体が外部にする仕事をW_outとする表記ではΔU＝Q－W_outとなる。'
+  },
+  {
+    id: 'phy-087', category: '物理', type: 'written', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '熱力学第一法則の公式',
+    question: '気体が吸収する熱量をQ、気体が外部からされる仕事をW、内部エネルギーの変化をΔUとするとき、熱力学第一法則の式を書け。',
+    options: [], answer: 'ΔU＝Q＋W', correctAnswers: [],
+    explanation: 'この問題ではWを「気体がされる仕事」と定義している。気体が外部にする仕事をW_outとする場合はΔU＝Q－W_out。問題文の符号の定義を必ず確認する。'
+  },
+  {
+    id: 'phy-088', category: '物理', type: 'written', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '気体のする仕事',
+    question: '圧力Pが一定の気体が体積をΔVだけ膨張したとき、気体が外部にする仕事W_outの式を書け。',
+    options: [], answer: 'W_out＝PΔV', correctAnswers: [],
+    explanation: 'ピストンの断面積をS、移動距離をΔxとすると、W_out＝FΔx＝PSΔx＝PΔV。気体がされる仕事はこの符号を反対にする。'
+  },
+  {
+    id: 'phy-089', category: '物理', type: 'written', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '圧力と力',
+    question: '圧力Pが一様に面積Sに垂直に働くとき、面に働く力Fを求める式を書け。',
+    options: [], answer: 'F＝PS', correctAnswers: [],
+    explanation: '圧力P＝F/Sより、F＝PS。Pの単位がPa、Sがm²ならFはNとなる。'
+  },
+  {
+    id: 'phy-090', category: '物理', type: 'written', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '可逆変化',
+    question: '外界に変化を残さず、逆向きにたどることで元の状態に戻すことができる理想的な変化を何というか。',
+    options: [], answer: '可逆変化', correctAnswers: [],
+    explanation: '可逆変化は、系と周囲を含めて元の状態に戻せる理想的な変化である。摩擦などの散逸がないことが条件となる。'
+  },
+  {
+    id: 'phy-091', category: '物理', type: 'written', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '不可逆変化',
+    question: '自然に進むと元の状態へ完全には戻せない変化を何というか。',
+    options: [], answer: '不可逆変化', correctAnswers: [],
+    explanation: '温度の異なる物体同士の熱移動や、気体の自由膨張、摩擦などは不可逆変化の例である。'
+  },
+  {
+    id: 'phy-092', category: '物理', type: 'explain', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '可逆変化と不可逆変化',
+    question: '可逆変化と不可逆変化の違いを、元の状態へ戻せるかどうかに注目して説明せよ。',
+    options: [], answer: '可逆変化は系と周囲を含めて元の状態に戻すことができる変化であり、不可逆変化は自然に進むと元の状態へ完全には戻せない変化である。',
+    correctAnswers: [], requiredKeywords: ['元の状態', '戻', '可逆', '不可逆'],
+    explanation: '温度の異なる物体間の熱移動や摩擦を伴う現象は不可逆である。'
+  },
+  {
+    id: 'phy-093', category: '物理', type: 'explain', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '熱力学第二法則',
+    question: '熱力学第二法則が示す熱の移動の向きと、永久機関が実現できない理由を説明せよ。',
+    options: [], answer: '熱は自然には高温の物体から低温の物体へ移動し、その逆向きに移すには外部から仕事をする必要がある。また、受け取った熱をすべて仕事に変えることはできないため、熱を完全に仕事へ変換する永久機関は実現できない。',
+    correctAnswers: [], requiredKeywords: ['高温', '低温', '仕事', 'すべて', '変換'],
+    explanation: '第二法則は自然な変化の向きに制限があることを示す。熱機関では必ず一部の熱を低温側へ捨てる必要がある。'
+  },
+  {
+    id: 'phy-094', category: '物理', type: 'single', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '熱力学第二法則',
+    question: '熱力学第二法則に反するものはどれか。',
+    options: ['熱は自然に高温から低温へ移る', '冷蔵庫は外部から仕事を受けて低温側から熱を移す', '単一の熱源から受け取った熱をすべて仕事に変える熱機関を繰り返し動かす', '熱機関は一部の熱を周囲へ放出する'],
+    answer: '単一の熱源から受け取った熱をすべて仕事に変える熱機関を繰り返し動かす', correctAnswers: [2],
+    explanation: '熱を100%仕事に変換する熱機関は実現できない。熱機関は受け取った熱の一部を低温側へ放出する必要がある。'
+  },
+  {
+    id: 'phy-095', category: '物理', type: 'written', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '前線面・前線',
+    question: '気象で、性質の異なる寒気と暖気が接する境界面、およびその境界面と地表との交線をそれぞれ何というか。',
+    options: [], answer: '前線面、前線', correctAnswers: [],
+    explanation: '前線面は寒気と暖気の境界となる面であり、前線はその面が地表と交わる線である。'
+  },
+  {
+    id: 'phy-096', category: '物理', type: 'single', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '海面水位の変化',
+    question: '資料に記載された1986～2005年を基準とする2100年の海面上昇予測の最大値はどれか。',
+    options: ['約11cm', '約50cm', '約1.1m', '約5.4m'],
+    answer: '約1.1m', correctAnswers: [2],
+    explanation: '提示資料の記載値は最大約1.1m。海面上昇予測はシナリオや基準期間によって異なるため、資料に示された条件とセットで覚える。'
+  },
+  {
+    id: 'phy-097', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '海面上昇の観測値',
+    question: '提示資料によると、2006～2015年の世界平均海面水位の上昇速度は年あたり約何mmか。',
+    options: [], answer: '約3.6mm/年', correctAnswers: [],
+    explanation: '資料記載値は約3.6mm/年。1901～1990年の約1.4mm/年と比べると約2.5倍の速さである。'
+  },
+  {
+    id: 'phy-098', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '海面上昇の比較',
+    question: '提示資料によると、1901～1990年の海面上昇速度は年あたり約何mmか。また、2006～2015年の約3.6mm/年はその約何倍か。',
+    options: [], answer: '約1.4mm/年、約2.5倍', correctAnswers: [],
+    explanation: '資料記載値は1901～1990年が約1.4mm/年、2006～2015年が約3.6mm/年。3.6÷1.4≒2.57なので約2.5倍。'
+  },
+  {
+    id: 'phy-099', category: '物理', type: 'single', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '海面上昇シナリオ',
+    question: '提示資料のシナリオ例で、2100年の海面上昇量として図中に示された約82cm・約84cmに近い値はどれか。',
+    options: ['約8.4cm', '約84cm', '約1.4m', '約5.4m'],
+    answer: '約84cm', correctAnswers: [1],
+    explanation: '資料中には約84cmという記載と図中の最大約82cmという表記がある。図表の条件やシナリオによる表記差として、資料の記載を確認する。'
+  },
+  {
+    id: 'phy-100', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '海面上昇シナリオ',
+    question: '提示資料のシナリオ例で、2300年の最大海面上昇量は約何mか。',
+    options: [], answer: '約5.4m', correctAnswers: [],
+    explanation: '資料記載のシナリオ例では、2300年に最大約5.4mの海面上昇が示されている。'
+  },
+  {
+    id: 'phy-101', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱・温度・状態変化', unit: '線膨張の計算',
+    question: '0℃で長さ2.0mの金属棒の線膨張率が1.0×10⁻⁵/Kである。温度を50℃に上げたときの長さの増加ΔLを求めよ。',
+    options: [], answer: '1.0×10⁻³m（1.0mm）', correctAnswers: [],
+    explanation: 'ΔL＝L₀αt＝2.0×1.0×10⁻⁵×50＝1.0×10⁻³m＝1.0mm。'
+  },
+  {
+    id: 'phy-102', category: '物理', type: 'written', hostOnly: true,
+    chapter: '熱量・熱容量・比熱', unit: '比熱を使う計算',
+    question: '質量100g、比熱0.90J/(g・K)の物体の温度を20K上げるのに必要な熱量は何Jか。',
+    options: [], answer: '1800J', correctAnswers: [],
+    explanation: 'Q＝mcΔT＝100×0.90×20＝1800J。'
+  },
+  {
+    id: 'phy-103', category: '物理', type: 'written', hostOnly: true,
+    chapter: 'エネルギー・熱効率', unit: '熱効率の計算',
+    question: '熱機関が800Jの熱を受け取り、そのうち500Jを仕事に使った。熱効率を百分率で求めよ。',
+    options: [], answer: '62.5%', correctAnswers: [],
+    explanation: 'η＝W/Q₁＝500/800＝0.625＝62.5%。'
+  },
+  {
+    id: 'phy-104', category: '物理', type: 'written', hostOnly: true,
+    chapter: '気体の法則・熱力学', unit: '気体の仕事の計算',
+    question: '圧力2.0×10⁵Paの気体が一定圧力で体積を3.0×10⁻³m³だけ膨張した。気体が外部にした仕事は何Jか。',
+    options: [], answer: '600J', correctAnswers: [],
+    explanation: 'W_out＝PΔV＝2.0×10⁵×3.0×10⁻³＝600J。'
+  },
+
   ...historyTemplateQuestions,
 ]
 
@@ -6352,6 +6812,69 @@ export const difficultyById = {
   'phy-040': 'easy',
   'phy-041': 'hard',
   'phy-042': 'normal',
+  // 物理：期末テスト暗記用語・法則・公式（ホスト専用）
+  'phy-043': 'easy',
+  'phy-044': 'easy',
+  'phy-045': 'easy',
+  'phy-046': 'easy',
+  'phy-047': 'easy',
+  'phy-048': 'easy',
+  'phy-049': 'easy',
+  'phy-050': 'easy',
+  'phy-051': 'normal',
+  'phy-052': 'easy',
+  'phy-053': 'easy',
+  'phy-054': 'normal',
+  'phy-055': 'normal',
+  'phy-056': 'easy',
+  'phy-057': 'normal',
+  'phy-058': 'easy',
+  'phy-059': 'easy',
+  'phy-060': 'easy',
+  'phy-061': 'normal',
+  'phy-062': 'normal',
+  'phy-063': 'easy',
+  'phy-064': 'normal',
+  'phy-065': 'normal',
+  'phy-066': 'normal',
+  'phy-067': 'normal',
+  'phy-068': 'easy',
+  'phy-069': 'normal',
+  'phy-070': 'normal',
+  'phy-071': 'normal',
+  'phy-072': 'normal',
+  'phy-073': 'normal',
+  'phy-074': 'easy',
+  'phy-075': 'normal',
+  'phy-076': 'normal',
+  'phy-077': 'easy',
+  'phy-078': 'normal',
+  'phy-079': 'normal',
+  'phy-080': 'normal',
+  'phy-081': 'easy',
+  'phy-082': 'normal',
+  'phy-083': 'easy',
+  'phy-084': 'normal',
+  'phy-085': 'easy',
+  'phy-086': 'hard',
+  'phy-087': 'normal',
+  'phy-088': 'normal',
+  'phy-089': 'normal',
+  'phy-090': 'normal',
+  'phy-091': 'normal',
+  'phy-092': 'hard',
+  'phy-093': 'hard',
+  'phy-094': 'normal',
+  'phy-095': 'easy',
+  'phy-096': 'easy',
+  'phy-097': 'easy',
+  'phy-098': 'easy',
+  'phy-099': 'easy',
+  'phy-100': 'easy',
+  'phy-101': 'normal',
+  'phy-102': 'normal',
+  'phy-103': 'normal',
+  'phy-104': 'normal',
 }
 
 // ==========================================
