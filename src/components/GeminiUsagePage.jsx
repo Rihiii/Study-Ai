@@ -19,6 +19,7 @@ const STATUS_LABELS = {
 }
 
 const number = (value) => Number(value || 0).toLocaleString('ja-JP')
+const neurons = (value) => Number(value || 0).toLocaleString('ja-JP', { minimumFractionDigits: 4, maximumFractionDigits: 6 })
 const percent = (value, limit) => limit > 0
   ? Math.min(100, Math.round((Number(value || 0) / Number(limit)) * 100))
   : 0
@@ -82,6 +83,7 @@ class GeminiUsageErrorBoundary extends Component {
 
 function GeminiUsagePageContent({ onBack }) {
   const [summary, setSummary] = useState(null)
+  const [neuronUsage, setNeuronUsage] = useState(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
@@ -110,13 +112,18 @@ function GeminiUsagePageContent({ onBack }) {
             return { data: null, error: requestError }
           }
         }
-        const [summaryResult, statusResult] = await Promise.all([
+        const [summaryResult, statusResult, neuronResult] = await Promise.all([
           safeRequest(() => supabase.rpc('get_gemini_usage_summary')),
           safeRequest(() => supabase.functions.invoke('studyai-gemini-assistant', {
             body: { mode: 'provider_status' },
           })),
+          safeRequest(() => supabase.rpc('get_cloudflare_neuron_usage_summary')),
         ])
         if (cancelled) return
+
+        setNeuronUsage(!neuronResult.error && neuronResult.data && typeof neuronResult.data === 'object'
+          ? neuronResult.data
+          : null)
 
         setProviderStatusChecked(true)
         if (!statusResult.error && statusResult.data?.success) {
@@ -768,6 +775,40 @@ function GeminiUsagePageContent({ onBack }) {
               )
             })}
             <p className="gemini-usage-note">トークン数はStudyAI経由の実測値または推定値です。Cloudflare Workers AIのNeurons消費量・残量はCloudflare側の実際の利用状況と区別して扱います。</p>
+          </section>
+
+          <section className="gemini-usage-section">
+            <h3>Cloudflare Workers AI Neurons使用量</h3>
+            {neuronUsage ? (
+              <>
+                <div className="gemini-usage-grid">
+                  <article className="gemini-usage-stat">
+                    <span>本日のNeurons消費量</span>
+                    <strong>{neurons(neuronUsage.today_neurons)}</strong>
+                    <small>日本時間の午前0:00にリセット</small>
+                  </article>
+                  <article className="gemini-usage-stat">
+                    <span>累計Neurons消費量</span>
+                    <strong>{neurons(neuronUsage.total_neurons)}</strong>
+                    <small>記録済みの全期間</small>
+                  </article>
+                </div>
+                <p className="gemini-usage-note">NeuronsはCloudflareがAPI応答で実際に返した値だけを記録します。無料枠の上限値や残量は、未確認の数値を表示しません。</p>
+                {Array.isArray(neuronUsage.recent) && neuronUsage.recent.length > 0 ? (
+                  neuronUsage.recent.map((event, index) => (
+                    <article className="gemini-usage-event" key={event.created_at + '-neuron-' + index}>
+                      <div className="gemini-usage-event-top">
+                        <strong>{event.source === 'manual_baseline' ? '初回の直接テスト（手動登録）' : (FEATURE_LABELS[event.feature] || event.feature)}</strong>
+                        <b>{neurons(event.neurons)} Neurons</b>
+                      </div>
+                      <small>{new Date(event.created_at).toLocaleString('ja-JP')} · 入力 {number(event.prompt_tokens)} / 出力 {number(event.completion_tokens)} tokens{Number.isFinite(Number(event.output_characters)) ? ' · 出力 ' + number(event.output_characters) + '文字' : ' · 出力文字数は未計測'}</small>
+                    </article>
+                  ))
+                ) : <p className="gemini-usage-note">Neurons記録はまだありません。</p>}
+              </>
+            ) : (
+              <p className="gemini-usage-note">Neurons使用量を取得できませんでした。更新ボタンでもう一度確認してください。</p>
+            )}
           </section>
 
           <section className="gemini-usage-section">
