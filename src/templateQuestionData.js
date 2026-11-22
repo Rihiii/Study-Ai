@@ -5969,7 +5969,7 @@ export const templateQuestions = [
     chapter: '熱量・熱容量・比熱', unit: '熱容量',
     question: 'ある物体全体の温度を1K上昇させるのに必要な熱量を何というか。記号と単位も答えよ。',
     options: [], answer: '熱容量、C、J/K', correctAnswers: [],
-    answerParts: ["熱容量","C、J/K"],
+    answerParts: ["熱容量","C","J/K"],
     explanation: '熱容量Cは物体全体について定義される。Q＝CΔTより、C＝Q/ΔTである。'
   },
   {
@@ -5977,7 +5977,7 @@ export const templateQuestions = [
     chapter: '熱量・熱容量・比熱', unit: '比熱',
     question: '物質1gあたりの熱容量を何というか。記号と単位も答えよ。',
     options: [], answer: '比熱、c、J/(g・K)', correctAnswers: [],
-    answerParts: ["比熱","c、J/(g・K)"],
+    answerParts: ["比熱","c","J/(g・K)"],
     explanation: '比熱cは単位質量あたりの熱容量である。質量をkgで扱う場合、単位はJ/(kg・K)となる。'
   },
   {
@@ -6119,6 +6119,7 @@ export const templateQuestions = [
     chapter: 'エネルギー・熱効率', unit: '熱効率の公式',
     question: '受け取った熱量をQ₁、仕事に使われなかった熱量をQ₂とするとき、仕事Wと熱効率ηの式を書け。',
     options: [], answer: 'W＝Q₁－Q₂、η＝W/Q₁＝(Q₁－Q₂)/Q₁', correctAnswers: [],
+    answerParts: ["W＝Q₁－Q₂","η＝W/Q₁＝(Q₁－Q₂)/Q₁"],
     explanation: '仕事Wは受け取った熱量から放出した熱量を引いたもの。熱効率は仕事を受け取った熱量で割る。百分率で表すときは100を掛ける。'
   },
   {
@@ -6156,6 +6157,7 @@ export const templateQuestions = [
     question: '一定量の理想気体について、温度一定のときの圧力と体積の関係、および圧力一定のときの体積と絶対温度の関係をそれぞれ答えよ。',
     options: [], answer: '温度一定：PV＝一定（ボイルの法則）。圧力一定：V/T＝一定（シャルルの法則）。',
     correctAnswers: [],
+    answerParts: ["PV＝一定（ボイルの法則）","V/T＝一定（シャルルの法則）"],
     explanation: '温度一定では圧力と体積は反比例する。圧力一定では体積は絶対温度に比例する。'
   },
   {
