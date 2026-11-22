@@ -12,6 +12,8 @@ async function trackedGeminiRequest(args: {
   timeoutMs?: number;
   forceGroq?: boolean;
   forceCloudflare?: boolean;
+  preferCloudflare?: boolean;
+  skipCloudflare?: boolean;
 }) {
   const estimatedInputTokens = Math.max(1, Math.ceil(args.prompt.length / 3.5)) +
     (args.imagePart ? 300 : 0) +
@@ -38,7 +40,7 @@ async function trackedGeminiRequest(args: {
   let finalModel = args.model;
 
   // Geminiキーが未設定でも、Groqが設定されていれば直接フォールバックできる。
-  geminiAttempts: for (let modelIndex = 0; !args.forceGroq && !args.forceCloudflare && modelIndex < models.length && Boolean(Deno.env.get("GEMINI_API_KEY")); modelIndex++) {
+  geminiAttempts: for (let modelIndex = 0; !args.forceGroq && !args.forceCloudflare && !args.preferCloudflare && modelIndex < models.length && Boolean(Deno.env.get("GEMINI_API_KEY")); modelIndex++) {
     const activeModel = models[modelIndex];
     activeProvider = "gemini";
     finalModel = activeModel;
@@ -196,7 +198,7 @@ async function trackedGeminiRequest(args: {
 
   // Geminiが利用できない場合の第1予備AI。画像/PDFは非対応経路へ送らない。
   cloudflareFallback: {
-  if ((!args.forceGroq || args.forceCloudflare) && cloudflareApiToken && cloudflareAccountId && !hasUnsupportedGroqInput) {
+  if (!args.skipCloudflare && (!args.forceGroq || args.forceCloudflare) && cloudflareApiToken && cloudflareAccountId && !hasUnsupportedGroqInput) {
     activeProvider = "cloudflare";
     finalModel = cloudflareModel;
     const { data: reservation, error: reserveError } = await args.adminClient.rpc(
@@ -362,6 +364,15 @@ async function trackedGeminiRequest(args: {
   } else if (hasUnsupportedGroqInput) {
     lastErrorCode = "CLOUDFLARE_UNSUPPORTED_INPUT";
   }
+  }
+
+  // Cloudflareを優先する交互ターンで失敗した場合は、Cloudflareを再試行せずGeminiへ切り替える。
+  if (args.preferCloudflare && !args.forceCloudflare) {
+    return await trackedGeminiRequest({
+      ...args,
+      preferCloudflare: false,
+      skipCloudflare: true,
+    });
   }
 
   // GeminiとCloudflareが利用できない場合のみ、テキスト入力をGroqへ切り替える。
@@ -1235,8 +1246,20 @@ ${message}
 【生徒の解答】\n${userAnswer}
 `
 
+      const { data: preferredGradingProvider, error: rotationError } = await adminClient.rpc(
+        "next_studyai_explanation_provider",
+        { p_user_id: user.id },
+      );
+      if (rotationError || !["gemini", "cloudflare"].includes(preferredGradingProvider)) {
+        console.error("Explanation provider rotation failed:", rotationError?.message || preferredGradingProvider);
+        return jsonResponse({
+          error: "説明問題のAI切替管理に接続できませんでした。安全のため採点を停止しました。",
+          code: "EXPLANATION_PROVIDER_ROTATION_UNAVAILABLE",
+        }, 503);
+      }
+
       let gradingResult: any = null
-      let trackedGradingProvider = "gemini"
+      let trackedGradingProvider = preferredGradingProvider
       let lastFailure = "unknown"
       // 解説を含むJSONが途中で切れないよう、十分な出力枠を確保して最大2回試す。
       for (let attempt = 1; attempt <= 2; attempt++) {
@@ -1252,6 +1275,7 @@ ${message}
             prompt: gradingPrompt,
             generationConfig: { temperature: 0, maxOutputTokens: 650, responseMimeType: "application/json" },
             timeoutMs: 25000,
+            preferCloudflare: preferredGradingProvider === "cloudflare",
           });
           if (trackedCall.blocked) {
             const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable";
@@ -1267,7 +1291,7 @@ ${message}
           lastFailure = fetchError instanceof Error && fetchError.name === "AbortError"
             ? "provider_timeout"
             : "provider_network_error"
-          console.error("Gemini explanation grading network failure:", lastFailure, String(fetchError).slice(0, 500))
+          console.error("AI explanation grading network failure:", lastFailure, String(fetchError).slice(0, 500))
           if (attempt === 2) {
             return jsonResponse({ error: "Gemini grading service could not be reached.", code: lastFailure, retryable: true }, 502)
           }
@@ -1286,7 +1310,7 @@ ${message}
             providerCode = String(parsedError?.code || parsedError?.error?.status || parsedError?.error?.code || providerCode)
             providerFailureCode = typeof parsedError?.failureCode === "string" ? parsedError.failureCode : null
           } catch { /* keep generic provider code */ }
-          console.error("Gemini explanation grading provider error:", JSON.stringify({
+          console.error("AI explanation grading provider error:", JSON.stringify({
             status: gradingResponse.status,
             providerCode,
             body: providerError.slice(0, 1200),
@@ -1324,7 +1348,7 @@ ${message}
             ? "response_truncated"
             : "invalid_json"
         }
-        console.warn("Gemini explanation grading response invalid:", JSON.stringify({
+        console.warn("AI explanation grading response invalid:", JSON.stringify({
           attempt,
           finishReason: candidate?.finishReason || null,
           failure: lastFailure,
@@ -1334,7 +1358,7 @@ ${message}
       }
       if (!gradingResult || typeof gradingResult?.is_correct !== "boolean") {
         return jsonResponse({
-          error: "Gemini grading response was incomplete or invalid.",
+          error: "AI grading response was incomplete or invalid.",
           code: lastFailure,
           retryable: true,
         }, 502)
@@ -1352,6 +1376,8 @@ ${message}
       return jsonResponse({
         success: true,
         isCorrect,
+        reviewedBy: trackedGradingProvider,
+        preferredProvider: preferredGradingProvider,
         reason,
         understoodPoints: typeof gradingResult.understood_points === "string" ? gradingResult.understood_points.trim().slice(0, 1000) : "",
         missingKeywords: isCorrect ? [] : missingKeywords,
