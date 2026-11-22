@@ -5877,6 +5877,7 @@ export const templateQuestions = [
     chapter: '熱・温度・状態変化', unit: '絶対温度',
     question: '熱運動が理論上なくなる温度を0とする温度尺度を何というか。また、その単位を答えよ。',
     options: [], answer: '絶対温度（熱力学温度）、K（ケルビン）', correctAnswers: [],
+    answerParts: ["絶対温度（熱力学温度）","K（ケルビン）"],
     explanation: '絶対温度の単位はK（ケルビン）。セルシウス温度tとの関係は T＝t＋273.15（学校の計算ではT＝t＋273としてよい）。'
   },
   {
@@ -5899,6 +5900,7 @@ export const templateQuestions = [
     chapter: '熱・温度・状態変化', unit: '熱膨張・熱収縮',
     question: '物体を加熱すると一般に長さや体積が大きくなる現象を何というか。反対に冷却して小さくなる現象も答えよ。',
     options: [], answer: '熱膨張、熱収縮', correctAnswers: [],
+    answerParts: ["熱膨張","熱収縮"],
     explanation: '加熱によって粒子の熱運動が活発になり、一般に物体は膨張する。冷却によって小さくなることを熱収縮という。'
   },
   {
@@ -5913,6 +5915,7 @@ export const templateQuestions = [
     chapter: '熱・温度・状態変化', unit: '線膨張',
     question: '固体の長さが温度変化によって変化する現象を何というか。また、その変化の割合を表す係数を何というか。',
     options: [], answer: '線膨張、線膨張率', correctAnswers: [],
+    answerParts: ["線膨張","線膨張率"],
     explanation: '線膨張は固体の長さの変化であり、線膨張率αは温度が1℃（または1K）変化したときの長さの相対的な変化を表す。'
   },
   {
@@ -5920,6 +5923,7 @@ export const templateQuestions = [
     chapter: '熱・温度・状態変化', unit: '体膨張',
     question: '固体の体積が温度変化によって変化する現象を何というか。また、その変化の割合を表す係数を何というか。',
     options: [], answer: '体膨張、体膨張率', correctAnswers: [],
+    answerParts: ["体膨張","体膨張率"],
     explanation: '体膨張は固体の体積の変化であり、体膨張率βは温度変化に対する体積の相対的な変化を表す。'
   },
   {
@@ -5957,6 +5961,7 @@ export const templateQuestions = [
     chapter: '熱量・熱容量・比熱', unit: '熱量',
     question: '移動した熱エネルギーの量を表す物理量を何というか。また、そのSI単位を答えよ。',
     options: [], answer: '熱量、J（ジュール）', correctAnswers: [],
+    answerParts: ["熱量","J（ジュール）"],
     explanation: '熱量Qの単位はジュール（J）である。熱はエネルギーの移動であり、熱量は移動したエネルギーの量を表す。'
   },
   {
@@ -5964,6 +5969,7 @@ export const templateQuestions = [
     chapter: '熱量・熱容量・比熱', unit: '熱容量',
     question: 'ある物体全体の温度を1K上昇させるのに必要な熱量を何というか。記号と単位も答えよ。',
     options: [], answer: '熱容量、C、J/K', correctAnswers: [],
+    answerParts: ["熱容量","C、J/K"],
     explanation: '熱容量Cは物体全体について定義される。Q＝CΔTより、C＝Q/ΔTである。'
   },
   {
@@ -5971,6 +5977,7 @@ export const templateQuestions = [
     chapter: '熱量・熱容量・比熱', unit: '比熱',
     question: '物質1gあたりの熱容量を何というか。記号と単位も答えよ。',
     options: [], answer: '比熱、c、J/(g・K)', correctAnswers: [],
+    answerParts: ["比熱","c、J/(g・K)"],
     explanation: '比熱cは単位質量あたりの熱容量である。質量をkgで扱う場合、単位はJ/(kg・K)となる。'
   },
   {
@@ -6230,45 +6237,14 @@ export const templateQuestions = [
     chapter: '気体の法則・熱力学', unit: '前線面・前線',
     question: '気象で、性質の異なる寒気と暖気が接する境界面、およびその境界面と地表との交線をそれぞれ何というか。',
     options: [], answer: '前線面、前線', correctAnswers: [],
+    answerParts: ["前線面","前線"],
     explanation: '前線面は寒気と暖気の境界となる面であり、前線はその面が地表と交わる線である。'
   },
-  {
-    id: 'phy-096', category: '物理', type: 'single', hostOnly: true,
-    chapter: '熱・温度・状態変化', unit: '海面水位の変化',
-    question: '資料に記載された1986～2005年を基準とする2100年の海面上昇予測の最大値はどれか。',
-    options: ['約11cm', '約50cm', '約1.1m', '約5.4m'],
-    answer: '約1.1m', correctAnswers: [2],
-    explanation: '提示資料の記載値は最大約1.1m。海面上昇予測はシナリオや基準期間によって異なるため、資料に示された条件とセットで覚える。'
-  },
-  {
-    id: 'phy-097', category: '物理', type: 'written', hostOnly: true,
-    chapter: '熱・温度・状態変化', unit: '海面上昇の観測値',
-    question: '提示資料によると、2006～2015年の世界平均海面水位の上昇速度は年あたり約何mmか。',
-    options: [], answer: '約3.6mm/年', correctAnswers: [],
-    explanation: '資料記載値は約3.6mm/年。1901～1990年の約1.4mm/年と比べると約2.5倍の速さである。'
-  },
-  {
-    id: 'phy-098', category: '物理', type: 'written', hostOnly: true,
-    chapter: '熱・温度・状態変化', unit: '海面上昇の比較',
-    question: '提示資料によると、1901～1990年の海面上昇速度は年あたり約何mmか。また、2006～2015年の約3.6mm/年はその約何倍か。',
-    options: [], answer: '約1.4mm/年、約2.5倍', correctAnswers: [],
-    explanation: '資料記載値は1901～1990年が約1.4mm/年、2006～2015年が約3.6mm/年。3.6÷1.4≒2.57なので約2.5倍。'
-  },
-  {
-    id: 'phy-099', category: '物理', type: 'single', hostOnly: true,
-    chapter: '熱・温度・状態変化', unit: '海面上昇シナリオ',
-    question: '提示資料のシナリオ例で、2100年の海面上昇量として図中に示された約82cm・約84cmに近い値はどれか。',
-    options: ['約8.4cm', '約84cm', '約1.4m', '約5.4m'],
-    answer: '約84cm', correctAnswers: [1],
-    explanation: '資料中には約84cmという記載と図中の最大約82cmという表記がある。図表の条件やシナリオによる表記差として、資料の記載を確認する。'
-  },
-  {
-    id: 'phy-100', category: '物理', type: 'written', hostOnly: true,
-    chapter: '熱・温度・状態変化', unit: '海面上昇シナリオ',
-    question: '提示資料のシナリオ例で、2300年の最大海面上昇量は約何mか。',
-    options: [], answer: '約5.4m', correctAnswers: [],
-    explanation: '資料記載のシナリオ例では、2300年に最大約5.4mの海面上昇が示されている。'
-  },
+
+
+
+
+
   {
     id: 'phy-101', category: '物理', type: 'written', hostOnly: true,
     chapter: '熱・温度・状態変化', unit: '線膨張の計算',
