@@ -7394,3 +7394,20 @@ html.study-dark-mode body::before {
 html.study-dark-mode body.host-account-body::before {
   background: #08070d;
 }
+
+
+/* ホストアカウントのダークモード：iOSの左右余白・セーフエリアを最優先で暗色化 */
+html.study-dark-mode:has(body.host-account-body),
+html.study-dark-mode:has(body.host-account-body) body,
+html.study-dark-mode:has(body.host-account-body) #root,
+html.study-dark-mode body.host-account-body,
+html.study-dark-mode body.host-account-body #root {
+  background: #08070d !important;
+  background-color: #08070d !important;
+  background-image: none !important;
+  color-scheme: dark !important;
+}
+html.study-dark-mode:has(body.host-account-body) body::before,
+html.study-dark-mode body.host-account-body::before {
+  background: #08070d !important;
+}
