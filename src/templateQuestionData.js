@@ -5876,7 +5876,7 @@ export const templateQuestions = [
     id: 'phy-047', category: '物理', type: 'written', hostOnly: true,
     chapter: '熱・温度・状態変化', unit: '絶対温度',
     question: '熱運動が理論上なくなる温度を0とする温度尺度を何というか。また、その単位を答えよ。',
-    options: [], answer: '絶対温度（熱力学温度）、K（ケルビン）', correctAnswers: [],
+    options: [], answer: '絶対温度（熱力学温度）、K', correctAnswers: [],
     answerParts: ["絶対温度（熱力学温度）","K（ケルビン）"],
     explanation: '絶対温度の単位はK（ケルビン）。セルシウス温度tとの関係は T＝t＋273.15（学校の計算ではT＝t＋273としてよい）。'
   },
@@ -5960,7 +5960,7 @@ export const templateQuestions = [
     id: 'phy-058', category: '物理', type: 'written', hostOnly: true,
     chapter: '熱量・熱容量・比熱', unit: '熱量',
     question: '移動した熱エネルギーの量を表す物理量を何というか。また、そのSI単位を答えよ。',
-    options: [], answer: '熱量、J（ジュール）', correctAnswers: [],
+    options: [], answer: '熱量、J', correctAnswers: [],
     answerParts: ["熱量","J（ジュール）"],
     explanation: '熱量Qの単位はジュール（J）である。熱はエネルギーの移動であり、熱量は移動したエネルギーの量を表す。'
   },
