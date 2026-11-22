@@ -10,6 +10,7 @@ const QUESTION_COUNTS = [5, 10, 20, 30, 50, 100]
 
 const EMPTY_ANSWER = {
   userAnswer: '',
+  userAnswerParts: [],
   selectedOptions: [],
   orderedItems: [],
   checked: false,
@@ -462,6 +463,7 @@ function StudyMode({
     answersByQuestion[currentIndex] || EMPTY_ANSWER
 
   const userAnswer = currentAnswer.userAnswer
+  const userAnswerParts = Array.isArray(currentAnswer.userAnswerParts) ? currentAnswer.userAnswerParts : []
   const selectedOptions = currentAnswer.selectedOptions
   const checked = currentAnswer.checked
 
@@ -668,6 +670,12 @@ function StudyMode({
     if (!currentQuestion) return false
 
     if (type === 'written') {
+      if (type === 'written' && Array.isArray(currentQuestion.answerParts) && currentQuestion.answerParts.length > 1) {
+        return currentQuestion.answerParts.every((expected, index) => {
+          const actual = userAnswerParts[index] || ''
+          return actual.trim() !== '' && (isWrittenAnswerCorrect(actual, expected) || isCalculationAnswerCorrect(actual, expected))
+        })
+      }
       return (
         isWrittenAnswerCorrect(userAnswer, currentQuestion.answer) ||
         isCalculationAnswerCorrect(userAnswer, currentQuestion.answer)
@@ -796,6 +804,17 @@ function StudyMode({
       },
     }))
   }
+
+  const handleAnswerPartChange = (partIndex, value) => {
+    setAnswersByQuestion((prev) => {
+      const current = prev[currentIndex] || EMPTY_ANSWER
+      const parts = Array.isArray(current.userAnswerParts) ? [...current.userAnswerParts] : []
+      parts[partIndex] = value
+      return { ...prev, [currentIndex]: { ...current, userAnswerParts: parts } }
+    })
+  }
+
+  const insertPhysicsSymbol = (symbol) => handleAnswerChange((userAnswer || '') + symbol)
 
   // 答え合わせ
   const handleCheck = async () => {
@@ -1668,15 +1687,28 @@ function StudyMode({
         {type === 'written' || type === 'explain' ? (
           <div className="study-input-area">
             <p>{type === 'explain' ? '説明を文章で入力しよう' : 'あなたの答え'}</p>
-
-            <textarea
-              value={userAnswer}
-              onChange={(e) =>
-                handleAnswerChange(e.target.value)
-              }
-              placeholder="ここに答えを入力しよう！"
-              disabled={checked}
-            />
+            {type === 'written' && Array.isArray(currentQuestion.answerParts) && currentQuestion.answerParts.length > 1 ? (
+              <div className="study-multipart-answers">
+                {currentQuestion.answerParts.map((_, index) => (
+                  <label key={index} className="study-answer-part">
+                    <span>解答欄 {index + 1}</span>
+                    <input type="text" inputMode="decimal" value={userAnswerParts[index] || ''}
+                      onChange={(e) => handleAnswerPartChange(index, e.target.value)}
+                      placeholder={`答え ${index + 1} を入力`} disabled={checked} />
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <textarea value={userAnswer} onChange={(e) => handleAnswerChange(e.target.value)}
+                placeholder="ここに答えを入力しよう！" disabled={checked} />
+            )}
+            {type === 'written' && currentQuestion.category === '物理' && !checked && (
+              <div className="study-physics-symbols" aria-label="物理記号入力">
+                {['V₀','L₀','v₀','Δ','α','β','η','²','³','×','÷','±','≈','√','π','°C','K','Pa','J','m/s','m/s²'].map((symbol) => (
+                  <button key={symbol} type="button" onClick={() => insertPhysicsSymbol(symbol)}>{symbol}</button>
+                ))}
+              </div>
+            )}
           </div>
         ) : type === 'ordering' ? (
           /* 語群からドラッグして順番を並べ替える問題 */
@@ -1806,7 +1838,7 @@ function StudyMode({
             disabled={
               saving ||
               (type === 'written' || type === 'explain'
-                ? !userAnswer.trim()
+                ? (Array.isArray(currentQuestion.answerParts) && currentQuestion.answerParts.length > 1 ? currentQuestion.answerParts.some((_, index) => !(userAnswerParts[index] || '').trim()) : !userAnswer.trim())
                 : type === 'ordering'
                   ? orderedItems.length !== (currentQuestion.options || []).length
                   : selectedOptions.length === 0)
@@ -1827,7 +1859,7 @@ function StudyMode({
             <p>正しい答え</p>
 
             {type === 'written' || type === 'explain' ? (
-              <strong>{currentQuestion.answer}</strong>
+              <strong>{Array.isArray(currentQuestion.answerParts) && currentQuestion.answerParts.length > 1 ? currentQuestion.answerParts.map((part, index) => `解答${index + 1}：${part}`).join(' ／ ') : currentQuestion.answer}</strong>
             ) : type === 'ordering' ? (
               <strong>{(currentQuestion.correctOrder || []).join(' → ')}</strong>
             ) : (
