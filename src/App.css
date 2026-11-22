@@ -7442,3 +7442,44 @@ html.study-dark-mode.host-account-body body::before {
   background: #08070d !important;
   pointer-events: none !important;
 }
+
+
+/* 2026-11-22: ホストの左右余白用ビューポート背景レイヤー。
+   bodyの背景描画に依存せず、固定レイヤーをrootの直下に置く。 */
+html.study-dark-mode.host-account-body {
+  background: #08070d !important;
+  background-color: #08070d !important;
+  min-height: 100% !important;
+  isolation: isolate !important;
+}
+html.study-dark-mode body.host-account-body {
+  position: relative !important;
+  isolation: isolate !important;
+  background: #08070d !important;
+  background-color: #08070d !important;
+  min-height: 100vh !important;
+}
+html.study-dark-mode body.host-account-body::before {
+  content: "" !important;
+  display: block !important;
+  position: fixed !important;
+  inset: -2px !important;
+  z-index: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  background: #08070d !important;
+  background-color: #08070d !important;
+  pointer-events: none !important;
+}
+html.study-dark-mode body.host-account-body > #root {
+  position: relative !important;
+  z-index: 1 !important;
+  width: 100% !important;
+  min-height: 100vh !important;
+  background: transparent !important;
+  background-color: transparent !important;
+}
+html.study-dark-mode body.host-account-body > #root .app.host-mode {
+  background: #08070d !important;
+  background-color: #08070d !important;
+}
