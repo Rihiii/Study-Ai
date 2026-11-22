@@ -288,6 +288,7 @@ function createPrioritizedQuestions(
     1: [],
     2: [],
     3: [],
+    4: [],
   }
 
   questions.forEach((question) => {
@@ -296,9 +297,8 @@ function createPrioritizedQuestions(
       questionProgress
     )
 
-    // 習得済みは手動チェックがない限り除外
-    if (priority === 4) return
-
+    // 習得済みの問題も候補から除外せず、最後の優先グループへ入れる。
+    // 苦手問題を先に出すだけで、指定した出題数は可能な限り満たす。
     groups[priority].push(question)
   })
 
@@ -327,12 +327,14 @@ function createPrioritizedQuestions(
   // 未挑戦問題と通常問題はランダム
   groups[2] = shuffle(groups[2])
   groups[3] = shuffle(groups[3])
+  groups[4] = shuffle(groups[4])
 
   const prioritized = [
     ...groups[0],
     ...groups[1],
     ...groups[2],
     ...groups[3],
+    ...groups[4],
   ]
 
   return prioritized.slice(0, count)
@@ -601,16 +603,12 @@ function StudyMode({
       questionProgress
     )
 
-    // 習得済みの問題は手動チェックがなければ除外
-    const notMastered =
-      weakOnly || priority !== 4
-
+    // 苦手度・手動チェックは出題順にのみ反映し、習得済みも候補に残す。
     return (
       categoryMatch &&
       chapterMatch &&
       formatMatch &&
-      difficultyMatch &&
-      notMastered
+      difficultyMatch
     )
   })
 
