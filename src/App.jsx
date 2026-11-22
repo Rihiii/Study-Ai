@@ -1553,31 +1553,47 @@ function App() {
     const themeColorMeta = document.querySelector('meta[name="theme-color"]')
     const isHostAccount = String(session?.user?.email || '').trim().toLowerCase() === HOST_ACCOUNT_EMAIL.toLowerCase()
     const darkBackground = isHostAccount ? '#08070d' : '#050607'
+    const appRoot = document.getElementById('root')
+    const appSurface = appRoot?.querySelector('.app')
+
     root.classList.toggle('study-dark-mode', isDarkMode)
     body.classList.toggle('study-dark-mode', isDarkMode)
+    root.classList.toggle('host-account-body', isHostAccount)
+    body.classList.toggle('host-account-body', isHostAccount)
 
-    // iOSのブラウザ外周・セーフエリアにも現在のテーマ色を反映する。
+    // iOSの画面外周・セーフエリア、#root、中央のアプリ面を同じテーマ色に統一する。
     if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', isDarkMode ? darkBackground : '#08764d')
+      themeColorMeta.setAttribute('content', isDarkMode ? darkBackground : (isHostAccount ? '#f4efff' : '#08764d'))
     }
+    const themedElements = [root, body, appRoot, appSurface].filter(Boolean)
     if (isDarkMode) {
-      // ホスト用の既存 !important 背景指定より優先して、html/body/rootを同じ色に固定。
-      root.style.setProperty('background-color', darkBackground, 'important')
-      body.style.setProperty('background-color', darkBackground, 'important')
-      const appRoot = document.getElementById('root')
-      appRoot?.style.setProperty('background-color', darkBackground, 'important')
+      themedElements.forEach((element) => {
+        element.style.setProperty('background', darkBackground, 'important')
+        element.style.setProperty('background-color', darkBackground, 'important')
+        element.style.setProperty('background-image', 'none', 'important')
+      })
+      root.style.setProperty('min-height', '100%', 'important')
+      body.style.setProperty('min-height', '100vh', 'important')
     } else {
-      root.style.removeProperty('background-color')
-      body.style.removeProperty('background-color')
-      document.getElementById('root')?.style.removeProperty('background-color')
+      themedElements.forEach((element) => {
+        element.style.removeProperty('background')
+        element.style.removeProperty('background-color')
+        element.style.removeProperty('background-image')
+      })
+      root.style.removeProperty('min-height')
+      body.style.removeProperty('min-height')
     }
 
     return () => {
-      root.classList.remove('study-dark-mode')
-      body.classList.remove('study-dark-mode')
-      root.style.removeProperty('background-color')
-      body.style.removeProperty('background-color')
-      document.getElementById('root')?.style.removeProperty('background-color')
+      root.classList.remove('study-dark-mode', 'host-account-body')
+      body.classList.remove('study-dark-mode', 'host-account-body')
+      ;[root, body, appRoot, appSurface].filter(Boolean).forEach((element) => {
+        element.style.removeProperty('background')
+        element.style.removeProperty('background-color')
+        element.style.removeProperty('background-image')
+      })
+      root.style.removeProperty('min-height')
+      body.style.removeProperty('min-height')
       if (themeColorMeta) themeColorMeta.setAttribute('content', '#08764d')
     }
   }, [studyTheme, session?.user?.email])
@@ -1677,9 +1693,11 @@ function App() {
 
   // ホストアカウントのときだけ、アプリ全体の背景テーマを紫にする。
   useEffect(() => {
+    document.documentElement.classList.toggle('host-account-body', isHostAccount)
     document.body.classList.toggle('host-account-body', isHostAccount)
 
     return () => {
+      document.documentElement.classList.remove('host-account-body')
       document.body.classList.remove('host-account-body')
     }
   }, [isHostAccount])
