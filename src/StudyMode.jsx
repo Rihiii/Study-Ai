@@ -1,5 +1,5 @@
 
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import './StudyMode.css'
 import { gradeExplanationAnswer } from './ai/explanationGrader'
@@ -452,6 +452,8 @@ function StudyMode({
 
   const [saving, setSaving] = useState(false)
   const [activeAnswerPartIndex, setActiveAnswerPartIndex] = useState(0)
+  const activeAnswerInputRef = useRef(null)
+  const pendingAnswerCaretRef = useRef(null)
   const [manualReviewSaving, setManualReviewSaving] = useState(false)
 
   const [finished, setFinished] = useState(
@@ -823,13 +825,49 @@ function StudyMode({
   }
 
   const insertPhysicsSymbol = (symbol) => {
-    if (Array.isArray(currentQuestion?.answerParts) && currentQuestion.answerParts.length > 1) {
-      const currentPart = userAnswerParts[activeAnswerPartIndex] || ''
-      handleAnswerPartChange(activeAnswerPartIndex, currentPart + symbol)
+    const isMultipart = Array.isArray(currentQuestion?.answerParts) && currentQuestion.answerParts.length > 1
+    const currentValue = isMultipart
+      ? (userAnswerParts[activeAnswerPartIndex] || '')
+      : (userAnswer || '')
+    const input = activeAnswerInputRef.current
+    const selectionStart = typeof input?.selectionStart === 'number'
+      ? input.selectionStart
+      : currentValue.length
+    const selectionEnd = typeof input?.selectionEnd === 'number'
+      ? input.selectionEnd
+      : selectionStart
+
+    const before = currentValue.slice(0, selectionStart)
+    const after = currentValue.slice(selectionEnd)
+    let insertedText = symbol
+    let nextCaret = selectionStart + symbol.length
+
+    // 分数キーは「□/□」という文字を追加せず、
+    // 入力済みの式を分子にして分母の位置へカーソルを移動する。
+    if (symbol === '□/□') {
+      insertedText = `(${before})/()`
+      nextCaret = insertedText.length - 1
+    }
+
+    const nextValue = before + insertedText + after
+    pendingAnswerCaretRef.current = nextCaret
+
+    if (isMultipart) {
+      handleAnswerPartChange(activeAnswerPartIndex, nextValue)
     } else {
-      handleAnswerChange((userAnswer || '') + symbol)
+      handleAnswerChange(nextValue)
     }
   }
+
+  useLayoutEffect(() => {
+    const caret = pendingAnswerCaretRef.current
+    const input = activeAnswerInputRef.current
+    if (caret === null || !input) return
+
+    input.focus()
+    input.setSelectionRange(caret, caret)
+    pendingAnswerCaretRef.current = null
+  }, [userAnswer, userAnswerParts])
 
   // 答え合わせ
   const handleCheck = async () => {
@@ -1708,7 +1746,8 @@ function StudyMode({
                   <label key={index} className="study-answer-part">
                     <span>解答欄 {index + 1}</span>
                     <input type="text" inputMode="decimal" value={userAnswerParts[index] || ''}
-                      onFocus={() => setActiveAnswerPartIndex(index)}
+                      ref={(element) => { if (index === activeAnswerPartIndex) activeAnswerInputRef.current = element }}
+                      onFocus={() => { setActiveAnswerPartIndex(index); activeAnswerInputRef.current = document.activeElement }}
                       onChange={(e) => handleAnswerPartChange(index, e.target.value)}
                       placeholder={`答え ${index + 1} を入力`} disabled={checked} />
                     {checked && (
@@ -1722,7 +1761,7 @@ function StudyMode({
                 ))}
               </div>
             ) : (
-              <textarea value={userAnswer} onChange={(e) => handleAnswerChange(e.target.value)}
+              <textarea ref={activeAnswerInputRef} value={userAnswer} onChange={(e) => handleAnswerChange(e.target.value)}
                 placeholder="ここに答えを入力しよう！" disabled={checked} />
             )}
             {type === 'written' && currentQuestion.category === '物理' && !checked && (
