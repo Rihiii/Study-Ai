@@ -94,6 +94,13 @@ function getAnswerCorrectness(question, answer) {
   const type = question.type || 'written'
 
   if (type === 'written') {
+    if (Array.isArray(question.answerParts) && question.answerParts.length > 1) {
+      const parts = Array.isArray(answer.userAnswerParts) ? answer.userAnswerParts : []
+      return question.answerParts.every((expected, index) => {
+        const actual = parts[index] || ''
+        return actual.trim() !== '' && (isWrittenAnswerCorrect(actual, expected) || isCalculationAnswerCorrect(actual, expected))
+      })
+    }
     return (
       isWrittenAnswerCorrect(answer.userAnswer || '', question.answer) ||
       isCalculationAnswerCorrect(answer.userAnswer || '', question.answer)
