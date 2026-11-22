@@ -1933,7 +1933,7 @@ function StudyMode({
         {!checked ? (
           <button
             className="show-answer-button"
-            onClick={handleCheck}
+            onClick={() => handleCheck(false)}
             disabled={
               saving ||
               (type === 'written' || type === 'explain'
