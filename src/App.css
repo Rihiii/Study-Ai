@@ -7411,3 +7411,34 @@ html.study-dark-mode:has(body.host-account-body) body::before,
 html.study-dark-mode body.host-account-body::before {
   background: #08070d !important;
 }
+
+
+/* 2026-11-22: ホストアカウントのダークモードで左右の外側余白まで暗色に統一。
+   html/body/#rootだけでなく、最大幅480pxの中央.app面にも明示的に適用する。 */
+html.study-dark-mode.host-account-body,
+html.study-dark-mode.host-account-body body,
+html.study-dark-mode.host-account-body body #root,
+html.study-dark-mode.host-account-body body #root .app,
+html.study-dark-mode body.host-account-body,
+html.study-dark-mode body.host-account-body #root,
+html.study-dark-mode body.host-account-body #root .app,
+html.study-dark-mode body.host-account-body .app.host-mode {
+  background: #08070d !important;
+  background-color: #08070d !important;
+  background-image: none !important;
+  color-scheme: dark !important;
+}
+
+html.study-dark-mode.host-account-body,
+html.study-dark-mode.host-account-body body {
+  min-height: 100% !important;
+}
+
+html.study-dark-mode.host-account-body body::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  background: #08070d !important;
+  pointer-events: none !important;
+}
