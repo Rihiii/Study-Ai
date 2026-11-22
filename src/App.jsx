@@ -2884,6 +2884,14 @@ function App() {
         onCurrentQuestionChange={handleCurrentStudyQuestionChange}
         onLastAnsweredQuestionChange={setLastAnsweredStudyQuestion}
         onIncompleteChange={setHasIncompleteStudy}
+        onAskAIHint={() => {
+          try {
+            localStorage.setItem(`studyai-pending-chat-message-${session.user.id}`, '今、暗記モードで解いている問題のヒントをください。正解はまだ明かさず、考える方向を段階的に教えてください。')
+          } catch (storageError) {
+            console.warn('AIへのヒント依頼を保存できませんでした:', storageError)
+          }
+          navigateTo('ai')
+        }}
       />
     )
   }
@@ -2918,6 +2926,14 @@ function App() {
         onToggleManualReview={handleToggleManualReview}
         onCurrentQuestionChange={handleCurrentStudyQuestionChange}
         onLastAnsweredQuestionChange={setLastAnsweredStudyQuestion}
+        onAskAIHint={() => {
+          try {
+            localStorage.setItem(`studyai-pending-chat-message-${session.user.id}`, '今、暗記モードで解いている問題のヒントをください。正解はまだ明かさず、考える方向を段階的に教えてください。')
+          } catch (storageError) {
+            console.warn('AIへのヒント依頼を保存できませんでした:', storageError)
+          }
+          navigateTo('ai')
+        }}
       />
     )
   }
