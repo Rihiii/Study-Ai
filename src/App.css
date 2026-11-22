@@ -7483,3 +7483,32 @@ html.study-dark-mode body.host-account-body > #root .app.host-mode {
   background: #08070d !important;
   background-color: #08070d !important;
 }
+
+
+/* 2026-11-22: ホストのダークモードで左右に残る白い1px境界線を除去。
+   src/index.css の #root に設定されている border-inline と --border が
+   OSのライトモード色のまま残らないよう、ダークテーマ時に明示的に上書きする。 */
+html.study-dark-mode.host-account-body,
+html.study-dark-mode.host-account-body body,
+html.study-dark-mode.host-account-body #root {
+  --border: #08070d !important;
+  border-inline: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+}
+
+html.study-dark-mode.host-account-body #root {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-inline: 0 !important;
+  background: #08070d !important;
+  background-color: #08070d !important;
+}
+
+html.study-dark-mode.host-account-body #root > .app.host-mode {
+  width: 100% !important;
+  max-width: 480px !important;
+  margin-inline: auto !important;
+  background: #08070d !important;
+  background-color: #08070d !important;
+}
