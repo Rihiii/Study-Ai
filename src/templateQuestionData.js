@@ -6089,7 +6089,7 @@ export const templateQuestions = [
     id: 'phy-075', category: '物理', type: 'written', hostOnly: true,
     chapter: 'エネルギー・熱効率', unit: 'ジュール熱の公式',
     question: '抵抗Rに電流Iを時間tだけ流したときに発生するジュール熱Qの公式を書け。',
-    options: [], answer: 'Q＝RI²t（またはQ＝I²Rt）', correctAnswers: [],
+    options: [], answer: 'RI²t', correctAnswers: [],
     explanation: 'Q＝I²Rt。QはJ、RはΩ、IはA、tは秒で表す。電力P＝I²Rを用いればQ＝Ptとも表せる。'
   },
   {
