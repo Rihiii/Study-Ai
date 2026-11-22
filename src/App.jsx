@@ -1560,14 +1560,24 @@ function App() {
     if (themeColorMeta) {
       themeColorMeta.setAttribute('content', isDarkMode ? darkBackground : '#08764d')
     }
-    root.style.backgroundColor = isDarkMode ? darkBackground : ''
-    body.style.backgroundColor = isDarkMode ? darkBackground : ''
+    if (isDarkMode) {
+      // ホスト用の既存 !important 背景指定より優先して、html/body/rootを同じ色に固定。
+      root.style.setProperty('background-color', darkBackground, 'important')
+      body.style.setProperty('background-color', darkBackground, 'important')
+      const appRoot = document.getElementById('root')
+      appRoot?.style.setProperty('background-color', darkBackground, 'important')
+    } else {
+      root.style.removeProperty('background-color')
+      body.style.removeProperty('background-color')
+      document.getElementById('root')?.style.removeProperty('background-color')
+    }
 
     return () => {
       root.classList.remove('study-dark-mode')
       body.classList.remove('study-dark-mode')
-      root.style.backgroundColor = ''
-      body.style.backgroundColor = ''
+      root.style.removeProperty('background-color')
+      body.style.removeProperty('background-color')
+      document.getElementById('root')?.style.removeProperty('background-color')
       if (themeColorMeta) themeColorMeta.setAttribute('content', '#08764d')
     }
   }, [studyTheme, session?.user?.email])
