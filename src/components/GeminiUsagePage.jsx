@@ -308,7 +308,6 @@ function GeminiUsagePageContent({ onBack }) {
   const minute = summary?.minute && typeof summary.minute === 'object' ? summary.minute : {}
   const providers = Array.isArray(summary?.providers) ? summary.providers : []
   const features = Array.isArray(summary?.features) ? summary.features : []
-  const recent = Array.isArray(summary?.recent) ? summary.recent : []
   const historyAccounts = [...new Set(apiHistory.map((event) => event.account_email).filter(Boolean))]
   const filteredApiHistory = apiHistory.filter((event) =>
     (historyProviderFilter === 'all' || event.provider === historyProviderFilter) &&
