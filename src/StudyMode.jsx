@@ -678,7 +678,13 @@ function StudyMode({
     if (!currentQuestion) return false
 
     if (type === 'written') {
-      if (type === 'written' && Array.isArray(currentQuestion.answerParts) && currentQuestion.answerParts.length > 1) {
+      // 記述問題はAIの意味採点が完了していれば、その結果を画面の正誤表示にも必ず反映する。
+      // ローカル完全一致判定だけを使うと、AIが正解と認めた言い換えでも「もう少し！」と表示される。
+      if (typeof currentAnswer.geminiExplanationGrade?.isCorrect === 'boolean') {
+        return currentAnswer.geminiExplanationGrade.isCorrect
+      }
+
+      if (Array.isArray(currentQuestion.answerParts) && currentQuestion.answerParts.length > 1) {
         return currentQuestion.answerParts.every((expected, index) => {
           const actual = userAnswerParts[index] || ''
           return actual.trim() !== '' && (isWrittenAnswerCorrect(actual, expected) || isCalculationAnswerCorrect(actual, expected))
@@ -1761,7 +1767,7 @@ function StudyMode({
                       onFocus={() => { setActiveAnswerPartIndex(index); activeAnswerInputRef.current = document.activeElement }}
                       onChange={(e) => handleAnswerPartChange(index, e.target.value)}
                       placeholder={`答え ${index + 1} を入力`} disabled={checked} />
-                    {checked && (
+                    {checked && !currentAnswer.geminiExplanationGrade?.aiReviewed && (
                       <small style={{ color: (userAnswerParts[index] || '').trim() && (isWrittenAnswerCorrect(userAnswerParts[index], currentQuestion.answerParts[index]) || isCalculationAnswerCorrect(userAnswerParts[index], currentQuestion.answerParts[index])) ? '#21834f' : '#c34a4a', fontWeight: 700 }}>
                         {(userAnswerParts[index] || '').trim() && (isWrittenAnswerCorrect(userAnswerParts[index], currentQuestion.answerParts[index]) || isCalculationAnswerCorrect(userAnswerParts[index], currentQuestion.answerParts[index]))
                           ? '✓ 正解'
