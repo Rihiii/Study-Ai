@@ -1926,7 +1926,7 @@ function StudyMode({
             disabled={saving}
           >
             <span aria-hidden="true">○</span>
-            わからない（空欄で不正解にする）
+            わからない
           </button>
         )}
 
