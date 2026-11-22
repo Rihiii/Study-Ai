@@ -7354,3 +7354,43 @@ html.study-dark-mode body.host-account-body,
 html.study-dark-mode body.host-account-body #root {
   background: #08070d !important;
 }
+
+
+/* =========================================================
+   ダークモード：スマートフォン画面の左右・セーフエリアを含めて暗色化
+   中央のアプリ幅（max-width: 480px）は変更しない。
+========================================================= */
+html.study-dark-mode,
+html.study-dark-mode body,
+html.study-dark-mode #root {
+  background: #050607 !important;
+  background-color: #050607 !important;
+  background-image: none !important;
+  color-scheme: dark !important;
+  overscroll-behavior-x: none;
+}
+
+html.study-dark-mode body.host-account-body,
+html.study-dark-mode body.host-account-body #root {
+  background: #08070d !important;
+  background-color: #08070d !important;
+}
+
+/* iOS Safari / ホーム画面アプリのスクロール端で見えるページ背景 */
+html.study-dark-mode body {
+  background-attachment: fixed !important;
+  min-height: 100%;
+}
+
+html.study-dark-mode body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #050607;
+}
+
+html.study-dark-mode body.host-account-body::before {
+  background: #08070d;
+}
