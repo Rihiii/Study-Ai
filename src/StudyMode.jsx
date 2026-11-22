@@ -1748,7 +1748,7 @@ function StudyMode({
                 {currentQuestion.answerParts.map((_, index) => (
                   <label key={index} className="study-answer-part">
                     <span>解答欄 {index + 1}</span>
-                    <input type="text" inputMode="decimal" value={userAnswerParts[index] || ''}
+                    <input type="text" inputMode="text" autoCapitalize="off" spellCheck={false} value={userAnswerParts[index] || ''}
                       ref={(element) => { if (index === activeAnswerPartIndex) activeAnswerInputRef.current = element }}
                       onFocus={() => { setActiveAnswerPartIndex(index); activeAnswerInputRef.current = document.activeElement }}
                       onChange={(e) => handleAnswerPartChange(index, e.target.value)}
