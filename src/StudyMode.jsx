@@ -888,10 +888,10 @@ function StudyMode({
         currentAnswer.geminiExplanationGrade || explanationGrade
       let geminiDiagnostic = null
 
-      // 説明せよ問題は、キーワード判定だけでなくGeminiとCloudflare AIを交互に使って採点する。
-      // 選択されたAIが利用できない場合は予備AIへ切り替え、全AIが利用できない場合は従来のローカル判定へフォールバックする。
+      // 説明問題は毎回、記述問題はローカル判定で不正解だった場合に限り、
+      // Gemini / Cloudflare AIで意味・本質を再評価する。完全一致しない正しい表現も認める。
       if (
-        type === 'explain' &&
+        (type === 'explain' || (type === 'written' && !isCorrect)) &&
         !currentAnswer.geminiExplanationGrade
       ) {
         geminiDiagnostic = {
@@ -914,12 +914,18 @@ function StudyMode({
               'studyai-gemini-assistant',
               {
                 body: {
-                  mode: 'explanation_grade',
+                  mode: type === 'written' ? 'written_grade' : 'explanation_grade',
                   question: String(currentQuestion.question || '').slice(0, 1800),
-                  referenceAnswer: String(currentQuestion.answer || '').slice(0, 1800),
+                  referenceAnswer: Array.isArray(currentQuestion.answerParts) && currentQuestion.answerParts.length > 1
+                    ? JSON.stringify(currentQuestion.answerParts)
+                    : String(currentQuestion.answer || '').slice(0, 1800),
                   explanation: String(currentQuestion.explanation || '').slice(0, 1800),
-                  requiredKeywords: explanationGrade?.missingKeywords || [],
-                  userAnswer: String(userAnswer || '').trim().slice(0, 3000),
+                  requiredKeywords: Array.isArray(currentQuestion.requiredKeywords)
+                    ? currentQuestion.requiredKeywords
+                    : (explanationGrade?.missingKeywords || []),
+                  userAnswer: Array.isArray(currentQuestion.answerParts) && currentQuestion.answerParts.length > 1
+                    ? JSON.stringify(userAnswerParts)
+                    : String(userAnswer || '').trim().slice(0, 3000),
                 },
               }
             )
@@ -1937,7 +1943,7 @@ function StudyMode({
               </strong>
             )}
 
-            {type === 'explain' && displayedExplanationGrade && (
+            {(type === 'explain' || displayedExplanationGrade?.aiReviewed) && displayedExplanationGrade && (
               <div className="study-explanation">
                 <h4>解説</h4>
 
