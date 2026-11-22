@@ -1766,7 +1766,7 @@ function StudyMode({
             )}
             {type === 'written' && currentQuestion.category === '物理' && !checked && (
               <div className="study-physics-symbols" aria-label="物理記号入力">
-                {['V₀','L₀','v₀','Q₀','Q₁','Q₂','Q₃','W','Q','Δ','α','β','η','²','³','×','÷','±','≈','√','π','□/□','/','°C','K','Pa','J','m/s','m/s²'].map((symbol) => (
+                {['V₀','L₀','v₀','Q₀','Q₁','Q₂','Q₃','W','Q','Δ','α','β','η','⁰','¹','²','³','⁴','⁵','⁶','⁷','⁸','⁹','⁻¹','⁻²','×','÷','±','≈','√','π','□/□','/','°C','K','Pa','J','m/s','m/s²'].map((symbol) => (
                   <button key={symbol} type="button" onClick={() => insertPhysicsSymbol(symbol)}>{symbol}</button>
                 ))}
               </div>
