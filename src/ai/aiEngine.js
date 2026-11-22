@@ -37,42 +37,23 @@ export function normalizeText(message) {
 // 計算問題向け：数値が一致していれば、単位の書き忘れだけは不正解にしない。
 // 正解側に単位が明記されている場合、回答に単位があるなら単位も一致させる。
 export function isCalculationAnswerCorrect(userAnswer, correctAnswer) {
-  const normalize = (value) => String(value ?? '')
-    .normalize('NFKC')
-    .trim()
-    .replace(/，/g, ',')
-    .replace(/\s+/g, '');
-
+  const normalize = (value) => String(value ?? '').normalize('NFKC')
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (ch) => String('⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(ch)))
+    .replace(/[⁻−]/g, '-').replace(/，/g, ',').replace(/\s+/g, '').trim();
   const extract = (value) => {
-    const normalized = normalize(value)
-      .replace(/^(?:約|およそ|ほぼ|答えは)/, '')
-      .replace(/[。．]$/, '');
-    const match = normalized.match(/[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?/);
+    const text = normalize(value).replace(/^(?:約|およそ|ほぼ|答えは)/, '').replace(/[。．]$/, '')
+      .replace(/×10\^?(-?\d+)/i, 'e$1').replace(/×10(-?\d+)/i, 'e$1');
+    const match = text.match(/[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:e[-+]?\d+)?/i);
     if (!match) return null;
-
     const number = Number(match[0].replace(/,/g, ''));
     if (!Number.isFinite(number)) return null;
-
-    const unit = normalized
-      .slice(match.index + match[0].length)
-      .replace(/^[=＝:：]/, '')
-      .replace(/[。．,，]/g, '');
-
-    return { number, unit };
+    const decimals = (match[0].split('.')[1] || '').split(/[eE]/)[0].length;
+    return { number, decimals, unit: text.slice(match.index + match[0].length).replace(/^[=＝:：]/, '').replace(/[。．,，]/g, '') };
   };
-
-  const expected = extract(correctAnswer);
-  const actual = extract(userAnswer);
-
-  // 正解に単位がない通常の数値記述や、数値を抽出できない回答には適用しない。
-  if (!expected || !actual || !expected.unit) return false;
-
-  const sameNumber = Math.abs(actual.number - expected.number) <=
-    Math.max(1, Math.abs(expected.number)) * 1e-9;
-  if (!sameNumber) return false;
-
-  // 単位を書き忘れた場合は数値一致で正解。
-  // 単位を記入した場合は、誤った単位を正解扱いしない。
+  const expected = extract(correctAnswer), actual = extract(userAnswer);
+  if (!expected || !actual) return false;
+  const tolerance = Math.max(0.5 * Math.pow(10, -actual.decimals), Math.abs(expected.number) * 1e-9, 1e-12);
+  if (Math.abs(actual.number - expected.number) > tolerance) return false;
   return !actual.unit || actual.unit === expected.unit;
 }
 
