@@ -1548,15 +1548,29 @@ function App() {
 
   useEffect(() => {
     const isDarkMode = studyTheme === 'dark'
-    // bodyだけでなくhtmlにもテーマを付け、アプリ左右の余白や
-    // iOSのビューポート外周までダーク背景を適用する。
-    document.documentElement.classList.toggle('study-dark-mode', isDarkMode)
-    document.body.classList.toggle('study-dark-mode', isDarkMode)
-    return () => {
-      document.documentElement.classList.remove('study-dark-mode')
-      document.body.classList.remove('study-dark-mode')
+    const root = document.documentElement
+    const body = document.body
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]')
+    const isHostAccount = body.classList.contains('host-account-body')
+    const darkBackground = isHostAccount ? '#08070d' : '#050607'
+    root.classList.toggle('study-dark-mode', isDarkMode)
+    body.classList.toggle('study-dark-mode', isDarkMode)
+
+    // iOSのブラウザ外周・セーフエリアにも現在のテーマ色を反映する。
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute('content', isDarkMode ? darkBackground : '#08764d')
     }
-  }, [studyTheme])
+    root.style.backgroundColor = isDarkMode ? darkBackground : ''
+    body.style.backgroundColor = isDarkMode ? darkBackground : ''
+
+    return () => {
+      root.classList.remove('study-dark-mode')
+      body.classList.remove('study-dark-mode')
+      root.style.backgroundColor = ''
+      body.style.backgroundColor = ''
+      if (themeColorMeta) themeColorMeta.setAttribute('content', '#08764d')
+    }
+  }, [studyTheme, session?.user?.email])
 
   const [questions, setQuestions] = useState([])
   const [loadingQuestions, setLoadingQuestions] = useState(true)
