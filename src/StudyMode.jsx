@@ -352,6 +352,7 @@ function StudyMode({
   onCurrentQuestionChange,
   onLastAnsweredQuestionChange,
   onIncompleteChange,
+  onAskAIHint,
 }) {
   const storageKey = `study-progress-${userId}${weakOnly ? '-weak' : ''}`
 
@@ -1907,6 +1908,18 @@ function StudyMode({
               )}
             </div>
           </div>
+        )}
+
+        {!checked && (
+          <button
+            type="button"
+            className="study-dont-know-button"
+            onClick={() => onAskAIHint?.()}
+            disabled={!onAskAIHint}
+          >
+            <span aria-hidden="true">💡</span>
+            わからない（AIにヒントを聞く）
+          </button>
         )}
 
         {/* 答え合わせ */}
