@@ -451,6 +451,7 @@ function StudyMode({
   )
 
   const [saving, setSaving] = useState(false)
+  const [activeAnswerPartIndex, setActiveAnswerPartIndex] = useState(0)
   const [manualReviewSaving, setManualReviewSaving] = useState(false)
 
   const [finished, setFinished] = useState(
@@ -821,7 +822,14 @@ function StudyMode({
     })
   }
 
-  const insertPhysicsSymbol = (symbol) => handleAnswerChange((userAnswer || '') + symbol)
+  const insertPhysicsSymbol = (symbol) => {
+    if (Array.isArray(currentQuestion?.answerParts) && currentQuestion.answerParts.length > 1) {
+      const currentPart = userAnswerParts[activeAnswerPartIndex] || ''
+      handleAnswerPartChange(activeAnswerPartIndex, currentPart + symbol)
+    } else {
+      handleAnswerChange((userAnswer || '') + symbol)
+    }
+  }
 
   // 答え合わせ
   const handleCheck = async () => {
@@ -1700,8 +1708,16 @@ function StudyMode({
                   <label key={index} className="study-answer-part">
                     <span>解答欄 {index + 1}</span>
                     <input type="text" inputMode="decimal" value={userAnswerParts[index] || ''}
+                      onFocus={() => setActiveAnswerPartIndex(index)}
                       onChange={(e) => handleAnswerPartChange(index, e.target.value)}
                       placeholder={`答え ${index + 1} を入力`} disabled={checked} />
+                    {checked && (
+                      <small style={{ color: (userAnswerParts[index] || '').trim() && (isWrittenAnswerCorrect(userAnswerParts[index], currentQuestion.answerParts[index]) || isCalculationAnswerCorrect(userAnswerParts[index], currentQuestion.answerParts[index])) ? '#21834f' : '#c34a4a', fontWeight: 700 }}>
+                        {(userAnswerParts[index] || '').trim() && (isWrittenAnswerCorrect(userAnswerParts[index], currentQuestion.answerParts[index]) || isCalculationAnswerCorrect(userAnswerParts[index], currentQuestion.answerParts[index]))
+                          ? '✓ 正解'
+                          : `✕ 正しい答え：${currentQuestion.answerParts[index]}`}
+                      </small>
+                    )}
                   </label>
                 ))}
               </div>
