@@ -891,7 +891,7 @@ function StudyMode({
       // 説明問題は毎回、記述問題はローカル判定で不正解だった場合に限り、
       // Gemini / Cloudflare AIで意味・本質を再評価する。完全一致しない正しい表現も認める。
       if (
-        (type === 'explain' || (type === 'written' && !isCorrect)) &&
+        (type === 'explain' || (type === 'written' && !isCorrect && (userAnswer.trim() || userAnswerParts.some((part) => String(part || '').trim())))) &&
         !currentAnswer.geminiExplanationGrade
       ) {
         geminiDiagnostic = {
