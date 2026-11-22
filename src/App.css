@@ -7335,3 +7335,22 @@ html body.host-account-body.study-dark-mode #root .app.host-mode .capability-cen
   background-color: #120e19 !important;
   color: #f0eaff !important;
 }
+
+
+/* =========================================================
+   ダークモード：アプリ左右の余白も画面全体と同じ暗色に統一
+   中央のアプリ幅・レイアウトには影響させない。
+========================================================= */
+html.study-dark-mode {
+  background: #050607 !important;
+  color-scheme: dark !important;
+}
+html.study-dark-mode body,
+html.study-dark-mode body #root {
+  background: #050607 !important;
+  color-scheme: dark !important;
+}
+html.study-dark-mode body.host-account-body,
+html.study-dark-mode body.host-account-body #root {
+  background: #08070d !important;
+}
