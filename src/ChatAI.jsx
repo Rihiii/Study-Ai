@@ -5049,6 +5049,24 @@ function ChatAI({
   // ===================================
 
   useEffect(() => {
+    if (!userId || isLoadingMessages || isLoadingMemory || isSending) return
+
+    const pendingKey = `studyai-pending-chat-message-${userId}`
+    let pendingMessage = ''
+    try {
+      pendingMessage = localStorage.getItem(pendingKey) || ''
+      if (pendingMessage) localStorage.removeItem(pendingKey)
+    } catch (storageError) {
+      console.warn('暗記モードからのAI質問を読み込めませんでした:', storageError)
+      return
+    }
+
+    if (!pendingMessage.trim()) return
+    setInput(pendingMessage)
+    handleSend(null, pendingMessage)
+  }, [userId, isLoadingMessages, isLoadingMemory, isSending])
+
+  useEffect(() => {
     // 外側のページまで scrollIntoView で動かさず、
     // チャット履歴コンテナの中だけを最下部へ移動する。
     const container = chatMessagesRef.current
