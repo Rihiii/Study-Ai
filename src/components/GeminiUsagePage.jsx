@@ -104,7 +104,9 @@ function GeminiUsagePageContent({ onBack }) {
   useEffect(() => {
     let cancelled = false
     const load = async () => {
-      setLoading(true)
+      // 初回表示後の自動更新ではローディング画面に切り替えず、
+      // 既存の画面とスクロール位置をそのまま維持する。
+      if (!summary) setLoading(true)
       setError('')
       try {
         // Supabaseの戻り値はPromise風オブジェクトの場合があるため、
@@ -126,8 +128,12 @@ function GeminiUsagePageContent({ onBack }) {
         ])
         if (cancelled) return
 
-        setApiHistory(!historyResult.error && Array.isArray(historyResult.data) ? historyResult.data : [])
-        if (historyResult.error) console.warn('StudyAI API履歴の取得エラー:', historyResult.error.message)
+        // 取得に失敗した場合も、画面に表示中の履歴を消さずに残す。
+        if (!historyResult.error && Array.isArray(historyResult.data)) {
+          setApiHistory(historyResult.data)
+        } else if (historyResult.error) {
+          console.warn('StudyAI API履歴の取得エラー:', historyResult.error.message)
+        }
 
         setNeuronUsage(!neuronResult.error && neuronResult.data && typeof neuronResult.data === 'object'
           ? neuronResult.data
@@ -141,20 +147,21 @@ function GeminiUsagePageContent({ onBack }) {
         }
 
         if (summaryResult.error) {
-          setError(summaryResult.error.message || '使用量データを取得できませんでした。')
-          setSummary(null)
+          // バックグラウンド更新に失敗しても、直前に取得した表示内容は保持する。
+          if (!summary) setError(summaryResult.error.message || '使用量データを取得できませんでした。')
+          else console.warn('StudyAI API集計の更新エラー:', summaryResult.error.message)
         } else if (summaryResult.data && typeof summaryResult.data === 'object') {
           setSummary(summaryResult.data)
-        } else {
+          setError('')
+        } else if (!summary) {
           setError('使用量データの形式を確認できませんでした。')
-          setSummary(null)
         }
       } catch (loadError) {
         if (!cancelled) {
           setProviderStatusChecked(true)
           console.error('StudyAI API使用量の読み込みエラー:', loadError)
-          setError(loadError?.message || 'API管理データの読み込みに失敗しました。')
-          setSummary(null)
+          if (!summary) setError(loadError?.message || 'API管理データの読み込みに失敗しました。')
+          else console.warn('StudyAI API管理データのバックグラウンド更新に失敗しました:', loadError)
         }
       } finally {
         if (!cancelled) {
@@ -172,7 +179,8 @@ function GeminiUsagePageContent({ onBack }) {
     setRefreshKey((value) => value + 1)
   }
 
-  // 直近1分の値が画面を開いたままでも古くならないよう、30秒ごとに集計を再取得する。
+  // 30秒ごとの自動更新。既存画面をアンマウントしないため、
+  // 履歴の下までスクロールしていても位置が維持される。
   useEffect(() => {
     const timer = window.setInterval(() => {
       setRefreshKey((value) => value + 1)
