@@ -904,8 +904,7 @@ function StudyMode({
       // Gemini / Cloudflare AIで意味・本質を再評価する。完全一致しない正しい表現も認める。
       if (
         !forceBlank &&
-        (type === 'explain' || (type === 'written' && !isCorrect && (userAnswer.trim() || userAnswerParts.some((part) => String(part || '').trim())))) &&
-        !currentAnswer.geminiExplanationGrade
+        (type === 'explain' || (type === 'written' && !isCorrect && (userAnswer.trim() || userAnswerParts.some((part) => String(part || '').trim()))))
       ) {
         geminiDiagnostic = {
           questionType: String(currentQuestion?.type ?? 'undefined'),
