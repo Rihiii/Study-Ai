@@ -848,3 +848,30 @@ body.host-account-body .study-result-actions .show-answer-button { background: l
   transform: scale(.96);
   background: #dcefe1;
 }
+
+
+/* ダークモード：物理記号ショートカットの配色を反転 */
+body.study-dark-mode .study-page .study-physics-symbols button {
+  background: #202725 !important;
+  color: #e8f2eb !important;
+  border-color: #46564b !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .22);
+}
+body.study-dark-mode .study-page .study-physics-symbols button:hover {
+  background: #2b3830 !important;
+  border-color: #6a9276 !important;
+  color: #ffffff !important;
+}
+body.study-dark-mode .study-page .study-physics-symbols button:active {
+  background: #35483b !important;
+  color: #ffffff !important;
+  transform: scale(.96);
+}
+body.study-dark-mode.host-account-body .study-page .study-physics-symbols button {
+  border-color: #51436b !important;
+}
+body.study-dark-mode.host-account-body .study-page .study-physics-symbols button:hover,
+body.study-dark-mode.host-account-body .study-page .study-physics-symbols button:active {
+  background: #332744 !important;
+  border-color: #8b5cf6 !important;
+}
