@@ -79,6 +79,20 @@ export function isWrittenAnswerCorrect(userAnswer, correctAnswer) {
       if (normalizedPart) variants.push(normalizedPart)
     })
 
+    // 熱力学第一法則の「ΔU＝W＋Q」と「ΔU＝Q＋W」のように、
+    // 足し算の項の順番だけが異なる等式も同じ式として扱う。
+    const equationParts = raw.split(/[=＝]/)
+    if (equationParts.length === 2) {
+      const left = normalizeForComparison(equationParts[0])
+      const right = normalizeForComparison(equationParts[1])
+      if (left && right.includes('+')) {
+        const terms = right.split('+').filter(Boolean).sort()
+        if (terms.length > 1) {
+          variants.push(`${left}=${terms.join('+')}`)
+        }
+      }
+    }
+
     const suffix = raw.match(/^(.*?)\s*\(([^()]+)\)\s*$/)
 
     if (suffix) {
