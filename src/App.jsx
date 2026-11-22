@@ -1547,8 +1547,15 @@ function App() {
   }
 
   useEffect(() => {
-    document.body.classList.toggle('study-dark-mode', studyTheme === 'dark')
-    return () => document.body.classList.remove('study-dark-mode')
+    const isDarkMode = studyTheme === 'dark'
+    // bodyだけでなくhtmlにもテーマを付け、アプリ左右の余白や
+    // iOSのビューポート外周までダーク背景を適用する。
+    document.documentElement.classList.toggle('study-dark-mode', isDarkMode)
+    document.body.classList.toggle('study-dark-mode', isDarkMode)
+    return () => {
+      document.documentElement.classList.remove('study-dark-mode')
+      document.body.classList.remove('study-dark-mode')
+    }
   }, [studyTheme])
 
   const [questions, setQuestions] = useState([])
