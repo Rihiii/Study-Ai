@@ -849,7 +849,11 @@ function StudyMode({
       nextCaret = insertedText.length - 1
     }
 
-    const nextValue = before + insertedText + after
+    // 分数ショートカットでは、入力済みの式全体を分子として包む。
+    // before を先に連結すると同じ式が二重に挿入されるため、専用の値を使う。
+    const nextValue = symbol === '□/□'
+      ? insertedText
+      : before + insertedText + after
     pendingAnswerCaretRef.current = nextCaret
 
     if (isMultipart) {
