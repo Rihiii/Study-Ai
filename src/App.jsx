@@ -1551,7 +1551,7 @@ function App() {
     const root = document.documentElement
     const body = document.body
     const themeColorMeta = document.querySelector('meta[name="theme-color"]')
-    const isHostAccount = body.classList.contains('host-account-body')
+    const isHostAccount = String(session?.user?.email || '').trim().toLowerCase() === HOST_ACCOUNT_EMAIL.toLowerCase()
     const darkBackground = isHostAccount ? '#08070d' : '#050607'
     root.classList.toggle('study-dark-mode', isDarkMode)
     body.classList.toggle('study-dark-mode', isDarkMode)
