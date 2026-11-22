@@ -70,6 +70,15 @@ export function isWrittenAnswerCorrect(userAnswer, correctAnswer) {
     if (!raw) return []
 
     const variants = [normalizeForComparison(raw)]
+
+    // 「η＝W/Q₁＝(Q₁－Q₂)/Q₁」のような等式の連鎖は、
+    // どれか一つの等価な式だけを入力しても正解として扱う。
+    // 分子・分母を括弧で囲んだ表記の違いも正規化で吸収する。
+    raw.split(/[=＝]/).forEach((part) => {
+      const normalizedPart = normalizeForComparison(part)
+      if (normalizedPart) variants.push(normalizedPart)
+    })
+
     const suffix = raw.match(/^(.*?)\s*\(([^()]+)\)\s*$/)
 
     if (suffix) {
