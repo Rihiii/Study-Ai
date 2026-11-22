@@ -957,7 +957,8 @@ function StudyMode({
             geminiDiagnostic = {
               ...geminiDiagnostic,
               resultValid: true,
-              outcome: 'gemini_success',
+              outcome: 'ai_success',
+              provider: reviewResult.reviewedBy || 'unknown',
             }
 
             console.info('[StudyAI診断] StudyModeのAI採点に成功', {
@@ -977,7 +978,7 @@ function StudyMode({
 
           geminiDiagnostic = {
             ...geminiDiagnostic,
-            outcome: 'gemini_fallback',
+            outcome: 'ai_fallback',
             errorName: String(reviewError?.name || 'Error').slice(0, 80),
             errorMessage: String(reviewError?.message || reviewError || 'Unknown error').slice(0, 240),
             errorStatus: reviewError?.status || null,
@@ -1937,6 +1938,12 @@ function StudyMode({
             {type === 'explain' && displayedExplanationGrade && (
               <div className="study-explanation">
                 <h4>解説</h4>
+
+                {displayedExplanationGrade.aiReviewed && displayedExplanationGrade.reviewedBy && (
+                  <small className="study-ai-review-provider">
+                    採点AI：{displayedExplanationGrade.reviewedBy === 'cloudflare' ? 'Cloudflare AI' : 'Gemini'}
+                  </small>
+                )}
 
                 {displayedExplanationGrade.understoodPoints && (
                   <>
