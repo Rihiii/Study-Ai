@@ -879,7 +879,7 @@ function StudyMode({
   }, [userAnswer, userAnswerParts])
 
   // 答え合わせ
-  const handleCheck = async () => {
+  const handleCheck = async (forceBlank = false) => {
     if (checked || saving || !currentQuestion) return
 
     if (!userId) {
@@ -890,14 +890,20 @@ function StudyMode({
     setSaving(true)
 
     try {
-      let finalIsCorrect = isCorrect
-      let finalExplanationGrade =
-        currentAnswer.geminiExplanationGrade || explanationGrade
+      const checkedUserAnswer = forceBlank ? '' : userAnswer
+      const checkedUserAnswerParts = forceBlank ? [] : userAnswerParts
+      const checkedSelectedOptions = forceBlank ? [] : selectedOptions
+      const checkedOrderedItems = forceBlank ? [] : orderedItems
+      let finalIsCorrect = forceBlank ? false : isCorrect
+      let finalExplanationGrade = forceBlank
+        ? null
+        : (currentAnswer.geminiExplanationGrade || explanationGrade)
       let geminiDiagnostic = null
 
       // 説明問題は毎回、記述問題はローカル判定で不正解だった場合に限り、
       // Gemini / Cloudflare AIで意味・本質を再評価する。完全一致しない正しい表現も認める。
       if (
+        !forceBlank &&
         (type === 'explain' || (type === 'written' && !isCorrect && (userAnswer.trim() || userAnswerParts.some((part) => String(part || '').trim())))) &&
         !currentAnswer.geminiExplanationGrade
       ) {
@@ -1007,7 +1013,7 @@ function StudyMode({
       }
 
       // 学習記録がまだ保存されていない場合のみ登録
-      if (!currentAnswer.recordSaved) {
+      if (forceBlank || !currentAnswer.recordSaved) {
         const { error } = await supabase
           .from('study_records')
           .insert({
@@ -1044,6 +1050,7 @@ function StudyMode({
         ...prev,
         [currentIndex]: {
           ...(prev[currentIndex] || EMPTY_ANSWER),
+          ...(forceBlank ? { userAnswer: '', userAnswerParts: [], selectedOptions: [], orderedItems: [] } : {}),
           recordSaved: true,
           geminiExplanationGrade: finalExplanationGrade,
         },
@@ -1077,11 +1084,11 @@ function StudyMode({
           options: Array.isArray(currentQuestion.options) ? currentQuestion.options : [],
           answer: String(currentQuestion.answer || ''),
           explanation: String(currentQuestion.explanation || ''),
-          userAnswer: String(userAnswer || ''),
-          selectedAnswers: Array.isArray(selectedOptions)
-            ? selectedOptions.map((index) => currentQuestion.options?.[index] ?? String(index + 1))
+          userAnswer: checkedUserAnswer,
+          selectedAnswers: Array.isArray(checkedSelectedOptions)
+            ? checkedSelectedOptions.map((index) => currentQuestion.options?.[index] ?? String(index + 1))
             : [],
-          orderedAnswer: Array.isArray(orderedItems) ? orderedItems : [],
+          orderedAnswer: Array.isArray(checkedOrderedItems) ? checkedOrderedItems : [],
           isCorrect: finalIsCorrect === true,
           answeredAt: new Date().toISOString(),
         })
@@ -1092,6 +1099,7 @@ function StudyMode({
         ...prev,
         [currentIndex]: {
           ...(prev[currentIndex] || EMPTY_ANSWER),
+          ...(forceBlank ? { userAnswer: '', userAnswerParts: [], selectedOptions: [], orderedItems: [] } : {}),
           checked: true,
           recordSaved: true,
           geminiExplanationGrade: finalExplanationGrade,
@@ -1914,11 +1922,11 @@ function StudyMode({
           <button
             type="button"
             className="study-dont-know-button"
-            onClick={() => onAskAIHint?.()}
-            disabled={!onAskAIHint}
+            onClick={() => handleCheck(true)}
+            disabled={saving}
           >
-            <span aria-hidden="true">💡</span>
-            わからない（AIにヒントを聞く）
+            <span aria-hidden="true">○</span>
+            わからない（空欄で不正解にする）
           </button>
         )}
 
