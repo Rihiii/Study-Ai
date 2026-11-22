@@ -671,7 +671,7 @@ function StudyMode({
     ? gradeExplanationAnswer(currentQuestion, userAnswer)
     : null
 
-  // Geminiの採点結果があれば優先し、なければ従来のローカル判定を使う。
+  // AIの採点結果があれば優先し、なければ従来のローカル判定を使う。
   const displayedExplanationGrade =
     currentAnswer.geminiExplanationGrade || explanationGrade
 
@@ -886,8 +886,8 @@ function StudyMode({
         currentAnswer.geminiExplanationGrade || explanationGrade
       let geminiDiagnostic = null
 
-      // 説明せよ問題は、キーワード判定だけでなく毎回Geminiにも採点させる。
-      // Geminiが利用できない場合は従来のローカル判定へフォールバックする。
+      // 説明せよ問題は、キーワード判定だけでなくGeminiとCloudflare AIを交互に使って採点する。
+      // 選択されたAIが利用できない場合は予備AIへ切り替え、全AIが利用できない場合は従来のローカル判定へフォールバックする。
       if (
         type === 'explain' &&
         !currentAnswer.geminiExplanationGrade
@@ -904,7 +904,7 @@ function StudyMode({
           invocationStartedAt: new Date().toISOString(),
         }
 
-        console.info('[StudyAI診断] StudyModeからGemini説明問題採点を開始')
+        console.info('[StudyAI診断] StudyModeから交互AI説明問題採点を開始')
 
         try {
           const { data: reviewResult, error: reviewError } =
@@ -941,6 +941,8 @@ function StudyMode({
               ...(explanationGrade || {}),
               isCorrect: reviewResult.isCorrect,
               aiReviewed: true,
+              reviewedBy: reviewResult.reviewedBy || 'unknown',
+              preferredProvider: reviewResult.preferredProvider || 'unknown',
               reason: reviewResult.reason || explanationGrade?.reason || '',
               missingKeywords: Array.isArray(reviewResult.missingKeywords)
                 ? reviewResult.missingKeywords
@@ -958,12 +960,12 @@ function StudyMode({
               outcome: 'gemini_success',
             }
 
-            console.info('[StudyAI診断] StudyModeのGemini採点に成功', {
+            console.info('[StudyAI診断] StudyModeのAI採点に成功', {
               isCorrect: reviewResult.isCorrect,
               confidence: reviewResult.confidence || null,
             })
           } else {
-            throw new Error('Geminiから有効な採点結果が返されませんでした。')
+            throw new Error('AIから有効な採点結果が返されませんでした。')
           }
         } catch (reviewError) {
           finalIsCorrect = explanationGrade?.isCorrect === true
@@ -981,7 +983,7 @@ function StudyMode({
             errorStatus: reviewError?.status || null,
           }
 
-          console.error('StudyModeのGemini採点に失敗。ローカル判定へ戻します:', {
+          console.error('StudyModeのAI採点に失敗。ローカル判定へ戻します:', {
             message: reviewError?.message || String(reviewError),
             status: reviewError?.status || null,
           })
@@ -996,7 +998,7 @@ function StudyMode({
             user_id: userId,
             question_id: currentQuestion.cloudId || null,
             is_correct: finalIsCorrect,
-            // 説明問題はGemini呼び出し診断も含めて回答時点の状態を保存する。
+            // 説明問題はAI呼び出し診断も含めて回答時点の状態を保存する。
             question_snapshot: type === 'explain'
               ? {
                   ...currentQuestion,
@@ -1020,8 +1022,8 @@ function StudyMode({
         }
       }
 
-      // 学習記録とGemini採点結果を保存済み状態にする。
-      // 進捗保存に失敗して再試行しても、Gemini採点や記録登録を重複させない。
+      // 学習記録とAI採点結果を保存済み状態にする。
+      // 進捗保存に失敗して再試行しても、AI採点や記録登録を重複させない。
       setAnswersByQuestion((prev) => ({
         ...prev,
         [currentIndex]: {
@@ -1975,7 +1977,7 @@ function StudyMode({
                 {!displayedExplanationGrade.aiReviewed &&
                   displayedExplanationGrade.aiError && (
                     <small>
-                      Geminiに接続できなかったため、従来のキーワード判定を使用しました。
+                      Gemini・Cloudflare AIに接続できなかったため、従来のキーワード判定を使用しました。
                     </small>
                   )}
               </div>
