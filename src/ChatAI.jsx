@@ -4943,11 +4943,17 @@ function ChatAI({
         const keyboardVisible = height < baselineViewportHeight - 120
         const top = Math.max(0, viewport?.offsetTop || 0)
         const visibleBottom = top + height
-        const visibleHeight = Math.max(0, visibleBottom - top)
+        // fixed要素の基準となるレイアウト viewport の下端から、
+        // VisualViewportの実際の下端までの差を求める。
+        // top + height の指定ではなく top + bottom で上下を固定する。
+        const layoutHeight = Math.max(
+          window.innerHeight || 0,
+          document.documentElement.clientHeight || 0
+        )
+        const bottomGap = Math.max(0, layoutHeight - visibleBottom)
 
         portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
-        portal.style.setProperty('--studyai-chat-viewport-height', `${visibleHeight}px`)
-        portal.style.setProperty('--studyai-chat-viewport-bottom', `${visibleBottom}px`)
+        portal.style.setProperty('--studyai-chat-viewport-bottom-gap', `${bottomGap}px`)
 
         if (keyboardVisible) {
           portal.style.setProperty('--studyai-chat-dock-space', '0px')
@@ -4991,8 +4997,7 @@ function ChatAI({
       document.removeEventListener('focusout', handleViewportResize)
 
       portal.style.removeProperty('--studyai-chat-viewport-top')
-      portal.style.removeProperty('--studyai-chat-viewport-height')
-      portal.style.removeProperty('--studyai-chat-viewport-bottom')
+      portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
       portal.style.removeProperty('--studyai-chat-dock-space')
       portal.style.removeProperty('--studyai-chat-input-bottom-padding')
     }
