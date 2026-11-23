@@ -243,6 +243,42 @@
   -webkit-overflow-scrolling: touch;
 }
 
+/* ショートカットの開閉状態を実際の表示へ反映する。 */
+.chat-quick-actions.is-hidden {
+  display: none !important;
+}
+
+.chat-quick-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chat-quick-collapse-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 26px;
+  min-width: 28px;
+  padding: 0;
+  border: 1px solid #343846;
+  border-radius: 8px;
+  background: #171a22;
+  color: #e7e9ef;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chat-quick-collapse-button:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 2px;
+}
+
 .chat-quick-actions::-webkit-scrollbar {
   display: none;
 }
