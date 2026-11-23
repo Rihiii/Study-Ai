@@ -5116,7 +5116,7 @@ function ChatAI({
   // ===================================
 
   return (
-    <main ref={chatPageRef} className={`chat-page chat-layout-v2${isSending ? " chat-page-ai-responding" : ""}`}>
+    <main ref={chatPageRef} className={`chat-page chat-layout-v4${isSending ? " chat-page-ai-responding" : ""}`}>
 
       <header className="chat-header">
         <button
