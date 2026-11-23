@@ -7445,3 +7445,9 @@ body:has(.app.ai-page) #root {
   max-height: 100dvh;
   overflow: hidden;
 }
+
+/* AIチャット専用：iOSキーボード表示中だけ入力欄を可視領域へ追従させる。
+   visualViewportの高さが戻ればJS側で値が0pxに戻るため、閉じた後に位置が残らない。 */
+.app.ai-page .chat-input-area {
+  bottom: var(--studyai-chat-keyboard-offset, 0px) !important;
+}
