@@ -2271,6 +2271,9 @@ body.study-dark-mode .ai-question-personalized-reason p {
   height: var(--studyai-chat-viewport-height, 100dvh) !important;
   min-height: 0 !important;
   max-height: var(--studyai-chat-viewport-height, 100dvh) !important;
+  /* index.html uses black-translucent status bar + viewport-fit=cover.
+     Reserve the iPhone top safe area inside this Portal only. */
+  padding-top: env(safe-area-inset-top, 0px) !important;
   box-sizing: border-box !important;
 }
 
