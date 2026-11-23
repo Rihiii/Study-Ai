@@ -5465,6 +5465,21 @@ function ChatAI({
           onChange={(e) =>
             setInput(e.target.value)
           }
+          onBlur={() => {
+            // iOS Safari can leave the document shifted after the keyboard closes.
+            // The AI chat shell is locked to the viewport, so restore only the
+            // outer document position; the inner message list keeps its own scroll.
+            const restoreChatPagePosition = () => {
+              window.scrollTo(0, 0)
+              document.documentElement.scrollTop = 0
+              document.body.scrollTop = 0
+            }
+
+            window.requestAnimationFrame(() => {
+              restoreChatPagePosition()
+              window.setTimeout(restoreChatPagePosition, 350)
+            })
+          }}
           placeholder={
             isLoadingMemory
               ? '長期記憶を読み込んでいるよ...'
