@@ -19840,28 +19840,23 @@ function ChatAI({
         const height = viewport?.height || window.innerHeight
         if (!Number.isFinite(height) || height <= 0) return
 
-        const active = document.activeElement
-        const inputFocused = Boolean(
-          active?.closest?.('.chat-input-area') &&
-          (active.matches?.('input:not([type="file"]), textarea, [contenteditable="true"]') ||
-            active.closest?.('[contenteditable="true"]'))
-        )
-        const keyboardVisible =
-          inputFocused && height < initialViewportHeight - 120
+        // フォーカスが外れた瞬間ではなく、VisualViewportが元の高さへ戻った時に
+        // キーボード閉鎖完了と判定する。iOSの閉じるアニメーション中の跳ねを防ぐ。
+        const keyboardVisible = height < initialViewportHeight - 120
 
         if (keyboardVisible) {
           const top = Math.max(0, viewport?.offsetTop || 0)
-          const layoutHeight = window.innerHeight || document.documentElement.clientHeight
-          const bottomGap = Math.max(0, layoutHeight - (top + height))
 
           portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
           portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
-          portal.style.setProperty('--studyai-chat-viewport-bottom-gap', `${bottomGap}px`)
+          // キーボード表示中は下部ナビの予約領域を解除し、入力欄をキーボード直上へ置く。
+          portal.style.setProperty('--studyai-chat-dock-space', '0px')
         } else {
-          // 通常表示はCSSの100dvhとbottom:0に戻す。iPhone下部の空白を作らない。
+          // キーボードが完全に閉じた後だけ通常の100dvhとナビ用余白へ戻す。
           portal.style.removeProperty('--studyai-chat-viewport-top')
           portal.style.removeProperty('--studyai-chat-viewport-height')
           portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
+          portal.style.removeProperty('--studyai-chat-dock-space')
         }
 
         if (pinMessagesToBottom || previousKeyboardVisible !== keyboardVisible) {
@@ -19896,6 +19891,7 @@ function ChatAI({
       portal.style.removeProperty('--studyai-chat-viewport-top')
       portal.style.removeProperty('--studyai-chat-viewport-height')
       portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
+      portal.style.removeProperty('--studyai-chat-dock-space')
     }
   }, [])
 
