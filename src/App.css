@@ -7500,3 +7500,20 @@ html body .app.chat-ai-portal .chat-page .ai-question-card textarea {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+
+/* iPhone AI chat: pin both edges to the measured VisualViewport.
+   Do not derive the lower edge from a height value; iOS can move the
+   visual viewport independently while the keyboard is opening/closing. */
+html body .app.ai-page.chat-ai-portal,
+html body .app.host-mode.ai-page.chat-ai-portal {
+  position: fixed !important;
+  top: var(--studyai-chat-viewport-top, 0px) !important;
+  right: 0 !important;
+  bottom: var(--studyai-chat-viewport-bottom-gap, 0px) !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  box-sizing: border-box !important;
+}
