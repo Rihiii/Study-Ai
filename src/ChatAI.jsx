@@ -4901,10 +4901,9 @@ function ChatAI({
     container.scrollTop = container.scrollHeight
   }, [messages, isSending, thinkingStatus, thinkingFile])
 
-  // iPhoneアプリ / PWA: キーボード表示中だけVisualViewportに追従させる。
-  // キーボードが閉じている時はviewport差分をbottom値に変換しない。
-  // iOSアプリではvisualViewport.heightとlayout viewportの差に
-  // safe-area等が含まれる場合があり、それをbottomへ足すと入力欄が浮く。
+  // iPhoneアプリ / PWA: キーボードの開閉に関係なくVisualViewportを基準にする。
+  // Portalとfixed入力欄は別の座標系になるため、表示領域の上端・高さ・下端差を
+  // 毎回同じVisualViewport測定値から算出して同期する。
   useEffect(() => {
     const chatPage = chatPageRef.current
     const portal = chatPage?.parentElement
@@ -4938,31 +4937,31 @@ function ChatAI({
         if (!Number.isFinite(height) || height <= 0) return
 
         const top = Math.max(0, viewport?.offsetTop || 0)
+        const layoutHeight =
+          window.innerHeight || document.documentElement.clientHeight || height
+        // fixed入力欄はPortalの子でもViewport座標で配置される。
+        // Portal下端とViewport下端の差を計算し、両者の座標系を一致させる。
+        const bottomGap = Math.max(0, layoutHeight - (top + height))
         // 初期高さから十分に縮んでいる間だけキーボード表示中と判定する。
         // focusoutが先に発火しても、キーボードの閉じるアニメーションが終わるまで
         // VisualViewportへの追従を維持する。
         const keyboardVisible = height < baselineViewportHeight - 120
 
+        // 初回表示時から常にVisualViewportへ同期する。
+        // キーボードを開く前のiPhoneアプリ/PWAでも100dvhとの差によるズレを避ける。
+        portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
+        portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
+        portal.style.setProperty('--studyai-chat-viewport-bottom-gap', `${bottomGap}px`)
+
         if (keyboardVisible) {
-          // Portal自体をVisualViewportに合わせる。
-          // 入力欄はchat-pageのflexレイアウトで下端へ配置するため、
-          // bottomGapを別途加算するとキーボード分を二重に移動してしまう。
-          portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
-          portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
           portal.style.setProperty('--studyai-chat-dock-space', '0px')
           portal.style.setProperty('--studyai-chat-input-bottom-padding', '10px')
-          portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
         } else {
-          // キーボードが実際に閉じた高さへ戻った後でのみ通常レイアウトへ戻す。
-          portal.style.removeProperty('--studyai-chat-viewport-top')
-          portal.style.removeProperty('--studyai-chat-viewport-height')
+          // 通常時はナビゲーション用の余白とsafe-area設定をCSS既定値へ戻す。
           portal.style.removeProperty('--studyai-chat-dock-space')
           portal.style.removeProperty('--studyai-chat-input-bottom-padding')
-          portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
 
           // 閉じるアニメーション中の一時的な低い高さで基準値を下げない。
-          // VisualViewportが元の高さまで戻るにつれて、基準値は必要な場合だけ上方へ更新する。
-          // これにより送信直後の中間フレームを「通常時の高さ」として記憶しない。
           baselineViewportHeight = Math.max(baselineViewportHeight, height)
         }
 
