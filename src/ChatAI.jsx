@@ -5067,6 +5067,12 @@ function ChatAI({
     let blurTimer = null
     let alignmentInterval = null
     let calibrationTimer = null
+    let closeCheckFrame = null
+    let closeCheckStartedAt = 0
+    let stableViewportFrames = 0
+    let previousViewportHeight = null
+    let closedViewportHeight = viewport?.height || window.innerHeight
+    let closedViewportTop = viewport?.offsetTop || 0
 
     const isChatInputFocused = () =>
       Boolean(document.activeElement?.closest?.('.chat-input-area'))
@@ -5089,6 +5095,10 @@ function ChatAI({
       )
       if (!inputElement) return
 
+      // キーボードが開く前のvisual viewportを保存する。
+      // 閉じるときは固定時間ではなく、この高さへ戻ったことを待ってから補正を解除する。
+      closedViewportHeight = viewport?.height || window.innerHeight
+      closedViewportTop = viewport?.offsetTop || 0
       const rect = inputElement.getBoundingClientRect()
       const { visibleBottom } = getVisibleMetrics()
       if (rect.width <= 0 || rect.height <= 0) return
@@ -5113,24 +5123,13 @@ function ChatAI({
         window.clearTimeout(calibrationTimer)
         calibrationTimer = null
       }
+      if (closeCheckFrame) {
+        window.cancelAnimationFrame(closeCheckFrame)
+        closeCheckFrame = null
+      }
       app.classList.remove('chat-keyboard-open')
       app.style.removeProperty('--studyai-chat-visual-height')
       app.style.removeProperty('--studyai-chat-visual-bottom-gap')
-
-      // キーボードを閉じた直後、iOS Safariはスクロールが発生するまで
-      // flexレイアウトの再計算を保留することがある。
-      // スクロール操作に頼らず、同じレイアウト再計算を強制する。
-      const refreshLayout = () => {
-        if (!app.isConnected) return
-        void app.offsetHeight
-        void page.getBoundingClientRect()
-        void app.querySelector('.chat-input-area')?.getBoundingClientRect()
-      }
-      refreshLayout()
-      window.requestAnimationFrame(() => {
-        refreshLayout()
-        window.requestAnimationFrame(refreshLayout)
-      })
     }
 
     const syncKeyboardHeight = () => {
@@ -5212,6 +5211,8 @@ function ChatAI({
       if (!event.target?.closest?.('.chat-input-area')) return
       if (blurTimer) window.clearTimeout(blurTimer)
       if (!composerPositionBaselineRef.current) {
+        closedViewportHeight = viewport?.height || window.innerHeight
+        closedViewportTop = viewport?.offsetTop || 0
         const inputElement = event.target?.closest?.(
           '.chat-input-area input:not([type="file"]), .chat-input-area textarea, .chat-input-area [contenteditable="true"]'
         )
@@ -5221,21 +5222,56 @@ function ChatAI({
           composerPositionBaselineRef.current = { bottomGap: visibleBottom - rect.bottom }
         }
       }
+      if (closeCheckFrame) {
+        window.cancelAnimationFrame(closeCheckFrame)
+        closeCheckFrame = null
+      }
       startAlignment()
     }
 
     const handleFocusOut = (event) => {
       if (!event.target?.closest?.('.chat-input-area')) return
       if (blurTimer) window.clearTimeout(blurTimer)
-      blurTimer = window.setTimeout(() => {
+      if (closeCheckFrame) window.cancelAnimationFrame(closeCheckFrame)
+
+      // iOSはキーボードを閉じた後もしばらくvisualViewportの高さ・offsetTopを
+      // アニメーションさせる。280msで先にCSSを解除すると、スクロールした時だけ
+      // 正しいレイアウトへ戻る状態になりやすいため、閉じた高さへ戻るまで待つ。
+      closeCheckStartedAt = Date.now()
+      stableViewportFrames = 0
+      previousViewportHeight = null
+
+      const waitForViewportRestore = () => {
+        closeCheckFrame = null
         if (isChatInputFocused()) {
           startAlignment()
           return
         }
-        composerPositionBaselineRef.current = null
-        keyboardCorrectionRef.current = null
-        clearKeyboardLayout()
-      }, 280)
+
+        const currentHeight = viewport?.height || window.innerHeight
+        const currentTop = viewport?.offsetTop || 0
+        const heightRestored = currentHeight >= closedViewportHeight - 48
+        const topRestored = Math.abs(currentTop - closedViewportTop) <= 24
+        const heightStable = previousViewportHeight !== null &&
+          Math.abs(currentHeight - previousViewportHeight) < 1
+
+        stableViewportFrames = heightRestored && topRestored && heightStable
+          ? stableViewportFrames + 1
+          : 0
+        previousViewportHeight = currentHeight
+
+        const timedOut = Date.now() - closeCheckStartedAt >= 1800
+        if ((heightRestored && topRestored && stableViewportFrames >= 3) || timedOut) {
+          composerPositionBaselineRef.current = null
+          keyboardCorrectionRef.current = null
+          clearKeyboardLayout()
+          return
+        }
+
+        closeCheckFrame = window.requestAnimationFrame(waitForViewportRestore)
+      }
+
+      closeCheckFrame = window.requestAnimationFrame(waitForViewportRestore)
     }
 
     document.addEventListener('pointerdown', captureComposerBaseline, true)
@@ -5252,6 +5288,7 @@ function ChatAI({
       if (blurTimer) window.clearTimeout(blurTimer)
       if (alignmentInterval) window.clearInterval(alignmentInterval)
       if (calibrationTimer) window.clearTimeout(calibrationTimer)
+      if (closeCheckFrame) window.cancelAnimationFrame(closeCheckFrame)
       document.removeEventListener('pointerdown', captureComposerBaseline, true)
       document.removeEventListener('focusin', handleFocusIn, true)
       document.removeEventListener('focusout', handleFocusOut, true)
