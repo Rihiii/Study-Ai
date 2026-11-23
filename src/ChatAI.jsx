@@ -5084,6 +5084,10 @@ function ChatAI({
           '--studyai-chat-keyboard-open',
           keyboardIsOpen ? '1' : '0'
         )
+        chatPage.style.setProperty(
+          '--studyai-chat-safe-bottom',
+          keyboardIsOpen ? '0px' : 'env(safe-area-inset-bottom, 0px)'
+        )
       })
     }
 
@@ -5106,6 +5110,7 @@ function ChatAI({
       appShell.style.removeProperty('--studyai-visual-viewport-height')
       appShell.style.removeProperty('--studyai-visual-viewport-top')
       chatPage.style.removeProperty('--studyai-chat-keyboard-open')
+      chatPage.style.removeProperty('--studyai-chat-safe-bottom')
     }
   }, [])
 
