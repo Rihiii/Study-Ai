@@ -5277,12 +5277,20 @@ html body #root .app.ai-page .chat-quick-actions.is-hidden {
 }
 
 .app.ai-page .chat-input-area {
-  position: fixed !important;
-  inset: auto 0 0 0 !important;
-  z-index: 10000 !important;
+  /* Keep the composer inside the chat flex layout.
+     A fixed composer is removed from document flow and can drift away
+     from the shortcut strip when iOS changes the visible keyboard area. */
+  position: relative !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  z-index: 2 !important;
   display: flex !important;
-  flex: none !important;
+  flex: 0 0 auto !important;
   align-items: center !important;
+  align-self: stretch !important;
   gap: 8px !important;
   width: 100% !important;
   max-width: none !important;
@@ -5290,7 +5298,7 @@ html body #root .app.ai-page .chat-quick-actions.is-hidden {
   min-height: 64px !important;
   margin: 0 !important;
   padding: 9px max(12px, env(safe-area-inset-right, 0px))
-    calc(9px + env(safe-area-inset-bottom, 0px))
+    9px
     max(12px, env(safe-area-inset-left, 0px)) !important;
   border-radius: 0 !important;
   transform: none !important;
