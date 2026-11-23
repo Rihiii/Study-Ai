@@ -5068,28 +5068,28 @@ function ChatAI({
     const clearKeyboardLayout = () => {
       app.classList.remove('chat-keyboard-open')
       app.style.removeProperty('--studyai-chat-visual-height')
-      app.style.removeProperty('--studyai-chat-visual-offset-top')
+      app.style.removeProperty('--studyai-chat-visual-bottom-gap')
     }
 
-    // iOSのvisualViewport.offsetTopは入力欄フォーカス時に
-    // 自動スクロールで変動するため、アプリのtop位置には使用しない。
-    // 画面上端は常に0に固定し、キーボードで縮んだ高さだけ反映する。
+    // iPhoneの「見えている画面の下端」を基準にアプリの下端を合わせる。
+    // offsetTop + height が visual viewport の下端。top座標を直接追いかけず、
+    // layout viewport 下端との差分を bottom gap としてCSSへ渡す。
     const syncKeyboardHeight = () => {
       if (!isChatInputFocused()) return
 
-      // visualViewport.height だけでなく offsetTop も同じ座標系で反映する。
-      // iOSがキーボード表示中に可視領域を上へパンした場合、top:0 のままでは
-      // アプリ本体だけが可視領域より上に残るため、可視領域の実際の上端へ合わせる。
-      const visibleHeight = viewport?.height || window.innerHeight
       const visibleTop = viewport?.offsetTop || 0
+      const visibleHeight = viewport?.height || window.innerHeight
+      const visibleBottom = visibleTop + visibleHeight
+      const layoutHeight = window.innerHeight
+      const bottomGap = Math.max(0, layoutHeight - visibleBottom)
 
       app.style.setProperty(
         '--studyai-chat-visual-height',
         `${Math.max(1, Math.round(visibleHeight))}px`
       )
       app.style.setProperty(
-        '--studyai-chat-visual-offset-top',
-        `${Math.max(0, Math.round(visibleTop))}px`
+        '--studyai-chat-visual-bottom-gap',
+        `${Math.round(bottomGap)}px`
       )
       app.classList.add('chat-keyboard-open')
     }
@@ -5184,12 +5184,9 @@ function ChatAI({
 
       // レイアウトをこの場で読み直して、実際のスクロール可能領域の最下端を算出する。
       // scrollHeight / clientHeight は同じ .chat-messages 要素から連続して取得する。
-      const currentScrollHeight = container.scrollHeight
-      const currentClientHeight = container.clientHeight
-      const exactBottom = Math.max(0, currentScrollHeight - currentClientHeight)
-
-      // 毎回代入する。条件付き補正だとiOSの一時的なscrollTop巻き戻りを見逃すため。
-      container.scrollTop = exactBottom
+      // 数値の最大座標をJSで組み立てず、ブラウザ自身に現在の最下端へクランプさせる。
+      // visual viewportの高さ変化でclientHeightが更新途中でも、古い差分を保持しない。
+      container.scrollTop = container.scrollHeight
     }
 
     const schedulePin = () => {
@@ -5218,14 +5215,14 @@ function ChatAI({
     const handleComposerPress = (event) => {
       // 次にメッセージ入力欄そのものが押された瞬間に固定を終了する。
       // 添付ボタンや送信ボタンを押しても、この監視は終了しない。
-      if (event.target?.closest?.('.chat-input-area input:not([type="file"])')) {
+      if (event.target?.closest?.('.chat-input-area input:not([type="file"]), .chat-input-area textarea, .chat-input-area [contenteditable="true"]')) {
         cleanupPin()
       }
     }
 
     const handleComposerFocus = (event) => {
       // キーボード操作など、pointerdownを伴わないフォーカス移動にも対応する。
-      if (event.target?.closest?.('.chat-input-area input:not([type="file"])')) {
+      if (event.target?.closest?.('.chat-input-area input:not([type="file"]), .chat-input-area textarea, .chat-input-area [contenteditable="true"]')) {
         cleanupPin()
       }
     }
