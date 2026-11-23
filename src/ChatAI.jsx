@@ -1075,7 +1075,6 @@ function ChatAI({
   const [selectedImage, setSelectedImage] = useState(null)
   const imageInputRef = useRef(null)
   const wasSendingRef = useRef(false)
-  const [isPostSendOffset, setIsPostSendOffset] = useState(false)
   const [isAwaitingTestSubject, setIsAwaitingTestSubject] = useState(false)
 
   const [latestAnsweredQuestion, setLatestAnsweredQuestion] =
@@ -1083,6 +1082,8 @@ function ChatAI({
 
   const bottomRef = useRef(null)
   const chatMessagesRef = useRef(null)
+  const chatPageRef = useRef(null)
+  const refreshChatViewportRef = useRef(() => {})
 
   // ショートカットはスクロールでは切り替えず、専用の矢印ボタンでのみ操作する。
   const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
@@ -4903,8 +4904,76 @@ function ChatAI({
     })
   }, [messages, isSending, thinkingStatus, thinkingFile])
 
-  // 送信完了後は、AIチャット画面全体を一定量だけ下へ補正する。
-  // 指で画面を下へ動かしたときの見た目を、チャット画面内だけで再現する。
+  // iPhone / iOS PWA の実際の表示領域にAIチャットだけを同期する。
+  // 100dvh / 100svh はソフトウェアキーボードの開閉に追従しない場合があるため、
+  // VisualViewport の offsetTop と height を直接読み取って反映する。
+  useEffect(() => {
+    const page = chatPageRef.current
+    const portal = page?.parentElement
+    if (!page) return
+
+    const viewport = window.visualViewport
+    let frameOne = 0
+    let frameTwo = 0
+    let disposed = false
+
+    const applyViewport = () => {
+      if (disposed) return
+
+      const currentViewport = window.visualViewport
+      const nextTop = Math.max(0, currentViewport?.offsetTop || 0)
+      const nextHeight = Math.max(
+        1,
+        currentViewport?.height || window.innerHeight || document.documentElement.clientHeight
+      )
+      const targets = portal ? [portal, page] : [page]
+
+      targets.forEach((element) => {
+        element.style.setProperty('top', `${nextTop}px`, 'important')
+        element.style.setProperty('bottom', 'auto', 'important')
+        element.style.setProperty('height', `${nextHeight}px`, 'important')
+        element.style.setProperty('min-height', '0px', 'important')
+        element.style.setProperty('max-height', `${nextHeight}px`, 'important')
+      })
+    }
+
+    const scheduleViewportSync = () => {
+      if (frameOne) window.cancelAnimationFrame(frameOne)
+      if (frameTwo) window.cancelAnimationFrame(frameTwo)
+
+      frameOne = window.requestAnimationFrame(() => {
+        applyViewport()
+        // iOS PWA ではキーボードアニメーション後に値が確定することがある。
+        frameTwo = window.requestAnimationFrame(applyViewport)
+      })
+    }
+
+    refreshChatViewportRef.current = scheduleViewportSync
+    scheduleViewportSync()
+
+    viewport?.addEventListener('resize', scheduleViewportSync)
+    viewport?.addEventListener('scroll', scheduleViewportSync)
+    window.addEventListener('resize', scheduleViewportSync)
+    window.addEventListener('orientationchange', scheduleViewportSync)
+    window.addEventListener('pageshow', scheduleViewportSync)
+    document.addEventListener('visibilitychange', scheduleViewportSync)
+
+    return () => {
+      disposed = true
+      if (frameOne) window.cancelAnimationFrame(frameOne)
+      if (frameTwo) window.cancelAnimationFrame(frameTwo)
+      viewport?.removeEventListener('resize', scheduleViewportSync)
+      viewport?.removeEventListener('scroll', scheduleViewportSync)
+      window.removeEventListener('resize', scheduleViewportSync)
+      window.removeEventListener('orientationchange', scheduleViewportSync)
+      window.removeEventListener('pageshow', scheduleViewportSync)
+      document.removeEventListener('visibilitychange', scheduleViewportSync)
+      refreshChatViewportRef.current = () => {}
+    }
+  }, [])
+
+  // 送信完了時は固定pxを足さず、PWAの表示領域を再測定する。
+  // キーボードの閉じるアニメーションが終わるまで複数回同期する。
   useEffect(() => {
     if (isSending) {
       wasSendingRef.current = true
@@ -4913,7 +4982,13 @@ function ChatAI({
 
     if (!wasSendingRef.current) return
     wasSendingRef.current = false
-    setIsPostSendOffset(true)
+
+    const delays = [0, 80, 180, 360, 600]
+    const timers = delays.map((delay) =>
+      window.setTimeout(() => refreshChatViewportRef.current(), delay)
+    )
+
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
   }, [isSending])
 
   // ===================================
@@ -4921,7 +4996,7 @@ function ChatAI({
   // ===================================
 
   return (
-    <main className={`chat-page${isSending ? " chat-page-ai-responding" : ""}${isPostSendOffset ? " chat-page-post-send-offset" : ""}`}>
+    <main ref={chatPageRef} className={`chat-page${isSending ? " chat-page-ai-responding" : ""}`}>
 
       <header className="chat-header">
         <button
@@ -5303,10 +5378,7 @@ function ChatAI({
         <input
           type="text"
           value={input}
-          onChange={(e) => {
-            setIsPostSendOffset(false)
-            setInput(e.target.value)
-          }}
+          onChange={(e) => setInput(e.target.value)}
           placeholder={
             isLoadingMemory
               ? '長期記憶を読み込んでいるよ...'
