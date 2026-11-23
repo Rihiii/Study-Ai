@@ -7338,116 +7338,75 @@ html body.host-account-body.study-dark-mode #root .app.host-mode .capability-cen
 
 
 /* =========================================================
-   iPhone / PWA viewport and safe-area layout correction
-   Keep every scene below the status bar and make the AI chat
-   occupy the actual dynamic viewport without a trailing gap.
+   AI chat viewport shell — single source of truth
+   Other app scenes keep their normal document layout.
 ========================================================= */
 html,
 body {
   width: 100%;
   min-width: 320px;
-  min-height: 100%;
   margin: 0;
   overflow-x: clip;
 }
 
-body {
-  min-height: 100dvh;
-}
-
 #root {
   width: 100%;
-  min-height: 100dvh;
-  height: 100%;
   margin: 0;
-  display: block;
   box-sizing: border-box;
 }
 
 .app {
   width: 100%;
   max-width: 480px;
-  min-height: 100dvh;
   margin: 0 auto;
   box-sizing: border-box;
 }
 
-/* Normal scenes: reserve the iPhone status-bar / Dynamic Island area. */
+/* Only the AI page is detached from document scrolling. Its height and top
+   are supplied together from VisualViewport; no keyboard bottom offset exists. */
+html:has(body .app.ai-page),
+html:has(body .app.ai-page) body,
+html:has(body .app.ai-page) body #root {
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .app:not(.ai-page) {
+  min-height: 100dvh;
   padding-top: env(safe-area-inset-top);
 }
 
-/* AI chat owns its top safe area inside .chat-header, so do not add it twice. */
-.app.ai-page {
-  height: 100dvh;
-  min-height: 100dvh;
-  max-height: 100dvh;
-  padding-top: 0;
-  padding-bottom: 0;
-  overflow: hidden;
-  flex: none;
+html body #root .app.ai-page {
+  position: fixed !important;
+  top: var(--studyai-visual-viewport-top, 0px) !important;
+  left: 50% !important;
+  right: auto !important;
+  width: 100% !important;
+  max-width: 480px !important;
+  height: var(--studyai-visual-viewport-height, 100dvh) !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  transform: translateX(-50%) !important;
+  box-sizing: border-box !important;
 }
 
-.app.ai-page > .page-transition {
-  height: 100%;
-  min-height: 0;
-  max-height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.ai-page .chat-page {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  max-height: 100%;
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.ai-page .chat-header {
-  flex: 0 0 auto;
-  padding-top: max(14px, env(safe-area-inset-top));
-}
-
-.ai-page .chat-messages {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-.ai-page .chat-quick-section {
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: min(28dvh, 220px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.ai-page .chat-input-area {
-  position: relative;
-  flex: 0 0 auto;
-  flex-shrink: 0;
-  margin-top: 0;
-  padding-bottom: max(10px, env(safe-area-inset-bottom));
-}
-
-/* Avoid iOS rubber-band scrolling moving the app shell away from the screen edges. */
-html:has(.app.ai-page),
-body:has(.app.ai-page),
-body:has(.app.ai-page) #root {
-  height: 100dvh;
-  min-height: 100dvh;
-  max-height: 100dvh;
-  overflow: hidden;
-}
-
-/* AIチャット専用：iOSキーボード表示中だけ入力欄を可視領域へ追従させる。
-   visualViewportの高さが戻ればJS側で値が0pxに戻るため、閉じた後に位置が残らない。 */
-.app.ai-page .chat-input-area {
-  bottom: var(--studyai-chat-keyboard-offset, 0px) !important;
+html body #root .app.ai-page > .page-transition {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  transform: none !important;
+  animation: none !important;
+  box-sizing: border-box !important;
 }
