@@ -1084,47 +1084,6 @@ function ChatAI({
   const bottomRef = useRef(null)
   const chatMessagesRef = useRef(null)
 
-  // iOSのキーボード開閉後、Visual Viewportの実際の高さにAI画面を追従させる。
-  // キーボードのアニメーション中だけでなく、完了後にも値を再同期する。
-  useEffect(() => {
-    const app = document.querySelector('.app.ai-page')
-    const viewport = window.visualViewport
-    if (!app || !viewport) return
-
-    let frameId = 0
-    let settleTimer = null
-
-    const syncVisualViewport = () => {
-      if (frameId) window.cancelAnimationFrame(frameId)
-      frameId = window.requestAnimationFrame(() => {
-        app.style.setProperty('--studyai-visual-viewport-height', `${viewport.height}px`)
-        app.style.setProperty('--studyai-visual-viewport-offset', `${viewport.offsetTop}px`)
-      })
-    }
-
-    const handleViewportChange = () => {
-      syncVisualViewport()
-      if (settleTimer) window.clearTimeout(settleTimer)
-      // iOSのキーボードアニメーション終了後に、最終的な位置をもう一度反映する。
-      settleTimer = window.setTimeout(syncVisualViewport, 280)
-    }
-
-    syncVisualViewport()
-    viewport.addEventListener('resize', handleViewportChange)
-    viewport.addEventListener('scroll', handleViewportChange)
-    window.addEventListener('resize', handleViewportChange)
-
-    return () => {
-      viewport.removeEventListener('resize', handleViewportChange)
-      viewport.removeEventListener('scroll', handleViewportChange)
-      window.removeEventListener('resize', handleViewportChange)
-      if (frameId) window.cancelAnimationFrame(frameId)
-      if (settleTimer) window.clearTimeout(settleTimer)
-      app.style.removeProperty('--studyai-visual-viewport-height')
-      app.style.removeProperty('--studyai-visual-viewport-offset')
-    }
-  }, [])
-
   // ショートカットはスクロールでは切り替えず、専用の矢印ボタンでのみ操作する。
   const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
 
