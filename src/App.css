@@ -7481,71 +7481,44 @@ body:not(.host-account-body) .bottom-nav .nav-item.active .nav-item-icon .study-
 }
 
 
+
 /* =========================================================
-   2026-11-23 最終修正：
-   iOSでメッセージ送信後にキーボード／Visual Viewportが変化しても、
-   AIチャットのショートカットと入力欄が上へ追従しないようにする。
-   dynamic viewport (100dvh) ではなく安定した small viewport (100svh) を
-   AIチャットの外枠に使用し、会話欄だけを伸縮させる。
+   2026-11-23 再修正：
+   入力欄を画面に fixed 固定しない。
+   チャットを通常の縦Flexレイアウトに戻し、
+   会話欄だけを伸縮、ショートカットと入力欄は下部に残す。
+   画面全体の高さは既存の 100dvh を維持する。
 ========================================================= */
-html:has(.app.ai-page),
-body:has(.app.ai-page),
-body:has(.app.ai-page) #root {
-  height: 100svh !important;
-  min-height: 100svh !important;
-  max-height: 100svh !important;
-  overflow: hidden !important;
-}
-
-.app.ai-page {
-  height: 100svh !important;
-  min-height: 100svh !important;
-  max-height: 100svh !important;
-  overflow: hidden !important;
-  box-sizing: border-box !important;
-}
-
-.app.ai-page > .page-transition {
-  height: 100% !important;
-  min-height: 0 !important;
-  max-height: 100% !important;
-  flex: 1 1 0 !important;
-  overflow: hidden !important;
-}
-
 .app.ai-page .chat-page {
-  height: 100% !important;
-  min-height: 0 !important;
-  max-height: 100% !important;
-  flex: 1 1 0 !important;
   display: flex !important;
   flex-direction: column !important;
+  min-height: 0 !important;
   overflow: hidden !important;
-  box-sizing: border-box !important;
 }
 
 .app.ai-page .chat-messages {
   flex: 1 1 0 !important;
   min-height: 0 !important;
-  overflow-x: hidden !important;
   overflow-y: auto !important;
-  overflow-anchor: none !important;
-  -webkit-overflow-scrolling: touch !important;
+  overflow-x: hidden !important;
 }
 
 .app.ai-page .chat-quick-section {
   position: relative !important;
   flex: 0 0 auto !important;
-  flex-shrink: 0 !important;
   min-height: 0 !important;
   transform: none !important;
 }
 
 .app.ai-page .chat-input-area {
-  position: fixed !important;
-  inset: auto 0 0 0 !important;
-  flex: none !important;
+  position: relative !important;
+  inset: auto !important;
+  z-index: 2 !important;
+  display: flex !important;
+  flex: 0 0 auto !important;
   flex-shrink: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
   margin: 0 !important;
   transform: none !important;
 }
