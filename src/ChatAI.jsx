@@ -1085,6 +1085,9 @@ function ChatAI({
   const chatMessagesRef = useRef(null)
   const chatPageRef = useRef(null)
 
+  // 送信後は、次の送信操作まで会話欄を最下部へ固定し続ける。
+  const [bottomPinCycle, setBottomPinCycle] = useState(0)
+
   // ショートカットはスクロールでは切り替えず、専用の矢印ボタンでのみ操作する。
   const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
 
@@ -3082,6 +3085,8 @@ function ChatAI({
       return
     }
 
+    // 新しい送信操作を合図に、最下部固定サイクルを開始・更新する。
+    setBottomPinCycle((cycle) => cycle + 1)
     setIsSending(true)
     const thinkingStartedAt = Date.now()
     const showThinking = async (status, file) => {
@@ -5130,6 +5135,86 @@ function ChatAI({
       behavior: 'auto',
     })
   }, [messages, isSending, thinkingStatus, thinkingFile])
+
+  // ===================================
+  // 32-B. 送信後から次の送信まで、会話欄の最下部固定を継続する
+  // ===================================
+
+  useEffect(() => {
+    if (bottomPinCycle === 0) return undefined
+
+    const container = chatMessagesRef.current
+    if (!container) return undefined
+
+    let animationFrameId = 0
+    let intervalId = 0
+    let disposed = false
+
+    const pinToBottom = () => {
+      if (disposed || !container.isConnected) return
+      const bottom = Math.max(0, container.scrollHeight - container.clientHeight)
+      if (Math.abs(container.scrollTop - bottom) > 1) {
+        container.scrollTop = bottom
+      }
+    }
+
+    const schedulePin = () => {
+      if (disposed || animationFrameId) return
+      animationFrameId = window.requestAnimationFrame(() => {
+        animationFrameId = 0
+        pinToBottom()
+      })
+    }
+
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(schedulePin)
+      : null
+
+    const observeMessageRows = () => {
+      if (!resizeObserver) return
+      resizeObserver.observe(container)
+      Array.from(container.children).forEach((child) => resizeObserver.observe(child))
+    }
+
+    observeMessageRows()
+
+    const mutationObserver = typeof MutationObserver !== 'undefined'
+      ? new MutationObserver(() => {
+          observeMessageRows()
+          schedulePin()
+        })
+      : null
+
+    mutationObserver?.observe(container, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    })
+
+    const viewport = window.visualViewport
+    viewport?.addEventListener('resize', schedulePin)
+    viewport?.addEventListener('scroll', schedulePin)
+    window.addEventListener('resize', schedulePin)
+    window.addEventListener('orientationchange', schedulePin)
+
+    // iOSのキーボード開閉や遅延レイアウトに備えて100msごとに再確認。
+    intervalId = window.setInterval(schedulePin, 100)
+
+    schedulePin()
+    pinToBottom()
+
+    return () => {
+      disposed = true
+      if (animationFrameId) window.cancelAnimationFrame(animationFrameId)
+      if (intervalId) window.clearInterval(intervalId)
+      resizeObserver?.disconnect()
+      mutationObserver?.disconnect()
+      viewport?.removeEventListener('resize', schedulePin)
+      viewport?.removeEventListener('scroll', schedulePin)
+      window.removeEventListener('resize', schedulePin)
+      window.removeEventListener('orientationchange', schedulePin)
+    }
+  }, [bottomPinCycle])
 
   // ===================================
   // 33. 画面表示
