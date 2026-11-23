@@ -7343,9 +7343,3 @@ body.host-account-body,
 body.host-account-body #root {
   background: #000000 !important;
 }
-
-/* Keep the shared top safe area on every scene except the full-screen AI chat. */
-#root > .app:not(.ai-page),
-#root > .auth-page {
-  padding-top: env(safe-area-inset-top, 0px);
-}

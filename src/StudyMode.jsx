@@ -6,7 +6,7 @@ import { gradeExplanationAnswer } from './ai/explanationGrader'
 import { isWrittenAnswerCorrect, isCalculationAnswerCorrect } from './ai/aiEngine'
 import { playSuccessSound } from './ai/successSound'
 
-const QUESTION_COUNTS = [5, 10, 20, 30, 50, 100, 300]
+const QUESTION_COUNTS = [5, 10, 20, 30, 50, 100]
 
 const EMPTY_ANSWER = {
   userAnswer: '',
