@@ -1019,8 +1019,6 @@ function ChatAI({
   questions = [],
   studyRecords = [],
   activeStudyQuestion = null,
-  isHostAccount = false,
-  lastAnsweredStudyQuestion = null,
   userId,
   onStudyRecordSaved,
   onEnsureQuestionSaved,
@@ -3299,10 +3297,6 @@ function ChatAI({
         'その問題',
         'さっきの問題',
         '今の問題',
-        '今解いている問題',
-        '現在解いている問題',
-        '暗記モードで解いている問題',
-        '暗記モードの問題',
         'これを解説',
         'この問題の',
       ].some((word) =>
@@ -3447,180 +3441,37 @@ function ChatAI({
       let responseMessage
       let usedGeminiForUnknownPhrase = false
 
-      // 暗記モードで現在解いている問題への質問は、共有された出題内容を最優先で参照する。
-      // 「問題を解説して」のような短い依頼でも、現在の問題に結び付ける。
-      const storedActiveStudyQuestion = (() => {
-        try {
-          const raw = localStorage.getItem(`studyai-active-question-${userId}`)
-          const parsed = raw ? JSON.parse(raw) : null
-          const savedAt = Number(parsed?.savedAt || 0)
-          const storedQuestionIsHostOnly = parsed?.hostOnly === true || parsed?.isHostOnly === true
-          if (storedQuestionIsHostOnly && !isHostAccount) return null
-          return parsed && typeof parsed.question === 'string' && parsed.question.trim() &&
-            savedAt > 0 && Date.now() - savedAt <= 12 * 60 * 60 * 1000
-            ? parsed
-            : null
-        } catch (storageError) {
-          console.warn('端末内の現在問題データを読み取れませんでした:', storageError)
-          return null
-        }
-      })()
-      const propQuestionIsHostOnly =
-        activeStudyQuestion?.hostOnly === true || activeStudyQuestion?.isHostOnly === true
-      const currentActiveStudyQuestion =
-        activeStudyQuestion?.question && (!propQuestionIsHostOnly || isHostAccount)
-          ? activeStudyQuestion
-          : storedActiveStudyQuestion
-      const hasActiveStudyQuestion = Boolean(currentActiveStudyQuestion?.question)
-      const hasLastAnsweredStudyQuestion = Boolean(lastAnsweredStudyQuestion?.question)
-      const normalizedStudyRequest = String(message || '')
-        .replace(/[！!？?、。,.\s]/g, '')
-        .toLowerCase()
-      const isCloudflareStudyShortcutRequest =
-        /現在暗記モードで解いている問題|現在暗記モードで解いてる問題|暗記モードで解いている問題|暗記モードで解いてる問題|現在解いている問題|今解いている問題|今解いてる問題/.test(normalizedStudyRequest) &&
-        /解説|説明|詳しく/.test(normalizedStudyRequest)
-      // 「今解いた問題」は答え合わせ済みの直近問題を指す専用ショートカット。
-      const isCloudflareLastAnsweredShortcutRequest =
-        /今解いた問題|直近で解いた問題|最後に解いた問題/.test(normalizedStudyRequest) &&
-        /解説|説明|詳しく/.test(normalizedStudyRequest)
-      const mayReferToStudyQuestion =
-        isCloudflareStudyShortcutRequest ||
-        isCloudflareLastAnsweredShortcutRequest ||
-        ((hasActiveStudyQuestion || hasLastAnsweredStudyQuestion) &&
-          /解説|説明|なぜ|どうして|理由|答え|正解|ヒント|今解いた|さっき解いた|答え合わせ/.test(normalizedStudyRequest))
+      // 暗記モードで現在解いている問題へのヒント依頼は、共有された出題内容を最優先で参照する。
+      const isActiveStudyHintRequest =
+        Boolean(activeStudyQuestion?.question) &&
+        /今解いている問題|今解いてる問題|現在解いている問題|現在の問題|この問題のヒント|ヒントを教えて|ヒントちょうだい|ヒントください/.test(message)
 
-      let studyQuestionRoute = null
-      let studyQuestionRouteDiagnostics = null
-      if (mayReferToStudyQuestion) {
-        if (isCloudflareStudyShortcutRequest || isCloudflareLastAnsweredShortcutRequest) {
-          await showThinking(
-            'Cloudflareが問題の出し方を判定しています',
-            'Cloudflare Workers AI → 学習問題の照合・判定中'
-          )
-        }
-        try {
-          const { data: routeResult, error: routeError } = await supabase.functions.invoke(
-            'studyai-gemini-assistant',
-            {
-              body: {
-                mode: 'classify_study_explanation_route',
-                message,
-                conversation: messages.slice(-8).map((item) => ({
-                  role: item.role,
-                  text: String(item.text || '').slice(0, 700),
-                })),
-                activeStudyQuestion: hasActiveStudyQuestion ? currentActiveStudyQuestion : null,
-                lastAnsweredStudyQuestion: hasLastAnsweredStudyQuestion ? lastAnsweredStudyQuestion : null,
-              },
-            }
-          )
-          if (routeError) throw routeError
-          studyQuestionRouteDiagnostics = {
-            chatReceivedActiveQuestion: hasActiveStudyQuestion,
-            chatActiveQuestionTextLength: String(currentActiveStudyQuestion?.question || '').trim().length,
-            hostOnlyQuestion: Boolean(currentActiveStudyQuestion?.hostOnly || currentActiveStudyQuestion?.isHostOnly),
-            edgeReceivedActiveQuestion: routeResult?.diagnostics?.activeQuestionReceived ?? null,
-            edgeActiveQuestionTextLength: routeResult?.diagnostics?.activeQuestionTextLength ?? null,
-            edgeReceivedLastAnsweredQuestion: routeResult?.diagnostics?.lastAnsweredQuestionReceived ?? null,
-            explicitTarget: routeResult?.diagnostics?.explicitTarget ?? null,
-            returnedTarget: routeResult?.targetQuestion ?? null,
-          }
-          if (routeResult?.success === true && routeResult.isStudyQuestionRequest === true) {
-            studyQuestionRoute = routeResult.targetQuestion
-          }
-        } catch (routeError) {
-          studyQuestionRouteDiagnostics = {
-            chatReceivedActiveQuestion: hasActiveStudyQuestion,
-            chatActiveQuestionTextLength: String(currentActiveStudyQuestion?.question || '').trim().length,
-            hostOnlyQuestion: Boolean(currentActiveStudyQuestion?.hostOnly || currentActiveStudyQuestion?.isHostOnly),
-            requestError: String(routeError?.message || routeError).slice(0, 180),
-          }
-          console.warn('Cloudflareの学習問題ルート判定に失敗:', routeError)
-        }
-      }
-
-      // 2つの専用ショートカットは対象を固定し、Cloudflareの判定が別の対象を返しても混同しない。
-      const selectedStudyQuestion = isCloudflareStudyShortcutRequest
-        ? (studyQuestionRoute === 'current' ? currentActiveStudyQuestion : null)
-        : isCloudflareLastAnsweredShortcutRequest
-          ? (studyQuestionRoute === 'last_answered' ? lastAnsweredStudyQuestion : null)
-          : studyQuestionRoute === 'last_answered'
-            ? lastAnsweredStudyQuestion
-            : studyQuestionRoute === 'current'
-              ? currentActiveStudyQuestion
-              : null
-      const wantsExplanation =
-        studyQuestionRoute !== null &&
-        /解説|説明|なぜ|どうして|理由|答え|正解/.test(normalizedStudyRequest)
-      const wantsStudyHint =
-        studyQuestionRoute !== null &&
-        /ヒント/.test(normalizedStudyRequest)
-
-      if (
-        (isCloudflareStudyShortcutRequest || isCloudflareLastAnsweredShortcutRequest) &&
-        !selectedStudyQuestion
-      ) {
-        responseMessage = {
-          role: 'ai',
-          text: isCloudflareLastAnsweredShortcutRequest
-            ? 'Cloudflare AIが学習履歴を確認したけれど、直近に答え合わせした問題データが見つからなかったよ。まず暗記モードで1問解いて「答え合わせ」まで完了してから、もう一度このショートカットを押してね。'
-            : 'Cloudflare AIが「現在解いている問題」を指定されたと判断したけれど、現在表示中の問題データが届いていなかったよ。暗記モードで問題を表示してから、もう一度このショートカットを押してね。' +
-              (studyQuestionRouteDiagnostics
-                ? '\n\n【一時診断】' +
-                  '\nChatAI受信: ' + (studyQuestionRouteDiagnostics.chatReceivedActiveQuestion ? 'あり' : 'なし') +
-                  '（問題文 ' + (studyQuestionRouteDiagnostics.chatActiveQuestionTextLength ?? 0) + '文字）' +
-                  '\nEdge Function受信: ' + (studyQuestionRouteDiagnostics.edgeReceivedActiveQuestion === null || studyQuestionRouteDiagnostics.edgeReceivedActiveQuestion === undefined ? '不明' : studyQuestionRouteDiagnostics.edgeReceivedActiveQuestion ? 'あり' : 'なし') +
-                  (studyQuestionRouteDiagnostics.edgeActiveQuestionTextLength !== null && studyQuestionRouteDiagnostics.edgeActiveQuestionTextLength !== undefined ? '（問題文 ' + studyQuestionRouteDiagnostics.edgeActiveQuestionTextLength + '文字）' : '') +
-                  (studyQuestionRouteDiagnostics.explicitTarget ? '\n明示対象: ' + studyQuestionRouteDiagnostics.explicitTarget : '') +
-                  (studyQuestionRouteDiagnostics.returnedTarget ? '\n判定結果: ' + studyQuestionRouteDiagnostics.returnedTarget : '') +
-                  (studyQuestionRouteDiagnostics.requestError ? '\n通信エラー: ' + studyQuestionRouteDiagnostics.requestError : '')
-                : ''),
-        }
-      } else if (selectedStudyQuestion && (wantsExplanation || wantsStudyHint)) {
+      if (isActiveStudyHintRequest) {
         await showThinking(
-          wantsExplanation
-            ? (studyQuestionRoute === 'last_answered'
-                ? '直前に解いた問題をCloudflare AIが特定しました…'
-                : '現在解いている問題をCloudflare AIが特定しました…')
-            : 'Cloudflare AIが現在の問題を特定しています…',
-          'Cloudflare Workers AI → 学習問題ルーター'
+          '暗記モードの現在の問題を確認しています…',
+          'ChatAI.jsx → 現在の学習問題'
         )
 
-        const isLastAnsweredStudyQuestion = studyQuestionRoute === 'last_answered'
         const activeQuestionPrompt =
-          'あなたはStudyAIの学習サポート担当です。Cloudflare AIが選択した対象問題だけを解説してください。別の問題を推測したり、現在の問題と直前に解いた問題を混同したりしないでください。' +
-          (isLastAnsweredStudyQuestion
-            ? '\n対象：直前に答え合わせをした問題'
-            : '\n対象：暗記モードで現在解いている問題') +
-          '\n\n【対象の問題】\n' +
-          '問題文：' + String(selectedStudyQuestion.question || '').slice(0, 1800) +
-          '\nカテゴリー：' + String(selectedStudyQuestion.category || '未分類') +
-          '\n章：' + String(selectedStudyQuestion.chapter || '未設定') +
-          '\n問題形式：' + String(selectedStudyQuestion.type || 'written') +
-          '\n選択肢：' + (Array.isArray(selectedStudyQuestion.options) ? selectedStudyQuestion.options.join(' / ') : '') +
-          '\n正解（回答に必要な場合は明示してよい）：' + String(selectedStudyQuestion.answer || '').slice(0, 1000) +
-          '\n登録済み解説：' + String(selectedStudyQuestion.explanation || '').slice(0, 1400) +
-          (isLastAnsweredStudyQuestion
-            ? '\n直前に入力した回答：' + String(selectedStudyQuestion.userAnswer || '').slice(0, 1200) +
-              '\n選択した選択肢：' + (Array.isArray(selectedStudyQuestion.selectedAnswers) ? selectedStudyQuestion.selectedAnswers.join(' / ') : '') +
-              '\n並べ替えた回答：' + (Array.isArray(selectedStudyQuestion.orderedAnswer) ? selectedStudyQuestion.orderedAnswer.join(' → ') : '') +
-              '\n答え合わせ結果：' + (selectedStudyQuestion.isCorrect ? '正解' : '不正解')
-            : '') +
-          (wantsExplanation
-            ? '\n\n【詳しい解説のルール】\n' +
-              '・正解を最初に明示し、その理由を順序立てて説明する。\n' +
-              '・問題文のどこに注目するか、重要語句や考え方、正解に至る手順を具体的に説明する。\n' +
-              '・選択肢がある場合は、正解の選択肢が正しい理由と、誤りの選択肢がなぜ違うのかも説明する。\n' +
-              '・登録済み解説がある場合は必ず活用し、内容を省略せず学習者に分かる言葉に言い換える。登録済み解説が空なら、問題文と正解から正確に説明する。\n' +
-              '・問題にない条件や事実を作らない。情報不足なら不足点を明示する。\n' +
-              '・最後に覚えるべきポイントを短くまとめる。'
-            : '\n\n【ヒントのルール】\n' +
-              '・最初は答えを明かさず、考える方向や注目する用語を短く示す。\n' +
-              '・必要なら段階的にヒントを出す。ユーザーが答えを明確に求めた場合だけ答えと理由を説明する。') +
-          '\n\nユーザーの依頼：' + message
+          'あなたはStudyAIの学習ヒント担当です。ユーザーが暗記モードで現在解いている問題についてヒントを求めています。必ず以下の現在の問題だけを対象に回答してください。' +
+          '\n\n【現在の問題】\n' +
+          '問題文：' + String(activeStudyQuestion.question || '').slice(0, 1800) +
+          '\nカテゴリー：' + String(activeStudyQuestion.category || '未分類') +
+          '\n章：' + String(activeStudyQuestion.chapter || '未設定') +
+          '\n問題形式：' + String(activeStudyQuestion.type || 'written') +
+          '\n選択肢：' + (Array.isArray(activeStudyQuestion.options) ? activeStudyQuestion.options.join(' / ') : '') +
+          '\n正解（ヒント作成の内部参考。ユーザーに直接明かさない）：' + String(activeStudyQuestion.answer || '').slice(0, 1000) +
+          '\n解説（ヒント作成の内部参考）：' + String(activeStudyQuestion.explanation || '').slice(0, 1400) +
+          '\n\n【回答ルール】\n' +
+          '・今の問題に直接関係するヒントだけを出す。別の問題を推測しない。\n' +
+          '・最初は答えを明かさず、考える方向や注目する用語を短く示す。\n' +
+          '・必要なら「ヒント1」「もう少しヒント」「最後のヒント」のように段階的に説明する。\n' +
+          '・ユーザーが答えそのものを明確に求めた場合だけ、答えと理由を説明する。\n' +
+          '・問題文が不足している場合は、勝手に補わずその旨を伝える。\n\n' +
+          'ユーザーの依頼：' + message
 
         try {
-          const { data: activeQuestionResult, error: activeQuestionError } =
+          const { data: hintResult, error: hintError } =
             await supabase.functions.invoke('studyai-gemini-assistant', {
               body: {
                 message: activeQuestionPrompt,
@@ -3629,32 +3480,28 @@ function ChatAI({
               },
             })
 
-          if (activeQuestionError) throw activeQuestionError
+          if (hintError) throw hintError
           if (
-            !activeQuestionResult?.success ||
-            typeof activeQuestionResult.answer !== 'string' ||
-            !activeQuestionResult.answer.trim()
+            !hintResult?.success ||
+            typeof hintResult.answer !== 'string' ||
+            !hintResult.answer.trim()
           ) {
-            throw new Error(activeQuestionResult?.error || 'AIから回答を取得できませんでした。')
+            throw new Error(hintResult?.error || 'AIからヒントを取得できませんでした。')
           }
 
           responseMessage = {
             role: 'ai',
-            text: (wantsExplanation
-              ? (studyQuestionRoute === 'last_answered' ? '📖 【今解いた問題の解説】\n' : '📖 【今解いている問題の解説】\n')
-              : (studyQuestionRoute === 'last_answered' ? '📘 【今解いた問題のヒント】\n' : '📘 【今解いている問題のヒント】\n')) + activeQuestionResult.answer.trim(),
+            text: '📘 【今解いている問題のヒント】\n' + hintResult.answer.trim(),
           }
-        } catch (activeQuestionError) {
-          console.warn('現在の問題のAI回答取得に失敗。ローカルAIへ切り替えます:', activeQuestionError)
-          const localAnswer = generateResponse(activeQuestionPrompt, {
+        } catch (hintError) {
+          console.warn('現在の問題のAIヒント取得に失敗。ローカルAIへ切り替えます:', hintError)
+          const localHint = generateResponse(activeQuestionPrompt, {
             longTermMemory,
             messages,
           })
           responseMessage = {
             role: 'ai',
-            text: (wantsExplanation
-              ? (studyQuestionRoute === 'last_answered' ? '📖 【今解いた問題の解説】\n' : '📖 【今解いている問題の解説】\n')
-              : (studyQuestionRoute === 'last_answered' ? '📘 【今解いた問題のヒント】\n' : '📘 【今解いている問題のヒント】\n')) + localAnswer,
+            text: '📘 【今解いている問題のヒント】\n' + localHint,
           }
         }
       }
@@ -4215,14 +4062,10 @@ function ChatAI({
       // ===================================
 
       else if (
-        !isCloudflareStudyShortcutRequest &&
-        !isCloudflareLastAnsweredShortcutRequest &&
+        isLatestAnsweredRequest ||
         (
-          isLatestAnsweredRequest ||
-          (
-            isExplanationRequest &&
-            isCurrentQuestionRequest
-          )
+          isExplanationRequest &&
+          isCurrentQuestionRequest
         )
       ) {
         await showThinking(
@@ -4232,19 +4075,18 @@ function ChatAI({
         const targetQuestion =
           isLatestAnsweredRequest
             ? latestAnsweredQuestion
-            : isCurrentQuestionRequest
-              ? (currentActiveStudyQuestion?.question ? currentActiveStudyQuestion : null)
-              : lastShownQuestionsRef.current[0]
-                ? { question: lastShownQuestionsRef.current[0] }
-                : null
+            : lastShownQuestionsRef.current[0]
+              ? {
+                  question:
+                    lastShownQuestionsRef.current[0],
+                }
+              : null
 
         responseMessage = {
           role: 'ai',
-          text: targetQuestion
-            ? createQuestionExplanation(targetQuestion)
-            : isCurrentQuestionRequest
-              ? '現在の暗記モードで表示している問題を取得できなかったよ。暗記モードで問題を表示したまま、もう一度試してね。'
-              : createQuestionExplanation(null),
+          text: createQuestionExplanation(
+            targetQuestion
+          ),
         }
       }
 
@@ -5179,8 +5021,7 @@ function ChatAI({
               <div className="chat-small-avatar"><ChatRobotIcon /></div>
             )}
 
-            <div className="chat-message-content">
-              <div className="chat-bubble">
+            <div className="chat-bubble">
               {message.imageDataUrl && <img className="chat-attached-image" src={message.imageDataUrl} alt="添付された写真" loading="lazy" />}
               <MathText text={message.text} />
 
@@ -5209,7 +5050,6 @@ function ChatAI({
                   )}
                 </div>
               )}
-              </div>
             </div>
           </div>
         ))}
@@ -5396,33 +5236,21 @@ function ChatAI({
             disabled={
               isSending ||
               isLoadingMessages ||
-              isLoadingMemory
+              isLoadingMemory ||
+              !latestAnsweredQuestion
             }
             onClick={() =>
               sendQuickMessage(
                 '今解いた問題の解説をして'
               )
             }
-            title="Cloudflare AIが直近に答え合わせした問題を特定して解説する"
+            title={
+              !latestAnsweredQuestion
+                ? '問題に回答すると使えるようになるよ'
+                : '直近で解いた問題の解説'
+            }
           >
             📖 今解いた問題の解説
-          </button>
-
-          <button
-            type="button"
-            disabled={
-              isSending ||
-              isLoadingMessages ||
-              isLoadingMemory
-            }
-            onClick={() =>
-              sendQuickMessage(
-                '現在、暗記モードで解いている問題の解説をして'
-              )
-            }
-            title="Cloudflare AIが現在暗記モードで表示中の問題を特定して解説する"
-          >
-            📘 現在解いている問題の解説
           </button>
 
         </div>
