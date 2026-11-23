@@ -640,8 +640,6 @@ body.host-account-body .chat-robot-icon {
 ========================================= */
 
 /* iPhoneのステータスバー／セーフエリアに白い帯を残さない */
-html:has(.chat-page),
-body:has(.chat-page),
 .chat-ai-portal {
   background: #050608 !important;
   color-scheme: dark !important;
@@ -1142,8 +1140,6 @@ body:has(.chat-page),
 
 
 /* ===== Stable full-screen chat layout (prevents occasional shifted / short viewport) ===== */
-html:has(.chat-page),
-body:has(.chat-page),
 .chat-ai-portal {
   width: 100%;
   height: 100%;
