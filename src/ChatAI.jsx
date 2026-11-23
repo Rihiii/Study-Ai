@@ -1092,6 +1092,21 @@ function ChatAI({
 
     const viewport = window.visualViewport
     let animationFrame = 0
+    let restoreTimer = 0
+
+    // iOSが入力欄のフォーカス解除後にページ全体を自動スクロールした場合、
+    // キーボードの閉じるアニメーションが終わってからページ位置だけを原点へ戻す。
+    // chat-messages 自体のスクロール位置には触れない。
+    const restorePagePosition = () => {
+      if (restoreTimer) window.clearTimeout(restoreTimer)
+      restoreTimer = window.setTimeout(() => {
+        restoreTimer = 0
+        if (document.activeElement?.matches?.('input, textarea, [contenteditable="true"]')) return
+        document.documentElement.scrollTop = 0
+        document.body.scrollTop = 0
+        window.scrollTo(0, 0)
+      }, 420)
+    }
 
     const syncChatViewport = () => {
       if (animationFrame) window.cancelAnimationFrame(animationFrame)
@@ -1104,17 +1119,28 @@ function ChatAI({
         const keyboardIsOpen = keyboardHeight > 120
 
         if (keyboardIsOpen && height > 0) {
-          // キーボード表示中だけ入力欄を表示領域の最下端へ合わせる。
           appShell.style.setProperty(
             '--study-chat-viewport-bottom-gap',
             `${Math.round(keyboardHeight)}px`
           )
         } else {
-          // キーボードを閉じたらブラウザUI由来の高さを引き継がず、
-          // CSSの100dvhと画面最下部の配置へ戻す。
           appShell.style.removeProperty('--study-chat-viewport-bottom-gap')
+          // iOSのvisualViewportが閉じた後もページを上へパンしたままにする場合に備える。
+          if (!document.activeElement?.matches?.('input, textarea, [contenteditable="true"]')) {
+            restorePagePosition()
+          }
         }
       })
+    }
+
+    const handleFocusIn = () => {
+      if (restoreTimer) window.clearTimeout(restoreTimer)
+      restoreTimer = 0
+      syncChatViewport()
+    }
+    const handleFocusOut = () => {
+      syncChatViewport()
+      restorePagePosition()
     }
 
     syncChatViewport()
@@ -1122,17 +1148,18 @@ function ChatAI({
     viewport?.addEventListener('scroll', syncChatViewport)
     window.addEventListener('resize', syncChatViewport)
     window.addEventListener('orientationchange', syncChatViewport)
-    document.addEventListener('focusin', syncChatViewport)
-    document.addEventListener('focusout', syncChatViewport)
+    document.addEventListener('focusin', handleFocusIn)
+    document.addEventListener('focusout', handleFocusOut)
 
     return () => {
       if (animationFrame) window.cancelAnimationFrame(animationFrame)
+      if (restoreTimer) window.clearTimeout(restoreTimer)
       viewport?.removeEventListener('resize', syncChatViewport)
       viewport?.removeEventListener('scroll', syncChatViewport)
       window.removeEventListener('resize', syncChatViewport)
       window.removeEventListener('orientationchange', syncChatViewport)
-      document.removeEventListener('focusin', syncChatViewport)
-      document.removeEventListener('focusout', syncChatViewport)
+      document.removeEventListener('focusin', handleFocusIn)
+      document.removeEventListener('focusout', handleFocusOut)
       appShell.style.removeProperty('--study-chat-viewport-bottom-gap')
     }
   }, [])
