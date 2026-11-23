@@ -1074,7 +1074,6 @@ function ChatAI({
   const [input, setInput] = useState('')
   const [selectedImage, setSelectedImage] = useState(null)
   const imageInputRef = useRef(null)
-  const wasSendingRef = useRef(false)
   const [isAwaitingTestSubject, setIsAwaitingTestSubject] = useState(false)
 
   const [latestAnsweredQuestion, setLatestAnsweredQuestion] =
@@ -1083,7 +1082,6 @@ function ChatAI({
   const bottomRef = useRef(null)
   const chatMessagesRef = useRef(null)
   const chatPageRef = useRef(null)
-  const chatComposerRef = useRef(null)
 
   // ショートカットはスクロールでは切り替えず、専用の矢印ボタンでのみ操作する。
   const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
@@ -4904,66 +4902,62 @@ function ChatAI({
     })
   }, [messages, isSending, thinkingStatus, thinkingFile])
 
-  // 送信完了後、入力欄を基準に実際のスクロール位置を先頭へ戻す。
-  // チャット画面は fixed 配置なので、入力欄自身の scrollIntoView だけでは
-  // iOS PWA の document scroll が戻らない。入力フォームを対象に表示を要求した後、
-  // Safari / PWA が使う document・body・window のスクロール位置を直接同期する。
+  // iOS PWAではキーボードの開閉によりVisual Viewportの高さ・上端が変化する。
+  // document全体や入力欄を無理にスクロールさせず、AIチャットPortalの外枠だけを
+  // 実際に見えている領域へ同期する。通常画面・チャット履歴のscrollTopには触れない。
   useEffect(() => {
-    if (isSending) {
-      wasSendingRef.current = true
-      return
-    }
+    const chatPage = chatPageRef.current
+    const portal = chatPage?.parentElement
 
-    if (!wasSendingRef.current) return
-    wasSendingRef.current = false
+    // Portal以外の要素を誤って変更しないため、専用classを必ず確認する。
+    if (!portal?.classList.contains('chat-ai-portal')) return
 
-    let frameOne = 0
-    let frameTwo = 0
-    const timers = []
+    const visualViewport = window.visualViewport
+    let animationFrame = 0
 
-    const scrollInputAreaBackIntoPlace = () => {
-      const composer = chatComposerRef.current
-      if (!composer) return
+    const syncChatToVisualViewport = () => {
+      if (animationFrame) {
+        window.cancelAnimationFrame(animationFrame)
+      }
 
-      // 対象は入力欄のフォーム。固定pxの位置補正は行わない。
-      composer.scrollIntoView({
-        block: 'end',
-        inline: 'nearest',
-        behavior: 'auto',
+      // resize / scroll が連続しても、1フレームにつき最後の値だけ反映する。
+      animationFrame = window.requestAnimationFrame(() => {
+        animationFrame = 0
+
+        const viewport = window.visualViewport
+        const top = viewport ? Math.max(0, viewport.offsetTop || 0) : 0
+        const height = viewport?.height || window.innerHeight
+
+        if (!Number.isFinite(height) || height <= 0) return
+
+        portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
+        portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
       })
-
-      // iOS PWA は body / documentElement のどちらを root として扱うかが
-      // 状況で異なるため、両方と window を同じスクロール位置へ揃える。
-      const scrollingElement = document.scrollingElement
-      if (scrollingElement && scrollingElement.scrollTop !== 0) {
-        scrollingElement.scrollTop = 0
-      }
-      if (document.documentElement.scrollTop !== 0) {
-        document.documentElement.scrollTop = 0
-      }
-      if (document.body.scrollTop !== 0) {
-        document.body.scrollTop = 0
-      }
-      window.scrollTo(0, 0)
     }
 
-    frameOne = window.requestAnimationFrame(() => {
-      scrollInputAreaBackIntoPlace()
-      frameTwo = window.requestAnimationFrame(scrollInputAreaBackIntoPlace)
-    })
+    // 初期表示にも適用し、キーボードを開く前の位置を基準にする。
+    syncChatToVisualViewport()
 
-    // キーボードが閉じるアニメーション中に Safari が scroll position を
-    // 再設定するケースに備え、短時間だけ同じスクロール操作を再実行する。
-    ;[80, 180, 320, 520].forEach((delay) => {
-      timers.push(window.setTimeout(scrollInputAreaBackIntoPlace, delay))
-    })
+    visualViewport?.addEventListener('resize', syncChatToVisualViewport)
+    visualViewport?.addEventListener('scroll', syncChatToVisualViewport)
+    window.addEventListener('resize', syncChatToVisualViewport)
+    window.addEventListener('orientationchange', syncChatToVisualViewport)
 
     return () => {
-      if (frameOne) window.cancelAnimationFrame(frameOne)
-      if (frameTwo) window.cancelAnimationFrame(frameTwo)
-      timers.forEach((timer) => window.clearTimeout(timer))
+      if (animationFrame) {
+        window.cancelAnimationFrame(animationFrame)
+      }
+
+      visualViewport?.removeEventListener('resize', syncChatToVisualViewport)
+      visualViewport?.removeEventListener('scroll', syncChatToVisualViewport)
+      window.removeEventListener('resize', syncChatToVisualViewport)
+      window.removeEventListener('orientationchange', syncChatToVisualViewport)
+
+      // Portalが再利用される場合にも古い表示領域の値を残さない。
+      portal.style.removeProperty('--studyai-chat-viewport-top')
+      portal.style.removeProperty('--studyai-chat-viewport-height')
     }
-  }, [isSending])
+  }, [])
 
   // ===================================
   // 33. 画面表示
@@ -5333,7 +5327,6 @@ function ChatAI({
         </div>
       )}
       <form
-        ref={chatComposerRef}
         className="chat-input-area"
         onSubmit={handleSend}
       >
