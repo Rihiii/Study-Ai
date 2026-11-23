@@ -5063,22 +5063,18 @@ function ChatAI({
     const clearKeyboardLayout = () => {
       app.classList.remove('chat-keyboard-open')
       app.style.removeProperty('--studyai-chat-visual-height')
-      app.style.removeProperty('--studyai-chat-visual-top')
     }
 
-    const syncKeyboardLayout = () => {
+    // iOSのvisualViewport.offsetTopは入力欄フォーカス時に
+    // 自動スクロールで変動するため、アプリのtop位置には使用しない。
+    // 画面上端は常に0に固定し、キーボードで縮んだ高さだけ反映する。
+    const syncKeyboardHeight = () => {
       if (!isChatInputFocused()) return
 
       const visibleHeight = viewport?.height || window.innerHeight
-      const visibleTop = viewport?.offsetTop || 0
-
       app.style.setProperty(
         '--studyai-chat-visual-height',
         `${Math.max(1, Math.round(visibleHeight))}px`
-      )
-      app.style.setProperty(
-        '--studyai-chat-visual-top',
-        `${Math.max(0, Math.round(visibleTop))}px`
       )
       app.classList.add('chat-keyboard-open')
     }
@@ -5086,17 +5082,15 @@ function ChatAI({
     const handleFocusIn = (event) => {
       if (!event.target?.closest?.('.chat-input-area')) return
       if (blurTimer) window.clearTimeout(blurTimer)
-      syncKeyboardLayout()
+      syncKeyboardHeight()
     }
 
     const handleFocusOut = (event) => {
       if (!event.target?.closest?.('.chat-input-area')) return
       if (blurTimer) window.clearTimeout(blurTimer)
-      // iOSではキーボードが閉じるまで少し時間がかかるため、
-      // 次の入力欄へフォーカスが移った場合は解除しない。
       blurTimer = window.setTimeout(() => {
         if (isChatInputFocused()) {
-          syncKeyboardLayout()
+          syncKeyboardHeight()
           return
         }
         clearKeyboardLayout()
@@ -5105,19 +5099,17 @@ function ChatAI({
 
     document.addEventListener('focusin', handleFocusIn, true)
     document.addEventListener('focusout', handleFocusOut, true)
-    viewport?.addEventListener('resize', syncKeyboardLayout)
-    viewport?.addEventListener('scroll', syncKeyboardLayout)
-    window.addEventListener('resize', syncKeyboardLayout)
+    viewport?.addEventListener('resize', syncKeyboardHeight)
+    window.addEventListener('resize', syncKeyboardHeight)
 
-    if (isChatInputFocused()) syncKeyboardLayout()
+    if (isChatInputFocused()) syncKeyboardHeight()
 
     return () => {
       if (blurTimer) window.clearTimeout(blurTimer)
       document.removeEventListener('focusin', handleFocusIn, true)
       document.removeEventListener('focusout', handleFocusOut, true)
-      viewport?.removeEventListener('resize', syncKeyboardLayout)
-      viewport?.removeEventListener('scroll', syncKeyboardLayout)
-      window.removeEventListener('resize', syncKeyboardLayout)
+      viewport?.removeEventListener('resize', syncKeyboardHeight)
+      window.removeEventListener('resize', syncKeyboardHeight)
       clearKeyboardLayout()
     }
   }, [])
