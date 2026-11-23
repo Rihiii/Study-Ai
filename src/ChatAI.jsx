@@ -4944,15 +4944,12 @@ function ChatAI({
         const keyboardVisible = height < baselineViewportHeight - 120
 
         if (keyboardVisible) {
-          const layoutHeight = Math.max(
-            window.innerHeight || 0,
-            document.documentElement.clientHeight || 0
-          )
-          const bottomGap = Math.max(0, layoutHeight - (top + height))
-
+          // Portal自体をVisualViewportに合わせる。
+          // 入力欄はchat-pageのflexレイアウトで下端へ配置するため、
+          // bottomGapを別途加算するとキーボード分を二重に移動してしまう。
           portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
           portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
-          portal.style.setProperty('--studyai-chat-viewport-bottom-gap', `${bottomGap}px`)
+          portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
         } else {
           // キーボードが実際に閉じた高さへ戻った後でのみ通常レイアウトへ戻す。
           portal.style.removeProperty('--studyai-chat-viewport-top')
