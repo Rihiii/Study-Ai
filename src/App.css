@@ -7451,7 +7451,8 @@ body:has(.app.ai-page) #root {
    BottomNav component and its positioning untouched. */
 .app.ai-page.chat-keyboard-open {
   position: fixed !important;
-  top: 0 !important;
+  /* JSがvisualViewport.offsetTopを同じCSS px座標で設定する。 */
+  top: var(--studyai-chat-visual-offset-top, 0px) !important;
   right: 0 !important;
   bottom: auto !important;
   left: 0 !important;
