@@ -4902,60 +4902,69 @@ function ChatAI({
     })
   }, [messages, isSending, thinkingStatus, thinkingFile])
 
-  // iOS PWAではキーボードの開閉によりVisual Viewportの高さ・上端が変化する。
-  // document全体や入力欄を無理にスクロールさせず、AIチャットPortalの外枠だけを
-  // 実際に見えている領域へ同期する。通常画面・チャット履歴のscrollTopには触れない。
+  // iOS PWA: キーボード中もAIチャットの入力欄と会話末尾を可視領域に固定する。
   useEffect(() => {
     const chatPage = chatPageRef.current
     const portal = chatPage?.parentElement
 
-    // Portal以外の要素を誤って変更しないため、専用classを必ず確認する。
+    // AIチャットPortal以外には一切適用しない。
     if (!portal?.classList.contains('chat-ai-portal')) return
 
     const visualViewport = window.visualViewport
     let animationFrame = 0
 
-    const syncChatToVisualViewport = () => {
+    const updateVisibleViewport = (pinMessagesToBottom = false) => {
       if (animationFrame) {
         window.cancelAnimationFrame(animationFrame)
       }
 
-      // resize / scroll が連続しても、1フレームにつき最後の値だけ反映する。
       animationFrame = window.requestAnimationFrame(() => {
         animationFrame = 0
 
         const viewport = window.visualViewport
         const top = viewport ? Math.max(0, viewport.offsetTop || 0) : 0
         const height = viewport?.height || window.innerHeight
-
         if (!Number.isFinite(height) || height <= 0) return
+
+        // fixed要素の基準となるレイアウト画面下端と、実際の表示下端との差。
+        const layoutHeight = window.innerHeight || document.documentElement.clientHeight
+        const bottomGap = Math.max(0, layoutHeight - (top + height))
 
         portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
         portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
+        portal.style.setProperty('--studyai-chat-viewport-bottom-gap', `${bottomGap}px`)
+
+        // キーボード開閉で会話欄の高さが変わった時だけ、末尾を再表示する。
+        // 通常のVisualViewportスクロールではユーザーの閲覧位置を奪わない。
+        if (pinMessagesToBottom) {
+          const messages = chatMessagesRef.current
+          if (messages) messages.scrollTop = messages.scrollHeight
+        }
       })
     }
 
-    // 初期表示にも適用し、キーボードを開く前の位置を基準にする。
-    syncChatToVisualViewport()
+    const handleViewportResize = () => updateVisibleViewport(true)
+    const handleViewportScroll = () => updateVisibleViewport(false)
 
-    visualViewport?.addEventListener('resize', syncChatToVisualViewport)
-    visualViewport?.addEventListener('scroll', syncChatToVisualViewport)
-    window.addEventListener('resize', syncChatToVisualViewport)
-    window.addEventListener('orientationchange', syncChatToVisualViewport)
+    // 初期配置も同期し、表示直後から同じ計算式を使う。
+    updateVisibleViewport(true)
+
+    visualViewport?.addEventListener('resize', handleViewportResize)
+    visualViewport?.addEventListener('scroll', handleViewportScroll)
+    window.addEventListener('resize', handleViewportResize)
+    window.addEventListener('orientationchange', handleViewportResize)
 
     return () => {
-      if (animationFrame) {
-        window.cancelAnimationFrame(animationFrame)
-      }
+      if (animationFrame) window.cancelAnimationFrame(animationFrame)
 
-      visualViewport?.removeEventListener('resize', syncChatToVisualViewport)
-      visualViewport?.removeEventListener('scroll', syncChatToVisualViewport)
-      window.removeEventListener('resize', syncChatToVisualViewport)
-      window.removeEventListener('orientationchange', syncChatToVisualViewport)
+      visualViewport?.removeEventListener('resize', handleViewportResize)
+      visualViewport?.removeEventListener('scroll', handleViewportScroll)
+      window.removeEventListener('resize', handleViewportResize)
+      window.removeEventListener('orientationchange', handleViewportResize)
 
-      // Portalが再利用される場合にも古い表示領域の値を残さない。
       portal.style.removeProperty('--studyai-chat-viewport-top')
       portal.style.removeProperty('--studyai-chat-viewport-height')
+      portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
     }
   }, [])
 
