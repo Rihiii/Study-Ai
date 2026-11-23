@@ -5046,9 +5046,50 @@ function ChatAI({
     }
   }
 
-  // キーボード位置はCSSの動的ビューポート（100dvh）に任せる。
-  // visualViewportの高さやbottom offsetをJSで二重適用しない。
-  
+  // AIチャットの表示領域はVisualViewportそのものに同期する。
+  // キーボード用のbottom補正は行わず、画面シェルの高さだけを一元管理する。
+  useEffect(() => {
+    const chatPage = chatPageRef.current
+    const appShell = chatPage?.closest('.app.ai-page')
+    if (!appShell) return undefined
+
+    const viewport = window.visualViewport
+    let frameId = 0
+
+    const syncVisibleViewport = () => {
+      if (frameId) window.cancelAnimationFrame(frameId)
+      frameId = window.requestAnimationFrame(() => {
+        const visibleHeight = viewport?.height ?? window.innerHeight
+        const visibleTop = viewport?.offsetTop ?? 0
+
+        appShell.style.setProperty(
+          '--studyai-visual-viewport-height',
+          `${Math.max(1, visibleHeight)}px`
+        )
+        appShell.style.setProperty(
+          '--studyai-visual-viewport-top',
+          `${Math.max(0, visibleTop)}px`
+        )
+      })
+    }
+
+    syncVisibleViewport()
+    viewport?.addEventListener('resize', syncVisibleViewport)
+    viewport?.addEventListener('scroll', syncVisibleViewport)
+    window.addEventListener('resize', syncVisibleViewport)
+    window.addEventListener('orientationchange', syncVisibleViewport)
+
+    return () => {
+      if (frameId) window.cancelAnimationFrame(frameId)
+      viewport?.removeEventListener('resize', syncVisibleViewport)
+      viewport?.removeEventListener('scroll', syncVisibleViewport)
+      window.removeEventListener('resize', syncVisibleViewport)
+      window.removeEventListener('orientationchange', syncVisibleViewport)
+      appShell.style.removeProperty('--studyai-visual-viewport-height')
+      appShell.style.removeProperty('--studyai-visual-viewport-top')
+    }
+  }, [])
+
   // ===================================
   // 32. 自動スクロール
   // ===================================
@@ -5071,7 +5112,7 @@ function ChatAI({
   // ===================================
 
   return (
-    <main ref={chatPageRef} className={`chat-page chat-layout-v5${isSending ? " chat-page-ai-responding" : ""}`}>
+    <main ref={chatPageRef} className={`chat-page chat-layout-v6${isSending ? " chat-page-ai-responding" : ""}`}>
 
       <header className="chat-header">
         <button
