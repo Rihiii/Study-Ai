@@ -5068,6 +5068,7 @@ function ChatAI({
     const clearKeyboardLayout = () => {
       app.classList.remove('chat-keyboard-open')
       app.style.removeProperty('--studyai-chat-visual-height')
+      app.style.removeProperty('--studyai-chat-visual-offset-top')
     }
 
     // iOSのvisualViewport.offsetTopは入力欄フォーカス時に
@@ -5076,10 +5077,19 @@ function ChatAI({
     const syncKeyboardHeight = () => {
       if (!isChatInputFocused()) return
 
+      // visualViewport.height だけでなく offsetTop も同じ座標系で反映する。
+      // iOSがキーボード表示中に可視領域を上へパンした場合、top:0 のままでは
+      // アプリ本体だけが可視領域より上に残るため、可視領域の実際の上端へ合わせる。
       const visibleHeight = viewport?.height || window.innerHeight
+      const visibleTop = viewport?.offsetTop || 0
+
       app.style.setProperty(
         '--studyai-chat-visual-height',
         `${Math.max(1, Math.round(visibleHeight))}px`
+      )
+      app.style.setProperty(
+        '--studyai-chat-visual-offset-top',
+        `${Math.max(0, Math.round(visibleTop))}px`
       )
       app.classList.add('chat-keyboard-open')
     }
@@ -5105,7 +5115,11 @@ function ChatAI({
     document.addEventListener('focusin', handleFocusIn, true)
     document.addEventListener('focusout', handleFocusOut, true)
     viewport?.addEventListener('resize', syncKeyboardHeight)
+    // キーボード表示時、iOSはresizeだけでなくoffsetTopをscrollイベントで更新する。
+    // 高さと上端を同じタイミングで同期し、固定シェルの座標ずれを防ぐ。
+    viewport?.addEventListener('scroll', syncKeyboardHeight)
     window.addEventListener('resize', syncKeyboardHeight)
+    window.addEventListener('scroll', syncKeyboardHeight, { passive: true })
 
     if (isChatInputFocused()) syncKeyboardHeight()
 
@@ -5114,7 +5128,9 @@ function ChatAI({
       document.removeEventListener('focusin', handleFocusIn, true)
       document.removeEventListener('focusout', handleFocusOut, true)
       viewport?.removeEventListener('resize', syncKeyboardHeight)
+      viewport?.removeEventListener('scroll', syncKeyboardHeight)
       window.removeEventListener('resize', syncKeyboardHeight)
+      window.removeEventListener('scroll', syncKeyboardHeight)
       clearKeyboardLayout()
     }
   }, [])
@@ -5130,10 +5146,16 @@ function ChatAI({
     if (!container) return
     // スムーズスクロール中にiOSのキーボードが閉じると、
     // スクロールアニメーションとviewport再計算が競合して画面が揺れるため即時移動にする。
-    container.scrollTo({
-      top: container.scrollHeight,
-      behavior: 'auto',
-    })
+    const scrollToLatest = () => {
+      if (!container.isConnected || container.clientHeight <= 1) return
+      const bottom = Math.max(0, container.scrollHeight - container.clientHeight)
+      container.scrollTop = bottom
+    }
+
+    // DOM反映直後と、その次の描画フレームの両方で同じスクロール領域を補正する。
+    scrollToLatest()
+    const frameId = window.requestAnimationFrame(scrollToLatest)
+    return () => window.cancelAnimationFrame(frameId)
   }, [messages, isSending, thinkingStatus, thinkingFile])
 
   // ===================================
@@ -5151,7 +5173,16 @@ function ChatAI({
     let disposed = false
 
     const pinToBottom = () => {
-      if (disposed || !container.isConnected) return
+      // キーボード開閉中に一瞬だけ高さ0になるフレームがある。
+      // その瞬間の誤った座標でscrollTopを更新しない。
+      if (
+        disposed ||
+        !container.isConnected ||
+        container.clientHeight <= 1 ||
+        container.getClientRects().length === 0
+      ) return
+
+      // 固定入力欄や画面全体ではなく、実際にoverflow-y:autoの会話欄だけを基準にする。
       const bottom = Math.max(0, container.scrollHeight - container.clientHeight)
       if (Math.abs(container.scrollTop - bottom) > 1) {
         container.scrollTop = bottom
