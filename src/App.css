@@ -7612,3 +7612,11 @@ body:has(.app.ai-page) #root {
   margin: 0 !important;
   box-sizing: border-box !important;
 }
+
+
+/* 2026-11-23: 入力欄をfixed配置にしたため、チャット本体に残っていた
+   76pxのナビ予約余白を解除。ショートカットと会話欄を本来の下端へ戻す。 */
+.app.ai-page .chat-page {
+  padding-bottom: 0 !important;
+  padding-block-end: 0 !important;
+}
