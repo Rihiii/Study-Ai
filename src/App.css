@@ -5158,10 +5158,13 @@ body:not(.host-account-body) .bottom-nav:not(.ai-dark-nav) .nav-item.active {
   position: relative !important;
   width: 100% !important;
   max-width: 480px !important;
+  /* キーボード表示で高さが変わる dynamic viewport (dvh) は使わず、
+     安定した small viewport を基準にして、履歴・ショートカットの位置を固定する。 */
   height: 100vh !important;
-  height: 100dvh !important;
+  height: 100svh !important;
   min-height: 0 !important;
-  max-height: 100dvh !important;
+  max-height: 100vh !important;
+  max-height: 100svh !important;
   margin: 0 auto !important;
   padding: 0 !important;
   overflow: hidden !important;
