@@ -1099,17 +1099,26 @@ function ChatAI({
         animationFrame = 0
         const height = viewport?.height || window.innerHeight
         const offsetTop = viewport?.offsetTop || 0
-        if (height > 0) {
+        // iOS Safariのアドレスバー表示・非表示によるvisualViewportの小さな
+        // 高さ変化ではチャット全体を縮めない。キーボード表示時だけ同期する。
+        const keyboardHeight = Math.max(0, window.innerHeight - height - offsetTop)
+        const keyboardIsOpen = keyboardHeight > 120
+
+        if (keyboardIsOpen && height > 0) {
           appShell.style.setProperty(
             '--study-chat-viewport-height',
             `${Math.round(height)}px`
           )
-          // fixed配置の入力欄を、キーボードを含む実際の表示領域の最下端に合わせる。
-          const bottomGap = Math.max(0, window.innerHeight - offsetTop - height)
+          // キーボード表示中だけ入力欄を表示領域の最下端へ合わせる。
           appShell.style.setProperty(
             '--study-chat-viewport-bottom-gap',
-            `${Math.round(bottomGap)}px`
+            `${Math.round(keyboardHeight)}px`
           )
+        } else {
+          // キーボードを閉じたらブラウザUI由来の高さを引き継がず、
+          // CSSの100dvhと画面最下部の配置へ戻す。
+          appShell.style.removeProperty('--study-chat-viewport-height')
+          appShell.style.removeProperty('--study-chat-viewport-bottom-gap')
         }
       })
     }
