@@ -7558,3 +7558,32 @@ html body .app.chat-ai-portal > .chat-page > .chat-history-panel {
   right: 0 !important;
   bottom: 0 !important;
 }
+
+
+/* 2026-11-24 follow-up: avoid adding the iPhone top inset twice.
+   The full-screen AI portal already starts at the viewport top; adding
+   safe-area padding to chat-page pushes the header down unnecessarily. */
+html body .app.ai-page.chat-ai-portal > .chat-page {
+  padding-top: 0 !important;
+}
+
+/* The portal height is already synchronized to VisualViewport by ChatAI.jsx.
+   Keep the composer in the page flex flow; do not apply a second fixed-bottom
+   keyboard offset to it. This prevents the composer from jumping after send. */
+html body .app.ai-page.chat-ai-portal .chat-input-area {
+  position: relative !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  transform: none !important;
+  z-index: auto !important;
+  box-sizing: border-box !important;
+}
