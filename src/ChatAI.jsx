@@ -25,6 +25,7 @@ import {
   buildEvidencePlan,
 } from './ai/studyIntelligence'
 import './ChatAI.css'
+import './ChatAI.layout.css'
 import MathText from './components/MathText'
 import { gradeExplanationAnswer } from './ai/explanationGrader'
 import {
@@ -5046,7 +5047,9 @@ function ChatAI({
   }
 
   // ===================================
-  // AIチャット入力欄：iOSキーボード表示領域への追従
+  // AIチャット専用：Visual Viewportの実寸をレイアウトへ反映
+  // 固定配置の入力欄を使わず、メッセージ・ショートカット・入力欄を
+  // 1つのGrid内で再配置する。キーボード表示中は画面全体の実表示高に追従する。
   // ===================================
 
   useEffect(() => {
@@ -5056,67 +5059,38 @@ function ChatAI({
 
     let animationFrame = 0
 
-    // PWAではキーボード表示時にinnerHeightも縮む場合がある。
-    // そのためinnerHeightとの差ではなく、キーボード非表示時に確認できた
-    // visualViewportの最大高さを基準として保持する。
-    let baselineVisibleHeight = viewport.height + viewport.offsetTop
-
-    const isChatInputFocused = () => {
-      const activeElement = document.activeElement
-      return Boolean(
-        activeElement?.matches?.(
-          '.chat-input-area input, .chat-input-area textarea'
-        )
-      )
-    }
-
-    const updateKeyboardOffset = () => {
+    const updateViewportHeight = () => {
       if (animationFrame) window.cancelAnimationFrame(animationFrame)
 
       animationFrame = window.requestAnimationFrame(() => {
-        const visibleBottom = viewport.height + viewport.offsetTop
-
-        // 入力欄にフォーカスしていない間だけ基準高さを更新する。
-        // キーボード表示で縮んだ高さを新しい基準として記憶しない。
-        if (!isChatInputFocused()) {
-          baselineVisibleHeight = Math.max(
-            baselineVisibleHeight,
-            visibleBottom
-          )
-        }
-
-        const keyboardOffset = Math.max(
-          0,
-          baselineVisibleHeight - visibleBottom
-        )
-
+        const height = Math.max(1, Math.round(viewport.height))
         chatPage.style.setProperty(
-          '--studyai-chat-keyboard-offset',
-          `${Math.round(keyboardOffset)}px`
+          '--studyai-chat-viewport-height',
+          `${height}px`
         )
       })
     }
 
-    viewport.addEventListener('resize', updateKeyboardOffset)
-    viewport.addEventListener('scroll', updateKeyboardOffset)
-    window.addEventListener('resize', updateKeyboardOffset)
-    window.addEventListener('orientationchange', updateKeyboardOffset)
-    document.addEventListener('focusin', updateKeyboardOffset)
-    document.addEventListener('focusout', updateKeyboardOffset)
+    viewport.addEventListener('resize', updateViewportHeight)
+    viewport.addEventListener('scroll', updateViewportHeight)
+    window.addEventListener('resize', updateViewportHeight)
+    window.addEventListener('orientationchange', updateViewportHeight)
+    document.addEventListener('focusin', updateViewportHeight)
+    document.addEventListener('focusout', updateViewportHeight)
 
-    updateKeyboardOffset()
+    updateViewportHeight()
 
     return () => {
-      viewport.removeEventListener('resize', updateKeyboardOffset)
-      viewport.removeEventListener('scroll', updateKeyboardOffset)
-      window.removeEventListener('resize', updateKeyboardOffset)
-      window.removeEventListener('orientationchange', updateKeyboardOffset)
-      document.removeEventListener('focusin', updateKeyboardOffset)
-      document.removeEventListener('focusout', updateKeyboardOffset)
+      viewport.removeEventListener('resize', updateViewportHeight)
+      viewport.removeEventListener('scroll', updateViewportHeight)
+      window.removeEventListener('resize', updateViewportHeight)
+      window.removeEventListener('orientationchange', updateViewportHeight)
+      document.removeEventListener('focusin', updateViewportHeight)
+      document.removeEventListener('focusout', updateViewportHeight)
 
       if (animationFrame) window.cancelAnimationFrame(animationFrame)
 
-      chatPage.style.removeProperty('--studyai-chat-keyboard-offset')
+      chatPage.style.removeProperty('--studyai-chat-viewport-height')
     }
   }, [])
 
@@ -5142,7 +5116,7 @@ function ChatAI({
   // ===================================
 
   return (
-    <main ref={chatPageRef} className={`chat-page${isSending ? " chat-page-ai-responding" : ""}`}>
+    <main ref={chatPageRef} className={`chat-page chat-layout-v2${isSending ? " chat-page-ai-responding" : ""}`}>
 
       <header className="chat-header">
         <button
