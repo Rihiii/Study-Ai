@@ -25,7 +25,7 @@ import {
   buildEvidencePlan,
 } from './ai/studyIntelligence'
 import './ChatAI.css'
-import './ChatAI.layout.css'
+import './ChatAI.isolated.css'
 import MathText from './components/MathText'
 import { gradeExplanationAnswer } from './ai/explanationGrader'
 import {
@@ -5046,13 +5046,12 @@ function ChatAI({
     }
   }
 
-  // AIチャットはキーボードの表示状態に合わせて表示領域を切り替える。
-  // キーボード表示中だけVisualViewportの高さ・上端を使い、
-  // 非表示中はlayout viewport全体を使う。入力欄自体には補正値を足さない。
+  // AI画面の表示領域だけをVisualViewportに同期する。
+  // 入力欄・ショートカットは通常のFlexレイアウトに置き、固定配置しない。
   useEffect(() => {
     const chatPage = chatPageRef.current
     const appShell = chatPage?.closest('.app.ai-page')
-    if (!appShell) return undefined
+    if (!appShell || !chatPage) return undefined
 
     const viewport = window.visualViewport
     let frameId = 0
@@ -5062,10 +5061,7 @@ function ChatAI({
       frameId = window.requestAnimationFrame(() => {
         const layoutHeight = window.innerHeight
         const visualHeight = viewport?.height ?? layoutHeight
-        // VisualViewportがlayout viewportより十分に縮んだ状態を
-        // キーボード表示中と判定する。blurイベントの順番には依存させない。
         const keyboardIsOpen = layoutHeight - visualHeight > 80
-
         const visibleHeight = keyboardIsOpen ? visualHeight : layoutHeight
         const visibleTop = keyboardIsOpen ? (viewport?.offsetTop ?? 0) : 0
 
@@ -5076,11 +5072,6 @@ function ChatAI({
         appShell.style.setProperty(
           '--studyai-visual-viewport-top',
           `${Math.max(0, visibleTop)}px`
-        )
-        // Fixedドックはアプリの高さではなく、画面の表示領域の下端に直接合わせる。
-        document.documentElement.style.setProperty(
-          '--studyai-visual-viewport-bottom',
-          `${Math.max(0, layoutHeight - (visibleTop + visibleHeight))}px`
         )
         chatPage.style.setProperty(
           '--studyai-chat-keyboard-open',
@@ -5111,56 +5102,10 @@ function ChatAI({
       document.removeEventListener('focusout', syncVisibleViewport, true)
       appShell.style.removeProperty('--studyai-visual-viewport-height')
       appShell.style.removeProperty('--studyai-visual-viewport-top')
-      document.documentElement.style.removeProperty('--studyai-visual-viewport-bottom')
       chatPage.style.removeProperty('--studyai-chat-keyboard-open')
       chatPage.style.removeProperty('--studyai-chat-safe-bottom')
     }
   }, [])
-
-  // 入力欄・ショートカット・添付プレビューの実寸だけを測り、
-  // 下から積み上げる位置を決める。画面幅や端末ごとの固定値には依存しない。
-  useEffect(() => {
-    const chatPage = chatPageRef.current
-    if (!chatPage) return undefined
-
-    const composer = chatPage.querySelector('.chat-input-area')
-    const shortcuts = chatPage.querySelector('.chat-quick-section')
-    const preview = chatPage.querySelector('.chat-image-preview')
-    if (!composer || !shortcuts) return undefined
-
-    const updateDockHeights = () => {
-      chatPage.style.setProperty(
-        '--studyai-chat-composer-height',
-        `${composer.getBoundingClientRect().height}px`
-      )
-      chatPage.style.setProperty(
-        '--studyai-chat-shortcuts-height',
-        `${shortcuts.getBoundingClientRect().height}px`
-      )
-      chatPage.style.setProperty(
-        '--studyai-chat-preview-height',
-        preview ? `${preview.getBoundingClientRect().height}px` : '0px'
-      )
-    }
-
-    updateDockHeights()
-    const observer = typeof ResizeObserver !== 'undefined'
-      ? new ResizeObserver(updateDockHeights)
-      : null
-    observer?.observe(composer)
-    observer?.observe(shortcuts)
-    if (preview) observer?.observe(preview)
-    window.addEventListener('resize', updateDockHeights)
-
-    return () => {
-      observer?.disconnect()
-      window.removeEventListener('resize', updateDockHeights)
-      chatPage.style.removeProperty('--studyai-chat-composer-height')
-      chatPage.style.removeProperty('--studyai-chat-shortcuts-height')
-      chatPage.style.removeProperty('--studyai-chat-preview-height')
-    }
-  }, [selectedImage, isShortcutsVisible])
-
 
   // ===================================
   // 32. 自動スクロール
@@ -5184,7 +5129,7 @@ function ChatAI({
   // ===================================
 
   return (
-    <main ref={chatPageRef} className={`chat-page chat-layout-v9${isSending ? " chat-page-ai-responding" : ""}`}>
+    <main ref={chatPageRef} className={`chat-page chat-layout-isolated${isSending ? " chat-page-ai-responding" : ""}`}>
 
       <header className="chat-header">
         <button
