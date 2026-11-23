@@ -1177,25 +1177,26 @@ body.host-account-body .chat-robot-icon {
 }
 
 
-/* ===== Stable full-screen chat layout (prevents occasional shifted / short viewport) ===== */
+/* ===== AI chat layout: the Portal owns viewport positioning.
+   Keep .chat-page inside that Portal's flex layout; it must never create
+   a second fixed viewport of its own. ===== */
 .chat-ai-portal {
   width: 100%;
   height: 100%;
-  min-height: 100%;
+  min-height: 0;
   margin: 0 !important;
   padding: 0 !important;
   overflow: hidden !important;
   background: #030405 !important;
 }
 .chat-page {
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 1000 !important;
+  position: relative !important;
+  inset: auto !important;
+  z-index: auto !important;
   width: 100% !important;
-  height: 100vh !important;
-  height: 100dvh !important;
-  min-height: 100svh !important;
-  max-height: 100dvh !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
   display: flex !important;
   flex-direction: column !important;
   overflow: hidden !important;
