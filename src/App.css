@@ -7335,3 +7335,11 @@ html body.host-account-body.study-dark-mode #root .app.host-mode .capability-cen
   background-color: #120e19 !important;
   color: #f0eaff !important;
 }
+
+
+/* 2026-11-23: ホストアカウントのアプリ左右に残る余白を黒で統一。
+   .app内の配色・レイアウトには触れず、画面外側の背景だけを変更する。 */
+body.host-account-body,
+body.host-account-body #root {
+  background: #000000 !important;
+}
