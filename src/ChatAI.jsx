@@ -1084,6 +1084,49 @@ function ChatAI({
   const bottomRef = useRef(null)
   const chatMessagesRef = useRef(null)
 
+  // iOS Safari / PWAではキーボードを閉じた後に visualViewport の高さが
+  // 遅れて変わることがあるため、実際の表示領域に合わせてAI画面の高さを同期する。
+  useEffect(() => {
+    const appShell = document.querySelector('.app.ai-page')
+    if (!appShell) return
+
+    const viewport = window.visualViewport
+    let animationFrame = 0
+
+    const syncChatViewport = () => {
+      if (animationFrame) window.cancelAnimationFrame(animationFrame)
+      animationFrame = window.requestAnimationFrame(() => {
+        animationFrame = 0
+        const height = viewport?.height || window.innerHeight
+        if (height > 0) {
+          appShell.style.setProperty(
+            '--study-chat-viewport-height',
+            `${Math.round(height)}px`
+          )
+        }
+      })
+    }
+
+    syncChatViewport()
+    viewport?.addEventListener('resize', syncChatViewport)
+    viewport?.addEventListener('scroll', syncChatViewport)
+    window.addEventListener('resize', syncChatViewport)
+    window.addEventListener('orientationchange', syncChatViewport)
+    document.addEventListener('focusin', syncChatViewport)
+    document.addEventListener('focusout', syncChatViewport)
+
+    return () => {
+      if (animationFrame) window.cancelAnimationFrame(animationFrame)
+      viewport?.removeEventListener('resize', syncChatViewport)
+      viewport?.removeEventListener('scroll', syncChatViewport)
+      window.removeEventListener('resize', syncChatViewport)
+      window.removeEventListener('orientationchange', syncChatViewport)
+      document.removeEventListener('focusin', syncChatViewport)
+      document.removeEventListener('focusout', syncChatViewport)
+      appShell.style.removeProperty('--study-chat-viewport-height')
+    }
+  }, [])
+
   // ショートカットはスクロールでは切り替えず、専用の矢印ボタンでのみ操作する。
   const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
 
