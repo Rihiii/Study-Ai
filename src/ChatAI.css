@@ -2237,22 +2237,19 @@ body.study-dark-mode .ai-question-personalized-reason p {
   box-sizing: border-box !important;
 }
 
-/* iOS PWA: the Portal itself follows VisualViewport while the keyboard is open.
-   Keep the composer in chat-page's flex layout; a second fixed-bottom coordinate
-   system makes it jump when iOS scrolls or restores the visual viewport. */
-html body .app.ai-page.chat-ai-portal > .chat-page > .chat-input-area {
-  position: relative !important;
-  inset: auto !important;
+/* iOS PWA: restore the composer’s dedicated viewport-bottom anchor.
+   The chat page itself is sized to VisualViewport by ChatAI.jsx; keeping the
+   composer fixed prevents flex reflow from lifting it when messages are added. */
+html body .app.ai-page.chat-ai-portal .chat-input-area {
+  position: fixed !important;
   top: auto !important;
-  right: auto !important;
-  bottom: auto !important;
-  left: auto !important;
-  flex: 0 0 auto !important;
+  right: 0 !important;
+  bottom: var(--studyai-chat-viewport-bottom-gap, 0px) !important;
+  left: 0 !important;
   width: 100% !important;
   max-width: none !important;
   margin: 0 !important;
   transform: none !important;
-  z-index: auto !important;
-  box-sizing: border-box !important;
+  z-index: 10000 !important;
 }
 
