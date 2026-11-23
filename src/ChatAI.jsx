@@ -1101,7 +1101,6 @@ function ChatAI({
       if (restoreTimer) window.clearTimeout(restoreTimer)
       restoreTimer = window.setTimeout(() => {
         restoreTimer = 0
-        if (document.activeElement?.matches?.('input, textarea, [contenteditable="true"]')) return
         document.documentElement.scrollTop = 0
         document.body.scrollTop = 0
         window.scrollTo(0, 0)
@@ -1126,9 +1125,7 @@ function ChatAI({
         } else {
           appShell.style.removeProperty('--study-chat-viewport-bottom-gap')
           // iOSのvisualViewportが閉じた後もページを上へパンしたままにする場合に備える。
-          if (!document.activeElement?.matches?.('input, textarea, [contenteditable="true"]')) {
-            restorePagePosition()
-          }
+          restorePagePosition()
         }
       })
     }
