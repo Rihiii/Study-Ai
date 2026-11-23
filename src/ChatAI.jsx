@@ -4960,9 +4960,10 @@ function ChatAI({
           portal.style.removeProperty('--studyai-chat-input-bottom-padding')
           portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
 
-          // キーボードが閉じている時だけ、回転や画面サイズ変更後の基準高さを更新。
-          // キーボードが閉じている間は、実表示領域の高さで基準を更新する。
-          baselineViewportHeight = height
+          // 閉じるアニメーション中の一時的な低い高さで基準値を下げない。
+          // VisualViewportが元の高さまで戻るにつれて、基準値は必要な場合だけ上方へ更新する。
+          // これにより送信直後の中間フレームを「通常時の高さ」として記憶しない。
+          baselineViewportHeight = Math.max(baselineViewportHeight, height)
         }
 
         if (shouldPinMessages || previousKeyboardVisible !== keyboardVisible) {
