@@ -7488,3 +7488,11 @@ body:has(.app.ai-page) #root {
   transform: none !important;
 }
 
+/* AIチャットの最下部固定とiOS慣性スクロールの競合を最終的に無効化。
+   過去の !important 指定より後ろで、同じ実スクロール領域に適用する。 */
+html body #root .app.ai-page .chat-messages {
+  -webkit-overflow-scrolling: auto !important;
+  scroll-snap-type: none !important;
+  overflow-anchor: none !important;
+  scroll-behavior: auto !important;
+}
