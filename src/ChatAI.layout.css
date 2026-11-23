@@ -154,7 +154,7 @@ html body #root .app.ai-page .chat-page.chat-layout-v8 > .chat-input-area {
   min-height: 64px !important;
   margin: 0 !important;
   padding: 8px max(12px, env(safe-area-inset-right, 0px))
-    calc(8px + (env(safe-area-inset-bottom, 0px) * (1 - var(--studyai-chat-keyboard-open, 0))))
+    calc(8px + var(--studyai-chat-safe-bottom, env(safe-area-inset-bottom, 0px)))
     max(12px, env(safe-area-inset-left, 0px)) !important;
   border-radius: 0 !important;
   transform: none !important;
