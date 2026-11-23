@@ -5046,83 +5046,9 @@ function ChatAI({
     }
   }
 
-  // ===================================
-  // AIチャット専用：iOS / PWAの表示領域とキーボード追従
-  // AI画面全体はVisual Viewportに合わせ、入力欄だけをキーボード上へ移動。
-  // ナビゲーションはBottomNav側の自動収納機能に任せる。
-  // ===================================
-
-  useEffect(() => {
-    const chatPage = chatPageRef.current
-    const appRoot = chatPage?.closest('.app.ai-page')
-    const viewport = window.visualViewport
-    if (!chatPage || !appRoot || !viewport) return
-
-    let animationFrame = 0
-    let baselineVisibleHeight = viewport.height + viewport.offsetTop
-
-    const isChatInputFocused = () => {
-      const activeElement = document.activeElement
-      return Boolean(
-        activeElement?.matches?.(
-          '.chat-input-area input, .chat-input-area textarea'
-        )
-      )
-    }
-
-    const updateViewport = () => {
-      if (animationFrame) window.cancelAnimationFrame(animationFrame)
-
-      animationFrame = window.requestAnimationFrame(() => {
-        const visibleBottom = viewport.height + viewport.offsetTop
-
-        if (!isChatInputFocused()) {
-          baselineVisibleHeight = Math.max(
-            baselineVisibleHeight,
-            visibleBottom
-          )
-        }
-
-        const viewportHeight = Math.max(1, Math.round(viewport.height))
-        const keyboardOffset = isChatInputFocused()
-          ? Math.max(0, baselineVisibleHeight - visibleBottom)
-          : 0
-
-        appRoot.style.setProperty(
-          '--studyai-chat-viewport-height',
-          `${viewportHeight}px`
-        )
-        chatPage.style.setProperty(
-          '--studyai-chat-keyboard-offset',
-          `${Math.round(keyboardOffset)}px`
-        )
-      })
-    }
-
-    viewport.addEventListener('resize', updateViewport)
-    viewport.addEventListener('scroll', updateViewport)
-    window.addEventListener('resize', updateViewport)
-    window.addEventListener('orientationchange', updateViewport)
-    document.addEventListener('focusin', updateViewport)
-    document.addEventListener('focusout', updateViewport)
-
-    updateViewport()
-
-    return () => {
-      viewport.removeEventListener('resize', updateViewport)
-      viewport.removeEventListener('scroll', updateViewport)
-      window.removeEventListener('resize', updateViewport)
-      window.removeEventListener('orientationchange', updateViewport)
-      document.removeEventListener('focusin', updateViewport)
-      document.removeEventListener('focusout', updateViewport)
-
-      if (animationFrame) window.cancelAnimationFrame(animationFrame)
-
-      appRoot.style.removeProperty('--studyai-chat-viewport-height')
-      chatPage.style.removeProperty('--studyai-chat-keyboard-offset')
-    }
-  }, [])
-
+  // キーボード位置はCSSの動的ビューポート（100dvh）に任せる。
+  // visualViewportの高さやbottom offsetをJSで二重適用しない。
+  
   // ===================================
   // 32. 自動スクロール
   // ===================================
@@ -5145,7 +5071,7 @@ function ChatAI({
   // ===================================
 
   return (
-    <main ref={chatPageRef} className={`chat-page chat-layout-v4${isSending ? " chat-page-ai-responding" : ""}`}>
+    <main ref={chatPageRef} className={`chat-page chat-layout-v5${isSending ? " chat-page-ai-responding" : ""}`}>
 
       <header className="chat-header">
         <button
