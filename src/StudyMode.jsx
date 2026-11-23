@@ -6,7 +6,8 @@ import { gradeExplanationAnswer } from './ai/explanationGrader'
 import { isWrittenAnswerCorrect, isCalculationAnswerCorrect } from './ai/aiEngine'
 import { playSuccessSound } from './ai/successSound'
 
-const QUESTION_COUNTS = [5, 10, 20, 30, 50, 100]
+const MAX_QUESTION_COUNT = 300
+const QUESTION_COUNTS = [5, 10, 20, 30, 50, 100, 150, 200, 250, MAX_QUESTION_COUNT]
 
 const EMPTY_ANSWER = {
   userAnswer: '',
@@ -388,9 +389,12 @@ function StudyMode({
   const canRestoreSession =
     restoredStudyQuestions.length > 0
 
-  const [questionCount, setQuestionCount] = useState(
-    savedProgress?.questionCount ?? 10
-  )
+  const [questionCount, setQuestionCount] = useState(() => {
+    const savedCount = Number(savedProgress?.questionCount ?? 10)
+    return Number.isFinite(savedCount)
+      ? Math.max(5, Math.min(MAX_QUESTION_COUNT, savedCount))
+      : 10
+  })
 
   const [category, setCategory] = useState(
     savedProgress?.category ?? 'すべて'
