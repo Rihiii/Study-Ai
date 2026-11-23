@@ -4949,11 +4949,15 @@ function ChatAI({
           // bottomGapを別途加算するとキーボード分を二重に移動してしまう。
           portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
           portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
+          portal.style.setProperty('--studyai-chat-dock-space', '0px')
+          portal.style.setProperty('--studyai-chat-input-bottom-padding', '10px')
           portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
         } else {
           // キーボードが実際に閉じた高さへ戻った後でのみ通常レイアウトへ戻す。
           portal.style.removeProperty('--studyai-chat-viewport-top')
           portal.style.removeProperty('--studyai-chat-viewport-height')
+          portal.style.removeProperty('--studyai-chat-dock-space')
+          portal.style.removeProperty('--studyai-chat-input-bottom-padding')
           portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
 
           // キーボードが閉じている時だけ、回転や画面サイズ変更後の基準高さを更新。
@@ -4992,6 +4996,8 @@ function ChatAI({
 
       portal.style.removeProperty('--studyai-chat-viewport-top')
       portal.style.removeProperty('--studyai-chat-viewport-height')
+      portal.style.removeProperty('--studyai-chat-dock-space')
+      portal.style.removeProperty('--studyai-chat-input-bottom-padding')
       portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
     }
   }, [])
