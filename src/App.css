@@ -7598,3 +7598,16 @@ body:has(.app.ai-page) #root {
 
 
 
+
+
+/* 2026-11-23: AIチャットの入力欄を画面下端へ戻す。
+   以前の chat-page の下部76px予約が、Flex内の入力欄まで押し上げていた。
+   セーフエリア分は入力欄自身のpaddingで確保する。 */
+.app.ai-page .chat-page {
+  padding-bottom: 0 !important;
+}
+
+.app.ai-page .chat-page .chat-input-area {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
