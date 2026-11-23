@@ -5056,14 +5056,39 @@ function ChatAI({
 
     let animationFrame = 0
 
+    // PWAではキーボード表示時にinnerHeightも縮む場合がある。
+    // そのためinnerHeightとの差ではなく、キーボード非表示時に確認できた
+    // visualViewportの最大高さを基準として保持する。
+    let baselineVisibleHeight = viewport.height + viewport.offsetTop
+
+    const isChatInputFocused = () => {
+      const activeElement = document.activeElement
+      return Boolean(
+        activeElement?.matches?.(
+          '.chat-input-area input, .chat-input-area textarea'
+        )
+      )
+    }
+
     const updateKeyboardOffset = () => {
       if (animationFrame) window.cancelAnimationFrame(animationFrame)
 
       animationFrame = window.requestAnimationFrame(() => {
-        const layoutHeight =
-          window.innerHeight || document.documentElement.clientHeight
         const visibleBottom = viewport.height + viewport.offsetTop
-        const keyboardOffset = Math.max(0, layoutHeight - visibleBottom)
+
+        // 入力欄にフォーカスしていない間だけ基準高さを更新する。
+        // キーボード表示で縮んだ高さを新しい基準として記憶しない。
+        if (!isChatInputFocused()) {
+          baselineVisibleHeight = Math.max(
+            baselineVisibleHeight,
+            visibleBottom
+          )
+        }
+
+        const keyboardOffset = Math.max(
+          0,
+          baselineVisibleHeight - visibleBottom
+        )
 
         chatPage.style.setProperty(
           '--studyai-chat-keyboard-offset',
@@ -5076,6 +5101,8 @@ function ChatAI({
     viewport.addEventListener('scroll', updateKeyboardOffset)
     window.addEventListener('resize', updateKeyboardOffset)
     window.addEventListener('orientationchange', updateKeyboardOffset)
+    document.addEventListener('focusin', updateKeyboardOffset)
+    document.addEventListener('focusout', updateKeyboardOffset)
 
     updateKeyboardOffset()
 
@@ -5084,6 +5111,8 @@ function ChatAI({
       viewport.removeEventListener('scroll', updateKeyboardOffset)
       window.removeEventListener('resize', updateKeyboardOffset)
       window.removeEventListener('orientationchange', updateKeyboardOffset)
+      document.removeEventListener('focusin', updateKeyboardOffset)
+      document.removeEventListener('focusout', updateKeyboardOffset)
 
       if (animationFrame) window.cancelAnimationFrame(animationFrame)
 
