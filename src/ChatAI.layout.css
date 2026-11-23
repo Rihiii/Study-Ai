@@ -1,0 +1,192 @@
+/* =========================================================
+   StudyAI AIチャット新レイアウト
+   表示・操作・AI処理は既存のChatAI.jsxをそのまま使用し、
+   画面配置だけを単一のCSS Gridへ統一する。
+========================================================= */
+
+.app.ai-page > .page-transition {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+.app.ai-page .chat-page.chat-layout-v2 {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto !important;
+  grid-template-areas:
+    "header"
+    "messages"
+    "shortcuts"
+    "attachment"
+    "composer" !important;
+  width: 100% !important;
+  height: min(100%, var(--studyai-chat-viewport-height, 100dvh)) !important;
+  min-height: 0 !important;
+  max-height: var(--studyai-chat-viewport-height, 100dvh) !important;
+  margin: 0 !important;
+  padding: 0 0 calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  isolation: isolate !important;
+}
+
+.app.ai-page .chat-page.chat-layout-v2 > .chat-header {
+  grid-area: header !important;
+  position: relative !important;
+  z-index: 5 !important;
+  flex: none !important;
+  min-width: 0 !important;
+  padding-top: max(14px, env(safe-area-inset-top, 0px)) !important;
+}
+
+.app.ai-page .chat-page.chat-layout-v2 > .chat-messages {
+  grid-area: messages !important;
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: none !important;
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 16px 14px 8px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  overflow-anchor: none !important;
+  box-sizing: border-box !important;
+}
+
+.app.ai-page .chat-page.chat-layout-v2 > .chat-quick-section {
+  grid-area: shortcuts !important;
+  position: relative !important;
+  z-index: 4 !important;
+  display: block !important;
+  flex: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.app.ai-page .chat-page.chat-layout-v2 > .chat-image-preview {
+  grid-area: attachment !important;
+  position: relative !important;
+  z-index: 4 !important;
+  flex: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.app.ai-page .chat-page.chat-layout-v2 > .chat-input-area {
+  grid-area: composer !important;
+  position: relative !important;
+  inset: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  z-index: 6 !important;
+  display: flex !important;
+  flex: none !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  min-height: 64px !important;
+  margin: 0 !important;
+  padding: 9px max(12px, env(safe-area-inset-right, 0px))
+    calc(9px + env(safe-area-inset-bottom, 0px))
+    max(12px, env(safe-area-inset-left, 0px)) !important;
+  border-radius: 0 !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+}
+
+.app.ai-page .chat-page.chat-layout-v2 > .chat-input-area input[type="text"] {
+  flex: 1 1 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
+  font-size: 16px !important;
+  box-sizing: border-box !important;
+}
+
+.app.ai-page .chat-page.chat-layout-v2 > .chat-input-area button {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.app.ai-page .chat-page.chat-layout-v2 > .chat-input-area .chat-attach-button {
+  flex-basis: 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+}
+
+.app.ai-page .chat-page.chat-layout-v2 > .chat-history-backdrop {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 20 !important;
+}
+
+.app.ai-page .chat-page.chat-layout-v2 > .chat-history-panel {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 21 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
+
+.app.ai-page .chat-page.chat-layout-v2 .chat-history-list {
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+.app.ai-page .chat-page.chat-layout-v2 .chat-message {
+  max-width: min(88%, 560px) !important;
+  min-width: 0 !important;
+}
+
+@media (max-height: 700px) {
+  .app.ai-page .chat-page.chat-layout-v2 > .chat-quick-section {
+    padding-top: 4px !important;
+    padding-bottom: 5px !important;
+  }
+
+  .app.ai-page .chat-page.chat-layout-v2 .chat-quick-heading {
+    min-height: 24px !important;
+    margin-bottom: 3px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app.ai-page .chat-page.chat-layout-v2 *,
+  .app.ai-page .chat-page.chat-layout-v2 *::before,
+  .app.ai-page .chat-page.chat-layout-v2 *::after {
+    scroll-behavior: auto !important;
+  }
+}
