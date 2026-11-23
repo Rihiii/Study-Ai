@@ -642,7 +642,7 @@ body.host-account-body .chat-robot-icon {
 /* iPhoneのステータスバー／セーフエリアに白い帯を残さない */
 html:has(.chat-page),
 body:has(.chat-page),
-#root:has(.chat-page) {
+.chat-ai-portal {
   background: #050608 !important;
   color-scheme: dark !important;
 }
@@ -1144,7 +1144,7 @@ body:has(.chat-page),
 /* ===== Stable full-screen chat layout (prevents occasional shifted / short viewport) ===== */
 html:has(.chat-page),
 body:has(.chat-page),
-#root:has(.chat-page) {
+.chat-ai-portal {
   width: 100%;
   height: 100%;
   min-height: 100%;
@@ -1518,7 +1518,7 @@ body:has(.chat-page),
 /* ===== AUTHORITATIVE AI THINKING AURORA OVERRIDE =====
    Paint the actual scroll viewport background (not a child overlay).
    High-specificity selector wins over legacy/host-account theme rules. */
-html body #root .chat-page.chat-page-ai-responding > .chat-messages {
+html body .chat-ai-portal .chat-page.chat-page-ai-responding > .chat-messages {
   background-color: #030405 !important;
   background-image:
     radial-gradient(ellipse 105% 78% at 0% 0%, rgba(255, 30, 135, .98) 0%, rgba(255, 30, 135, .58) 34%, transparent 72%),
@@ -1535,7 +1535,7 @@ html body #root .chat-page.chat-page-ai-responding > .chat-messages {
   animation: studyAiViewportAurora 5.5s ease-in-out infinite alternate,
              studyAiViewportHue 13s linear infinite !important;
 }
-html body #root .chat-page.chat-page-ai-responding > .chat-messages > .chat-aurora-layer {
+html body .chat-ai-portal .chat-page.chat-page-ai-responding > .chat-messages > .chat-aurora-layer {
   display: none !important;
 }
 @keyframes studyAiViewportAurora {
@@ -1795,7 +1795,7 @@ body:not(.host-account-body) .chat-page.chat-page-ai-responding .chat-messages {
 }
 
 /* Re-enable the chat-only aurora layer over the old high-specificity hide rule. */
-html body #root .chat-page.chat-page-ai-responding > .chat-messages > .chat-aurora-layer {
+html body .chat-ai-portal .chat-page.chat-page-ai-responding > .chat-messages > .chat-aurora-layer {
   display: block !important;
   visibility: visible !important;
 }
