@@ -2252,3 +2252,28 @@ html body .app.ai-page.chat-ai-portal .chat-input-area {
   transform: none !important;
   z-index: 10000 !important;
 }
+
+/* iOSホーム画面アプリ専用:
+   キーボード中はチャット全体をVisualViewportの高さにし、
+   入力欄はfixedではなくFlex列の最後の要素として最下部へ配置する。 */
+html body .app.ai-page.chat-ai-portal.studyai-ios-standalone .chat-page {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  padding-bottom: var(--studyai-chat-bottom-reserve, calc(76px + env(safe-area-inset-bottom, 0px))) !important;
+}
+
+html body .app.ai-page.chat-ai-portal.studyai-ios-standalone .chat-input-area {
+  position: static !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  transform: none !important;
+  z-index: 2 !important;
+}
