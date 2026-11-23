@@ -1,0 +1,241 @@
+/*
+ * StudyAI ChatAI - isolated layout
+ * This file owns only the geometry of the AI chat scene.
+ * No fixed/absolute positioning is used for the shortcut bar or composer.
+ */
+
+html body #root .app.ai-page {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+html body #root .app.ai-page > .page-transition {
+  display: flex !important;
+  flex: 1 1 0% !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated {
+  position: relative !important;
+  display: flex !important;
+  flex: 1 1 0% !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  isolation: isolate !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated > .chat-header {
+  position: relative !important;
+  z-index: 2 !important;
+  display: flex !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated > .chat-messages {
+  position: relative !important;
+  z-index: 1 !important;
+  display: flex !important;
+  flex: 1 1 0% !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding-bottom: 20px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  box-sizing: border-box !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated > .chat-quick-section {
+  position: relative !important;
+  z-index: 2 !important;
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 7px 12px 9px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated .chat-quick-heading {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  min-height: 26px !important;
+  margin: 0 0 5px !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated .chat-quick-actions {
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  gap: 7px !important;
+  width: 100% !important;
+  max-height: 44px !important;
+  padding: 0 2px 2px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  overscroll-behavior-x: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated .chat-quick-actions.is-hidden {
+  max-height: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated .chat-quick-actions button {
+  flex: 0 0 auto !important;
+  min-height: 34px !important;
+  white-space: nowrap !important;
+  touch-action: manipulation !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated > .chat-image-preview {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 2 !important;
+  display: flex !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-height: 76px !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated > .chat-input-area {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 3 !important;
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  min-height: 64px !important;
+  margin: 0 !important;
+  padding: 8px max(12px, env(safe-area-inset-right, 0px))
+    calc(8px + var(--studyai-chat-safe-bottom, env(safe-area-inset-bottom, 0px)))
+    max(12px, env(safe-area-inset-left, 0px)) !important;
+  border-radius: 0 !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated > .chat-input-area input[type="text"] {
+  flex: 1 1 0% !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
+  font-size: 16px !important;
+  box-sizing: border-box !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated > .chat-input-area > button {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated > .chat-input-area > .chat-attach-button {
+  flex-basis: 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated > .chat-history-backdrop {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 20 !important;
+  display: block !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated > .chat-history-backdrop.is-visible {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated > .chat-history-panel {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 21 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
+
+html body #root .app.ai-page .chat-page.chat-layout-isolated .chat-history-list {
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+@media (max-width: 390px) {
+  html body #root .app.ai-page .chat-page.chat-layout-isolated > .chat-input-area {
+    gap: 6px !important;
+    padding-right: max(9px, env(safe-area-inset-right, 0px)) !important;
+    padding-left: max(9px, env(safe-area-inset-left, 0px)) !important;
+  }
+
+  html body #root .app.ai-page .chat-page.chat-layout-isolated > .chat-input-area > button {
+    flex-basis: 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+  }
+
+  html body #root .app.ai-page .chat-page.chat-layout-isolated > .chat-input-area > .chat-attach-button {
+    flex-basis: 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+  }
+}
