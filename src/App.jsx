@@ -173,6 +173,27 @@ function BottomNav({ page, navigateTo, showStudyReminder = false }) {
 
     const handleKeyDown = () => scheduleAutoHide()
 
+    // 会話を読み進める（下方向へスクロール）とナビを収納し、
+    // 会話を前へ戻る（上方向へスクロール）とナビを再表示する。
+    const chatMessages = document.querySelector('.app.ai-page .chat-messages')
+    let previousChatScrollTop = chatMessages?.scrollTop ?? 0
+    const handleChatScroll = () => {
+      if (!chatMessages) return
+      const currentScrollTop = chatMessages.scrollTop
+      const delta = currentScrollTop - previousChatScrollTop
+      previousChatScrollTop = currentScrollTop
+      if (Math.abs(delta) < 3) return
+
+      if (delta > 0) {
+        if (idleTimer) window.clearTimeout(idleTimer)
+        hideNavigation()
+      } else {
+        showNavigation()
+        scheduleAutoHide()
+      }
+    }
+    chatMessages?.addEventListener('scroll', handleChatScroll, { passive: true })
+
     // 下方向スワイプでもAIナビを収納する。ナビ自体のドラッグ操作は除外する。
     // 短いタップの判定は従来どおり画面下部のダブルタップ再表示に利用する。
     const handleTouchStart = (event) => {
@@ -214,7 +235,20 @@ function BottomNav({ page, navigateTo, showStudyReminder = false }) {
         return
       }
 
-      // ダブルタップ再表示は、画面下部での短いタップだけを対象にする。
+      // 画面下端から上へスワイプすると、収納したナビを再表示する。
+      if (
+        start.isBottomArea &&
+        deltaY <= -20 &&
+        Math.abs(deltaY) > Math.abs(deltaX) &&
+        elapsed <= 1200
+      ) {
+        previousTapAt = 0
+        showNavigation()
+        scheduleAutoHide()
+        return
+      }
+
+      // ダブルタップ再表示も従来どおり残す。
       if (!start.isBottomArea || moved > 14 || elapsed > 350) return
 
       const now = Date.now()
@@ -244,6 +278,7 @@ function BottomNav({ page, navigateTo, showStudyReminder = false }) {
       if (idleTimer) window.clearTimeout(idleTimer)
       document.removeEventListener('pointerdown', handlePointerDown, true)
       document.removeEventListener('keydown', handleKeyDown, true)
+      chatMessages?.removeEventListener('scroll', handleChatScroll)
       window.removeEventListener('touchstart', handleTouchStart)
       window.removeEventListener('touchend', handleTouchEnd)
       window.removeEventListener('touchcancel', handleTouchCancel)
