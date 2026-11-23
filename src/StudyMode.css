@@ -796,3 +796,125 @@ body.host-account-body .study-result-actions .show-answer-button { background: l
 @media (prefers-reduced-motion: reduce) {
   .study-donut-ring { animation: none; }
 }
+
+
+/* 物理問題：複数解答欄とスマートフォン向け記号パッド */
+.study-multipart-answers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+}
+.study-answer-part {
+  display: grid;
+  gap: 7px;
+  color: var(--text-primary, #24352b);
+  font-size: 13px;
+  font-weight: 700;
+}
+.study-answer-part input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color, #d7e4da);
+  border-radius: 12px;
+  background: var(--input-bg, #fff);
+  color: var(--text-primary, #24352b);
+  font: inherit;
+  font-size: 16px;
+}
+.study-physics-symbols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+.study-physics-symbols button {
+  min-width: 42px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid #cfe2d4;
+  border-radius: 10px;
+  background: #eff8f1;
+  color: #216b43;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.study-physics-symbols button:active {
+  transform: scale(.96);
+  background: #dcefe1;
+}
+
+
+/* ダークモード：物理記号ショートカットの配色を反転 */
+body.study-dark-mode .study-page .study-physics-symbols button {
+  background: #202725 !important;
+  color: #e8f2eb !important;
+  border-color: #46564b !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .22);
+}
+body.study-dark-mode .study-page .study-physics-symbols button:hover {
+  background: #2b3830 !important;
+  border-color: #6a9276 !important;
+  color: #ffffff !important;
+}
+body.study-dark-mode .study-page .study-physics-symbols button:active {
+  background: #35483b !important;
+  color: #ffffff !important;
+  transform: scale(.96);
+}
+body.study-dark-mode.host-account-body .study-page .study-physics-symbols button {
+  border-color: #51436b !important;
+}
+body.study-dark-mode.host-account-body .study-page .study-physics-symbols button:hover,
+body.study-dark-mode.host-account-body .study-page .study-physics-symbols button:active {
+  background: #332744 !important;
+  border-color: #8b5cf6 !important;
+}
+
+
+/* 暗記モード：わからない時に現在の問題のヒントをAIへ依頼 */
+.study-dont-know-button {
+  width: 100%;
+  min-height: 48px;
+  margin: 12px 0 4px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid #b8dfc7;
+  border-radius: 14px;
+  background: #eff9f2;
+  color: #24784b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+.study-dont-know-button:hover:not(:disabled) {
+  background: #e3f4e9;
+  border-color: #8fcba5;
+}
+.study-dont-know-button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.study-dont-know-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.study-dark-mode .study-dont-know-button {
+  background: #193a2b;
+  border-color: #326b4b;
+  color: #a9e2bd;
+}
+.study-dark-mode .study-dont-know-button:hover:not(:disabled) {
+  background: #214a35;
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-dont-know-button { transition: none; }
+}
