@@ -4912,44 +4912,42 @@ function ChatAI({
 
     const visualViewport = window.visualViewport
     let animationFrame = 0
+    // 初期表示時の可視領域を基準値として保存する。
+    // iOS Safariのアドレスバーによる高さ変化をキーボードと誤認しない。
+    const initialViewportHeight = visualViewport?.height || window.innerHeight
 
     const updateVisibleViewport = (pinMessagesToBottom = false) => {
-      if (animationFrame) {
-        window.cancelAnimationFrame(animationFrame)
-      }
+      if (animationFrame) window.cancelAnimationFrame(animationFrame)
 
       animationFrame = window.requestAnimationFrame(() => {
         animationFrame = 0
 
         const viewport = window.visualViewport
-        const top = viewport ? Math.max(0, viewport.offsetTop || 0) : 0
         const height = viewport?.height || window.innerHeight
         if (!Number.isFinite(height) || height <= 0) return
 
-        const layoutHeight = Math.max(
-          window.innerHeight || 0,
-          document.documentElement.clientHeight || 0
+        const active = document.activeElement
+        const inputFocused = Boolean(
+          active?.closest?.('.chat-input-area') &&
+          (active.matches?.('input, textarea, [contenteditable="true"]') ||
+            active.closest?.('[contenteditable="true"]'))
         )
-        const bottomGap = Math.max(0, layoutHeight - (top + height))
-        const chatInputFocused = Boolean(
-          document.activeElement?.closest?.('.chat-input-area')
-        )
-        const screenHeight = window.screen?.height || layoutHeight
+        // フォーカス中かつ初期表示より十分に高さが縮んだ場合だけキーボード扱い。
         const keyboardVisible =
-          bottomGap > 100 ||
-          (chatInputFocused && height < screenHeight - 180)
+          inputFocused && height < initialViewportHeight - 120
 
-        portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
-        portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
-        portal.style.setProperty('--studyai-chat-viewport-bottom-gap', `${bottomGap}px`)
-        // キーボード表示中はナビ分の余白をゼロにし、非表示時だけナビ分を確保する。
-        portal.style.setProperty(
-          '--studyai-chat-dock-space',
-          keyboardVisible ? '0px' : 'calc(66px + env(safe-area-inset-bottom, 0px))'
-        )
+        if (keyboardVisible) {
+          // offsetTopはiOSの自動スクロール量を含み、初期表示を上へずらすため常に0。
+          portal.style.setProperty('--studyai-chat-viewport-top', '0px')
+          portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
+          portal.style.setProperty('--studyai-chat-dock-space', '0px')
+        } else {
+          // キーボードがない時はCSSの100dvhと通常の下部ナビ余白に完全に戻す。
+          portal.style.removeProperty('--studyai-chat-viewport-top')
+          portal.style.removeProperty('--studyai-chat-viewport-height')
+          portal.style.removeProperty('--studyai-chat-dock-space')
+        }
 
-        // キーボード開閉で会話欄の高さが変わった時だけ、末尾を再表示する。
-        // 通常のVisualViewportスクロールではユーザーの閲覧位置を奪わない。
         if (pinMessagesToBottom) {
           const messages = chatMessagesRef.current
           if (messages) messages.scrollTop = messages.scrollHeight
@@ -4960,7 +4958,6 @@ function ChatAI({
     const handleViewportResize = () => updateVisibleViewport(true)
     const handleViewportScroll = () => updateVisibleViewport(false)
 
-    // 初期配置も同期し、表示直後から同じ計算式を使う。
     updateVisibleViewport(true)
 
     visualViewport?.addEventListener('resize', handleViewportResize)
