@@ -1084,8 +1084,8 @@ function ChatAI({
   const bottomRef = useRef(null)
   const chatMessagesRef = useRef(null)
 
-  // iOS Safari / PWAではキーボードを閉じた後に visualViewport の高さが
-  // 遅れて変わることがあるため、実際の表示領域に合わせてAI画面の高さを同期する。
+  // iOS Safari / PWAのキーボード開閉を監視し、入力欄の位置だけを調整する。
+  // visualViewportの高さで.app.ai-page自体の高さは変更しない（Flex領域のズレ防止）。
   useEffect(() => {
     const appShell = document.querySelector('.app.ai-page')
     if (!appShell) return
@@ -1099,8 +1099,7 @@ function ChatAI({
         animationFrame = 0
         const height = viewport?.height || window.innerHeight
         const offsetTop = viewport?.offsetTop || 0
-        // iOS Safariのアドレスバー表示・非表示によるvisualViewportの小さな
-        // 高さ変化ではチャット全体を縮めない。キーボード表示時だけ同期する。
+        // チャット全体の高さは変えず、キーボード表示時の入力欄位置だけを補正する。
         const keyboardHeight = Math.max(0, window.innerHeight - height - offsetTop)
         const keyboardIsOpen = keyboardHeight > 120
 
@@ -1134,7 +1133,6 @@ function ChatAI({
       window.removeEventListener('orientationchange', syncChatViewport)
       document.removeEventListener('focusin', syncChatViewport)
       document.removeEventListener('focusout', syncChatViewport)
-      appShell.style.removeProperty('--study-chat-viewport-height')
       appShell.style.removeProperty('--study-chat-viewport-bottom-gap')
     }
   }, [])
