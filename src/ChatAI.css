@@ -2215,3 +2215,8 @@ body.study-dark-mode .ai-question-personalized-reason span,
 body.study-dark-mode .ai-question-personalized-reason p {
   color: #c1e8cf !important;
 }
+
+/* 送信完了後の固定位置補正：AIチャット画面だけを28px下へ移動 */
+.chat-ai-portal .chat-page.chat-page-post-send-offset {
+  transform: translate3d(0, 28px, 0) !important;
+}
