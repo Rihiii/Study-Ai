@@ -5160,7 +5160,7 @@ function ChatAI({
   }, [messages, isSending, thinkingStatus, thinkingFile])
 
   // ===================================
-  // 32-B. 送信後から次の送信まで、会話欄の最下部固定を継続する
+  // 32-B. 送信後から次に入力欄が押されるまで、会話欄の最下部固定を継続する
   // ===================================
 
   useEffect(() => {
@@ -5174,8 +5174,7 @@ function ChatAI({
     let disposed = false
 
     const pinToBottom = () => {
-      // キーボード開閉中に一瞬だけ高さ0になるフレームがある。
-      // その瞬間の誤った座標でscrollTopを更新しない。
+      // キーボード開閉中の一時的な無効レイアウトでは座標を書き換えない。
       if (
         disposed ||
         !container.isConnected ||
@@ -5183,13 +5182,14 @@ function ChatAI({
         container.getClientRects().length === 0
       ) return
 
-      // 固定入力欄や画面全体ではなく、実際にoverflow-y:autoの会話欄だけを基準にする。
-      // clientHeightとの差分を手計算せず、スクロール可能な全高を指定する。
-      // iOS Safariのキーボード開閉中に古いclientHeightで計算した値へ
-      // 後から戻される競合を避け、現在の最大値へブラウザ自身にクランプさせる。
-      if (container.scrollTop < container.scrollHeight - container.clientHeight - 1) {
-        container.scrollTop = container.scrollHeight
-      }
+      // レイアウトをこの場で読み直して、実際のスクロール可能領域の最下端を算出する。
+      // scrollHeight / clientHeight は同じ .chat-messages 要素から連続して取得する。
+      const currentScrollHeight = container.scrollHeight
+      const currentClientHeight = container.clientHeight
+      const exactBottom = Math.max(0, currentScrollHeight - currentClientHeight)
+
+      // 毎回代入する。条件付き補正だとiOSの一時的なscrollTop巻き戻りを見逃すため。
+      container.scrollTop = exactBottom
     }
 
     const schedulePin = () => {
@@ -5198,6 +5198,36 @@ function ChatAI({
         animationFrameId = 0
         pinToBottom()
       })
+    }
+
+    const cleanupPin = () => {
+      if (disposed) return
+      disposed = true
+      if (animationFrameId) window.cancelAnimationFrame(animationFrameId)
+      if (intervalId) window.clearInterval(intervalId)
+      resizeObserver?.disconnect()
+      mutationObserver?.disconnect()
+      viewport?.removeEventListener('resize', schedulePin)
+      viewport?.removeEventListener('scroll', schedulePin)
+      window.removeEventListener('resize', schedulePin)
+      window.removeEventListener('orientationchange', schedulePin)
+      document.removeEventListener('pointerdown', handleComposerPress, true)
+      document.removeEventListener('focusin', handleComposerFocus, true)
+    }
+
+    const handleComposerPress = (event) => {
+      // 次にメッセージ入力欄そのものが押された瞬間に固定を終了する。
+      // 添付ボタンや送信ボタンを押しても、この監視は終了しない。
+      if (event.target?.closest?.('.chat-input-area input:not([type="file"])')) {
+        cleanupPin()
+      }
+    }
+
+    const handleComposerFocus = (event) => {
+      // キーボード操作など、pointerdownを伴わないフォーカス移動にも対応する。
+      if (event.target?.closest?.('.chat-input-area input:not([type="file"])')) {
+        cleanupPin()
+      }
     }
 
     const resizeObserver = typeof ResizeObserver !== 'undefined'
@@ -5230,24 +5260,17 @@ function ChatAI({
     viewport?.addEventListener('scroll', schedulePin)
     window.addEventListener('resize', schedulePin)
     window.addEventListener('orientationchange', schedulePin)
+    document.addEventListener('pointerdown', handleComposerPress, true)
+    document.addEventListener('focusin', handleComposerFocus, true)
 
-    // iOSのキーボード開閉や遅延レイアウトに備えて100msごとに再確認。
-    intervalId = window.setInterval(schedulePin, 100)
+    // 80msごとに最新のscrollHeight/clientHeightを読み直して最下端へ戻す。
+    intervalId = window.setInterval(pinToBottom, 80)
 
-    schedulePin()
+    // 初回は同期実行し、さらに次フレームでも座標を取り直す。
     pinToBottom()
+    schedulePin()
 
-    return () => {
-      disposed = true
-      if (animationFrameId) window.cancelAnimationFrame(animationFrameId)
-      if (intervalId) window.clearInterval(intervalId)
-      resizeObserver?.disconnect()
-      mutationObserver?.disconnect()
-      viewport?.removeEventListener('resize', schedulePin)
-      viewport?.removeEventListener('scroll', schedulePin)
-      window.removeEventListener('resize', schedulePin)
-      window.removeEventListener('orientationchange', schedulePin)
-    }
+    return cleanupPin
   }, [bottomPinCycle])
 
   // ===================================
