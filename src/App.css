@@ -39,6 +39,14 @@ body {
   background: #f3f7f2;
 }
 
+/* AIチャット表示中は、iOSのキーボードフォーカスで
+   ページ全体が自動スクロールするのを防ぐ。
+   会話本文の .chat-messages 内スクロールはそのまま許可する。 */
+html:has(.app.ai-page),
+body:has(.app.ai-page) {
+  overflow-y: hidden !important;
+}
+
 button {
   font: inherit;
   cursor: pointer;
