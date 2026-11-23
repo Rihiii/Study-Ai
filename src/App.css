@@ -7343,3 +7343,11 @@ body.host-account-body,
 body.host-account-body #root {
   background: #000000 !important;
 }
+
+/* 2026-11-23: viewport-fit=cover の端末で全シーンがステータスバー領域へ
+   食い込まないよう、アプリ共通の上部セーフエリアを確保する。
+   セーフエリアがない通常ブラウザでは env() は 0px のまま。 */
+#root > .app,
+#root > .auth-page {
+  padding-top: env(safe-area-inset-top, 0px);
+}
