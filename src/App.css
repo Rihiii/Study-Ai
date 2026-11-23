@@ -7515,12 +7515,3 @@ html.study-dark-mode.host-account-body #root > .app.host-mode {
   background: #08070d !important;
   background-color: #08070d !important;
 }
-
-
-/* iOSキーボード表示中はAIチャットの表示高さだけを縮め、
-   ショートカットと会話領域も入力欄に合わせて自然に上げる。
-   visualViewport.offsetTopやtransformは使わず、10pxの余裕を残す。 */
-.app.ai-page {
-  height: var(--studyai-chat-viewport-height, 100svh) !important;
-  max-height: var(--studyai-chat-viewport-height, 100svh) !important;
-}
