@@ -7335,3 +7335,112 @@ html body.host-account-body.study-dark-mode #root .app.host-mode .capability-cen
   background-color: #120e19 !important;
   color: #f0eaff !important;
 }
+
+
+/* =========================================================
+   iPhone / PWA viewport and safe-area layout correction
+   Keep every scene below the status bar and make the AI chat
+   occupy the actual dynamic viewport without a trailing gap.
+========================================================= */
+html,
+body {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+  overflow-x: clip;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+#root {
+  width: 100%;
+  min-height: 100dvh;
+  height: 100%;
+  margin: 0;
+  display: block;
+  box-sizing: border-box;
+}
+
+.app {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* Normal scenes: reserve the iPhone status-bar / Dynamic Island area. */
+.app:not(.ai-page) {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* AI chat owns its top safe area inside .chat-header, so do not add it twice. */
+.app.ai-page {
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+  flex: none;
+}
+
+.app.ai-page > .page-transition {
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-page .chat-page {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ai-page .chat-header {
+  flex: 0 0 auto;
+  padding-top: max(14px, env(safe-area-inset-top));
+}
+
+.ai-page .chat-messages {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ai-page .chat-quick-section {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(28dvh, 220px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ai-page .chat-input-area {
+  position: relative;
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  margin-top: 0;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+/* Avoid iOS rubber-band scrolling moving the app shell away from the screen edges. */
+html:has(.app.ai-page),
+body:has(.app.ai-page),
+body:has(.app.ai-page) #root {
+  height: 100%;
+  min-height: 100dvh;
+  overflow: hidden;
+}
