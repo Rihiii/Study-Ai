@@ -863,7 +863,9 @@ body.host-account-body .chat-robot-icon {
 /* The aurora must remain visible and animated on regular and host accounts alike.
    It sits above the dark message canvas but below message content. */
 .chat-page.chat-page-ai-responding .chat-messages {
-  overflow: hidden !important;
+  /* 応答中も履歴欄は縦スクロール可能にし、横方向だけを隠す。 */
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
   background: #050608 !important;
 }
 .chat-page.chat-page-ai-responding .chat-messages::before {
@@ -2217,3 +2219,20 @@ body.study-dark-mode .ai-question-personalized-reason p {
 }
 
 /* PWAのVisualViewport同期はChatAI.jsxからAIチャット要素だけに適用する。 */
+
+
+/* iOS PWA: fit only the AI chat Portal to the actual visible viewport.
+   The parent Portal is fixed; its child chat layout remains in normal flex flow.
+   CSS variables are updated by ChatAI.jsx on VisualViewport resize/scroll. */
+.app.ai-page.chat-ai-portal {
+  position: fixed !important;
+  top: var(--studyai-chat-viewport-top, 0px) !important;
+  right: 0 !important;
+  bottom: auto !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: var(--studyai-chat-viewport-height, 100dvh) !important;
+  min-height: 0 !important;
+  max-height: var(--studyai-chat-viewport-height, 100dvh) !important;
+  box-sizing: border-box !important;
+}
