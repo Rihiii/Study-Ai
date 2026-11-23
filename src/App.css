@@ -7347,7 +7347,13 @@ body.host-account-body #root {
 /* 2026-11-23: viewport-fit=cover の端末で全シーンがステータスバー領域へ
    食い込まないよう、アプリ共通の上部セーフエリアを確保する。
    セーフエリアがない通常ブラウザでは env() は 0px のまま。 */
-#root > .app,
+#root > .app:not(.ai-page),
 #root > .auth-page {
   padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* AIチャットは100dvh全画面＋画面下固定の入力欄で独自に位置を管理するため、
+   共通セーフエリアの上余白を重ねず、従来の全画面配置を維持する。 */
+#root > .app.ai-page {
+  padding-top: 0 !important;
 }
