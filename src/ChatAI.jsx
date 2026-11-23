@@ -5110,6 +5110,21 @@ function ChatAI({
       app.classList.remove('chat-keyboard-open')
       app.style.removeProperty('--studyai-chat-visual-height')
       app.style.removeProperty('--studyai-chat-visual-bottom-gap')
+
+      // キーボードを閉じた直後、iOS Safariはスクロールが発生するまで
+      // flexレイアウトの再計算を保留することがある。
+      // スクロール操作に頼らず、同じレイアウト再計算を強制する。
+      const refreshLayout = () => {
+        if (!app.isConnected) return
+        void app.offsetHeight
+        void page.getBoundingClientRect()
+        void app.querySelector('.chat-input-area')?.getBoundingClientRect()
+      }
+      refreshLayout()
+      window.requestAnimationFrame(() => {
+        refreshLayout()
+        window.requestAnimationFrame(refreshLayout)
+      })
     }
 
     const syncKeyboardHeight = () => {
@@ -5238,11 +5253,6 @@ function ChatAI({
       viewport?.removeEventListener('scroll', handleViewportChange)
       window.removeEventListener('resize', handleViewportChange)
       window.removeEventListener('scroll', handleViewportChange)
-      clearKeyboardLayout()
-    }
-  }, [])
-
-eEventListener('scroll', syncKeyboardHeight)
       clearKeyboardLayout()
     }
   }, [])
