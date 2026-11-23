@@ -433,7 +433,7 @@ const getRequestedQuestionCount = (
 
   if (digitMatch) {
     return Math.min(
-      50,
+      300,
       Math.max(1, Number(digitMatch[1]))
     )
   }
@@ -471,7 +471,7 @@ const getRequestedQuestionCount = (
   }
 
   return Math.min(
-    50,
+    300,
     Math.max(1, count || defaultCount)
   )
 }
@@ -4307,7 +4307,7 @@ function ChatAI({
               )
 
         const requestedCount = Math.min(
-          50,
+          300,
           Math.max(
             1,
             getRequestedQuestionCount(
