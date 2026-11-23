@@ -5046,8 +5046,9 @@ function ChatAI({
     }
   }
 
-  // AIチャットの表示領域はVisualViewportそのものに同期する。
-  // キーボード用のbottom補正は行わず、画面シェルの高さだけを一元管理する。
+  // AIチャットはキーボードの表示状態に合わせて表示領域を切り替える。
+  // キーボード表示中だけVisualViewportの高さ・上端を使い、
+  // 非表示中はlayout viewport全体を使う。入力欄自体には補正値を足さない。
   useEffect(() => {
     const chatPage = chatPageRef.current
     const appShell = chatPage?.closest('.app.ai-page')
@@ -5059,13 +5060,15 @@ function ChatAI({
     const syncVisibleViewport = () => {
       if (frameId) window.cancelAnimationFrame(frameId)
       frameId = window.requestAnimationFrame(() => {
-        // iOSではキーボードが閉じていてもVisualViewport.heightが
-        // 下端のセーフエリア分だけ小さく報告される場合がある。
-        // キーボードが開いた時だけVisualViewportへ切り替え、
-        // 閉じている時はlayout viewportの高さまでシェルを伸ばす。
         const layoutHeight = window.innerHeight
         const visualHeight = viewport?.height ?? layoutHeight
-        const keyboardIsOpen = layoutHeight - visualHeight > 120
+        const activeElement = document.activeElement
+        const inputHasFocus = Boolean(
+          activeElement?.closest?.('.chat-input-area')
+        )
+        const keyboardIsOpen =
+          inputHasFocus && layoutHeight - visualHeight > 80
+
         const visibleHeight = keyboardIsOpen ? visualHeight : layoutHeight
         const visibleTop = keyboardIsOpen ? (viewport?.offsetTop ?? 0) : 0
 
@@ -5077,6 +5080,10 @@ function ChatAI({
           '--studyai-visual-viewport-top',
           `${Math.max(0, visibleTop)}px`
         )
+        chatPage.style.setProperty(
+          '--studyai-chat-keyboard-open',
+          keyboardIsOpen ? '1' : '0'
+        )
       })
     }
 
@@ -5085,6 +5092,8 @@ function ChatAI({
     viewport?.addEventListener('scroll', syncVisibleViewport)
     window.addEventListener('resize', syncVisibleViewport)
     window.addEventListener('orientationchange', syncVisibleViewport)
+    document.addEventListener('focusin', syncVisibleViewport, true)
+    document.addEventListener('focusout', syncVisibleViewport, true)
 
     return () => {
       if (frameId) window.cancelAnimationFrame(frameId)
@@ -5092,10 +5101,58 @@ function ChatAI({
       viewport?.removeEventListener('scroll', syncVisibleViewport)
       window.removeEventListener('resize', syncVisibleViewport)
       window.removeEventListener('orientationchange', syncVisibleViewport)
+      document.removeEventListener('focusin', syncVisibleViewport, true)
+      document.removeEventListener('focusout', syncVisibleViewport, true)
       appShell.style.removeProperty('--studyai-visual-viewport-height')
       appShell.style.removeProperty('--studyai-visual-viewport-top')
+      chatPage.style.removeProperty('--studyai-chat-keyboard-open')
     }
   }, [])
+
+  // 入力欄・ショートカット・添付プレビューの実寸だけを測り、
+  // 下から積み上げる位置を決める。画面幅や端末ごとの固定値には依存しない。
+  useEffect(() => {
+    const chatPage = chatPageRef.current
+    if (!chatPage) return undefined
+
+    const composer = chatPage.querySelector('.chat-input-area')
+    const shortcuts = chatPage.querySelector('.chat-quick-section')
+    const preview = chatPage.querySelector('.chat-image-preview')
+    if (!composer || !shortcuts) return undefined
+
+    const updateDockHeights = () => {
+      chatPage.style.setProperty(
+        '--studyai-chat-composer-height',
+        `${composer.getBoundingClientRect().height}px`
+      )
+      chatPage.style.setProperty(
+        '--studyai-chat-shortcuts-height',
+        `${shortcuts.getBoundingClientRect().height}px`
+      )
+      chatPage.style.setProperty(
+        '--studyai-chat-preview-height',
+        preview ? `${preview.getBoundingClientRect().height}px` : '0px'
+      )
+    }
+
+    updateDockHeights()
+    const observer = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(updateDockHeights)
+      : null
+    observer?.observe(composer)
+    observer?.observe(shortcuts)
+    if (preview) observer?.observe(preview)
+    window.addEventListener('resize', updateDockHeights)
+
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', updateDockHeights)
+      chatPage.style.removeProperty('--studyai-chat-composer-height')
+      chatPage.style.removeProperty('--studyai-chat-shortcuts-height')
+      chatPage.style.removeProperty('--studyai-chat-preview-height')
+    }
+  }, [selectedImage, isShortcutsVisible])
+
 
   // ===================================
   // 32. 自動スクロール
@@ -5119,7 +5176,7 @@ function ChatAI({
   // ===================================
 
   return (
-    <main ref={chatPageRef} className={`chat-page chat-layout-v7${isSending ? " chat-page-ai-responding" : ""}`}>
+    <main ref={chatPageRef} className={`chat-page chat-layout-v8${isSending ? " chat-page-ai-responding" : ""}`}>
 
       <header className="chat-header">
         <button
