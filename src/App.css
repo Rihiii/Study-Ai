@@ -7620,3 +7620,22 @@ body:has(.app.ai-page) #root {
   padding-bottom: 0 !important;
   padding-block-end: 0 !important;
 }
+
+
+/* 2026-11-23: fixed入力欄の背後にショートカットが潜り込まないよう、
+   入力欄・下部ナビ用の表示スペースをチャットのFlex領域に再確保する。
+   入力欄自体のfixed位置・サイズには触れない。 */
+.app.ai-page .chat-page {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-block-end: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+  box-sizing: border-box !important;
+}
+.app.ai-page .chat-page .chat-messages {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+}
+.app.ai-page .chat-page .chat-quick-section {
+  flex: 0 0 auto !important;
+  position: relative !important;
+  z-index: 3 !important;
+}
