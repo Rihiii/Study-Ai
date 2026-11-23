@@ -1394,6 +1394,17 @@ feedbackフィールドは必ず作成してください。正解の場合、fee
         ? gradingResult.reason.trim().slice(0, 700)
         : "解答の内容を十分に確認できなかったため、今回は不正解と判定したよ。"
       const missingKeywords = cleanStrings(gradingResult.missing_keywords, 12, 80)
+      const rawFeedback = typeof gradingResult.feedback === "string"
+        ? gradingResult.feedback.trim().slice(0, 500)
+        : "";
+      const feedbackContainsThanks = /メッセージありがとうございます|回答ありがとうございます|ご回答ありがとうございます|回答してくれてありがとう/.test(rawFeedback);
+      const feedback = isCorrect
+        ? (!feedbackContainsThanks && rawFeedback
+          ? (rawFeedback.startsWith("よく書けています！") ? rawFeedback : `よく書けています！${rawFeedback}`)
+          : "よく書けています！重要な内容を正確に説明できています。")
+        : (!feedbackContainsThanks && rawFeedback
+          ? rawFeedback
+          : "あと一歩です！解説を確認して、もう一度整理してみましょう。");
 
       return jsonResponse({
         success: true,
@@ -1402,7 +1413,7 @@ feedbackフィールドは必ず作成してください。正解の場合、fee
         preferredProvider: preferredGradingProvider,
         reason,
         understoodPoints: typeof gradingResult.understood_points === "string" ? gradingResult.understood_points.trim().slice(0, 1000) : "",
-        feedback: typeof gradingResult.feedback === "string" ? gradingResult.feedback.trim().slice(0, 500) : (isCorrect ? "よく書けています！重要な内容を正確に説明できています。" : "あと一歩です！解説を確認して、もう一度整理してみましょう。"),
+        feedback,
         missingKeywords: isCorrect ? [] : missingKeywords,
         explanation: typeof gradingResult.explanation === "string" ? gradingResult.explanation.trim().slice(0, 2400) : "",
         improvedAnswer: typeof gradingResult.improved_answer === "string" ? gradingResult.improved_answer.trim().slice(0, 1800) : "",
