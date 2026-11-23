@@ -1,76 +1,52 @@
 /* =========================================================
-   StudyAI AI Chat Layout v5
-   One layout owns the header, messages, shortcut strip and composer.
-   No JS keyboard offsets and no fixed composer detached from the chat.
-   The composer is anchored to the chat viewport; the navigation dock
-   remains a separate overlay and auto-hides when the composer is focused.
+   StudyAI AI Chat Layout v6
+   Grid owns every visible row. The composer is a normal grid row,
+   never fixed/absolute and never moved by a keyboard offset.
+   The app shell alone follows VisualViewport height/top.
 ========================================================= */
 
-html body #root .app.ai-page {
+html body #root .app.ai-page .chat-page.chat-layout-v6 {
   position: relative !important;
-  display: block !important;
-  width: 100% !important;
-  max-width: 480px !important;
-  height: 100dvh !important;
-  min-height: 0 !important;
-  max-height: 100dvh !important;
-  margin: 0 auto !important;
-  padding: 0 !important;
-  overflow: hidden !important;
-  box-sizing: border-box !important;
-}
-
-html body #root .app.ai-page > .page-transition {
-  position: relative !important;
-  display: block !important;
-  width: 100% !important;
-  height: 100% !important;
-  min-height: 0 !important;
-  max-height: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow: hidden !important;
-  transform: none !important;
-  animation: none !important;
-  box-sizing: border-box !important;
-}
-
-html body #root .app.ai-page .chat-page.chat-layout-v5 {
-  position: relative !important;
-  display: flex !important;
-  flex-direction: column !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto !important;
   align-items: stretch !important;
   width: 100% !important;
   height: 100% !important;
+  min-width: 0 !important;
   min-height: 0 !important;
+  max-width: 100% !important;
   max-height: 100% !important;
   margin: 0 !important;
-  /* Reserve composer height only. The nav intentionally overlays it. */
-  padding: 0 0 calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 0 !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
   isolation: isolate !important;
 }
 
-html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-header {
+html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-header {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
   position: relative !important;
   z-index: 2 !important;
   display: flex !important;
-  flex: 0 0 auto !important;
+  flex: none !important;
   width: 100% !important;
   min-width: 0 !important;
   margin: 0 !important;
   box-sizing: border-box !important;
 }
 
-html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-messages {
+html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-messages {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
   position: relative !important;
   display: flex !important;
-  flex: 1 1 0% !important;
   flex-direction: column !important;
   width: 100% !important;
   min-width: 0 !important;
   min-height: 0 !important;
+  height: auto !important;
   max-height: none !important;
   margin: 0 !important;
   overflow-x: hidden !important;
@@ -81,12 +57,13 @@ html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-messages {
   box-sizing: border-box !important;
 }
 
-html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-quick-section {
+html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-quick-section {
+  grid-column: 1 !important;
+  grid-row: 3 !important;
   position: relative !important;
   z-index: 3 !important;
   display: block !important;
-  flex: 0 0 auto !important;
-  flex-shrink: 0 !important;
+  flex: none !important;
   width: 100% !important;
   min-width: 0 !important;
   min-height: 0 !important;
@@ -100,7 +77,7 @@ html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-quick-section {
   box-sizing: border-box !important;
 }
 
-html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-quick-section .chat-quick-heading {
+html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-quick-section .chat-quick-heading {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -108,7 +85,7 @@ html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-quick-section .ch
   margin: 0 0 5px !important;
 }
 
-html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-quick-section .chat-quick-actions {
+html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-quick-section .chat-quick-actions {
   display: flex !important;
   flex-flow: row nowrap !important;
   gap: 6px !important;
@@ -121,7 +98,7 @@ html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-quick-section .ch
   -webkit-overflow-scrolling: touch !important;
 }
 
-html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-quick-section .chat-quick-actions.is-hidden {
+html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-quick-section .chat-quick-actions.is-hidden {
   max-height: 0 !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
@@ -129,18 +106,20 @@ html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-quick-section .ch
   opacity: 0 !important;
 }
 
-html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-quick-section .chat-quick-actions button {
+html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-quick-section .chat-quick-actions button {
   flex: 0 0 auto !important;
   min-height: 34px !important;
   white-space: nowrap !important;
   touch-action: manipulation !important;
 }
 
-html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-image-preview {
+html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-image-preview {
+  grid-column: 1 !important;
+  grid-row: 4 !important;
   position: relative !important;
   z-index: 4 !important;
   display: flex !important;
-  flex: 0 0 auto !important;
+  flex: none !important;
   width: 100% !important;
   min-width: 0 !important;
   max-height: 76px !important;
@@ -149,14 +128,15 @@ html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-image-preview {
   box-sizing: border-box !important;
 }
 
-/* Composer is anchored to the chat container, not the document viewport.
-   This removes the old visualViewport + bottom-offset double movement. */
-html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-input-area {
-  position: absolute !important;
-  inset: auto 0 0 0 !important;
-  z-index: 10000 !important;
+/* Composer stays in the final grid row; focus changes only its decoration. */
+html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-input-area {
+  grid-column: 1 !important;
+  grid-row: 5 !important;
+  position: relative !important;
+  inset: auto !important;
+  z-index: 5 !important;
   display: flex !important;
-  flex: 0 0 auto !important;
+  flex: none !important;
   align-items: center !important;
   gap: 8px !important;
   width: 100% !important;
@@ -172,7 +152,7 @@ html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-input-area {
   box-sizing: border-box !important;
 }
 
-html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-input-area input[type="text"] {
+html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-input-area input[type="text"] {
   flex: 1 1 0% !important;
   width: 0 !important;
   min-width: 0 !important;
@@ -181,7 +161,7 @@ html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-input-area input[
   box-sizing: border-box !important;
 }
 
-html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-input-area > button {
+html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-input-area > button {
   flex: 0 0 44px !important;
   width: 44px !important;
   min-width: 44px !important;
@@ -193,20 +173,20 @@ html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-input-area > butt
   padding: 0 !important;
 }
 
-html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-input-area > .chat-attach-button {
+html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-input-area > .chat-attach-button {
   flex-basis: 42px !important;
   width: 42px !important;
   min-width: 42px !important;
 }
 
-/* History stays as an overlay and never participates in the flex sizing. */
-html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-history-backdrop {
+/* Chat history is an overlay and does not participate in grid sizing. */
+html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-history-backdrop {
   position: absolute !important;
   inset: 0 !important;
   z-index: 20 !important;
 }
 
-html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-history-panel {
+html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-history-panel {
   position: absolute !important;
   top: 0 !important;
   right: 0 !important;
@@ -216,14 +196,14 @@ html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-history-panel {
   overflow: hidden !important;
 }
 
-html body #root .app.ai-page .chat-page.chat-layout-v5 .chat-history-list {
+html body #root .app.ai-page .chat-page.chat-layout-v6 .chat-history-list {
   min-height: 0 !important;
   overflow-y: auto !important;
   overscroll-behavior: contain !important;
   -webkit-overflow-scrolling: touch !important;
 }
 
-/* Keep navigation above the composer; focusing the composer hides it. */
+/* Navigation remains above the composer until input focus hides it. */
 html body .bottom-nav.ai-dark-nav {
   z-index: 10001 !important;
   transition: transform 420ms cubic-bezier(.22, .8, .25, 1),
@@ -239,19 +219,19 @@ html body .bottom-nav.ai-dark-nav.ai-nav-auto-hidden {
 }
 
 @media (max-width: 390px) {
-  html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-input-area {
+  html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-input-area {
     gap: 6px !important;
     padding-right: max(9px, env(safe-area-inset-right, 0px)) !important;
     padding-left: max(9px, env(safe-area-inset-left, 0px)) !important;
   }
 
-  html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-input-area > button {
+  html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-input-area > button {
     flex-basis: 40px !important;
     width: 40px !important;
     min-width: 40px !important;
   }
 
-  html body #root .app.ai-page .chat-page.chat-layout-v5 > .chat-input-area > .chat-attach-button {
+  html body #root .app.ai-page .chat-page.chat-layout-v6 > .chat-input-area > .chat-attach-button {
     flex-basis: 38px !important;
     width: 38px !important;
     min-width: 38px !important;
