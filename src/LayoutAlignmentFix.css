@@ -1,109 +1,116 @@
-/* StudyAI layout alignment correction (loaded after legacy styles). */
+/* AI画面専用の縦レイアウト。共通ナビゲーションの位置・寸法には触れない。 */
 html,
-body {
+body,
+#root {
   width: 100%;
   min-width: 320px;
   max-width: 100%;
-  margin: 0;
-  padding: 0;
-  overflow-x: clip;
   box-sizing: border-box;
 }
 
 #root {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  text-align: left;
-  box-sizing: border-box;
 }
 
-#root > .app {
-  align-self: center;
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-/* Keep the assistant header intact; align every content area below it
-   to the same viewport width and remove inherited centered text layout. */
 #root > .app.ai-page {
-  width: 100%;
+  position: relative;
+  width: min(100%, 480px);
   max-width: 480px;
-  min-width: 0;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
   margin-inline: auto;
   padding: 0;
-  text-align: left;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+#root > .app.ai-page > .page-transition {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 
-#root > .app.ai-page .chat-page,
-#root > .app.ai-page .chat-messages,
-#root > .app.ai-page .chat-quick-section,
-#root > .app.ai-page .chat-input-area {
+#root > .app.ai-page .chat-page {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+#root > .app.ai-page .chat-header {
+  flex: 0 0 auto;
   width: 100%;
   min-width: 0;
-  max-width: 100%;
   box-sizing: border-box;
-  text-align: left;
 }
 
 #root > .app.ai-page .chat-messages {
-  align-items: stretch;
-}
-
-#root > .app.ai-page .chat-message {
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   box-sizing: border-box;
 }
 
-#root > .app.ai-page .chat-message.ai {
-  align-self: stretch;
+#root > .app.ai-page .chat-composer-dock {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 0 calc(84px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
 }
 
-#root > .app.ai-page .chat-message.user {
-  align-self: flex-end;
+/* Shortcuts, attachment preview and text input are one bottom-aligned group. */
+#root > .app.ai-page .chat-composer-dock .chat-quick-section,
+#root > .app.ai-page .chat-composer-dock .chat-image-preview,
+#root > .app.ai-page .chat-composer-dock .chat-input-area {
+  position: relative;
+  inset: auto;
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  box-sizing: border-box;
 }
 
-/* The dock is rendered in document.body (outside #root), so anchor it
-   directly to the visual viewport rather than inheriting page offsets. */
-body > .bottom-nav {
-  position: fixed !important;
-  left: 12px !important;
-  right: 12px !important;
-  bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
-  width: min(calc(100% - 24px), 456px) !important;
-  max-width: 456px !important;
-  min-width: 0 !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
-  box-sizing: border-box !important;
+#root > .app.ai-page .chat-composer-dock .chat-input-area {
+  padding-bottom: 10px;
 }
 
-body > .bottom-nav .nav-item {
-  min-width: 0 !important;
-  flex: 1 1 20% !important;
-  box-sizing: border-box !important;
+/* Keep the globally shared bottom navigation exactly where it is on other scenes.
+   The AI-only auto-hide class must not move or hide the navigation. */
+body > .bottom-nav.ai-nav-auto-hidden {
+  transform: translateZ(0) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
 }
 
 @media (max-width: 390px) {
-  body > .bottom-nav {
-    left: 8px !important;
-    right: 8px !important;
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
-    width: calc(100% - 16px) !important;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body > .bottom-nav {
-    scroll-behavior: auto !important;
+  #root > .app.ai-page .chat-composer-dock {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
 }

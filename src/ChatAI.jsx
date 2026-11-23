@@ -5267,6 +5267,7 @@ function ChatAI({
 
       </section>
 
+      <div className="chat-composer-dock">
       <div id="studyai-chat-shortcuts" className="chat-quick-section">
 
         <div className="chat-quick-heading">
@@ -5519,6 +5520,7 @@ function ChatAI({
           {isSending ? '…' : '➤'}
         </button>
       </form>
+      </div>
 
     </main>
   )
