@@ -7492,3 +7492,44 @@ html body .bottom-nav.ai-dark-nav {
     width: calc(100% - 16px) !important;
   }
 }
+
+
+/* =========================================================
+   AI chat: establish the safe-area layout at route entry.
+   Keep the portal full-screen, but place chat content below the
+   iPhone status-bar / Dynamic Island safe area.
+========================================================= */
+html body .app.chat-ai-portal .chat-page {
+  padding-top: env(safe-area-inset-top, 0px) !important;
+}
+
+html body .app.chat-ai-portal .chat-history-panel {
+  top: env(safe-area-inset-top, 0px) !important;
+}
+
+/* The AI dock keeps its black theme but uses the exact shared dock geometry. */
+html body .bottom-nav.ai-dark-nav {
+  position: fixed !important;
+  inset: auto 12px calc(-3px + env(safe-area-inset-bottom, 0px)) !important;
+  width: min(calc(100% - 24px), 456px) !important;
+  max-width: 456px !important;
+  height: 66px !important;
+  min-height: 66px !important;
+  max-height: 66px !important;
+  margin: 0 auto !important;
+  padding: 6px 8px !important;
+  box-sizing: border-box !important;
+  border: 1px solid #242424 !important;
+  border-radius: 25px !important;
+  background: #050505 !important;
+  background-color: #050505 !important;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, .24) !important;
+  overflow: hidden !important;
+}
+
+@media (max-width: 390px) {
+  html body .bottom-nav.ai-dark-nav {
+    inset: auto 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    width: calc(100% - 16px) !important;
+  }
+}
