@@ -4936,14 +4936,18 @@ function ChatAI({
         const height = viewport?.height || window.innerHeight
         if (!Number.isFinite(height) || height <= 0) return
 
-        const top = Math.max(0, viewport?.offsetTop || 0)
+        // 初期表示時はfixed Portalをレイアウトビューポートの先頭(0)に置く。
+        // iOSのoffsetTopを通常時にも加えると、ステータスバーの安全領域と
+        // 二重に扱われてAI画面全体が下/上へずれる場合がある。
+        // キーボード表示中だけVisualViewportの移動量へ追従させる。
         // 初期高さから十分に縮んでいる間だけキーボード表示中と判定する。
         // focusoutが先に発火しても、キーボードの閉じるアニメーションが終わるまで
         // VisualViewportへの追従を維持する。
         const keyboardVisible = height < baselineViewportHeight - 120
+        const top = keyboardVisible ? Math.max(0, viewport?.offsetTop || 0) : 0
 
-        // 初回表示時から常にVisualViewportへ同期する。
-        // キーボードを開く前のiPhoneアプリ/PWAでも100dvhとの差によるズレを避ける。
+        // 初回表示時から常にVisualViewportの高さへ同期する。
+        // 上端は通常時0、キーボード表示中のみoffsetTopを反映する。
         portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
         portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
 
