@@ -12,6 +12,7 @@ async function trackedGeminiRequest(args: {
   timeoutMs?: number;
   forceGroq?: boolean;
   forceCloudflare?: boolean;
+  forceGemini?: boolean;
 }) {
   const estimatedInputTokens = Math.max(1, Math.ceil(args.prompt.length / 3.5)) +
     (args.imagePart ? 300 : 0) +
@@ -196,7 +197,7 @@ async function trackedGeminiRequest(args: {
 
   // Geminiが利用できない場合の第1予備AI。画像/PDFは非対応経路へ送らない。
   cloudflareFallback: {
-  if ((!args.forceGroq || args.forceCloudflare) && cloudflareApiToken && cloudflareAccountId && !hasUnsupportedGroqInput) {
+  if (!args.forceGemini && (!args.forceGroq || args.forceCloudflare) && cloudflareApiToken && cloudflareAccountId && !hasUnsupportedGroqInput) {
     activeProvider = "cloudflare";
     finalModel = cloudflareModel;
     const { data: reservation, error: reserveError } = await args.adminClient.rpc(
@@ -367,7 +368,7 @@ async function trackedGeminiRequest(args: {
   // GeminiとCloudflareが利用できない場合のみ、テキスト入力をGroqへ切り替える。
   // 画像/PDFはGroqのこの経路では扱わず、誤ったテキスト化を避けるためGemini専用にする。
   const groqApiKey = Deno.env.get("GROQ_API_KEY");
-  if (!args.forceCloudflare && groqApiKey && !hasUnsupportedGroqInput) {
+  if (!args.forceCloudflare && !args.forceGemini && groqApiKey && !hasUnsupportedGroqInput) {
     const groqModel = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
     activeProvider = "groq";
     finalModel = groqModel;
@@ -1216,12 +1217,14 @@ ${message}
 正しく説明できている点、足りない点、誤っている点を区別してください。
 解説は中高生にも分かる自然な日本語で、なぜその判定なのか、どう直せばよいかまで具体的に説明してください。
 正解の場合も、回答のどこが良かったか、さらに正確にするにはどうすればよいかを解説してください。
+正解の場合、feedbackの冒頭は必ず「よく書けています！」にし、続けて解答の具体的に良かった点を一つ以上伝えてください。「メッセージありがとうございます」「回答ありがとうございます」などのお礼だけの定型文は絶対に出さないでください。不正解の場合は、励ましつつ不足点を具体的に伝えてください。
 部分点は扱わず、true/falseで明確に判定してください。
 回答は次のJSONだけにしてください：
 {
   "is_correct": true,
   "reason": "正誤の理由。実際の回答内容に即して具体的に",
   "understood_points": "正しく説明できている内容",
+  "feedback": "正解なら必ず「よく書けています！」から始める具体的な声かけ。不正解なら励ましと改善点",
   "missing_keywords": ["意味として欠けている重要語句。正解なら空配列"],
   "explanation": "学習者向けの詳しい解説",
   "improved_answer": "より良い解答例",
@@ -1252,6 +1255,8 @@ ${message}
             prompt: gradingPrompt,
             generationConfig: { temperature: 0, maxOutputTokens: 650, responseMimeType: "application/json" },
             timeoutMs: 25000,
+            forceCloudflare: body?.provider === "cloudflare",
+            forceGemini: body?.provider !== "cloudflare",
           });
           if (trackedCall.blocked) {
             const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable";
@@ -1354,6 +1359,7 @@ ${message}
         isCorrect,
         reason,
         understoodPoints: typeof gradingResult.understood_points === "string" ? gradingResult.understood_points.trim().slice(0, 1000) : "",
+        feedback: typeof gradingResult.feedback === "string" ? gradingResult.feedback.trim().slice(0, 500) : (isCorrect ? "よく書けています！重要な内容を正確に説明できています。" : "大切なポイントを確認して、もう一度整理してみましょう。"),
         missingKeywords: isCorrect ? [] : missingKeywords,
         explanation: typeof gradingResult.explanation === "string" ? gradingResult.explanation.trim().slice(0, 2400) : "",
         improvedAnswer: typeof gradingResult.improved_answer === "string" ? gradingResult.improved_answer.trim().slice(0, 1800) : "",
