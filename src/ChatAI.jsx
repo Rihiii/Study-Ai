@@ -1084,6 +1084,8 @@ function ChatAI({
   const bottomRef = useRef(null)
   const chatMessagesRef = useRef(null)
   const chatPageRef = useRef(null)
+  // キーボード表示前に取得した入力欄の位置を基準値として保持する。
+  const composerPositionBaselineRef = useRef(null)
 
   // 送信後は、次の送信操作まで会話欄を最下部へ固定し続ける。
   const [bottomPinCycle, setBottomPinCycle] = useState(0)
@@ -5051,7 +5053,7 @@ function ChatAI({
   }
 
   // ===================================
-  // iPhoneキーボード表示中の可視領域へチャット画面を追従させる
+  // iPhoneキーボード表示中は、入力前に保存した入力欄の位置を基準に補正する
   // ===================================
 
   useEffect(() => {
@@ -5061,19 +5063,40 @@ function ChatAI({
 
     const viewport = window.visualViewport
     let blurTimer = null
+    let alignmentInterval = null
 
     const isChatInputFocused = () =>
       Boolean(document.activeElement?.closest?.('.chat-input-area'))
 
+    // pointerdownはフォーカス・キーボード表示より先に発火するため、
+    // 入力欄が動く前の位置と可視領域下端との距離を保存する。
+    const captureComposerBaseline = (event) => {
+      const inputElement = event.target?.closest?.(
+        '.chat-input-area input:not([type="file"]), .chat-input-area textarea, .chat-input-area [contenteditable="true"]'
+      )
+      if (!inputElement) return
+
+      const rect = inputElement.getBoundingClientRect()
+      const visibleBottom = (viewport?.offsetTop || 0) +
+        (viewport?.height || window.innerHeight)
+
+      if (rect.width <= 0 || rect.height <= 0) return
+
+      composerPositionBaselineRef.current = {
+        bottomGap: visibleBottom - rect.bottom,
+      }
+    }
+
     const clearKeyboardLayout = () => {
+      if (alignmentInterval) {
+        window.clearInterval(alignmentInterval)
+        alignmentInterval = null
+      }
       app.classList.remove('chat-keyboard-open')
       app.style.removeProperty('--studyai-chat-visual-height')
       app.style.removeProperty('--studyai-chat-visual-bottom-gap')
     }
 
-    // iPhoneの「見えている画面の下端」を基準にアプリの下端を合わせる。
-    // offsetTop + height が visual viewport の下端。top座標を直接追いかけず、
-    // layout viewport 下端との差分を bottom gap としてCSSへ渡す。
     const syncKeyboardHeight = () => {
       if (!isChatInputFocused()) return
 
@@ -5081,7 +5104,7 @@ function ChatAI({
       const visibleHeight = viewport?.height || window.innerHeight
       const visibleBottom = visibleTop + visibleHeight
       const layoutHeight = window.innerHeight
-      const bottomGap = Math.max(0, layoutHeight - visibleBottom)
+      const baseBottomGap = Math.max(0, layoutHeight - visibleBottom)
 
       app.style.setProperty(
         '--studyai-chat-visual-height',
@@ -5089,15 +5112,41 @@ function ChatAI({
       )
       app.style.setProperty(
         '--studyai-chat-visual-bottom-gap',
-        `${Math.round(bottomGap)}px`
+        `${Math.round(baseBottomGap)}px`
       )
       app.classList.add('chat-keyboard-open')
+
+      // 保存した入力欄の下端位置を、キーボード表示後の可視領域内で再現する。
+      const baseline = composerPositionBaselineRef.current
+      const inputElement = app.querySelector(
+        '.chat-input-area input:not([type="file"]), .chat-input-area textarea, .chat-input-area [contenteditable="true"]'
+      )
+      if (!baseline || !inputElement) return
+
+      const actualBottom = inputElement.getBoundingClientRect().bottom
+      const targetBottom = visibleBottom - baseline.bottomGap
+      const correction = actualBottom - targetBottom
+
+      // 1px未満の誤差は無視し、ピクセル単位の微振動を防ぐ。
+      if (Number.isFinite(correction) && Math.abs(correction) >= 1) {
+        app.style.setProperty(
+          '--studyai-chat-visual-bottom-gap',
+          `${Math.round(baseBottomGap + correction)}px`
+        )
+      }
+    }
+
+    const startAlignment = () => {
+      if (alignmentInterval) window.clearInterval(alignmentInterval)
+      syncKeyboardHeight()
+      // iOSのキーボードアニメーション中も保存した座標との差分を再計測する。
+      alignmentInterval = window.setInterval(syncKeyboardHeight, 80)
     }
 
     const handleFocusIn = (event) => {
       if (!event.target?.closest?.('.chat-input-area')) return
       if (blurTimer) window.clearTimeout(blurTimer)
-      syncKeyboardHeight()
+      startAlignment()
     }
 
     const handleFocusOut = (event) => {
@@ -5105,26 +5154,28 @@ function ChatAI({
       if (blurTimer) window.clearTimeout(blurTimer)
       blurTimer = window.setTimeout(() => {
         if (isChatInputFocused()) {
-          syncKeyboardHeight()
+          startAlignment()
           return
         }
+        composerPositionBaselineRef.current = null
         clearKeyboardLayout()
       }, 280)
     }
 
+    document.addEventListener('pointerdown', captureComposerBaseline, true)
     document.addEventListener('focusin', handleFocusIn, true)
     document.addEventListener('focusout', handleFocusOut, true)
     viewport?.addEventListener('resize', syncKeyboardHeight)
-    // キーボード表示時、iOSはresizeだけでなくoffsetTopをscrollイベントで更新する。
-    // 高さと上端を同じタイミングで同期し、固定シェルの座標ずれを防ぐ。
     viewport?.addEventListener('scroll', syncKeyboardHeight)
     window.addEventListener('resize', syncKeyboardHeight)
     window.addEventListener('scroll', syncKeyboardHeight, { passive: true })
 
-    if (isChatInputFocused()) syncKeyboardHeight()
+    if (isChatInputFocused()) startAlignment()
 
     return () => {
       if (blurTimer) window.clearTimeout(blurTimer)
+      if (alignmentInterval) window.clearInterval(alignmentInterval)
+      document.removeEventListener('pointerdown', captureComposerBaseline, true)
       document.removeEventListener('focusin', handleFocusIn, true)
       document.removeEventListener('focusout', handleFocusOut, true)
       viewport?.removeEventListener('resize', syncKeyboardHeight)
