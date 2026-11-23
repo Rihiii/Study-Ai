@@ -7454,6 +7454,12 @@ body:has(.app.ai-page) #root {
   overflow: hidden;
 }
 
+/* iOS keyboard dismissal must not animate the locked chat document's scroll position. */
+html:has(.app.ai-page) {
+  scroll-behavior: auto !important;
+  overflow-anchor: none;
+}
+
 
 /* 一般アカウント：選択中ナビゲーションの発光を少しだけ控えめにする。
    ホストアカウントの虹色演出には影響させない。 */
