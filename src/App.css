@@ -7533,3 +7533,28 @@ html body .bottom-nav.ai-dark-nav {
     width: calc(100% - 16px) !important;
   }
 }
+
+
+/* 2026-11-24: Keep the chat layout inside its body-level Portal.
+   ChatAI.css still contains a legacy position:fixed rule for .chat-page.
+   A fixed child escapes the Portal's viewport origin/height, so the portal's
+   VisualViewport sizing and the page's safe-area origin can disagree.
+   Make the page absolute within the fixed Portal instead. */
+html body .app.chat-ai-portal > .chat-page {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Keep the history drawer below the iPhone status bar / Dynamic Island,
+   measured from the same chat-page coordinate system. */
+html body .app.chat-ai-portal > .chat-page > .chat-history-panel {
+  position: absolute !important;
+  top: env(safe-area-inset-top, 0px) !important;
+  right: 0 !important;
+  bottom: 0 !important;
+}
