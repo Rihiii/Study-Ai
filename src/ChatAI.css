@@ -2477,3 +2477,16 @@ body.study-dark-mode .ai-question-personalized-reason p {
 .chat-page .chat-message.ai .chat-bubble svg {
   max-width: 100% !important;
 }
+
+
+/* =========================================================
+   ChatAI: iOS/WebViewで送信後の最下部位置を安定させる
+   JS側の継続監視と併用し、ブラウザの自動スクロール補正を無効化する。
+   ========================================================= */
+.chat-page .chat-messages {
+  scroll-behavior: auto !important;
+  overflow-anchor: none !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  scroll-padding-bottom: 16px !important;
+}
