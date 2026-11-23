@@ -5046,64 +5046,69 @@ function ChatAI({
     }
   }
 
-  // AI画面の表示領域だけをVisualViewportに同期する。
-  // 入力欄・ショートカットは通常のFlexレイアウトに置き、固定配置しない。
+  // ChatAI専用の表示領域をVisualViewportに同期する。
+  // iPhone SafariのブラウザUIを除いた「実際に見えているアプリ領域」を基準にする。
+  // 入力欄はFlexの最終行、ナビは同じVisualViewportの下端に配置する。
   useEffect(() => {
-    const chatPage = chatPageRef.current
-    const appShell = chatPage?.closest('.app.ai-page')
-    if (!appShell || !chatPage) return undefined
+    const appShell = chatPageRef.current?.closest('.app.ai-page')
+    if (!appShell) return undefined
 
     const viewport = window.visualViewport
+    const root = document.documentElement
     let frameId = 0
 
-    const syncVisibleViewport = () => {
+    const syncChatViewport = () => {
       if (frameId) window.cancelAnimationFrame(frameId)
       frameId = window.requestAnimationFrame(() => {
-        const layoutHeight = window.innerHeight
-        const visualHeight = viewport?.height ?? layoutHeight
-        const keyboardIsOpen = layoutHeight - visualHeight > 80
-        const visibleHeight = keyboardIsOpen ? visualHeight : layoutHeight
-        const visibleTop = keyboardIsOpen ? (viewport?.offsetTop ?? 0) : 0
+        const layoutHeight = window.innerHeight || document.documentElement.clientHeight
+        const visibleHeight = viewport?.height || layoutHeight
+        const visibleTop = viewport?.offsetTop || 0
+        const active = document.activeElement
+        const isEditable =
+          active instanceof HTMLElement &&
+          (active.matches('input, textarea, select') || active.isContentEditable)
+        const keyboardIsOpen =
+          Boolean(isEditable) && layoutHeight - visibleHeight > 100
 
-        appShell.style.setProperty(
-          '--studyai-visual-viewport-height',
-          `${Math.max(1, visibleHeight)}px`
+        root.style.setProperty('--studyai-chat-viewport-top', `${Math.max(0, visibleTop)}px`)
+        root.style.setProperty('--studyai-chat-viewport-height', `${Math.max(1, visibleHeight)}px`)
+        root.style.setProperty(
+          '--studyai-chat-nav-height',
+          keyboardIsOpen
+            ? '66px'
+            : 'calc(66px + env(safe-area-inset-bottom, 0px))'
         )
-        appShell.style.setProperty(
-          '--studyai-visual-viewport-top',
-          `${Math.max(0, visibleTop)}px`
+        root.style.setProperty(
+          '--studyai-chat-nav-reserve',
+          keyboardIsOpen
+            ? '0px'
+            : 'calc(66px + env(safe-area-inset-bottom, 0px))'
         )
-        chatPage.style.setProperty(
-          '--studyai-chat-keyboard-open',
-          keyboardIsOpen ? '1' : '0'
-        )
-        chatPage.style.setProperty(
-          '--studyai-chat-safe-bottom',
-          keyboardIsOpen ? '0px' : 'env(safe-area-inset-bottom, 0px)'
-        )
+        root.style.setProperty('--studyai-chat-keyboard-open', keyboardIsOpen ? '1' : '0')
       })
     }
 
-    syncVisibleViewport()
-    viewport?.addEventListener('resize', syncVisibleViewport)
-    viewport?.addEventListener('scroll', syncVisibleViewport)
-    window.addEventListener('resize', syncVisibleViewport)
-    window.addEventListener('orientationchange', syncVisibleViewport)
-    document.addEventListener('focusin', syncVisibleViewport, true)
-    document.addEventListener('focusout', syncVisibleViewport, true)
+    syncChatViewport()
+    viewport?.addEventListener('resize', syncChatViewport)
+    viewport?.addEventListener('scroll', syncChatViewport)
+    window.addEventListener('resize', syncChatViewport)
+    window.addEventListener('orientationchange', syncChatViewport)
+    document.addEventListener('focusin', syncChatViewport, true)
+    document.addEventListener('focusout', syncChatViewport, true)
 
     return () => {
       if (frameId) window.cancelAnimationFrame(frameId)
-      viewport?.removeEventListener('resize', syncVisibleViewport)
-      viewport?.removeEventListener('scroll', syncVisibleViewport)
-      window.removeEventListener('resize', syncVisibleViewport)
-      window.removeEventListener('orientationchange', syncVisibleViewport)
-      document.removeEventListener('focusin', syncVisibleViewport, true)
-      document.removeEventListener('focusout', syncVisibleViewport, true)
-      appShell.style.removeProperty('--studyai-visual-viewport-height')
-      appShell.style.removeProperty('--studyai-visual-viewport-top')
-      chatPage.style.removeProperty('--studyai-chat-keyboard-open')
-      chatPage.style.removeProperty('--studyai-chat-safe-bottom')
+      viewport?.removeEventListener('resize', syncChatViewport)
+      viewport?.removeEventListener('scroll', syncChatViewport)
+      window.removeEventListener('resize', syncChatViewport)
+      window.removeEventListener('orientationchange', syncChatViewport)
+      document.removeEventListener('focusin', syncChatViewport, true)
+      document.removeEventListener('focusout', syncChatViewport, true)
+      root.style.removeProperty('--studyai-chat-viewport-top')
+      root.style.removeProperty('--studyai-chat-viewport-height')
+      root.style.removeProperty('--studyai-chat-nav-height')
+      root.style.removeProperty('--studyai-chat-nav-reserve')
+      root.style.removeProperty('--studyai-chat-keyboard-open')
     }
   }, [])
 
