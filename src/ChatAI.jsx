@@ -4937,11 +4937,6 @@ function ChatAI({
         if (!Number.isFinite(height) || height <= 0) return
 
         const top = Math.max(0, viewport?.offsetTop || 0)
-        const layoutHeight =
-          window.innerHeight || document.documentElement.clientHeight || height
-        // fixed入力欄はPortalの子でもViewport座標で配置される。
-        // Portal下端とViewport下端の差を計算し、両者の座標系を一致させる。
-        const bottomGap = Math.max(0, layoutHeight - (top + height))
         // 初期高さから十分に縮んでいる間だけキーボード表示中と判定する。
         // focusoutが先に発火しても、キーボードの閉じるアニメーションが終わるまで
         // VisualViewportへの追従を維持する。
@@ -4951,7 +4946,6 @@ function ChatAI({
         // キーボードを開く前のiPhoneアプリ/PWAでも100dvhとの差によるズレを避ける。
         portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
         portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
-        portal.style.setProperty('--studyai-chat-viewport-bottom-gap', `${bottomGap}px`)
 
         if (keyboardVisible) {
           portal.style.setProperty('--studyai-chat-dock-space', '0px')
@@ -4998,7 +4992,6 @@ function ChatAI({
       portal.style.removeProperty('--studyai-chat-viewport-height')
       portal.style.removeProperty('--studyai-chat-dock-space')
       portal.style.removeProperty('--studyai-chat-input-bottom-padding')
-      portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
     }
   }, [])
 
