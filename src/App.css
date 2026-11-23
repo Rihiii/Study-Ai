@@ -7440,7 +7440,8 @@ body {
 html:has(.app.ai-page),
 body:has(.app.ai-page),
 body:has(.app.ai-page) #root {
-  height: 100%;
+  height: 100dvh;
   min-height: 100dvh;
+  max-height: 100dvh;
   overflow: hidden;
 }
