@@ -5073,7 +5073,9 @@ function ChatAI({
     if (!container) return
     container.scrollTo({
       top: container.scrollHeight,
-      behavior: 'smooth',
+      // iOSで送信後にスムーズスクロールを重ねると、キーボードが閉じた
+      // タイミングで画面全体が引っ張られることがあるため即時移動にする。
+      behavior: 'auto',
     })
   }, [messages, isSending, thinkingStatus, thinkingFile])
 
