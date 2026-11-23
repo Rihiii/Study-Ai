@@ -7510,6 +7510,37 @@ body:not(.host-account-body) .bottom-nav .nav-item.active .nav-item-icon .study-
   transform: none !important;
 }
 
+.app.ai-page {
+  /* iOSのキーボード表示・非表示に追従する実表示領域の高さ */
+  height: var(--studyai-chat-viewport-height, 100dvh) !important;
+  max-height: var(--studyai-chat-viewport-height, 100dvh) !important;
+  min-height: 0 !important;
+}
+
+.app.ai-page .chat-page {
+  /* 下部ナビの予約領域は維持し、入力欄自体には余計な押し上げを加えない */
+  padding: 0 0 calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.app.ai-page .chat-messages {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overflow-anchor: none !important;
+  scroll-behavior: auto !important;
+}
+
+.app.ai-page .chat-quick-section {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  transform: none !important;
+}
+
 .app.ai-page .chat-input-area {
   position: relative !important;
   inset: auto !important;
@@ -7519,6 +7550,7 @@ body:not(.host-account-body) .bottom-nav .nav-item.active .nav-item-icon .study-
   flex-shrink: 0 !important;
   width: 100% !important;
   max-width: 100% !important;
+  min-height: 0 !important;
   margin: 0 !important;
   transform: none !important;
 }
