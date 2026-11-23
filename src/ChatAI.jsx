@@ -5077,6 +5077,11 @@ function ChatAI({
           '--studyai-visual-viewport-top',
           `${Math.max(0, visibleTop)}px`
         )
+        // Fixedドックはアプリの高さではなく、画面の表示領域の下端に直接合わせる。
+        document.documentElement.style.setProperty(
+          '--studyai-visual-viewport-bottom',
+          `${Math.max(0, layoutHeight - (visibleTop + visibleHeight))}px`
+        )
         chatPage.style.setProperty(
           '--studyai-chat-keyboard-open',
           keyboardIsOpen ? '1' : '0'
@@ -5106,6 +5111,7 @@ function ChatAI({
       document.removeEventListener('focusout', syncVisibleViewport, true)
       appShell.style.removeProperty('--studyai-visual-viewport-height')
       appShell.style.removeProperty('--studyai-visual-viewport-top')
+      document.documentElement.style.removeProperty('--studyai-visual-viewport-bottom')
       chatPage.style.removeProperty('--studyai-chat-keyboard-open')
       chatPage.style.removeProperty('--studyai-chat-safe-bottom')
     }
@@ -5178,7 +5184,7 @@ function ChatAI({
   // ===================================
 
   return (
-    <main ref={chatPageRef} className={`chat-page chat-layout-v8${isSending ? " chat-page-ai-responding" : ""}`}>
+    <main ref={chatPageRef} className={`chat-page chat-layout-v9${isSending ? " chat-page-ai-responding" : ""}`}>
 
       <header className="chat-header">
         <button
