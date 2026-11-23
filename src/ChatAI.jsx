@@ -4936,20 +4936,18 @@ function ChatAI({
         const height = viewport?.height || window.innerHeight
         if (!Number.isFinite(height) || height <= 0) return
 
-        // 初期表示時はfixed Portalをレイアウトビューポートの先頭(0)に置く。
-        // iOSのoffsetTopを通常時にも加えると、ステータスバーの安全領域と
-        // 二重に扱われてAI画面全体が下/上へずれる場合がある。
-        // キーボード表示中だけVisualViewportの移動量へ追従させる。
-        // 初期高さから十分に縮んでいる間だけキーボード表示中と判定する。
-        // focusoutが先に発火しても、キーボードの閉じるアニメーションが終わるまで
-        // VisualViewportへの追従を維持する。
+        // iPhoneの「現在見えている画面」の上端と下端を毎回取得する。
+        // offsetTopをキーボード表示中だけに限定すると、iOSが通常時にも
+        // VisualViewportを移動させた場合にPortalの下端が実画面とずれる。
+        // top + height で可視領域の下端を確定し、その範囲にPortalを一致させる。
         const keyboardVisible = height < baselineViewportHeight - 120
-        const top = keyboardVisible ? Math.max(0, viewport?.offsetTop || 0) : 0
+        const top = Math.max(0, viewport?.offsetTop || 0)
+        const visibleBottom = top + height
+        const visibleHeight = Math.max(0, visibleBottom - top)
 
-        // 初回表示時から常にVisualViewportの高さへ同期する。
-        // 上端は通常時0、キーボード表示中のみoffsetTopを反映する。
         portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
-        portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
+        portal.style.setProperty('--studyai-chat-viewport-height', `${visibleHeight}px`)
+        portal.style.setProperty('--studyai-chat-viewport-bottom', `${visibleBottom}px`)
 
         if (keyboardVisible) {
           portal.style.setProperty('--studyai-chat-dock-space', '0px')
@@ -4994,6 +4992,7 @@ function ChatAI({
 
       portal.style.removeProperty('--studyai-chat-viewport-top')
       portal.style.removeProperty('--studyai-chat-viewport-height')
+      portal.style.removeProperty('--studyai-chat-viewport-bottom')
       portal.style.removeProperty('--studyai-chat-dock-space')
       portal.style.removeProperty('--studyai-chat-input-bottom-padding')
     }
