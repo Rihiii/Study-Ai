@@ -7639,3 +7639,12 @@ body:has(.app.ai-page) #root {
   position: relative !important;
   z-index: 3 !important;
 }
+
+
+/* 2026-11-23: iOSキーボード終了時のページ全体のスムーズスクロール残留を防ぐ。
+   チャット履歴のスクロールは .chat-messages 側で個別に制御する。 */
+html:has(.app.ai-page),
+body:has(.app.ai-page) {
+  scroll-behavior: auto !important;
+  overscroll-behavior: none !important;
+}
