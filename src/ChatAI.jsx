@@ -19803,110 +19803,20 @@ function ChatAI({
     })
   }, [messages, isSending, thinkingStatus, thinkingFile])
 
-  // iOSホーム画面アプリと通常Webを分離して、キーボード時の画面領域を管理する。
+  // iOS PWA: キーボード中もAIチャットの入力欄と会話末尾を可視領域に固定する。
   useEffect(() => {
     const chatPage = chatPageRef.current
     const portal = chatPage?.parentElement
-
     if (!portal?.classList.contains('chat-ai-portal')) return
 
     const visualViewport = window.visualViewport
-    const isIOS =
-      /iPhone|iPad|iPod/.test(window.navigator.userAgent) ||
-      (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1)
-    const isStandalone =
-      window.navigator.standalone === true ||
-      window.matchMedia?.('(display-mode: standalone)').matches === true
-
     let animationFrame = 0
 
-    // iPhoneのホーム画面アプリだけは、固定入力欄を使わずチャットのFlex末尾へ戻す。
-    if (isIOS && isStandalone) {
-      portal.classList.add('studyai-ios-standalone')
-
-      const updateStandaloneViewport = (pinMessagesToBottom = false) => {
-        if (animationFrame) window.cancelAnimationFrame(animationFrame)
-
-        animationFrame = window.requestAnimationFrame(() => {
-          animationFrame = 0
-
-          const activeElement = document.activeElement
-          const isChatTextInputFocused = Boolean(
-            activeElement?.matches?.('.chat-input-area input:not([type="file"])')
-          )
-
-          // iOSではキーボードを閉じてもVisualViewportの値が残る場合がある。
-          // 入力フォーカス中だけVisualViewportを使い、フォーカス解除後は
-          // レイアウトビューポートへ明示的に戻す。
-          const top = isChatTextInputFocused
-            ? Math.max(0, visualViewport?.offsetTop || 0)
-            : 0
-          const height = isChatTextInputFocused
-            ? (visualViewport?.height || window.innerHeight)
-            : (window.innerHeight || document.documentElement.clientHeight)
-
-          if (!Number.isFinite(height) || height <= 0) return
-
-          portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
-          portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
-          portal.style.setProperty(
-            '--studyai-chat-bottom-reserve',
-            isChatTextInputFocused ? '0px' : 'calc(76px + env(safe-area-inset-bottom, 0px))'
-          )
-
-          if (pinMessagesToBottom) {
-            const messages = chatMessagesRef.current
-            if (messages) messages.scrollTop = messages.scrollHeight
-          }
-        })
-      }
-
-      const handleFocusIn = (event) => {
-        if (event.target?.matches?.('.chat-input-area input:not([type="file"])')) {
-          updateStandaloneViewport(true)
-        }
-      }
-      const handleFocusOut = (event) => {
-        if (event.target?.matches?.('.chat-input-area input:not([type="file"])')) {
-          updateStandaloneViewport(true)
-        }
-      }
-      const handleViewportResize = () => updateStandaloneViewport(true)
-      const handleViewportScroll = () => updateStandaloneViewport(false)
-
-      chatPage.addEventListener('focusin', handleFocusIn)
-      chatPage.addEventListener('focusout', handleFocusOut)
-      visualViewport?.addEventListener('resize', handleViewportResize)
-      visualViewport?.addEventListener('scroll', handleViewportScroll)
-      window.addEventListener('resize', handleViewportResize)
-      window.addEventListener('orientationchange', handleViewportResize)
-
-      updateStandaloneViewport(true)
-
-      return () => {
-        if (animationFrame) window.cancelAnimationFrame(animationFrame)
-
-        chatPage.removeEventListener('focusin', handleFocusIn)
-        chatPage.removeEventListener('focusout', handleFocusOut)
-        visualViewport?.removeEventListener('resize', handleViewportResize)
-        visualViewport?.removeEventListener('scroll', handleViewportScroll)
-        window.removeEventListener('resize', handleViewportResize)
-        window.removeEventListener('orientationchange', handleViewportResize)
-
-        portal.classList.remove('studyai-ios-standalone')
-        portal.style.removeProperty('--studyai-chat-viewport-top')
-        portal.style.removeProperty('--studyai-chat-viewport-height')
-        portal.style.removeProperty('--studyai-chat-bottom-reserve')
-      }
-    }
-
-    // Safariなど通常Web版は従来の挙動を維持する。
-    const updateWebViewport = (pinMessagesToBottom = false) => {
+    const updateVisibleViewport = (pinMessagesToBottom = false) => {
       if (animationFrame) window.cancelAnimationFrame(animationFrame)
 
       animationFrame = window.requestAnimationFrame(() => {
         animationFrame = 0
-
         const viewport = window.visualViewport
         const top = viewport ? Math.max(0, viewport.offsetTop || 0) : 0
         const height = viewport?.height || window.innerHeight
@@ -19914,7 +19824,6 @@ function ChatAI({
 
         const layoutHeight = window.innerHeight || document.documentElement.clientHeight
         const bottomGap = Math.max(0, layoutHeight - (top + height))
-
         portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
         portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
         portal.style.setProperty('--studyai-chat-viewport-bottom-gap', `${bottomGap}px`)
@@ -19926,23 +19835,21 @@ function ChatAI({
       })
     }
 
-    const handleWebResize = () => updateWebViewport(true)
-    const handleWebScroll = () => updateWebViewport(false)
+    const handleViewportResize = () => updateVisibleViewport(true)
+    const handleViewportScroll = () => updateVisibleViewport(false)
+    updateVisibleViewport(true)
 
-    updateWebViewport(true)
-    visualViewport?.addEventListener('resize', handleWebResize)
-    visualViewport?.addEventListener('scroll', handleWebScroll)
-    window.addEventListener('resize', handleWebResize)
-    window.addEventListener('orientationchange', handleWebResize)
+    visualViewport?.addEventListener('resize', handleViewportResize)
+    visualViewport?.addEventListener('scroll', handleViewportScroll)
+    window.addEventListener('resize', handleViewportResize)
+    window.addEventListener('orientationchange', handleViewportResize)
 
     return () => {
       if (animationFrame) window.cancelAnimationFrame(animationFrame)
-
-      visualViewport?.removeEventListener('resize', handleWebResize)
-      visualViewport?.removeEventListener('scroll', handleWebScroll)
-      window.removeEventListener('resize', handleWebResize)
-      window.removeEventListener('orientationchange', handleWebResize)
-
+      visualViewport?.removeEventListener('resize', handleViewportResize)
+      visualViewport?.removeEventListener('scroll', handleViewportScroll)
+      window.removeEventListener('resize', handleViewportResize)
+      window.removeEventListener('orientationchange', handleViewportResize)
       portal.style.removeProperty('--studyai-chat-viewport-top')
       portal.style.removeProperty('--studyai-chat-viewport-height')
       portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
