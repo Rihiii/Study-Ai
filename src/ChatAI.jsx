@@ -4914,11 +4914,13 @@ function ChatAI({
     // キーボードが開く前の高さを基準として保持する。
     // iOSではwindow.innerHeightもキーボードに合わせて変化する場合があるため、
     // 開いている最中に基準値を更新しない。
-    let baselineViewportHeight = Math.max(
-      visualViewport?.height || 0,
-      window.innerHeight || 0,
-      document.documentElement.clientHeight || 0
-    )
+    // iOSではinnerHeight/clientHeightがVisualViewportより大きく残る場合がある。
+    // 最大値を基準にすると、AI画面を開いた瞬間からキーボード表示中と誤判定するため、
+    // 実際にユーザーへ見えているVisualViewportの高さを基準にする。
+    let baselineViewportHeight =
+      visualViewport?.height ||
+      window.innerHeight ||
+      document.documentElement.clientHeight
     let animationFrame = 0
     let previousKeyboardVisible = false
     let shouldPinMessages = false
@@ -4958,11 +4960,8 @@ function ChatAI({
           portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
 
           // キーボードが閉じている時だけ、回転や画面サイズ変更後の基準高さを更新。
-          baselineViewportHeight = Math.max(
-            height,
-            window.innerHeight || 0,
-            document.documentElement.clientHeight || 0
-          )
+          // キーボードが閉じている間は、実表示領域の高さで基準を更新する。
+          baselineViewportHeight = height
         }
 
         if (shouldPinMessages || previousKeyboardVisible !== keyboardVisible) {
