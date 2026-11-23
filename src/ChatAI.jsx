@@ -5062,12 +5062,9 @@ function ChatAI({
       frameId = window.requestAnimationFrame(() => {
         const layoutHeight = window.innerHeight
         const visualHeight = viewport?.height ?? layoutHeight
-        const activeElement = document.activeElement
-        const inputHasFocus = Boolean(
-          activeElement?.closest?.('.chat-input-area')
-        )
-        const keyboardIsOpen =
-          inputHasFocus && layoutHeight - visualHeight > 80
+        // VisualViewportがlayout viewportより十分に縮んだ状態を
+        // キーボード表示中と判定する。blurイベントの順番には依存させない。
+        const keyboardIsOpen = layoutHeight - visualHeight > 80
 
         const visibleHeight = keyboardIsOpen ? visualHeight : layoutHeight
         const visibleTop = keyboardIsOpen ? (viewport?.offsetTop ?? 0) : 0
