@@ -7613,15 +7613,3 @@ body:has(.app.ai-page) #root {
   margin-top: auto !important;
   margin-bottom: 0 !important;
 }
-
-
-/* 2026-11-23: iOSキーボードの表示・非表示アニメーション完了後に
-   Visual Viewportの高さと上端へAI画面全体を合わせ、画面下端を再同期する。 */
-html body #root .app.ai-page {
-  height: calc(var(--studyai-visual-viewport-height, 100dvh) - 70px - env(safe-area-inset-bottom, 0px)) !important;
-  min-height: 0 !important;
-  max-height: calc(var(--studyai-visual-viewport-height, 100dvh) - 70px - env(safe-area-inset-bottom, 0px)) !important;
-  transform: translate3d(0, var(--studyai-visual-viewport-offset, 0px), 0) !important;
-  transform-origin: top center !important;
-  overflow: hidden !important;
-}
