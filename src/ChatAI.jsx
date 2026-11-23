@@ -1084,6 +1084,43 @@ function ChatAI({
   const bottomRef = useRef(null)
   const chatMessagesRef = useRef(null)
 
+  // iOSでキーボードが開いたとき、入力欄だけでなくショートカットと
+  // 会話領域も一緒に縮める。offsetTop/transformは使わず、高さだけを調整する。
+  useEffect(() => {
+    const app = document.querySelector('.app.ai-page')
+    const viewport = window.visualViewport
+    if (!app || !viewport) return
+
+    const syncKeyboardViewport = () => {
+      const layoutHeight = Math.max(
+        window.innerHeight || 0,
+        document.documentElement?.clientHeight || 0
+      )
+      const visibleHeight = viewport.height || layoutHeight
+      const keyboardHeight = layoutHeight - visibleHeight
+
+      // ブラウザのアドレスバー変化などをキーボードと誤認しない。
+      if (keyboardHeight > 120) {
+        // 10px分だけ余裕を残し、ショートカットが上がりすぎるのを防ぐ。
+        const adjustedHeight = Math.min(layoutHeight, visibleHeight + 10)
+        app.style.setProperty('--studyai-chat-viewport-height', `${adjustedHeight}px`)
+      } else {
+        app.style.removeProperty('--studyai-chat-viewport-height')
+      }
+    }
+
+    syncKeyboardViewport()
+    viewport.addEventListener('resize', syncKeyboardViewport)
+    window.addEventListener('resize', syncKeyboardViewport)
+
+    return () => {
+      viewport.removeEventListener('resize', syncKeyboardViewport)
+      window.removeEventListener('resize', syncKeyboardViewport)
+      app.style.removeProperty('--studyai-chat-viewport-height')
+    }
+  }, [])
+
+
   // ショートカットはスクロールでは切り替えず、専用の矢印ボタンでのみ操作する。
   const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
 
