@@ -1682,69 +1682,6 @@ function App() {
     String(session?.user?.email || '').trim().toLowerCase() ===
     HOST_ACCOUNT_EMAIL.toLowerCase()
 
-  // iPhone / PWAのAIチャットだけ、実際に見えているVisual Viewportへ同期する。
-  // CSS側の --studyai-chat-viewport-* はこの処理からのみ更新し、
-  // キーボード開閉時に100dvhやlayout viewportとの競合を起こさない。
-  useEffect(() => {
-    const root = document.documentElement
-
-    if (page !== 'ai') {
-      root.style.removeProperty('--studyai-chat-viewport-top')
-      root.style.removeProperty('--studyai-chat-viewport-height')
-      root.style.removeProperty('--studyai-chat-dock-space')
-      return undefined
-    }
-
-    const viewport = window.visualViewport
-
-    const syncChatViewport = () => {
-      const viewportHeight = Math.max(
-        1,
-        Math.round(viewport?.height || window.innerHeight || document.documentElement.clientHeight)
-      )
-      const viewportTop = Math.max(
-        0,
-        Math.round(viewport?.offsetTop || 0)
-      )
-      const keyboardIsOpen = Boolean(
-        viewport &&
-        window.innerHeight - viewport.height > 120
-      )
-
-      root.style.setProperty(
-        '--studyai-chat-viewport-top',
-        `${viewportTop}px`
-      )
-      root.style.setProperty(
-        '--studyai-chat-viewport-height',
-        `${viewportHeight}px`
-      )
-      root.style.setProperty(
-        '--studyai-chat-dock-space',
-        keyboardIsOpen
-          ? '0px'
-          : 'calc(66px + env(safe-area-inset-bottom, 0px))'
-      )
-    }
-
-    syncChatViewport()
-
-    viewport?.addEventListener('resize', syncChatViewport)
-    viewport?.addEventListener('scroll', syncChatViewport)
-    window.addEventListener('resize', syncChatViewport)
-    window.addEventListener('orientationchange', syncChatViewport)
-
-    return () => {
-      viewport?.removeEventListener('resize', syncChatViewport)
-      viewport?.removeEventListener('scroll', syncChatViewport)
-      window.removeEventListener('resize', syncChatViewport)
-      window.removeEventListener('orientationchange', syncChatViewport)
-      root.style.removeProperty('--studyai-chat-viewport-top')
-      root.style.removeProperty('--studyai-chat-viewport-height')
-      root.style.removeProperty('--studyai-chat-dock-space')
-    }
-  }, [page])
-
   const [aiReports, setAiReports] = useState([])
   const [loadingAiReports, setLoadingAiReports] = useState(false)
   const [aiReportsError, setAiReportsError] = useState('')
