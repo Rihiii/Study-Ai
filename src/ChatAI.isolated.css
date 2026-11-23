@@ -251,7 +251,7 @@ html body #root .app.ai-page .chat-page.chat-layout-isolated .chat-history-list 
 
 /* The navigation is rendered in a body portal, but shares the exact same
    VisualViewport coordinates as the ChatAI shell. */
-html body #root .bottom-nav.ai-dark-nav {
+html body .bottom-nav.ai-dark-nav {
   position: fixed !important;
   top: calc(
     var(--studyai-chat-viewport-top, 0px) +
@@ -276,7 +276,7 @@ html body #root .bottom-nav.ai-dark-nav {
   z-index: 10001 !important;
 }
 
-html body #root .bottom-nav.ai-dark-nav.ai-nav-auto-hidden {
+html body .bottom-nav.ai-dark-nav.ai-nav-auto-hidden {
   transform: translate3d(-50%, calc(100% + 24px), 0) !important;
   -webkit-transform: translate3d(-50%, calc(100% + 24px), 0) !important;
   opacity: 0 !important;
@@ -304,7 +304,7 @@ html body #root .bottom-nav.ai-dark-nav.ai-nav-auto-hidden {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html body #root .bottom-nav.ai-dark-nav {
+  html body .bottom-nav.ai-dark-nav {
     transition-duration: 0.01ms !important;
   }
 }
