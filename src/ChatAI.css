@@ -2487,6 +2487,8 @@ body.study-dark-mode .ai-question-personalized-reason p {
   scroll-behavior: auto !important;
   overflow-anchor: none !important;
   overscroll-behavior-y: contain !important;
-  -webkit-overflow-scrolling: touch !important;
+  /* iOSの慣性スクロールレイヤーがJSの最下部固定を巻き戻す競合を防ぐ。 */
+  -webkit-overflow-scrolling: auto !important;
+  scroll-snap-type: none !important;
   scroll-padding-bottom: 16px !important;
 }
