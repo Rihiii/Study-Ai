@@ -7376,3 +7376,26 @@ body {
 .app:not(.ai-page) {
   padding-top: env(safe-area-inset-top);
 }
+
+
+/* AIチャットをReact Portalでbody直下に配置し、他画面の.app/page-transitionから完全に分離する。 */
+.app.chat-ai-portal,
+.app.host-mode.chat-ai-portal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1000 !important;
+  display: block !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #030405 !important;
+  transform: none !important;
+  animation: none !important;
+  isolation: isolate !important;
+}
