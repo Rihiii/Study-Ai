@@ -7571,3 +7571,24 @@ body:has(.app.ai-page) #root {
 .app.ai-page {
   overscroll-behavior: none !important;
 }
+
+
+/* 2026-11-23: iOSのキーボード開閉後に残るAIチャットの高さズレを修正。
+   ChatAI.jsx が visualViewport の実寸を更新し、画面全体とFlex領域を同期する。 */
+.app.ai-page {
+  height: var(--study-chat-viewport-height, 100dvh) !important;
+  max-height: var(--study-chat-viewport-height, 100dvh) !important;
+  min-height: 0 !important;
+}
+.app.ai-page > .page-transition {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
+.app.ai-page .chat-page {
+  position: relative !important;
+  inset: auto !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
