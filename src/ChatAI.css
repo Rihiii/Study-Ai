@@ -2273,19 +2273,26 @@ body.study-dark-mode .ai-question-personalized-reason p {
   box-sizing: border-box !important;
 }
 
-/* iOS PWA: restore the composer’s dedicated viewport-bottom anchor.
-   The chat page itself is sized to VisualViewport by ChatAI.jsx; keeping the
-   composer fixed prevents flex reflow from lifting it when messages are added. */
+/* iOS PWA: keep the composer in the chat page's single flex layout.
+   App.css sizes the Portal to VisualViewport and makes .chat-page a flex column.
+   A fixed composer escapes that layout and competes with the page's bottom dock
+   and safe-area padding, which causes the composer to jump on iPhone. */
 html body .app.ai-page.chat-ai-portal .chat-input-area {
-  position: fixed !important;
+  position: relative !important;
+  inset: auto !important;
   top: auto !important;
-  right: 0 !important;
-  bottom: var(--studyai-chat-viewport-bottom-gap, 0px) !important;
-  left: 0 !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  flex: 0 0 auto !important;
   width: 100% !important;
   max-width: none !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
   margin: 0 !important;
   transform: none !important;
-  z-index: 10000 !important;
+  z-index: auto !important;
+  box-sizing: border-box !important;
 }
 
