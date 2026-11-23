@@ -7512,3 +7512,62 @@ html.study-dark-mode.host-account-body #root > .app.host-mode {
   background: #08070d !important;
   background-color: #08070d !important;
 }
+
+/* 2026-11-23: AIチャットで入力欄（iOSキーボード）を閉じた際の
+   メッセージ領域の上方向へのズレを防止。
+   fixed配置をやめ、入力欄をチャット画面のFlexフロー内に固定する。 */
+.app.ai-page .chat-page {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.app.ai-page .chat-page .chat-messages {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overflow-anchor: none !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+.app.ai-page .chat-page .chat-input-area {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 4 !important;
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-self: stretch !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+}
+
+.app.ai-page .chat-page .chat-image-preview {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+}
+
+.app.ai-page .chat-page .chat-quick-section {
+  position: relative !important;
+  flex: 0 0 auto !important;
+}
+
+/* iOS Safariでキーボードを開閉してもページ自体をスクロールさせず、
+   会話履歴のスクロールだけを許可する。 */
+html:has(.app.ai-page),
+body:has(.app.ai-page),
+body:has(.app.ai-page) #root {
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.app.ai-page {
+  overscroll-behavior: none !important;
+}
