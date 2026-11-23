@@ -1279,9 +1279,12 @@ feedbackフィールドは必ず作成してください。正解の場合、fee
       }
 
       let gradingResult: any = null
+      let activeGradingProvider = preferredGradingProvider
       let trackedGradingProvider = preferredGradingProvider
+      let gradingFallbackUsed = false
       let lastFailure = "unknown"
-      // 解説を含むJSONが途中で切れないよう、十分な出力枠を確保して最大2回試す。
+      // Cloudflareを選択して失敗した場合は、次の試行で必ずGeminiへ切り替える。
+      // Gemini側は内部のモデル切替も利用し、読み取り・出力失敗を吸収する。
       for (let attempt = 1; attempt <= 2; attempt++) {
         const controller = new AbortController()
         const timeout = setTimeout(() => controller.abort(), 25000)
@@ -1295,27 +1298,41 @@ feedbackフィールドは必ず作成してください。正解の場合、fee
             prompt: gradingPrompt,
             generationConfig: { temperature: 0, maxOutputTokens: 650, responseMimeType: "application/json" },
             timeoutMs: 25000,
-            forceCloudflare: requestedGradingProvider === "cloudflare",
-            forceGemini: requestedGradingProvider === "gemini",
-            preferCloudflare: !requestedGradingProvider && preferredGradingProvider === "cloudflare",
+            forceCloudflare: activeGradingProvider === "cloudflare",
+            forceGemini: activeGradingProvider === "gemini",
+            preferCloudflare: false,
           });
           if (trackedCall.blocked) {
             const managerUnavailable = trackedCall.quota?.reason === "usage_manager_unavailable";
+            // 利用量管理そのものの障害は安全のため停止する。Cloudflare側の通常エラーはGeminiへ切替。
+            if (!managerUnavailable && activeGradingProvider === "cloudflare" && attempt < 2) {
+              console.warn("Cloudflare grading quota blocked; switching to Gemini.");
+              activeGradingProvider = "gemini";
+              gradingFallbackUsed = true;
+              lastFailure = "cloudflare_quota_unavailable";
+              continue;
+            }
             return jsonResponse({
-              error: managerUnavailable ? "Gemini使用量管理に接続できないため、安全のためAI呼び出しを停止しました。" : "StudyAIのGemini利用上限に達しました。",
+              error: managerUnavailable ? "AI利用量管理に接続できないため、安全のため採点を停止しました。" : "利用可能なAIの利用上限に達しました。",
               code: managerUnavailable ? "STUDYAI_USAGE_MANAGER_UNAVAILABLE" : "STUDYAI_QUOTA_LIMIT",
               quota: trackedCall.quota,
             }, managerUnavailable ? 503 : 429);
           }
           gradingResponse = trackedCall.response;
-          trackedGradingProvider = trackedCall.provider || "gemini";
+          trackedGradingProvider = trackedCall.provider || activeGradingProvider;
         } catch (fetchError) {
           lastFailure = fetchError instanceof Error && fetchError.name === "AbortError"
             ? "provider_timeout"
             : "provider_network_error"
           console.error("AI explanation grading network failure:", lastFailure, String(fetchError).slice(0, 500))
+          if (activeGradingProvider === "cloudflare" && attempt < 2) {
+            console.warn("Cloudflare grading transport failed; switching to Gemini.", lastFailure);
+            activeGradingProvider = "gemini";
+            gradingFallbackUsed = true;
+            continue;
+          }
           if (attempt === 2) {
-            return jsonResponse({ error: "Gemini grading service could not be reached.", code: lastFailure, retryable: true }, 502)
+            return jsonResponse({ error: "AI grading providers could not be reached.", code: lastFailure, retryable: true }, 502)
           }
           await new Promise((resolve) => setTimeout(resolve, 700))
           continue
@@ -1337,8 +1354,16 @@ feedbackフィールドは必ず作成してください。正解の場合、fee
             providerCode,
             body: providerError.slice(0, 1200),
             attempt,
+            provider: activeGradingProvider,
             model: geminiModel,
           }))
+          if (activeGradingProvider === "cloudflare" && attempt < 2) {
+            console.warn("Cloudflare grading returned an HTTP error; switching to Gemini.", providerCode);
+            activeGradingProvider = "gemini";
+            gradingFallbackUsed = true;
+            lastFailure = `cloudflare_http_${gradingResponse.status}`;
+            continue;
+          }
           const retryable = gradingResponse.status === 429 || gradingResponse.status >= 500
           // Gemini/Groqの全経路を試し終えた構造化エラーは再試行せず、追加消費を防ぐ。
           if (retryable && !providerFailureCode && attempt < 2) {
@@ -1372,10 +1397,17 @@ feedbackフィールドは必ず作成してください。正解の場合、fee
         }
         console.warn("AI explanation grading response invalid:", JSON.stringify({
           attempt,
+          provider: activeGradingProvider,
           finishReason: candidate?.finishReason || null,
           failure: lastFailure,
           textLength: gradingText?.length || 0,
         }))
+        if (activeGradingProvider === "cloudflare" && attempt < 2) {
+          console.warn("Cloudflare grading output was unreadable; switching to Gemini.", lastFailure);
+          activeGradingProvider = "gemini";
+          gradingFallbackUsed = true;
+          continue;
+        }
         if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 500))
       }
       if (!gradingResult || typeof gradingResult?.is_correct !== "boolean") {
@@ -1411,6 +1443,7 @@ feedbackフィールドは必ず作成してください。正解の場合、fee
         isCorrect,
         reviewedBy: trackedGradingProvider,
         preferredProvider: preferredGradingProvider,
+        fallbackUsed: gradingFallbackUsed,
         reason,
         understoodPoints: typeof gradingResult.understood_points === "string" ? gradingResult.understood_points.trim().slice(0, 1000) : "",
         feedback,
