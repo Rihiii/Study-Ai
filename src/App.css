@@ -7410,3 +7410,18 @@ html body #root .app.ai-page > .page-transition {
   animation: none !important;
   box-sizing: border-box !important;
 }
+
+
+
+/* v9: make the AI shell a true viewport-sized, non-transformed host.
+   Fixed composer/shortcut docks are now anchored to the device viewport,
+   not to a transformed app wrapper or a grid row. */
+html body #root .app.ai-page {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  max-width: 480px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  transform: none !important;
+}
