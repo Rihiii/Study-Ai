@@ -3060,6 +3060,26 @@ function ChatAI({
     handleSend(null, message)
   }
 
+  // 送信完了後、AIチャット画面を維持したまま外側のWebページ位置と
+  // キーボード用の一時レイアウトを通常状態へ戻す。
+  const resetChatPageViewport = () => {
+    const page = chatPageRef.current
+    const app = page?.closest('.app.ai-page')
+    if (app) {
+      app.classList.remove('chat-keyboard-open')
+      app.style.removeProperty('--studyai-chat-visual-top')
+      app.style.removeProperty('--studyai-chat-visual-height')
+    }
+    window.scrollTo(0, 0)
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
+    window.requestAnimationFrame(() => {
+      window.scrollTo(0, 0)
+      document.documentElement.scrollTop = 0
+      document.body.scrollTop = 0
+    })
+  }
+
   // ===================================
   // 30. メッセージ送信
   // ===================================
@@ -3088,6 +3108,10 @@ function ChatAI({
       alert('ログイン情報を確認できませんでした。')
       return
     }
+
+    // 送信時はキーボードを閉じ、AIチャット画面のままページ全体のスクロール位置を先頭へ戻す。
+    const focusedChatInput = document.activeElement?.closest?.('.chat-input-area input:not([type="file"]), .chat-input-area textarea, .chat-input-area [contenteditable="true"]')
+    if (focusedChatInput) focusedChatInput.blur()
 
     // 新しい送信操作を合図に、最下部固定サイクルを開始・更新する。
     setBottomPinCycle((cycle) => cycle + 1)
@@ -3155,6 +3179,7 @@ function ChatAI({
         setIsSending(false)
         setThinkingStatus('')
         setThinkingFile('')
+        resetChatPageViewport()
       }
 
       return
@@ -5051,11 +5076,12 @@ function ChatAI({
       setIsSending(false)
       setThinkingStatus('')
       setThinkingFile('')
+      resetChatPageViewport()
     }
   }
 
   // ===================================
-  // iPhoneキーボード表示中は、入力前の座標 + 一度だけ測定した固定補正量を使う
+  // iPhoneキーボード表示中のチャット画面レイアウト
   // ===================================
 
   useEffect(() => {
@@ -5064,238 +5090,94 @@ function ChatAI({
     if (!page || !app) return undefined
 
     const viewport = window.visualViewport
-    let blurTimer = null
-    let alignmentInterval = null
-    let calibrationTimer = null
-    let closeCheckFrame = null
-    let closeCheckStartedAt = 0
-    let stableViewportFrames = 0
-    let previousViewportHeight = null
-    let closedViewportHeight = viewport?.height || window.innerHeight
-    let closedViewportTop = viewport?.offsetTop || 0
+    let closeFrame = 0
+    let closeStartedAt = 0
+    let stableFrames = 0
+    let previousHeight = null
 
     const isChatInputFocused = () =>
       Boolean(document.activeElement?.closest?.('.chat-input-area'))
 
-    const getVisibleMetrics = () => {
+    const clearKeyboardLayout = () => {
+      app.classList.remove('chat-keyboard-open')
+      app.style.removeProperty('--studyai-chat-visual-top')
+      app.style.removeProperty('--studyai-chat-visual-height')
+    }
+
+    // キーボード表示中は、アプリ全体をvisual viewportの矩形に合わせる。
+    // bottom差分や入力欄の座標補正を重ねず、ヘッダー・会話欄・入力欄を
+    // ひとつの固定された縦Flexレイアウトとして扱う。
+    const syncKeyboardViewport = () => {
+      if (!isChatInputFocused()) return
       const visibleTop = viewport?.offsetTop || 0
       const visibleHeight = viewport?.height || window.innerHeight
-      return {
-        visibleTop,
-        visibleHeight,
-        visibleBottom: visibleTop + visibleHeight,
-        baseBottomGap: Math.max(0, window.innerHeight - (visibleTop + visibleHeight)),
-      }
-    }
-
-    // キーボードが動き始める前に、入力欄の元の位置を保存する。
-    const captureComposerBaseline = (event) => {
-      const inputElement = event.target?.closest?.(
-        '.chat-input-area input:not([type="file"]), .chat-input-area textarea, .chat-input-area [contenteditable="true"]'
-      )
-      if (!inputElement) return
-
-      // キーボードが開く前のvisual viewportを保存する。
-      // 閉じるときは固定時間ではなく、この高さへ戻ったことを待ってから補正を解除する。
-      closedViewportHeight = viewport?.height || window.innerHeight
-      closedViewportTop = viewport?.offsetTop || 0
-      const rect = inputElement.getBoundingClientRect()
-      const { visibleBottom } = getVisibleMetrics()
-      if (rect.width <= 0 || rect.height <= 0) return
-
-      composerPositionBaselineRef.current = {
-        bottomGap: visibleBottom - rect.bottom,
-      }
-      // 新しい入力サイクルでは補正値を取り直す。前回値は引き継がない。
-      keyboardCorrectionRef.current = null
-      if (calibrationTimer) {
-        window.clearTimeout(calibrationTimer)
-        calibrationTimer = null
-      }
-    }
-
-    const clearKeyboardLayout = () => {
-      if (alignmentInterval) {
-        window.clearInterval(alignmentInterval)
-        alignmentInterval = null
-      }
-      if (calibrationTimer) {
-        window.clearTimeout(calibrationTimer)
-        calibrationTimer = null
-      }
-      if (closeCheckFrame) {
-        window.cancelAnimationFrame(closeCheckFrame)
-        closeCheckFrame = null
-      }
-      app.classList.remove('chat-keyboard-open')
-      app.style.removeProperty('--studyai-chat-visual-height')
-      app.style.removeProperty('--studyai-chat-visual-bottom-gap')
-    }
-
-    const syncKeyboardHeight = () => {
-      if (!isChatInputFocused()) return
-
-      const { visibleHeight, baseBottomGap } = getVisibleMetrics()
-      app.style.setProperty(
-        '--studyai-chat-visual-height',
-        `${Math.max(1, Math.round(visibleHeight))}px`
-      )
+      app.style.setProperty('--studyai-chat-visual-top', `${Math.max(0, Math.round(visibleTop))}px`)
+      app.style.setProperty('--studyai-chat-visual-height', `${Math.max(1, Math.round(visibleHeight))}px`)
       app.classList.add('chat-keyboard-open')
-
-      // 補正値がまだ測定されていない間は、まず可視領域の基本位置だけを適用する。
-      // 測定後は同じ固定値を使い、80msごとに差分を再計算しない。
-      const fixedCorrection = keyboardCorrectionRef.current
-      const finalBottomGap = baseBottomGap + (Number.isFinite(fixedCorrection) ? fixedCorrection : 0)
-      app.style.setProperty(
-        '--studyai-chat-visual-bottom-gap',
-        `${Math.round(finalBottomGap)}px`
-      )
-    }
-
-    // visualViewportの変化が落ち着いてから一度だけズレ量を測る。
-    // 測定後は固定値として保持し、入力欄やナビの位置を追いかけて再補正しない。
-    const scheduleCalibration = () => {
-      if (!composerPositionBaselineRef.current || keyboardCorrectionRef.current !== null) return
-      if (calibrationTimer) window.clearTimeout(calibrationTimer)
-
-      calibrationTimer = window.setTimeout(() => {
-        calibrationTimer = null
-        if (!isChatInputFocused()) return
-
-        const baseline = composerPositionBaselineRef.current
-        const inputElement = app.querySelector(
-          '.chat-input-area input:not([type="file"]), .chat-input-area textarea, .chat-input-area [contenteditable="true"]'
-        )
-        if (!baseline || !inputElement) return
-
-        const { visibleHeight, visibleBottom, baseBottomGap } = getVisibleMetrics()
-        app.style.setProperty(
-          '--studyai-chat-visual-height',
-          `${Math.max(1, Math.round(visibleHeight))}px`
-        )
-        app.style.setProperty(
-          '--studyai-chat-visual-bottom-gap',
-          `${Math.round(baseBottomGap)}px`
-        )
-        app.classList.add('chat-keyboard-open')
-
-        // getBoundingClientRectで基本レイアウトを確定させてから、ズレを一度だけ測定する。
-        const actualBottom = inputElement.getBoundingClientRect().bottom
-        const targetBottom = visibleBottom - baseline.bottomGap
-        const measuredOffset = actualBottom - targetBottom
-
-        if (Number.isFinite(measuredOffset)) {
-          keyboardCorrectionRef.current = Math.round(measuredOffset)
-          app.style.setProperty(
-            '--studyai-chat-visual-bottom-gap',
-            `${Math.round(baseBottomGap + keyboardCorrectionRef.current)}px`
-          )
-        }
-      }, 240)
-    }
-
-    const handleViewportChange = () => {
-      syncKeyboardHeight()
-      scheduleCalibration()
-    }
-
-    const startAlignment = () => {
-      if (alignmentInterval) window.clearInterval(alignmentInterval)
-      syncKeyboardHeight()
-      scheduleCalibration()
-      // 画面高さの追従だけを継続し、座標差分の測定は一度だけにする。
-      alignmentInterval = window.setInterval(syncKeyboardHeight, 80)
     }
 
     const handleFocusIn = (event) => {
       if (!event.target?.closest?.('.chat-input-area')) return
-      if (blurTimer) window.clearTimeout(blurTimer)
-      if (!composerPositionBaselineRef.current) {
-        closedViewportHeight = viewport?.height || window.innerHeight
-        closedViewportTop = viewport?.offsetTop || 0
-        const inputElement = event.target?.closest?.(
-          '.chat-input-area input:not([type="file"]), .chat-input-area textarea, .chat-input-area [contenteditable="true"]'
-        )
-        if (inputElement) {
-          const rect = inputElement.getBoundingClientRect()
-          const { visibleBottom } = getVisibleMetrics()
-          composerPositionBaselineRef.current = { bottomGap: visibleBottom - rect.bottom }
-        }
+      if (closeFrame) {
+        window.cancelAnimationFrame(closeFrame)
+        closeFrame = 0
       }
-      if (closeCheckFrame) {
-        window.cancelAnimationFrame(closeCheckFrame)
-        closeCheckFrame = null
-      }
-      startAlignment()
+      syncKeyboardViewport()
+    }
+
+    const handleViewportChange = () => {
+      if (isChatInputFocused()) syncKeyboardViewport()
     }
 
     const handleFocusOut = (event) => {
       if (!event.target?.closest?.('.chat-input-area')) return
-      if (blurTimer) window.clearTimeout(blurTimer)
-      if (closeCheckFrame) window.cancelAnimationFrame(closeCheckFrame)
+      if (closeFrame) window.cancelAnimationFrame(closeFrame)
+      closeStartedAt = Date.now()
+      stableFrames = 0
+      previousHeight = null
 
-      // iOSはキーボードを閉じた後もしばらくvisualViewportの高さ・offsetTopを
-      // アニメーションさせる。280msで先にCSSを解除すると、スクロールした時だけ
-      // 正しいレイアウトへ戻る状態になりやすいため、閉じた高さへ戻るまで待つ。
-      closeCheckStartedAt = Date.now()
-      stableViewportFrames = 0
-      previousViewportHeight = null
-
+      // キーボードの閉じるアニメーションが終わるまでは固定レイアウトを維持。
+      // viewportが通常サイズへ戻り、連続フレームで安定したら解除する。
       const waitForViewportRestore = () => {
-        closeCheckFrame = null
+        closeFrame = 0
         if (isChatInputFocused()) {
-          startAlignment()
+          syncKeyboardViewport()
           return
         }
 
         const currentHeight = viewport?.height || window.innerHeight
         const currentTop = viewport?.offsetTop || 0
-        const heightRestored = currentHeight >= closedViewportHeight - 48
-        const topRestored = Math.abs(currentTop - closedViewportTop) <= 24
-        const heightStable = previousViewportHeight !== null &&
-          Math.abs(currentHeight - previousViewportHeight) < 1
+        const restored = currentHeight >= window.innerHeight - 32 && currentTop <= 16
+        const stable = previousHeight !== null && Math.abs(currentHeight - previousHeight) < 1
+        stableFrames = restored && stable ? stableFrames + 1 : 0
+        previousHeight = currentHeight
 
-        stableViewportFrames = heightRestored && topRestored && heightStable
-          ? stableViewportFrames + 1
-          : 0
-        previousViewportHeight = currentHeight
-
-        const timedOut = Date.now() - closeCheckStartedAt >= 1800
-        if ((heightRestored && topRestored && stableViewportFrames >= 3) || timedOut) {
-          composerPositionBaselineRef.current = null
-          keyboardCorrectionRef.current = null
+        if ((restored && stableFrames >= 2) || Date.now() - closeStartedAt >= 1200) {
           clearKeyboardLayout()
+          closeFrame = 0
           return
         }
-
-        closeCheckFrame = window.requestAnimationFrame(waitForViewportRestore)
+        closeFrame = window.requestAnimationFrame(waitForViewportRestore)
       }
 
-      closeCheckFrame = window.requestAnimationFrame(waitForViewportRestore)
+      closeFrame = window.requestAnimationFrame(waitForViewportRestore)
     }
 
-    document.addEventListener('pointerdown', captureComposerBaseline, true)
     document.addEventListener('focusin', handleFocusIn, true)
     document.addEventListener('focusout', handleFocusOut, true)
     viewport?.addEventListener('resize', handleViewportChange)
     viewport?.addEventListener('scroll', handleViewportChange)
     window.addEventListener('resize', handleViewportChange)
-    window.addEventListener('scroll', handleViewportChange, { passive: true })
 
-    if (isChatInputFocused()) startAlignment()
+    if (isChatInputFocused()) syncKeyboardViewport()
 
     return () => {
-      if (blurTimer) window.clearTimeout(blurTimer)
-      if (alignmentInterval) window.clearInterval(alignmentInterval)
-      if (calibrationTimer) window.clearTimeout(calibrationTimer)
-      if (closeCheckFrame) window.cancelAnimationFrame(closeCheckFrame)
-      document.removeEventListener('pointerdown', captureComposerBaseline, true)
+      if (closeFrame) window.cancelAnimationFrame(closeFrame)
       document.removeEventListener('focusin', handleFocusIn, true)
       document.removeEventListener('focusout', handleFocusOut, true)
       viewport?.removeEventListener('resize', handleViewportChange)
       viewport?.removeEventListener('scroll', handleViewportChange)
       window.removeEventListener('resize', handleViewportChange)
-      window.removeEventListener('scroll', handleViewportChange)
       clearKeyboardLayout()
     }
   }, [])
