@@ -1,5 +1,5 @@
 
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import './StudyMode.css'
 import { gradeExplanationAnswer } from './ai/explanationGrader'
@@ -10,6 +10,7 @@ const QUESTION_COUNTS = [5, 10, 20, 30, 50, 100]
 
 const EMPTY_ANSWER = {
   userAnswer: '',
+  userAnswerParts: [],
   selectedOptions: [],
   orderedItems: [],
   checked: false,
@@ -93,6 +94,13 @@ function getAnswerCorrectness(question, answer) {
   const type = question.type || 'written'
 
   if (type === 'written') {
+    if (Array.isArray(question.answerParts) && question.answerParts.length > 1) {
+      const parts = Array.isArray(answer.userAnswerParts) ? answer.userAnswerParts : []
+      return question.answerParts.every((expected, index) => {
+        const actual = parts[index] || ''
+        return actual.trim() !== '' && (isWrittenAnswerCorrect(actual, expected) || isCalculationAnswerCorrect(actual, expected))
+      })
+    }
     return (
       isWrittenAnswerCorrect(answer.userAnswer || '', question.answer) ||
       isCalculationAnswerCorrect(answer.userAnswer || '', question.answer)
@@ -280,6 +288,7 @@ function createPrioritizedQuestions(
     1: [],
     2: [],
     3: [],
+    4: [],
   }
 
   questions.forEach((question) => {
@@ -288,9 +297,8 @@ function createPrioritizedQuestions(
       questionProgress
     )
 
-    // 習得済みは手動チェックがない限り除外
-    if (priority === 4) return
-
+    // 習得済みの問題も候補から除外せず、最後の優先グループへ入れる。
+    // 苦手問題を先に出すだけで、指定した出題数は可能な限り満たす。
     groups[priority].push(question)
   })
 
@@ -319,12 +327,14 @@ function createPrioritizedQuestions(
   // 未挑戦問題と通常問題はランダム
   groups[2] = shuffle(groups[2])
   groups[3] = shuffle(groups[3])
+  groups[4] = shuffle(groups[4])
 
   const prioritized = [
     ...groups[0],
     ...groups[1],
     ...groups[2],
     ...groups[3],
+    ...groups[4],
   ]
 
   return prioritized.slice(0, count)
@@ -342,6 +352,7 @@ function StudyMode({
   onCurrentQuestionChange,
   onLastAnsweredQuestionChange,
   onIncompleteChange,
+  onAskAIHint,
 }) {
   const storageKey = `study-progress-${userId}${weakOnly ? '-weak' : ''}`
 
@@ -443,6 +454,9 @@ function StudyMode({
   )
 
   const [saving, setSaving] = useState(false)
+  const [activeAnswerPartIndex, setActiveAnswerPartIndex] = useState(0)
+  const activeAnswerInputRef = useRef(null)
+  const pendingAnswerCaretRef = useRef(null)
   const [manualReviewSaving, setManualReviewSaving] = useState(false)
 
   const [finished, setFinished] = useState(
@@ -462,6 +476,7 @@ function StudyMode({
     answersByQuestion[currentIndex] || EMPTY_ANSWER
 
   const userAnswer = currentAnswer.userAnswer
+  const userAnswerParts = Array.isArray(currentAnswer.userAnswerParts) ? currentAnswer.userAnswerParts : []
   const selectedOptions = currentAnswer.selectedOptions
   const checked = currentAnswer.checked
 
@@ -589,16 +604,12 @@ function StudyMode({
       questionProgress
     )
 
-    // 習得済みの問題は手動チェックがなければ除外
-    const notMastered =
-      weakOnly || priority !== 4
-
+    // 苦手度・手動チェックは出題順にのみ反映し、習得済みも候補に残す。
     return (
       categoryMatch &&
       chapterMatch &&
       formatMatch &&
-      difficultyMatch &&
-      notMastered
+      difficultyMatch
     )
   })
 
@@ -659,7 +670,7 @@ function StudyMode({
     ? gradeExplanationAnswer(currentQuestion, userAnswer)
     : null
 
-  // Geminiの採点結果があれば優先し、なければ従来のローカル判定を使う。
+  // AIの採点結果があれば優先し、なければ従来のローカル判定を使う。
   const displayedExplanationGrade =
     currentAnswer.geminiExplanationGrade || explanationGrade
 
@@ -668,6 +679,18 @@ function StudyMode({
     if (!currentQuestion) return false
 
     if (type === 'written') {
+      // 記述問題はAIの意味採点が完了していれば、その結果を画面の正誤表示にも必ず反映する。
+      // ローカル完全一致判定だけを使うと、AIが正解と認めた言い換えでも「もう少し！」と表示される。
+      if (typeof currentAnswer.geminiExplanationGrade?.isCorrect === 'boolean') {
+        return currentAnswer.geminiExplanationGrade.isCorrect
+      }
+
+      if (Array.isArray(currentQuestion.answerParts) && currentQuestion.answerParts.length > 1) {
+        return currentQuestion.answerParts.every((expected, index) => {
+          const actual = userAnswerParts[index] || ''
+          return actual.trim() !== '' && (isWrittenAnswerCorrect(actual, expected) || isCalculationAnswerCorrect(actual, expected))
+        })
+      }
       return (
         isWrittenAnswerCorrect(userAnswer, currentQuestion.answer) ||
         isCalculationAnswerCorrect(userAnswer, currentQuestion.answer)
@@ -797,8 +820,66 @@ function StudyMode({
     }))
   }
 
+  const handleAnswerPartChange = (partIndex, value) => {
+    setAnswersByQuestion((prev) => {
+      const current = prev[currentIndex] || EMPTY_ANSWER
+      const parts = Array.isArray(current.userAnswerParts) ? [...current.userAnswerParts] : []
+      parts[partIndex] = value
+      return { ...prev, [currentIndex]: { ...current, userAnswerParts: parts } }
+    })
+  }
+
+  const insertPhysicsSymbol = (symbol) => {
+    const isMultipart = Array.isArray(currentQuestion?.answerParts) && currentQuestion.answerParts.length > 1
+    const currentValue = isMultipart
+      ? (userAnswerParts[activeAnswerPartIndex] || '')
+      : (userAnswer || '')
+    const input = activeAnswerInputRef.current
+    const selectionStart = typeof input?.selectionStart === 'number'
+      ? input.selectionStart
+      : currentValue.length
+    const selectionEnd = typeof input?.selectionEnd === 'number'
+      ? input.selectionEnd
+      : selectionStart
+
+    const before = currentValue.slice(0, selectionStart)
+    const after = currentValue.slice(selectionEnd)
+    let insertedText = symbol
+    let nextCaret = selectionStart + symbol.length
+
+    // 分数キーは「□/□」という文字を追加せず、
+    // 入力済みの式を分子にして分母の位置へカーソルを移動する。
+    if (symbol === '□/□') {
+      insertedText = `(${before})/()`
+      nextCaret = insertedText.length - 1
+    }
+
+    // 分数ショートカットでは、入力済みの式全体を分子として包む。
+    // before を先に連結すると同じ式が二重に挿入されるため、専用の値を使う。
+    const nextValue = symbol === '□/□'
+      ? insertedText
+      : before + insertedText + after
+    pendingAnswerCaretRef.current = nextCaret
+
+    if (isMultipart) {
+      handleAnswerPartChange(activeAnswerPartIndex, nextValue)
+    } else {
+      handleAnswerChange(nextValue)
+    }
+  }
+
+  useLayoutEffect(() => {
+    const caret = pendingAnswerCaretRef.current
+    const input = activeAnswerInputRef.current
+    if (caret === null || !input) return
+
+    input.focus()
+    input.setSelectionRange(caret, caret)
+    pendingAnswerCaretRef.current = null
+  }, [userAnswer, userAnswerParts])
+
   // 答え合わせ
-  const handleCheck = async () => {
+  const handleCheck = async (forceBlank = false) => {
     if (checked || saving || !currentQuestion) return
 
     if (!userId) {
@@ -809,16 +890,21 @@ function StudyMode({
     setSaving(true)
 
     try {
-      let finalIsCorrect = isCorrect
-      let finalExplanationGrade =
-        currentAnswer.geminiExplanationGrade || explanationGrade
+      const checkedUserAnswer = forceBlank ? '' : userAnswer
+      const checkedUserAnswerParts = forceBlank ? [] : userAnswerParts
+      const checkedSelectedOptions = forceBlank ? [] : selectedOptions
+      const checkedOrderedItems = forceBlank ? [] : orderedItems
+      let finalIsCorrect = forceBlank ? false : isCorrect
+      let finalExplanationGrade = forceBlank
+        ? null
+        : (currentAnswer.geminiExplanationGrade || explanationGrade)
       let geminiDiagnostic = null
 
-      // 説明せよ問題は、キーワード判定だけでなく毎回Geminiにも採点させる。
-      // Geminiが利用できない場合は従来のローカル判定へフォールバックする。
+      // 説明問題は毎回、記述問題はローカル判定で不正解だった場合に限り、
+      // Gemini / Cloudflare AIで意味・本質を再評価する。完全一致しない正しい表現も認める。
       if (
-        type === 'explain' &&
-        !currentAnswer.geminiExplanationGrade
+        !forceBlank &&
+        (type === 'explain' || (type === 'written' && !isCorrect && (userAnswer.trim() || userAnswerParts.some((part) => String(part || '').trim()))))
       ) {
         geminiDiagnostic = {
           questionType: String(currentQuestion?.type ?? 'undefined'),
@@ -832,7 +918,7 @@ function StudyMode({
           invocationStartedAt: new Date().toISOString(),
         }
 
-        console.info('[StudyAI診断] StudyModeからGemini説明問題採点を開始')
+        console.info('[StudyAI診断] StudyModeから交互AI説明問題採点を開始')
 
         try {
           const { data: reviewResult, error: reviewError } =
@@ -840,12 +926,18 @@ function StudyMode({
               'studyai-gemini-assistant',
               {
                 body: {
-                  mode: 'explanation_grade',
+                  mode: type === 'written' ? 'written_grade' : 'explanation_grade',
                   question: String(currentQuestion.question || '').slice(0, 1800),
-                  referenceAnswer: String(currentQuestion.answer || '').slice(0, 1800),
+                  referenceAnswer: Array.isArray(currentQuestion.answerParts) && currentQuestion.answerParts.length > 1
+                    ? JSON.stringify(currentQuestion.answerParts)
+                    : String(currentQuestion.answer || '').slice(0, 1800),
                   explanation: String(currentQuestion.explanation || '').slice(0, 1800),
-                  requiredKeywords: explanationGrade?.missingKeywords || [],
-                  userAnswer: String(userAnswer || '').trim().slice(0, 3000),
+                  requiredKeywords: Array.isArray(currentQuestion.requiredKeywords)
+                    ? currentQuestion.requiredKeywords
+                    : (explanationGrade?.missingKeywords || []),
+                  userAnswer: Array.isArray(currentQuestion.answerParts) && currentQuestion.answerParts.length > 1
+                    ? JSON.stringify(userAnswerParts)
+                    : String(userAnswer || '').trim().slice(0, 3000),
                 },
               }
             )
@@ -869,6 +961,8 @@ function StudyMode({
               ...(explanationGrade || {}),
               isCorrect: reviewResult.isCorrect,
               aiReviewed: true,
+              reviewedBy: reviewResult.reviewedBy || 'unknown',
+              preferredProvider: reviewResult.preferredProvider || 'unknown',
               reason: reviewResult.reason || explanationGrade?.reason || '',
               missingKeywords: Array.isArray(reviewResult.missingKeywords)
                 ? reviewResult.missingKeywords
@@ -883,15 +977,16 @@ function StudyMode({
             geminiDiagnostic = {
               ...geminiDiagnostic,
               resultValid: true,
-              outcome: 'gemini_success',
+              outcome: 'ai_success',
+              provider: reviewResult.reviewedBy || 'unknown',
             }
 
-            console.info('[StudyAI診断] StudyModeのGemini採点に成功', {
+            console.info('[StudyAI診断] StudyModeのAI採点に成功', {
               isCorrect: reviewResult.isCorrect,
               confidence: reviewResult.confidence || null,
             })
           } else {
-            throw new Error('Geminiから有効な採点結果が返されませんでした。')
+            throw new Error('AIから有効な採点結果が返されませんでした。')
           }
         } catch (reviewError) {
           finalIsCorrect = explanationGrade?.isCorrect === true
@@ -903,13 +998,13 @@ function StudyMode({
 
           geminiDiagnostic = {
             ...geminiDiagnostic,
-            outcome: 'gemini_fallback',
+            outcome: 'ai_fallback',
             errorName: String(reviewError?.name || 'Error').slice(0, 80),
             errorMessage: String(reviewError?.message || reviewError || 'Unknown error').slice(0, 240),
             errorStatus: reviewError?.status || null,
           }
 
-          console.error('StudyModeのGemini採点に失敗。ローカル判定へ戻します:', {
+          console.error('StudyModeのAI採点に失敗。ローカル判定へ戻します:', {
             message: reviewError?.message || String(reviewError),
             status: reviewError?.status || null,
           })
@@ -917,14 +1012,14 @@ function StudyMode({
       }
 
       // 学習記録がまだ保存されていない場合のみ登録
-      if (!currentAnswer.recordSaved) {
+      if (forceBlank || !currentAnswer.recordSaved) {
         const { error } = await supabase
           .from('study_records')
           .insert({
             user_id: userId,
             question_id: currentQuestion.cloudId || null,
             is_correct: finalIsCorrect,
-            // 説明問題はGemini呼び出し診断も含めて回答時点の状態を保存する。
+            // 説明問題はAI呼び出し診断も含めて回答時点の状態を保存する。
             question_snapshot: type === 'explain'
               ? {
                   ...currentQuestion,
@@ -948,12 +1043,13 @@ function StudyMode({
         }
       }
 
-      // 学習記録とGemini採点結果を保存済み状態にする。
-      // 進捗保存に失敗して再試行しても、Gemini採点や記録登録を重複させない。
+      // 学習記録とAI採点結果を保存済み状態にする。
+      // 進捗保存に失敗して再試行しても、AI採点や記録登録を重複させない。
       setAnswersByQuestion((prev) => ({
         ...prev,
         [currentIndex]: {
           ...(prev[currentIndex] || EMPTY_ANSWER),
+          ...(forceBlank ? { userAnswer: '', userAnswerParts: [], selectedOptions: [], orderedItems: [] } : {}),
           recordSaved: true,
           geminiExplanationGrade: finalExplanationGrade,
         },
@@ -987,11 +1083,11 @@ function StudyMode({
           options: Array.isArray(currentQuestion.options) ? currentQuestion.options : [],
           answer: String(currentQuestion.answer || ''),
           explanation: String(currentQuestion.explanation || ''),
-          userAnswer: String(userAnswer || ''),
-          selectedAnswers: Array.isArray(selectedOptions)
-            ? selectedOptions.map((index) => currentQuestion.options?.[index] ?? String(index + 1))
+          userAnswer: checkedUserAnswer,
+          selectedAnswers: Array.isArray(checkedSelectedOptions)
+            ? checkedSelectedOptions.map((index) => currentQuestion.options?.[index] ?? String(index + 1))
             : [],
-          orderedAnswer: Array.isArray(orderedItems) ? orderedItems : [],
+          orderedAnswer: Array.isArray(checkedOrderedItems) ? checkedOrderedItems : [],
           isCorrect: finalIsCorrect === true,
           answeredAt: new Date().toISOString(),
         })
@@ -1002,6 +1098,7 @@ function StudyMode({
         ...prev,
         [currentIndex]: {
           ...(prev[currentIndex] || EMPTY_ANSWER),
+          ...(forceBlank ? { userAnswer: '', userAnswerParts: [], selectedOptions: [], orderedItems: [] } : {}),
           checked: true,
           recordSaved: true,
           geminiExplanationGrade: finalExplanationGrade,
@@ -1668,15 +1765,37 @@ function StudyMode({
         {type === 'written' || type === 'explain' ? (
           <div className="study-input-area">
             <p>{type === 'explain' ? '説明を文章で入力しよう' : 'あなたの答え'}</p>
-
-            <textarea
-              value={userAnswer}
-              onChange={(e) =>
-                handleAnswerChange(e.target.value)
-              }
-              placeholder="ここに答えを入力しよう！"
-              disabled={checked}
-            />
+            {type === 'written' && Array.isArray(currentQuestion.answerParts) && currentQuestion.answerParts.length > 1 ? (
+              <div className="study-multipart-answers">
+                {currentQuestion.answerParts.map((_, index) => (
+                  <label key={index} className="study-answer-part">
+                    <span>解答欄 {index + 1}</span>
+                    <input type="text" inputMode="text" autoCapitalize="off" spellCheck={false} value={userAnswerParts[index] || ''}
+                      ref={(element) => { if (index === activeAnswerPartIndex) activeAnswerInputRef.current = element }}
+                      onFocus={() => { setActiveAnswerPartIndex(index); activeAnswerInputRef.current = document.activeElement }}
+                      onChange={(e) => handleAnswerPartChange(index, e.target.value)}
+                      placeholder={`答え ${index + 1} を入力`} disabled={checked} />
+                    {checked && !currentAnswer.geminiExplanationGrade?.aiReviewed && (
+                      <small style={{ color: (userAnswerParts[index] || '').trim() && (isWrittenAnswerCorrect(userAnswerParts[index], currentQuestion.answerParts[index]) || isCalculationAnswerCorrect(userAnswerParts[index], currentQuestion.answerParts[index])) ? '#21834f' : '#c34a4a', fontWeight: 700 }}>
+                        {(userAnswerParts[index] || '').trim() && (isWrittenAnswerCorrect(userAnswerParts[index], currentQuestion.answerParts[index]) || isCalculationAnswerCorrect(userAnswerParts[index], currentQuestion.answerParts[index]))
+                          ? '✓ 正解'
+                          : `✕ 正しい答え：${currentQuestion.answerParts[index]}`}
+                      </small>
+                    )}
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <textarea ref={activeAnswerInputRef} value={userAnswer} onChange={(e) => handleAnswerChange(e.target.value)}
+                placeholder="ここに答えを入力しよう！" disabled={checked} />
+            )}
+            {type === 'written' && currentQuestion.category === '物理' && !checked && (
+              <div className="study-physics-symbols" aria-label="物理記号入力">
+                {['V₀','L₀','v₀','Q₀','Q₁','Q₂','Q₃','W','Q','Δ','α','β','η','⁰','¹','²','³','⁴','⁵','⁶','⁷','⁸','⁹','⁻¹','⁻²','×','÷','±','≈','√','π','□/□','/','°C','K','Pa','J','m/s','m/s²'].map((symbol) => (
+                  <button key={symbol} type="button" onClick={() => insertPhysicsSymbol(symbol)}>{symbol}</button>
+                ))}
+              </div>
+            )}
           </div>
         ) : type === 'ordering' ? (
           /* 語群からドラッグして順番を並べ替える問題 */
@@ -1798,15 +1917,27 @@ function StudyMode({
           </div>
         )}
 
+        {!checked && (
+          <button
+            type="button"
+            className="study-dont-know-button"
+            onClick={() => handleCheck(true)}
+            disabled={saving}
+          >
+            <span aria-hidden="true">○</span>
+            わからない
+          </button>
+        )}
+
         {/* 答え合わせ */}
         {!checked ? (
           <button
             className="show-answer-button"
-            onClick={handleCheck}
+            onClick={() => handleCheck(false)}
             disabled={
               saving ||
               (type === 'written' || type === 'explain'
-                ? !userAnswer.trim()
+                ? (Array.isArray(currentQuestion.answerParts) && currentQuestion.answerParts.length > 1 ? currentQuestion.answerParts.some((_, index) => !(userAnswerParts[index] || '').trim()) : !userAnswer.trim())
                 : type === 'ordering'
                   ? orderedItems.length !== (currentQuestion.options || []).length
                   : selectedOptions.length === 0)
@@ -1827,7 +1958,7 @@ function StudyMode({
             <p>正しい答え</p>
 
             {type === 'written' || type === 'explain' ? (
-              <strong>{currentQuestion.answer}</strong>
+              <strong>{Array.isArray(currentQuestion.answerParts) && currentQuestion.answerParts.length > 1 ? currentQuestion.answerParts.map((part, index) => `解答${index + 1}：${part}`).join(' ／ ') : currentQuestion.answer}</strong>
             ) : type === 'ordering' ? (
               <strong>{(currentQuestion.correctOrder || []).join(' → ')}</strong>
             ) : (
@@ -1838,9 +1969,15 @@ function StudyMode({
               </strong>
             )}
 
-            {type === 'explain' && displayedExplanationGrade && (
+            {(type === 'explain' || displayedExplanationGrade?.aiReviewed) && displayedExplanationGrade && (
               <div className="study-explanation">
                 <h4>解説</h4>
+
+                {displayedExplanationGrade.aiReviewed && displayedExplanationGrade.reviewedBy && (
+                  <small className="study-ai-review-provider">
+                    採点AI：{displayedExplanationGrade.reviewedBy === 'cloudflare' ? 'Cloudflare AI' : 'Gemini'}
+                  </small>
+                )}
 
                 {displayedExplanationGrade.understoodPoints && (
                   <>
@@ -1881,7 +2018,7 @@ function StudyMode({
                 {!displayedExplanationGrade.aiReviewed &&
                   displayedExplanationGrade.aiError && (
                     <small>
-                      Geminiに接続できなかったため、従来のキーワード判定を使用しました。
+                      Gemini・Cloudflare AIに接続できなかったため、従来のキーワード判定を使用しました。
                     </small>
                   )}
               </div>
