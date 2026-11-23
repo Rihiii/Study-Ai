@@ -5059,8 +5059,15 @@ function ChatAI({
     const syncVisibleViewport = () => {
       if (frameId) window.cancelAnimationFrame(frameId)
       frameId = window.requestAnimationFrame(() => {
-        const visibleHeight = viewport?.height ?? window.innerHeight
-        const visibleTop = viewport?.offsetTop ?? 0
+        // iOSではキーボードが閉じていてもVisualViewport.heightが
+        // 下端のセーフエリア分だけ小さく報告される場合がある。
+        // キーボードが開いた時だけVisualViewportへ切り替え、
+        // 閉じている時はlayout viewportの高さまでシェルを伸ばす。
+        const layoutHeight = window.innerHeight
+        const visualHeight = viewport?.height ?? layoutHeight
+        const keyboardIsOpen = layoutHeight - visualHeight > 120
+        const visibleHeight = keyboardIsOpen ? visualHeight : layoutHeight
+        const visibleTop = keyboardIsOpen ? (viewport?.offsetTop ?? 0) : 0
 
         appShell.style.setProperty(
           '--studyai-visual-viewport-height',
@@ -5112,7 +5119,7 @@ function ChatAI({
   // ===================================
 
   return (
-    <main ref={chatPageRef} className={`chat-page chat-layout-v6${isSending ? " chat-page-ai-responding" : ""}`}>
+    <main ref={chatPageRef} className={`chat-page chat-layout-v7${isSending ? " chat-page-ai-responding" : ""}`}>
 
       <header className="chat-header">
         <button
