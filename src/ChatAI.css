@@ -2477,3 +2477,111 @@ body.study-dark-mode .ai-question-personalized-reason p {
 .chat-page .chat-message.ai .chat-bubble svg {
   max-width: 100% !important;
 }
+
+
+/* 説明せよ問題：Gemini / Cloudflare AI の採点エンジン切替 */
+.ai-grading-provider {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 14px;
+  padding: 12px;
+  border: 1px solid #dce8df;
+  border-radius: 13px;
+  background: #f7fbf8;
+}
+.ai-grading-provider-label {
+  color: #456451;
+  font-size: 12px;
+  font-weight: 800;
+}
+.ai-grading-provider-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ai-grading-provider-options button {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #cbd9cf;
+  border-radius: 10px;
+  background: #fff;
+  color: #456451;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+}
+.ai-grading-provider-options button.selected {
+  border-color: #238653;
+  background: #e6f5eb;
+  color: #176747;
+  box-shadow: 0 0 0 2px rgba(35,134,83,.10);
+}
+.ai-grading-provider-options button:disabled { opacity: .65; }
+.ai-grading-provider small,
+.ai-grading-provider-result {
+  color: #718579;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.ai-grading-feedback {
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: rgba(35,134,83,.09);
+  color: #23734a;
+  font-weight: 750;
+}
+body.host-account-body .ai-grading-provider {
+  border-color: #dfd1f6;
+  background: #f7f3ff;
+}
+body.host-account-body .ai-grading-provider-label { color: #5b378b; }
+body.host-account-body .ai-grading-provider-options button {
+  border-color: #dfd1f6;
+  background: #fff;
+  color: #6d28d9;
+}
+body.host-account-body .ai-grading-provider-options button.selected {
+  border-color: #8b5cf6;
+  background: #eee5ff;
+  color: #5b21b6;
+}
+body.study-dark-mode .ai-grading-provider {
+  border-color: #39433e !important;
+  background: #151a18 !important;
+}
+body.study-dark-mode .ai-grading-provider-label { color: #dce9df !important; }
+body.study-dark-mode .ai-grading-provider-options button {
+  border-color: #46534a !important;
+  background: #202725 !important;
+  color: #e3eee6 !important;
+}
+body.study-dark-mode .ai-grading-provider-options button.selected {
+  border-color: #58b981 !important;
+  background: #193a2b !important;
+  color: #b9f0cd !important;
+}
+body.study-dark-mode .ai-grading-provider small,
+body.study-dark-mode .ai-grading-provider-result { color: #aab8af !important; }
+body.study-dark-mode .ai-grading-feedback {
+  background: rgba(66,170,112,.15) !important;
+  color: #a9e7bf !important;
+}
+body.host-account-body.study-dark-mode .ai-grading-provider {
+  border-color: #49385f !important;
+  background: #15121d !important;
+}
+body.host-account-body.study-dark-mode .ai-grading-provider-label { color: #d9c5ff !important; }
+body.host-account-body.study-dark-mode .ai-grading-provider-options button {
+  border-color: #49385f !important;
+  background: #211a2d !important;
+  color: #e6d8ff !important;
+}
+body.host-account-body.study-dark-mode .ai-grading-provider-options button.selected {
+  border-color: #956bd1 !important;
+  background: #382454 !important;
+  color: #eadcff !important;
+}
+body.host-account-body.study-dark-mode .ai-grading-feedback {
+  background: rgba(139,92,246,.15) !important;
+  color: #d7c0ff !important;
+}
