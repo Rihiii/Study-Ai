@@ -5048,7 +5048,13 @@ function ChatAI({
         error.message
       )
     } finally {
-    // ===================================
+      setIsSending(false)
+      setThinkingStatus('')
+      setThinkingFile('')
+    }
+  }
+
+  // ===================================
   // iPhoneキーボード表示中は、入力前の座標 + 一度だけ測定した固定補正量を使う
   // ===================================
 
