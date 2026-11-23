@@ -1074,8 +1074,8 @@ function ChatAI({
   const [input, setInput] = useState('')
   const [selectedImage, setSelectedImage] = useState(null)
   const imageInputRef = useRef(null)
-  const chatInputRef = useRef(null)
   const wasSendingRef = useRef(false)
+  const [isPostSendOffset, setIsPostSendOffset] = useState(false)
   const [isAwaitingTestSubject, setIsAwaitingTestSubject] = useState(false)
 
   const [latestAnsweredQuestion, setLatestAnsweredQuestion] =
@@ -4903,8 +4903,8 @@ function ChatAI({
     })
   }, [messages, isSending, thinkingStatus, thinkingFile])
 
-  // 送信処理が終わった直後、指で入力欄を軽くスクロールしたときと同じく、
-  // 入力欄そのものを表示領域へ再配置する。window / body は動かさない。
+  // 送信完了後は、AIチャット画面全体を一定量だけ下へ補正する。
+  // 指で画面を下へ動かしたときの見た目を、チャット画面内だけで再現する。
   useEffect(() => {
     if (isSending) {
       wasSendingRef.current = true
@@ -4913,32 +4913,7 @@ function ChatAI({
 
     if (!wasSendingRef.current) return
     wasSendingRef.current = false
-
-    const inputElement = chatInputRef.current
-    if (!inputElement) return
-
-    let secondFrame = 0
-    const firstFrame = window.requestAnimationFrame(() => {
-      inputElement.scrollIntoView({
-        block: 'nearest',
-        inline: 'nearest',
-        behavior: 'auto',
-      })
-
-      // iOS Safari の表示領域更新が次のフレームに反映される場合に備える。
-      secondFrame = window.requestAnimationFrame(() => {
-        inputElement.scrollIntoView({
-          block: 'nearest',
-          inline: 'nearest',
-          behavior: 'auto',
-        })
-      })
-    })
-
-    return () => {
-      window.cancelAnimationFrame(firstFrame)
-      if (secondFrame) window.cancelAnimationFrame(secondFrame)
-    }
+    setIsPostSendOffset(true)
   }, [isSending])
 
   // ===================================
@@ -4946,7 +4921,7 @@ function ChatAI({
   // ===================================
 
   return (
-    <main className={`chat-page${isSending ? " chat-page-ai-responding" : ""}`}>
+    <main className={`chat-page${isSending ? " chat-page-ai-responding" : ""}${isPostSendOffset ? " chat-page-post-send-offset" : ""}`}>
 
       <header className="chat-header">
         <button
@@ -5326,12 +5301,12 @@ function ChatAI({
           disabled={isSending || isLoadingMessages || isLoadingMemory}
         >＋</button>
         <input
-          ref={chatInputRef}
           type="text"
           value={input}
-          onChange={(e) =>
+          onChange={(e) => {
+            setIsPostSendOffset(false)
             setInput(e.target.value)
-          }
+          }}
           placeholder={
             isLoadingMemory
               ? '長期記憶を読み込んでいるよ...'
