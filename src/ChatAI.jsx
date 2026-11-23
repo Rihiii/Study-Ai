@@ -5148,8 +5148,9 @@ function ChatAI({
     // スクロールアニメーションとviewport再計算が競合して画面が揺れるため即時移動にする。
     const scrollToLatest = () => {
       if (!container.isConnected || container.clientHeight <= 1) return
-      const bottom = Math.max(0, container.scrollHeight - container.clientHeight)
-      container.scrollTop = bottom
+      // scrollHeight自体を指定すると、iOSがclientHeightを再計算中でも
+      // ブラウザが現在の最大スクロール位置へクランプする。
+      container.scrollTop = container.scrollHeight
     }
 
     // DOM反映直後と、その次の描画フレームの両方で同じスクロール領域を補正する。
@@ -5183,9 +5184,11 @@ function ChatAI({
       ) return
 
       // 固定入力欄や画面全体ではなく、実際にoverflow-y:autoの会話欄だけを基準にする。
-      const bottom = Math.max(0, container.scrollHeight - container.clientHeight)
-      if (Math.abs(container.scrollTop - bottom) > 1) {
-        container.scrollTop = bottom
+      // clientHeightとの差分を手計算せず、スクロール可能な全高を指定する。
+      // iOS Safariのキーボード開閉中に古いclientHeightで計算した値へ
+      // 後から戻される競合を避け、現在の最大値へブラウザ自身にクランプさせる。
+      if (container.scrollTop < container.scrollHeight - container.clientHeight - 1) {
+        container.scrollTop = container.scrollHeight
       }
     }
 
