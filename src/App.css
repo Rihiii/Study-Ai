@@ -7445,3 +7445,37 @@ body:has(.app.ai-page) #root {
   max-height: 100dvh;
   overflow: hidden;
 }
+
+
+/* 一般アカウント：選択中ナビゲーションの発光を少しだけ控えめにする。
+   ホストアカウントの虹色演出には影響させない。 */
+body:not(.host-account-body) .bottom-nav .nav-selection-glass {
+  border-color: rgba(255, 255, 255, 0.70);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.78),
+    rgba(222, 244, 230, 0.56)
+  );
+  box-shadow:
+    0 2px 8px rgba(36, 105, 68, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+body:not(.host-account-body) .bottom-nav .nav-item.active .nav-item-icon .study-icon {
+  filter: drop-shadow(0 1px 4px rgba(28, 166, 99, .22));
+}
+
+@keyframes regularNavLabelGreenBlueFlow {
+  0% {
+    filter: saturate(1.65) brightness(1.38);
+    text-shadow: 0 0 3px rgba(65,220,150,.48), 0 0 6px rgba(55,155,255,.34);
+  }
+  50% {
+    filter: saturate(1.85) brightness(1.52);
+    text-shadow: 0 0 4px rgba(65,220,150,.62), 0 0 8px rgba(55,155,255,.48);
+  }
+  100% {
+    filter: saturate(1.65) brightness(1.38);
+    text-shadow: 0 0 3px rgba(65,220,150,.48), 0 0 6px rgba(55,155,255,.34);
+  }
+}
