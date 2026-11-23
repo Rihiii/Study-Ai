@@ -4896,10 +4896,9 @@ function ChatAI({
     // チャット履歴コンテナの中だけを最下部へ移動する。
     const container = chatMessagesRef.current
     if (!container) return
-    container.scrollTo({
-      top: container.scrollHeight,
-      behavior: 'smooth',
-    })
+    // キーボードの開閉・メッセージ追加と競合しないよう、
+    // スクロールアニメーションを使わず、その時点の最下部へ即時固定する。
+    container.scrollTop = container.scrollHeight
   }, [messages, isSending, thinkingStatus, thinkingFile])
 
   // iPhoneアプリ / PWA: キーボード表示中だけVisualViewportに追従させる。
@@ -4912,12 +4911,22 @@ function ChatAI({
     if (!portal?.classList.contains('chat-ai-portal')) return
 
     const visualViewport = window.visualViewport
-    const initialViewportHeight = visualViewport?.height || window.innerHeight
+    // キーボードが開く前の高さを基準として保持する。
+    // iOSではwindow.innerHeightもキーボードに合わせて変化する場合があるため、
+    // 開いている最中に基準値を更新しない。
+    let baselineViewportHeight = Math.max(
+      visualViewport?.height || 0,
+      window.innerHeight || 0,
+      document.documentElement.clientHeight || 0
+    )
     let animationFrame = 0
     let previousKeyboardVisible = false
+    let shouldPinMessages = false
 
     const updateVisibleViewport = (pinMessagesToBottom = false) => {
-      if (animationFrame) window.cancelAnimationFrame(animationFrame)
+      shouldPinMessages = shouldPinMessages || pinMessagesToBottom
+      // resize / scroll / focusイベントを1フレームにまとめ、最後の測定値を使う。
+      if (animationFrame) return
 
       animationFrame = window.requestAnimationFrame(() => {
         animationFrame = 0
@@ -4926,30 +4935,41 @@ function ChatAI({
         const height = viewport?.height || window.innerHeight
         if (!Number.isFinite(height) || height <= 0) return
 
-        // フォーカスが外れた瞬間ではなく、VisualViewportが元の高さへ戻った時に
-        // キーボード閉鎖完了と判定する。iOSの閉じるアニメーション中の跳ねを防ぐ。
-        const keyboardVisible = height < initialViewportHeight - 120
+        const top = Math.max(0, viewport?.offsetTop || 0)
+        // 初期高さから十分に縮んでいる間だけキーボード表示中と判定する。
+        // focusoutが先に発火しても、キーボードの閉じるアニメーションが終わるまで
+        // VisualViewportへの追従を維持する。
+        const keyboardVisible = height < baselineViewportHeight - 120
 
         if (keyboardVisible) {
-          const top = Math.max(0, viewport?.offsetTop || 0)
-          const layoutHeight = window.innerHeight || document.documentElement.clientHeight
+          const layoutHeight = Math.max(
+            window.innerHeight || 0,
+            document.documentElement.clientHeight || 0
+          )
           const bottomGap = Math.max(0, layoutHeight - (top + height))
 
           portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
           portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
           portal.style.setProperty('--studyai-chat-viewport-bottom-gap', `${bottomGap}px`)
         } else {
-          // キーボードが完全に閉じた後だけ通常の100dvhとbottom:0へ戻す。
+          // キーボードが実際に閉じた高さへ戻った後でのみ通常レイアウトへ戻す。
           portal.style.removeProperty('--studyai-chat-viewport-top')
           portal.style.removeProperty('--studyai-chat-viewport-height')
           portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
+
+          // キーボードが閉じている時だけ、回転や画面サイズ変更後の基準高さを更新。
+          baselineViewportHeight = Math.max(
+            height,
+            window.innerHeight || 0,
+            document.documentElement.clientHeight || 0
+          )
         }
 
-        if (pinMessagesToBottom || previousKeyboardVisible !== keyboardVisible) {
+        if (shouldPinMessages || previousKeyboardVisible !== keyboardVisible) {
           const messages = chatMessagesRef.current
           if (messages) messages.scrollTop = messages.scrollHeight
         }
-
+        shouldPinMessages = false
         previousKeyboardVisible = keyboardVisible
       })
     }
