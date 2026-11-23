@@ -1664,7 +1664,8 @@ html body .chat-ai-portal .chat-page.chat-page-ai-responding > .chat-messages > 
    attachment preview and composer. It is visible only while AI is responding.
    Screen blending adds the moving color without blocking text or interaction. */
 .chat-page {
-  position: relative !important;
+  /* The chat page itself must remain fixed to the viewport.
+     The fixed-position rule above is authoritative; isolation is safe here. */
   isolation: isolate !important;
 }
 .chat-page > .chat-fullscreen-aurora {
