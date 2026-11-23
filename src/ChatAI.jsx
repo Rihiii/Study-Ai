@@ -1098,10 +1098,17 @@ function ChatAI({
       animationFrame = window.requestAnimationFrame(() => {
         animationFrame = 0
         const height = viewport?.height || window.innerHeight
+        const offsetTop = viewport?.offsetTop || 0
         if (height > 0) {
           appShell.style.setProperty(
             '--study-chat-viewport-height',
             `${Math.round(height)}px`
+          )
+          // fixed配置の入力欄を、キーボードを含む実際の表示領域の最下端に合わせる。
+          const bottomGap = Math.max(0, window.innerHeight - offsetTop - height)
+          appShell.style.setProperty(
+            '--study-chat-viewport-bottom-gap',
+            `${Math.round(bottomGap)}px`
           )
         }
       })
@@ -1124,6 +1131,7 @@ function ChatAI({
       document.removeEventListener('focusin', syncChatViewport)
       document.removeEventListener('focusout', syncChatViewport)
       appShell.style.removeProperty('--study-chat-viewport-height')
+      appShell.style.removeProperty('--study-chat-viewport-bottom-gap')
     }
   }, [])
 
