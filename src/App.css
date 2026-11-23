@@ -7608,6 +7608,8 @@ body:has(.app.ai-page) #root {
 }
 
 .app.ai-page .chat-page .chat-input-area {
-  margin-top: 0 !important;
+  /* 送信後に会話履歴が増えても、余った縦スペースを入力欄の上へ集めて
+     入力欄そのものはチャット画面の最下部に留める。 */
+  margin-top: auto !important;
   margin-bottom: 0 !important;
 }
