@@ -1084,33 +1084,6 @@ function ChatAI({
   const bottomRef = useRef(null)
   const chatMessagesRef = useRef(null)
 
-  // iPhoneではキーボード表示中の visual viewport が画面全体より小さくなる。
-  // その実際の表示高さをAI画面へ反映し、入力欄・ショートカットの位置を安定させる。
-  useEffect(() => {
-    const appElement = document.querySelector('.app.ai-page')
-    const viewport = window.visualViewport
-    if (!appElement || !viewport) return
-
-    const updateChatViewport = () => {
-      const height = Math.round(viewport.height)
-      if (height > 0) {
-        appElement.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
-      }
-    }
-
-    updateChatViewport()
-    viewport.addEventListener('resize', updateChatViewport)
-    viewport.addEventListener('scroll', updateChatViewport)
-    window.addEventListener('resize', updateChatViewport)
-
-    return () => {
-      viewport.removeEventListener('resize', updateChatViewport)
-      viewport.removeEventListener('scroll', updateChatViewport)
-      window.removeEventListener('resize', updateChatViewport)
-      appElement.style.removeProperty('--studyai-chat-viewport-height')
-    }
-  }, [])
-
   // ショートカットはスクロールでは切り替えず、専用の矢印ボタンでのみ操作する。
   const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
 
