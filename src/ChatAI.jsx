@@ -25,7 +25,6 @@ import {
   buildEvidencePlan,
 } from './ai/studyIntelligence'
 import './ChatAI.css'
-import './ChatAI.isolated.css'
 import MathText from './components/MathText'
 import { gradeExplanationAnswer } from './ai/explanationGrader'
 import {
@@ -1084,7 +1083,6 @@ function ChatAI({
 
   const bottomRef = useRef(null)
   const chatMessagesRef = useRef(null)
-  const chatPageRef = useRef(null)
 
   // ショートカットはスクロールでは切り替えず、専用の矢印ボタンでのみ操作する。
   const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
@@ -5046,74 +5044,6 @@ function ChatAI({
     }
   }
 
-  // ChatAI専用の表示領域をVisualViewportに同期する。
-  // iPhone SafariのブラウザUIを除いた「実際に見えているアプリ領域」を基準にする。
-  // 入力欄はFlexの最終行、ナビは同じVisualViewportの下端に配置する。
-  useEffect(() => {
-    const appShell = chatPageRef.current?.closest('.app.ai-page')
-    if (!appShell) return undefined
-
-    const viewport = window.visualViewport
-    const root = document.documentElement
-    let frameId = 0
-
-    const syncChatViewport = () => {
-      if (frameId) window.cancelAnimationFrame(frameId)
-      frameId = window.requestAnimationFrame(() => {
-        const layoutHeight = window.innerHeight || document.documentElement.clientHeight
-        const visibleHeight = viewport?.height || layoutHeight
-        const visibleTop = viewport?.offsetTop || 0
-        const active = document.activeElement
-        const isEditable =
-          active instanceof HTMLElement &&
-          active.matches(
-            'textarea, input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], input[type="password"], [contenteditable="true"]'
-          )
-        const keyboardIsOpen =
-          Boolean(isEditable) && layoutHeight - visibleHeight > 100
-
-        root.style.setProperty('--studyai-chat-viewport-top', `${Math.max(0, visibleTop)}px`)
-        root.style.setProperty('--studyai-chat-viewport-height', `${Math.max(1, visibleHeight)}px`)
-        root.style.setProperty(
-          '--studyai-chat-nav-height',
-          keyboardIsOpen
-            ? '66px'
-            : 'calc(66px + env(safe-area-inset-bottom, 0px))'
-        )
-        root.style.setProperty(
-          '--studyai-chat-nav-reserve',
-          keyboardIsOpen
-            ? '0px'
-            : 'calc(66px + env(safe-area-inset-bottom, 0px))'
-        )
-        root.style.setProperty('--studyai-chat-keyboard-open', keyboardIsOpen ? '1' : '0')
-      })
-    }
-
-    syncChatViewport()
-    viewport?.addEventListener('resize', syncChatViewport)
-    viewport?.addEventListener('scroll', syncChatViewport)
-    window.addEventListener('resize', syncChatViewport)
-    window.addEventListener('orientationchange', syncChatViewport)
-    document.addEventListener('focusin', syncChatViewport, true)
-    document.addEventListener('focusout', syncChatViewport, true)
-
-    return () => {
-      if (frameId) window.cancelAnimationFrame(frameId)
-      viewport?.removeEventListener('resize', syncChatViewport)
-      viewport?.removeEventListener('scroll', syncChatViewport)
-      window.removeEventListener('resize', syncChatViewport)
-      window.removeEventListener('orientationchange', syncChatViewport)
-      document.removeEventListener('focusin', syncChatViewport, true)
-      document.removeEventListener('focusout', syncChatViewport, true)
-      root.style.removeProperty('--studyai-chat-viewport-top')
-      root.style.removeProperty('--studyai-chat-viewport-height')
-      root.style.removeProperty('--studyai-chat-nav-height')
-      root.style.removeProperty('--studyai-chat-nav-reserve')
-      root.style.removeProperty('--studyai-chat-keyboard-open')
-    }
-  }, [])
-
   // ===================================
   // 32. 自動スクロール
   // ===================================
@@ -5136,7 +5066,7 @@ function ChatAI({
   // ===================================
 
   return (
-    <main ref={chatPageRef} className={`chat-page chat-layout-isolated${isSending ? " chat-page-ai-responding" : ""}`}>
+    <main className={`chat-page${isSending ? " chat-page-ai-responding" : ""}`}>
 
       <header className="chat-header">
         <button
