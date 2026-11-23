@@ -5047,50 +5047,79 @@ function ChatAI({
   }
 
   // ===================================
-  // AIチャット専用：Visual Viewportの実寸をレイアウトへ反映
-  // 固定配置の入力欄を使わず、メッセージ・ショートカット・入力欄を
-  // 1つのGrid内で再配置する。キーボード表示中は画面全体の実表示高に追従する。
+  // AIチャット専用：iOS / PWAの表示領域とキーボード追従
+  // AI画面全体はVisual Viewportに合わせ、入力欄だけをキーボード上へ移動。
+  // ナビゲーションはBottomNav側の自動収納機能に任せる。
   // ===================================
 
   useEffect(() => {
     const chatPage = chatPageRef.current
+    const appRoot = chatPage?.closest('.app.ai-page')
     const viewport = window.visualViewport
-    if (!chatPage || !viewport) return
+    if (!chatPage || !appRoot || !viewport) return
 
     let animationFrame = 0
+    let baselineVisibleHeight = viewport.height + viewport.offsetTop
 
-    const updateViewportHeight = () => {
+    const isChatInputFocused = () => {
+      const activeElement = document.activeElement
+      return Boolean(
+        activeElement?.matches?.(
+          '.chat-input-area input, .chat-input-area textarea'
+        )
+      )
+    }
+
+    const updateViewport = () => {
       if (animationFrame) window.cancelAnimationFrame(animationFrame)
 
       animationFrame = window.requestAnimationFrame(() => {
-        const height = Math.max(1, Math.round(viewport.height))
-        chatPage.style.setProperty(
+        const visibleBottom = viewport.height + viewport.offsetTop
+
+        if (!isChatInputFocused()) {
+          baselineVisibleHeight = Math.max(
+            baselineVisibleHeight,
+            visibleBottom
+          )
+        }
+
+        const viewportHeight = Math.max(1, Math.round(viewport.height))
+        const keyboardOffset = isChatInputFocused()
+          ? Math.max(0, baselineVisibleHeight - visibleBottom)
+          : 0
+
+        appRoot.style.setProperty(
           '--studyai-chat-viewport-height',
-          `${height}px`
+          `${viewportHeight}px`
+        )
+        chatPage.style.setProperty(
+          '--studyai-chat-keyboard-offset',
+          `${Math.round(keyboardOffset)}px`
         )
       })
     }
 
-    viewport.addEventListener('resize', updateViewportHeight)
-    viewport.addEventListener('scroll', updateViewportHeight)
-    window.addEventListener('resize', updateViewportHeight)
-    window.addEventListener('orientationchange', updateViewportHeight)
-    document.addEventListener('focusin', updateViewportHeight)
-    document.addEventListener('focusout', updateViewportHeight)
+    viewport.addEventListener('resize', updateViewport)
+    viewport.addEventListener('scroll', updateViewport)
+    window.addEventListener('resize', updateViewport)
+    window.addEventListener('orientationchange', updateViewport)
+    document.addEventListener('focusin', updateViewport)
+    document.addEventListener('focusout', updateViewport)
 
-    updateViewportHeight()
+    updateViewport()
 
     return () => {
-      viewport.removeEventListener('resize', updateViewportHeight)
-      viewport.removeEventListener('scroll', updateViewportHeight)
-      window.removeEventListener('resize', updateViewportHeight)
-      window.removeEventListener('orientationchange', updateViewportHeight)
-      document.removeEventListener('focusin', updateViewportHeight)
-      document.removeEventListener('focusout', updateViewportHeight)
+      viewport.removeEventListener('resize', updateViewport)
+      viewport.removeEventListener('scroll', updateViewport)
+      window.removeEventListener('resize', updateViewport)
+      window.removeEventListener('orientationchange', updateViewport)
+      document.removeEventListener('focusin', updateViewport)
+      document.removeEventListener('focusout', updateViewport)
 
       if (animationFrame) window.cancelAnimationFrame(animationFrame)
 
-      chatPage.style.removeProperty('--studyai-chat-viewport-height')
+      appRoot.style.removeProperty('--studyai-chat-viewport-height')
+      chatPage.style.removeProperty('--studyai-chat-keyboard-offset')
     }
   }, [])
 
