@@ -1105,10 +1105,6 @@ function ChatAI({
         const keyboardIsOpen = keyboardHeight > 120
 
         if (keyboardIsOpen && height > 0) {
-          appShell.style.setProperty(
-            '--study-chat-viewport-height',
-            `${Math.round(height)}px`
-          )
           // キーボード表示中だけ入力欄を表示領域の最下端へ合わせる。
           appShell.style.setProperty(
             '--study-chat-viewport-bottom-gap',
@@ -1117,7 +1113,6 @@ function ChatAI({
         } else {
           // キーボードを閉じたらブラウザUI由来の高さを引き継がず、
           // CSSの100dvhと画面最下部の配置へ戻す。
-          appShell.style.removeProperty('--study-chat-viewport-height')
           appShell.style.removeProperty('--study-chat-viewport-bottom-gap')
         }
       })
