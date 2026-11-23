@@ -7592,3 +7592,23 @@ body:has(.app.ai-page) #root {
   min-height: 0 !important;
   max-height: 100% !important;
 }
+
+
+/* 2026-11-23: 入力欄を再び画面最下部へ固定し、iOSキーボード開閉にも追従。 */
+.app.ai-page .chat-page .chat-input-area {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: var(--study-chat-viewport-bottom-gap, 0px) !important;
+  top: auto !important;
+  inset: auto auto var(--study-chat-viewport-bottom-gap, 0px) 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 10000 !important;
+  display: flex !important;
+  flex: none !important;
+  width: min(100%, 480px) !important;
+  max-width: 480px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
