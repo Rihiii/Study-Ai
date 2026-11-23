@@ -7470,25 +7470,25 @@ html body .app.chat-ai-portal .chat-input-area {
   transform: none !important;
 }
 
-/* The dock is a body-level Portal sibling of the chat screen. */
+/* The dock is a body-level Portal sibling of the chat screen.
+   Match the shared navigation geometry exactly; only its AI color theme differs. */
 html body .bottom-nav.ai-dark-nav {
   position: fixed !important;
-  left: 12px !important;
-  right: 12px !important;
-  bottom: 0 !important;
-  top: auto !important;
-  width: auto !important;
-  height: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  padding: 6px 8px max(6px, env(safe-area-inset-bottom, 0px)) !important;
+  inset: auto 12px calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+  width: min(calc(100% - 24px), 456px) !important;
+  max-width: 456px !important;
+  height: 66px !important;
+  min-height: 66px !important;
+  max-height: 66px !important;
+  padding: 6px 8px !important;
   margin: 0 auto !important;
   box-sizing: border-box !important;
+  border-radius: 25px !important;
 }
 
 @media (max-width: 360px) {
   html body .bottom-nav.ai-dark-nav {
-    left: 8px !important;
-    right: 8px !important;
+    inset-inline: 8px !important;
+    width: calc(100% - 16px) !important;
   }
 }
