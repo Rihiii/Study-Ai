@@ -171,28 +171,33 @@ function BottomNav({ page, navigateTo, showStudyReminder = false }) {
       }
     }
 
-    const handleKeyDown = () => scheduleAutoHide()
-
-    // 会話を読み進める（下方向へスクロール）とナビを収納し、
-    // 会話を前へ戻る（上方向へスクロール）とナビを再表示する。
-    const chatMessages = document.querySelector('.app.ai-page .chat-messages')
-    let previousChatScrollTop = chatMessages?.scrollTop ?? 0
-    const handleChatScroll = () => {
-      if (!chatMessages) return
-      const currentScrollTop = chatMessages.scrollTop
-      const delta = currentScrollTop - previousChatScrollTop
-      previousChatScrollTop = currentScrollTop
-      if (Math.abs(delta) < 3) return
-
-      if (delta > 0) {
+    const handleKeyDown = () => {
+      const inputIsFocused = Boolean(
+        document.activeElement?.closest?.('.chat-input-area')
+      )
+      if (inputIsFocused) {
         if (idleTimer) window.clearTimeout(idleTimer)
         hideNavigation()
       } else {
-        showNavigation()
         scheduleAutoHide()
       }
     }
-    chatMessages?.addEventListener('scroll', handleChatScroll, { passive: true })
+
+    const handleChatFocusIn = (event) => {
+      if (!event.target?.closest?.('.chat-input-area')) return
+      if (idleTimer) window.clearTimeout(idleTimer)
+      hideNavigation()
+    }
+
+    const handleChatFocusOut = (event) => {
+      if (!event.target?.closest?.('.chat-input-area')) return
+      window.setTimeout(() => {
+        if (!document.activeElement?.closest?.('.chat-input-area')) {
+          showNavigation()
+          scheduleAutoHide()
+        }
+      }, 80)
+    }
 
     // 下方向スワイプでもAIナビを収納する。ナビ自体のドラッグ操作は除外する。
     // 短いタップの判定は従来どおり画面下部のダブルタップ再表示に利用する。
@@ -268,6 +273,8 @@ function BottomNav({ page, navigateTo, showStudyReminder = false }) {
 
     document.addEventListener('pointerdown', handlePointerDown, true)
     document.addEventListener('keydown', handleKeyDown, true)
+    document.addEventListener('focusin', handleChatFocusIn, true)
+    document.addEventListener('focusout', handleChatFocusOut, true)
     window.addEventListener('touchstart', handleTouchStart, { passive: true })
     window.addEventListener('touchend', handleTouchEnd, { passive: true })
     window.addEventListener('touchcancel', handleTouchCancel, { passive: true })
@@ -278,7 +285,8 @@ function BottomNav({ page, navigateTo, showStudyReminder = false }) {
       if (idleTimer) window.clearTimeout(idleTimer)
       document.removeEventListener('pointerdown', handlePointerDown, true)
       document.removeEventListener('keydown', handleKeyDown, true)
-      chatMessages?.removeEventListener('scroll', handleChatScroll)
+      document.removeEventListener('focusin', handleChatFocusIn, true)
+      document.removeEventListener('focusout', handleChatFocusOut, true)
       window.removeEventListener('touchstart', handleTouchStart)
       window.removeEventListener('touchend', handleTouchEnd)
       window.removeEventListener('touchcancel', handleTouchCancel)
