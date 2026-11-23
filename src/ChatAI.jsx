@@ -5066,7 +5066,9 @@ function ChatAI({
         const active = document.activeElement
         const isEditable =
           active instanceof HTMLElement &&
-          (active.matches('input, textarea, select') || active.isContentEditable)
+          active.matches(
+            'textarea, input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], input[type="password"], [contenteditable="true"]'
+          )
         const keyboardIsOpen =
           Boolean(isEditable) && layoutHeight - visibleHeight > 100
 
