@@ -1083,6 +1083,7 @@ function ChatAI({
 
   const bottomRef = useRef(null)
   const chatMessagesRef = useRef(null)
+  const chatPageRef = useRef(null)
 
   // ショートカットはスクロールでは切り替えず、専用の矢印ボタンでのみ操作する。
   const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
@@ -5045,6 +5046,83 @@ function ChatAI({
   }
 
   // ===================================
+  // iPhoneキーボード表示中の可視領域へチャット画面を追従させる
+  // ===================================
+
+  useEffect(() => {
+    const page = chatPageRef.current
+    const app = page?.closest('.app.ai-page')
+    if (!page || !app) return undefined
+
+    const viewport = window.visualViewport
+    let blurTimer = null
+
+    const isChatInputFocused = () =>
+      Boolean(document.activeElement?.closest?.('.chat-input-area'))
+
+    const clearKeyboardLayout = () => {
+      app.classList.remove('chat-keyboard-open')
+      app.style.removeProperty('--studyai-chat-visual-height')
+      app.style.removeProperty('--studyai-chat-visual-top')
+    }
+
+    const syncKeyboardLayout = () => {
+      if (!isChatInputFocused()) return
+
+      const visibleHeight = viewport?.height || window.innerHeight
+      const visibleTop = viewport?.offsetTop || 0
+
+      app.style.setProperty(
+        '--studyai-chat-visual-height',
+        `${Math.max(1, Math.round(visibleHeight))}px`
+      )
+      app.style.setProperty(
+        '--studyai-chat-visual-top',
+        `${Math.max(0, Math.round(visibleTop))}px`
+      )
+      app.classList.add('chat-keyboard-open')
+    }
+
+    const handleFocusIn = (event) => {
+      if (!event.target?.closest?.('.chat-input-area')) return
+      if (blurTimer) window.clearTimeout(blurTimer)
+      syncKeyboardLayout()
+    }
+
+    const handleFocusOut = (event) => {
+      if (!event.target?.closest?.('.chat-input-area')) return
+      if (blurTimer) window.clearTimeout(blurTimer)
+      // iOSではキーボードが閉じるまで少し時間がかかるため、
+      // 次の入力欄へフォーカスが移った場合は解除しない。
+      blurTimer = window.setTimeout(() => {
+        if (isChatInputFocused()) {
+          syncKeyboardLayout()
+          return
+        }
+        clearKeyboardLayout()
+      }, 280)
+    }
+
+    document.addEventListener('focusin', handleFocusIn, true)
+    document.addEventListener('focusout', handleFocusOut, true)
+    viewport?.addEventListener('resize', syncKeyboardLayout)
+    viewport?.addEventListener('scroll', syncKeyboardLayout)
+    window.addEventListener('resize', syncKeyboardLayout)
+
+    if (isChatInputFocused()) syncKeyboardLayout()
+
+    return () => {
+      if (blurTimer) window.clearTimeout(blurTimer)
+      document.removeEventListener('focusin', handleFocusIn, true)
+      document.removeEventListener('focusout', handleFocusOut, true)
+      viewport?.removeEventListener('resize', syncKeyboardLayout)
+      viewport?.removeEventListener('scroll', syncKeyboardLayout)
+      window.removeEventListener('resize', syncKeyboardLayout)
+      clearKeyboardLayout()
+    }
+  }, [])
+
+  // ===================================
   // 32. 自動スクロール
   // ===================================
 
@@ -5066,7 +5144,7 @@ function ChatAI({
   // ===================================
 
   return (
-    <main className={`chat-page${isSending ? " chat-page-ai-responding" : ""}`}>
+    <main ref={chatPageRef} className={`chat-page${isSending ? " chat-page-ai-responding" : ""}`}>
 
       <header className="chat-header">
         <button
