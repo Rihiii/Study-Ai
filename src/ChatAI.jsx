@@ -502,6 +502,7 @@ function QuestionCard({
   const [submitted, setSubmitted] = useState(() => typeof question?._studyAiIsCorrect === 'boolean')
   const [saving, setSaving] = useState(false)
   const [geminiExplanationGrade, setGeminiExplanationGrade] = useState(null)
+  const [gradingProvider, setGradingProvider] = useState('gemini')
 
   const options = Array.isArray(question.options)
     ? question.options
@@ -691,6 +692,7 @@ function QuestionCard({
               {
                 body: {
                   mode: 'explanation_grade',
+                  provider: gradingProvider,
                   question: String(question.question || '').slice(0, 1800),
                   referenceAnswer: String(question.answer || '').slice(0, 1800),
                   explanation: String(question.explanation || '').slice(0, 1800),
@@ -727,14 +729,16 @@ function QuestionCard({
               feedback: reviewResult.feedback || '',
               aiExplanation: reviewResult.explanation || '',
               improvedAnswer: reviewResult.improvedAnswer || '',
+              reviewedBy: reviewResult.reviewedBy || gradingProvider,
+
             }
             geminiDiagnostic = {
               ...geminiDiagnostic,
               resultValid: true,
-              outcome: 'gemini_success',
+              outcome: `${reviewResult.reviewedBy || gradingProvider}_success`,
             }
             setGeminiExplanationGrade(finalExplanationGrade)
-            console.info('🌱 Geminiによる説明せよ問題の採点・解説:', {
+            console.info('🌱 AIによる説明せよ問題の採点・解説:', {
               isCorrect: reviewResult.isCorrect,
               confidence: reviewResult.confidence || null,
             })
@@ -749,7 +753,7 @@ function QuestionCard({
             errorMessage: String(reviewError?.message || reviewError || 'Unknown error').slice(0, 240),
             errorStatus: reviewError?.status || null,
           }
-          console.error('説明せよ問題のGemini採点・解説に失敗。ローカル判定へ戻します:', {
+          console.error('説明せよ問題のAI採点・解説に失敗。ローカル判定へ戻します:', {
             message: reviewError?.message || String(reviewError),
             context: reviewError?.context || null,
             status: reviewError?.status || null,
@@ -867,6 +871,28 @@ function QuestionCard({
             placeholder="ここに答えを入力..."
             disabled={submitted || saving}
           />
+          {isExplanation && (
+            <div className="ai-grading-provider" role="group" aria-label="説明せよ問題のAI採点エンジン">
+              <span className="ai-grading-provider-label">AI採点エンジン</span>
+              <div className="ai-grading-provider-options">
+                <button
+                  type="button"
+                  className={gradingProvider === 'gemini' ? 'selected' : ''}
+                  aria-pressed={gradingProvider === 'gemini'}
+                  onClick={() => setGradingProvider('gemini')}
+                  disabled={submitted || saving}
+                >Gemini</button>
+                <button
+                  type="button"
+                  className={gradingProvider === 'cloudflare' ? 'selected' : ''}
+                  aria-pressed={gradingProvider === 'cloudflare'}
+                  onClick={() => setGradingProvider('cloudflare')}
+                  disabled={submitted || saving}
+                >Cloudflare AI</button>
+              </div>
+              <small>選択したAIが解答の内容を確認して採点します。</small>
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -958,6 +984,12 @@ function QuestionCard({
                 <>
                   {(geminiExplanationGrade || {}).understoodPoints && (
                     <p><strong>✅ 正しく説明できている点</strong><br />{(geminiExplanationGrade || {}).understoodPoints}</p>
+                  )}
+                  {(geminiExplanationGrade || {}).feedback && (
+                    <p className="ai-grading-feedback">{(geminiExplanationGrade || {}).feedback}</p>
+                  )}
+                  {(geminiExplanationGrade || {}).reviewedBy && (
+                    <p className="ai-grading-provider-result">採点AI：{(geminiExplanationGrade || {}).reviewedBy === 'cloudflare' ? 'Cloudflare AI' : 'Gemini'}</p>
                   )}
                   {(geminiExplanationGrade || {}).reason && (
                     <p><strong>❗ 判定理由</strong><br />{(geminiExplanationGrade || {}).reason}</p>
