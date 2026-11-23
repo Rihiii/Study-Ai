@@ -1083,14 +1083,6 @@ function ChatAI({
 
   const bottomRef = useRef(null)
   const chatMessagesRef = useRef(null)
-  const chatPageRef = useRef(null)
-  // キーボード表示前に取得した入力欄の位置を基準値として保持する。
-  const composerPositionBaselineRef = useRef(null)
-  // キーボード表示後に一度だけ測定した固定補正量。毎回の再計算では累積させない。
-  const keyboardCorrectionRef = useRef(null)
-
-  // 送信後は、次の送信操作まで会話欄を最下部へ固定し続ける。
-  const [bottomPinCycle, setBottomPinCycle] = useState(0)
 
   // ショートカットはスクロールでは切り替えず、専用の矢印ボタンでのみ操作する。
   const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
@@ -3060,26 +3052,6 @@ function ChatAI({
     handleSend(null, message)
   }
 
-  // 送信完了後、AIチャット画面を維持したまま外側のWebページ位置と
-  // キーボード用の一時レイアウトを通常状態へ戻す。
-  const resetChatPageViewport = () => {
-    const page = chatPageRef.current
-    const app = page?.closest('.app.ai-page')
-    if (app) {
-      app.classList.remove('chat-keyboard-open')
-      app.style.removeProperty('--studyai-chat-visual-top')
-      app.style.removeProperty('--studyai-chat-visual-height')
-    }
-    window.scrollTo(0, 0)
-    document.documentElement.scrollTop = 0
-    document.body.scrollTop = 0
-    window.requestAnimationFrame(() => {
-      window.scrollTo(0, 0)
-      document.documentElement.scrollTop = 0
-      document.body.scrollTop = 0
-    })
-  }
-
   // ===================================
   // 30. メッセージ送信
   // ===================================
@@ -3109,12 +3081,6 @@ function ChatAI({
       return
     }
 
-    // 送信時はキーボードを閉じ、AIチャット画面のままページ全体のスクロール位置を先頭へ戻す。
-    const focusedChatInput = document.activeElement?.closest?.('.chat-input-area input:not([type="file"]), .chat-input-area textarea, .chat-input-area [contenteditable="true"]')
-    if (focusedChatInput) focusedChatInput.blur()
-
-    // 新しい送信操作を合図に、最下部固定サイクルを開始・更新する。
-    setBottomPinCycle((cycle) => cycle + 1)
     setIsSending(true)
     const thinkingStartedAt = Date.now()
     const showThinking = async (status, file) => {
@@ -3179,7 +3145,6 @@ function ChatAI({
         setIsSending(false)
         setThinkingStatus('')
         setThinkingFile('')
-        resetChatPageViewport()
       }
 
       return
@@ -5076,111 +5041,8 @@ function ChatAI({
       setIsSending(false)
       setThinkingStatus('')
       setThinkingFile('')
-      resetChatPageViewport()
     }
   }
-
-  // ===================================
-  // iPhoneキーボード表示中のチャット画面レイアウト
-  // ===================================
-
-  useEffect(() => {
-    const page = chatPageRef.current
-    const app = page?.closest('.app.ai-page')
-    if (!page || !app) return undefined
-
-    const viewport = window.visualViewport
-    let closeFrame = 0
-    let closeStartedAt = 0
-    let stableFrames = 0
-    let previousHeight = null
-
-    const isChatInputFocused = () =>
-      Boolean(document.activeElement?.closest?.('.chat-input-area'))
-
-    const clearKeyboardLayout = () => {
-      app.classList.remove('chat-keyboard-open')
-      app.style.removeProperty('--studyai-chat-visual-top')
-      app.style.removeProperty('--studyai-chat-visual-height')
-    }
-
-    // キーボード表示中は、アプリ全体をvisual viewportの矩形に合わせる。
-    // bottom差分や入力欄の座標補正を重ねず、ヘッダー・会話欄・入力欄を
-    // ひとつの固定された縦Flexレイアウトとして扱う。
-    const syncKeyboardViewport = () => {
-      if (!isChatInputFocused()) return
-      const visibleTop = viewport?.offsetTop || 0
-      const visibleHeight = viewport?.height || window.innerHeight
-      app.style.setProperty('--studyai-chat-visual-top', `${Math.max(0, Math.round(visibleTop))}px`)
-      app.style.setProperty('--studyai-chat-visual-height', `${Math.max(1, Math.round(visibleHeight))}px`)
-      app.classList.add('chat-keyboard-open')
-    }
-
-    const handleFocusIn = (event) => {
-      if (!event.target?.closest?.('.chat-input-area')) return
-      if (closeFrame) {
-        window.cancelAnimationFrame(closeFrame)
-        closeFrame = 0
-      }
-      syncKeyboardViewport()
-    }
-
-    const handleViewportChange = () => {
-      if (isChatInputFocused()) syncKeyboardViewport()
-    }
-
-    const handleFocusOut = (event) => {
-      if (!event.target?.closest?.('.chat-input-area')) return
-      if (closeFrame) window.cancelAnimationFrame(closeFrame)
-      closeStartedAt = Date.now()
-      stableFrames = 0
-      previousHeight = null
-
-      // キーボードの閉じるアニメーションが終わるまでは固定レイアウトを維持。
-      // viewportが通常サイズへ戻り、連続フレームで安定したら解除する。
-      const waitForViewportRestore = () => {
-        closeFrame = 0
-        if (isChatInputFocused()) {
-          syncKeyboardViewport()
-          return
-        }
-
-        const currentHeight = viewport?.height || window.innerHeight
-        const currentTop = viewport?.offsetTop || 0
-        const restored = currentHeight >= window.innerHeight - 32 && currentTop <= 16
-        const stable = previousHeight !== null && Math.abs(currentHeight - previousHeight) < 1
-        stableFrames = restored && stable ? stableFrames + 1 : 0
-        previousHeight = currentHeight
-
-        if ((restored && stableFrames >= 2) || Date.now() - closeStartedAt >= 1200) {
-          clearKeyboardLayout()
-          closeFrame = 0
-          return
-        }
-        closeFrame = window.requestAnimationFrame(waitForViewportRestore)
-      }
-
-      closeFrame = window.requestAnimationFrame(waitForViewportRestore)
-    }
-
-    document.addEventListener('focusin', handleFocusIn, true)
-    document.addEventListener('focusout', handleFocusOut, true)
-    viewport?.addEventListener('resize', handleViewportChange)
-    viewport?.addEventListener('scroll', handleViewportChange)
-    window.addEventListener('resize', handleViewportChange)
-
-    if (isChatInputFocused()) syncKeyboardViewport()
-
-    return () => {
-      if (closeFrame) window.cancelAnimationFrame(closeFrame)
-      document.removeEventListener('focusin', handleFocusIn, true)
-      document.removeEventListener('focusout', handleFocusOut, true)
-      viewport?.removeEventListener('resize', handleViewportChange)
-      viewport?.removeEventListener('scroll', handleViewportChange)
-      window.removeEventListener('resize', handleViewportChange)
-      clearKeyboardLayout()
-    }
-  }, [])
 
   // ===================================
   // 32. 自動スクロール
@@ -5191,138 +5053,18 @@ function ChatAI({
     // チャット履歴コンテナの中だけを最下部へ移動する。
     const container = chatMessagesRef.current
     if (!container) return
-    // スムーズスクロール中にiOSのキーボードが閉じると、
-    // スクロールアニメーションとviewport再計算が競合して画面が揺れるため即時移動にする。
-    const scrollToLatest = () => {
-      if (!container.isConnected || container.clientHeight <= 1) return
-      // scrollHeight自体を指定すると、iOSがclientHeightを再計算中でも
-      // ブラウザが現在の最大スクロール位置へクランプする。
-      container.scrollTop = container.scrollHeight
-    }
-
-    // DOM反映直後と、その次の描画フレームの両方で同じスクロール領域を補正する。
-    scrollToLatest()
-    const frameId = window.requestAnimationFrame(scrollToLatest)
-    return () => window.cancelAnimationFrame(frameId)
-  }, [messages, isSending, thinkingStatus, thinkingFile])
-
-  // ===================================
-  // 32-B. 送信後から次に入力欄が押されるまで、会話欄の最下部固定を継続する
-  // ===================================
-
-  useEffect(() => {
-    if (bottomPinCycle === 0) return undefined
-
-    const container = chatMessagesRef.current
-    if (!container) return undefined
-
-    let animationFrameId = 0
-    let intervalId = 0
-    let disposed = false
-
-    const pinToBottom = () => {
-      // キーボード開閉中の一時的な無効レイアウトでは座標を書き換えない。
-      if (
-        disposed ||
-        !container.isConnected ||
-        container.clientHeight <= 1 ||
-        container.getClientRects().length === 0
-      ) return
-
-      // レイアウトをこの場で読み直して、実際のスクロール可能領域の最下端を算出する。
-      // scrollHeight / clientHeight は同じ .chat-messages 要素から連続して取得する。
-      // 数値の最大座標をJSで組み立てず、ブラウザ自身に現在の最下端へクランプさせる。
-      // visual viewportの高さ変化でclientHeightが更新途中でも、古い差分を保持しない。
-      container.scrollTop = container.scrollHeight
-    }
-
-    const schedulePin = () => {
-      if (disposed || animationFrameId) return
-      animationFrameId = window.requestAnimationFrame(() => {
-        animationFrameId = 0
-        pinToBottom()
-      })
-    }
-
-    const cleanupPin = () => {
-      if (disposed) return
-      disposed = true
-      if (animationFrameId) window.cancelAnimationFrame(animationFrameId)
-      if (intervalId) window.clearInterval(intervalId)
-      resizeObserver?.disconnect()
-      mutationObserver?.disconnect()
-      viewport?.removeEventListener('resize', schedulePin)
-      viewport?.removeEventListener('scroll', schedulePin)
-      window.removeEventListener('resize', schedulePin)
-      window.removeEventListener('orientationchange', schedulePin)
-      document.removeEventListener('pointerdown', handleComposerPress, true)
-      document.removeEventListener('focusin', handleComposerFocus, true)
-    }
-
-    const handleComposerPress = (event) => {
-      // 次にメッセージ入力欄そのものが押された瞬間に固定を終了する。
-      // 添付ボタンや送信ボタンを押しても、この監視は終了しない。
-      if (event.target?.closest?.('.chat-input-area input:not([type="file"]), .chat-input-area textarea, .chat-input-area [contenteditable="true"]')) {
-        cleanupPin()
-      }
-    }
-
-    const handleComposerFocus = (event) => {
-      // キーボード操作など、pointerdownを伴わないフォーカス移動にも対応する。
-      if (event.target?.closest?.('.chat-input-area input:not([type="file"]), .chat-input-area textarea, .chat-input-area [contenteditable="true"]')) {
-        cleanupPin()
-      }
-    }
-
-    const resizeObserver = typeof ResizeObserver !== 'undefined'
-      ? new ResizeObserver(schedulePin)
-      : null
-
-    const observeMessageRows = () => {
-      if (!resizeObserver) return
-      resizeObserver.observe(container)
-      Array.from(container.children).forEach((child) => resizeObserver.observe(child))
-    }
-
-    observeMessageRows()
-
-    const mutationObserver = typeof MutationObserver !== 'undefined'
-      ? new MutationObserver(() => {
-          observeMessageRows()
-          schedulePin()
-        })
-      : null
-
-    mutationObserver?.observe(container, {
-      childList: true,
-      subtree: true,
-      characterData: true,
+    container.scrollTo({
+      top: container.scrollHeight,
+      behavior: 'smooth',
     })
-
-    const viewport = window.visualViewport
-    viewport?.addEventListener('resize', schedulePin)
-    viewport?.addEventListener('scroll', schedulePin)
-    window.addEventListener('resize', schedulePin)
-    window.addEventListener('orientationchange', schedulePin)
-    document.addEventListener('pointerdown', handleComposerPress, true)
-    document.addEventListener('focusin', handleComposerFocus, true)
-
-    // 80msごとに最新のscrollHeight/clientHeightを読み直して最下端へ戻す。
-    intervalId = window.setInterval(pinToBottom, 80)
-
-    // 初回は同期実行し、さらに次フレームでも座標を取り直す。
-    pinToBottom()
-    schedulePin()
-
-    return cleanupPin
-  }, [bottomPinCycle])
+  }, [messages, isSending, thinkingStatus, thinkingFile])
 
   // ===================================
   // 33. 画面表示
   // ===================================
 
   return (
-    <main ref={chatPageRef} className={`chat-page${isSending ? " chat-page-ai-responding" : ""}`}>
+    <main className={`chat-page${isSending ? " chat-page-ai-responding" : ""}`}>
 
       <header className="chat-header">
         <button
