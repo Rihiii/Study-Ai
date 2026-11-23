@@ -4926,12 +4926,27 @@ function ChatAI({
         const height = viewport?.height || window.innerHeight
         if (!Number.isFinite(height) || height <= 0) return
 
-        const layoutHeight = window.innerHeight || document.documentElement.clientHeight
+        const layoutHeight = Math.max(
+          window.innerHeight || 0,
+          document.documentElement.clientHeight || 0
+        )
         const bottomGap = Math.max(0, layoutHeight - (top + height))
+        const chatInputFocused = Boolean(
+          document.activeElement?.closest?.('.chat-input-area')
+        )
+        const screenHeight = window.screen?.height || layoutHeight
+        const keyboardVisible =
+          bottomGap > 100 ||
+          (chatInputFocused && height < screenHeight - 180)
 
         portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
         portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
         portal.style.setProperty('--studyai-chat-viewport-bottom-gap', `${bottomGap}px`)
+        // キーボード表示中はナビ分の余白をゼロにし、非表示時だけナビ分を確保する。
+        portal.style.setProperty(
+          '--studyai-chat-dock-space',
+          keyboardVisible ? '0px' : 'calc(66px + env(safe-area-inset-bottom, 0px))'
+        )
 
         // キーボード開閉で会話欄の高さが変わった時だけ、末尾を再表示する。
         // 通常のVisualViewportスクロールではユーザーの閲覧位置を奪わない。
@@ -4964,6 +4979,7 @@ function ChatAI({
       portal.style.removeProperty('--studyai-chat-viewport-top')
       portal.style.removeProperty('--studyai-chat-viewport-height')
       portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
+      portal.style.removeProperty('--studyai-chat-dock-space')
     }
   }, []);useState, useRef, useEffect, useMemo } from 'react'
 import { supabase } from './supabase'
