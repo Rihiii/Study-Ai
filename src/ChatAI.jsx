@@ -1083,6 +1083,7 @@ function ChatAI({
 
   const bottomRef = useRef(null)
   const chatMessagesRef = useRef(null)
+  const chatPageRef = useRef(null)
 
   // ショートカットはスクロールでは切り替えず、専用の矢印ボタンでのみ操作する。
   const [isShortcutsVisible, setIsShortcutsVisible] = useState(true)
@@ -5045,6 +5046,52 @@ function ChatAI({
   }
 
   // ===================================
+  // AIチャット入力欄：iOSキーボード表示領域への追従
+  // ===================================
+
+  useEffect(() => {
+    const chatPage = chatPageRef.current
+    const viewport = window.visualViewport
+    if (!chatPage || !viewport) return
+
+    let animationFrame = 0
+
+    const updateKeyboardOffset = () => {
+      if (animationFrame) window.cancelAnimationFrame(animationFrame)
+
+      animationFrame = window.requestAnimationFrame(() => {
+        const layoutHeight =
+          window.innerHeight || document.documentElement.clientHeight
+        const visibleBottom = viewport.height + viewport.offsetTop
+        const keyboardOffset = Math.max(0, layoutHeight - visibleBottom)
+
+        chatPage.style.setProperty(
+          '--studyai-chat-keyboard-offset',
+          `${Math.round(keyboardOffset)}px`
+        )
+      })
+    }
+
+    viewport.addEventListener('resize', updateKeyboardOffset)
+    viewport.addEventListener('scroll', updateKeyboardOffset)
+    window.addEventListener('resize', updateKeyboardOffset)
+    window.addEventListener('orientationchange', updateKeyboardOffset)
+
+    updateKeyboardOffset()
+
+    return () => {
+      viewport.removeEventListener('resize', updateKeyboardOffset)
+      viewport.removeEventListener('scroll', updateKeyboardOffset)
+      window.removeEventListener('resize', updateKeyboardOffset)
+      window.removeEventListener('orientationchange', updateKeyboardOffset)
+
+      if (animationFrame) window.cancelAnimationFrame(animationFrame)
+
+      chatPage.style.removeProperty('--studyai-chat-keyboard-offset')
+    }
+  }, [])
+
+  // ===================================
   // 32. 自動スクロール
   // ===================================
 
@@ -5066,7 +5113,7 @@ function ChatAI({
   // ===================================
 
   return (
-    <main className={`chat-page${isSending ? " chat-page-ai-responding" : ""}`}>
+    <main ref={chatPageRef} className={`chat-page${isSending ? " chat-page-ai-responding" : ""}`}>
 
       <header className="chat-header">
         <button
