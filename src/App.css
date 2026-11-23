@@ -7370,3 +7370,43 @@ body:not(.host-account-body) .bottom-nav .nav-item.active .nav-item-icon .study-
   }
 }
 
+
+
+/* iPhone PWA AI screen: anchor the page to the actual viewport.
+   Prevent a restored document scroll position from shifting the chat and
+   the body-level navigation dock together. */
+html:has(#root > .app.ai-page),
+body:has(#root > .app.ai-page) {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+body:has(#root > .app.ai-page) {
+  position: fixed !important;
+  inset: 0 !important;
+}
+
+body:has(#root > .app.ai-page) #root {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+body:has(#root > .app.ai-page) .app.ai-page {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  max-width: 480px !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  margin: 0 auto !important;
+  padding-top: env(safe-area-inset-top, 0px) !important;
+  padding-bottom: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
