@@ -7587,3 +7587,15 @@ html body .app.ai-page.chat-ai-portal .chat-input-area {
   z-index: auto !important;
   box-sizing: border-box !important;
 }
+
+/* 2026-11-24: Prevent iOS Safari/WebView from auto-zooming focused chat fields.
+   Keep the page at its existing 1:1 viewport scale; use a 16px minimum text size
+   so focusing or scrolling the composer does not trigger a visual-viewport zoom. */
+html body .app.chat-ai-portal .chat-page .chat-input-area input:not([type="file"]),
+html body .app.chat-ai-portal .chat-page .ai-written-input,
+html body .app.chat-ai-portal .chat-page .ai-question-card input:not([type="checkbox"]):not([type="radio"]),
+html body .app.chat-ai-portal .chat-page .ai-question-card textarea {
+  font-size: 16px !important;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
