@@ -83,6 +83,8 @@ class GeminiUsageErrorBoundary extends Component {
 
 function GeminiUsagePageContent({ onBack }) {
   const [summary, setSummary] = useState(null)
+  const [usageHistory, setUsageHistory] = useState([])
+  const [usageHistoryError, setUsageHistoryError] = useState('')
   const [neuronUsage, setNeuronUsage] = useState(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -112,14 +114,23 @@ function GeminiUsagePageContent({ onBack }) {
             return { data: null, error: requestError }
           }
         }
-        const [summaryResult, statusResult, neuronResult] = await Promise.all([
+        const [summaryResult, statusResult, neuronResult, historyResult] = await Promise.all([
           safeRequest(() => supabase.rpc('get_gemini_usage_summary')),
           safeRequest(() => supabase.functions.invoke('studyai-gemini-assistant', {
             body: { mode: 'provider_status' },
           })),
           safeRequest(() => supabase.rpc('get_cloudflare_neuron_usage_summary')),
+          safeRequest(() => supabase.rpc('get_gemini_usage_history')),
         ])
         if (cancelled) return
+
+        if (!historyResult.error && Array.isArray(historyResult.data)) {
+          setUsageHistory(historyResult.data)
+          setUsageHistoryError('')
+        } else {
+          setUsageHistory([])
+          setUsageHistoryError(historyResult.error?.message || '利用者別の履歴を取得できませんでした。')
+        }
 
         setNeuronUsage(!neuronResult.error && neuronResult.data && typeof neuronResult.data === 'object'
           ? neuronResult.data
@@ -301,6 +312,7 @@ function GeminiUsagePageContent({ onBack }) {
   const providers = Array.isArray(summary?.providers) ? summary.providers : []
   const features = Array.isArray(summary?.features) ? summary.features : []
   const recent = Array.isArray(summary?.recent) ? summary.recent : []
+  const displayedHistory = usageHistory
 
   return (
     <main className="main-content gemini-usage-page">
@@ -859,18 +871,17 @@ function GeminiUsagePageContent({ onBack }) {
           </section>
 
           <section className="gemini-usage-section">
-            <h3>直近のAPIリクエスト</h3>
-            {recent.length === 0 ? (
-              <p className="gemini-usage-note">まだ記録はありません。</p>
-            ) : recent.map((event, index) => {
-              // RPCの返却値にprovider列がない場合も、保存モデル名の接頭辞から実際の利用先を判定する。
-              // 例: groq:openai/gpt-oss-20b / cloudflare:@cf/zai-org/glm-4.7-flash
-              const rawModel = String(event.model || event.model_name || '').trim();
-              const modelPrefix = rawModel.match(/^(groq|cloudflare|gemini):/i)?.[1]?.toLowerCase();
-              const rawProvider = String(event.provider || event.provider_name || '').trim().toLowerCase();
-              const actualProvider = ['groq', 'cloudflare', 'gemini'].includes(rawProvider)
-                ? rawProvider
-                : (modelPrefix || 'gemini');
+            <h3>API利用履歴・利用者</h3>
+            <p className="gemini-usage-note">誰が、いつ、どのAPI・機能を使ったかを新しい順に表示します（最大200件）。</p>
+            {usageHistoryError ? (
+              <p className="gemini-usage-note" role="alert">利用者別履歴の取得エラー：{usageHistoryError}</p>
+            ) : displayedHistory.length === 0 ? (
+              <p className="gemini-usage-note">まだAPI利用履歴はありません。</p>
+            ) : displayedHistory.map((event, index) => {
+              const rawModel = String(event.model || '').trim();
+              const actualProvider = ['groq', 'cloudflare', 'gemini'].includes(String(event.provider || '').toLowerCase())
+                ? String(event.provider).toLowerCase()
+                : (rawModel.match(/^(groq|cloudflare|gemini):/i)?.[1]?.toLowerCase() || 'gemini');
               const providerLabel = actualProvider === 'groq'
                 ? 'Groq'
                 : actualProvider === 'cloudflare'
@@ -878,9 +889,9 @@ function GeminiUsagePageContent({ onBack }) {
                   : 'Gemini';
               const displayModel = rawModel.replace(/^(groq|cloudflare|gemini):/i, '');
               return (
-                <article className="gemini-usage-event" key={event.created_at + '-' + index}>
+                <article className="gemini-usage-event" key={event.request_id || event.created_at + '-' + index}>
                   <div className="gemini-usage-event-top">
-                    <strong>{FEATURE_LABELS[event.feature] || event.feature}</strong>
+                    <strong>{event.account_label || '不明なアカウント'} · {event.account_email || 'メールアドレス不明'}</strong>
                     <span className={'gemini-usage-pill ' + (event.status === 'error' || event.status === 'blocked' ? event.status : '')}>
                       {STATUS_LABELS[event.status] || event.status}
                     </span>
@@ -891,7 +902,7 @@ function GeminiUsagePageContent({ onBack }) {
                     </strong>
                     <span>{displayModel || 'モデル情報なし'}</span>
                   </div>
-                  <small>{(Number.isFinite(Date.parse(event.created_at)) ? new Date(event.created_at).toLocaleString('ja-JP') : '日時不明')} · 入力 {number(event.prompt_tokens)} / 出力 {number(event.output_tokens)} tokens{event.provider_status ? ' · HTTP ' + event.provider_status : ''}{event.error_code ? ' · ' + event.error_code : ''}</small>
+                  <small>{FEATURE_LABELS[event.feature] || event.feature} · {(Number.isFinite(Date.parse(event.created_at)) ? new Date(event.created_at).toLocaleString('ja-JP') : '日時不明')} · 入力 {number(event.prompt_tokens)} / 出力 {number(event.output_tokens)} tokens{event.provider_status ? ' · HTTP ' + event.provider_status : ''}{event.error_code ? ' · ' + event.error_code : ''}</small>
                 </article>
               )
             })}
