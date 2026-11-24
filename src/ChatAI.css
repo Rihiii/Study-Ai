@@ -2561,3 +2561,113 @@ html body .app.ai-page.chat-ai-portal .chat-input-area {
   .app.chat-ai-portal .chat-thinking-bubble::before,
   .app.chat-ai-portal .chat-status-indicator { animation: none !important; }
 }
+
+
+/* =========================================================
+   StudyAI PWA: 共通アプリシェル
+   AI画面も通常画面と同じ .app の中で表示する。
+   上端は共通シェルの開始位置、下端は共通ナビゲーションの予約領域を基準にする。
+   VisualViewportはキーボード表示中の高さ調整だけに使用する。
+========================================================= */
+html body #root .app.ai-page.chat-ai-portal {
+  position: relative !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  width: 100% !important;
+  max-width: 480px !important;
+  height: var(--studyai-chat-viewport-height, 100dvh) !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 auto !important;
+  padding: 0 0 var(--studyai-chat-dock-space, calc(70px + env(safe-area-inset-bottom, 0px))) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+html body #root .app.ai-page.chat-ai-portal > .page-transition {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+html body #root .app.ai-page.chat-ai-portal > .page-transition > .chat-page {
+  position: relative !important;
+  inset: auto !important;
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+html body #root .app.ai-page.chat-ai-portal .chat-header,
+html body #root .app.ai-page.chat-ai-portal .chat-status-bar {
+  flex: 0 0 auto !important;
+}
+
+html body #root .app.ai-page.chat-ai-portal .chat-messages {
+  position: relative !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+html body #root .app.ai-page.chat-ai-portal .chat-quick-section,
+html body #root .app.ai-page.chat-ai-portal .chat-image-preview,
+html body #root .app.ai-page.chat-ai-portal .chat-input-area {
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+}
+
+html body #root .app.ai-page.chat-ai-portal .chat-input-area {
+  min-height: 0 !important;
+  height: auto !important;
+  padding-bottom: var(--studyai-chat-input-bottom-padding, 10px) !important;
+}
+
+html body #root .app.ai-page.chat-ai-portal .chat-history-backdrop {
+  position: absolute !important;
+  inset: 0 !important;
+}
+
+html body #root .app.ai-page.chat-ai-portal .chat-history-panel {
+  position: absolute !important;
+  top: env(safe-area-inset-top, 0px) !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
