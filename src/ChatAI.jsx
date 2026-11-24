@@ -4913,13 +4913,12 @@ function ChatAI({
     container.scrollTop = container.scrollHeight
   }, [messages, isSending, thinkingStatus, thinkingFile])
 
-  // iPhoneアプリ / PWA: キーボードの開閉に関係なくVisualViewportを基準にする。
-  // Portalとfixed入力欄は別の座標系になるため、表示領域の上端・高さ・下端差を
-  // 毎回同じVisualViewport測定値から算出して同期する。
+  // PWA共通アプリシェル内で、AI画面の表示領域だけをキーボードに合わせる。
+  // AI画面も他ページと同じ.appの直下に置き、独立したPortal座標系を作らない。
   useEffect(() => {
     const chatPage = chatPageRef.current
-    const portal = chatPage?.parentElement
-    if (!portal?.classList.contains('chat-ai-portal')) return
+    const appShell = chatPage?.parentElement
+    if (!appShell?.classList.contains('chat-ai-portal')) return
 
     const visualViewport = window.visualViewport
     // キーボードが開く前の高さを基準として保持する。
@@ -4953,26 +4952,26 @@ function ChatAI({
         if (!Number.isFinite(height) || height <= 0) return
 
         // キーボードが閉じている通常時は、VisualViewportの高さで画面を
-        // 縮めない。PortalはCSSの inset: 0 でiPhone画面の上下端まで広げる。
+        // 縮めない。アプリシェルの上端は共通レイアウトに従い、キーボード表示中だけ高さを縮める。
         // VisualViewportはキーボード表示中だけ使い、入力欄をキーボード上端へ合わせる。
         const keyboardVisible = height < baselineViewportHeight - 120
 
         if (keyboardVisible) {
           // iOSのoffsetTopは入力フォーカス時の自動パンでも変化する。
           // これをPortalのtopへ加算すると、WebView側の移動と二重補正になるため、
-          // 画面上端は0pxのまま固定し、キーボードに合わせて高さだけを縮める。
-          portal.style.setProperty('--studyai-chat-viewport-top', '0px')
-          portal.style.setProperty('--studyai-chat-viewport-bottom', 'auto')
-          portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
-          portal.style.setProperty('--studyai-chat-dock-space', '0px')
-          portal.style.setProperty('--studyai-chat-input-bottom-padding', '10px')
+          // 共通アプリシェルの上端は動かさず、キーボードに合わせて高さだけを縮める。
+          appShell.style.setProperty('--studyai-chat-viewport-top', '0px')
+          appShell.style.setProperty('--studyai-chat-viewport-bottom', 'auto')
+          appShell.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
+          appShell.style.setProperty('--studyai-chat-dock-space', '0px')
+          appShell.style.setProperty('--studyai-chat-input-bottom-padding', '10px')
         } else {
           // キーボードが閉じたら上下を固定し、画面下端まで必ず復帰させる。
-          portal.style.removeProperty('--studyai-chat-viewport-top')
-          portal.style.removeProperty('--studyai-chat-viewport-bottom')
-          portal.style.removeProperty('--studyai-chat-viewport-height')
-          portal.style.removeProperty('--studyai-chat-dock-space')
-          portal.style.removeProperty('--studyai-chat-input-bottom-padding')
+          appShell.style.removeProperty('--studyai-chat-viewport-top')
+          appShell.style.removeProperty('--studyai-chat-viewport-bottom')
+          appShell.style.removeProperty('--studyai-chat-viewport-height')
+          appShell.style.removeProperty('--studyai-chat-dock-space')
+          appShell.style.removeProperty('--studyai-chat-input-bottom-padding')
 
           // 閉じるアニメーション中の一時的な低い高さで基準値を下げない。
           baselineViewportHeight = Math.max(
@@ -5012,11 +5011,11 @@ function ChatAI({
       document.removeEventListener('focusin', handleViewportResize)
       document.removeEventListener('focusout', handleViewportResize)
 
-      portal.style.removeProperty('--studyai-chat-viewport-top')
-      portal.style.removeProperty('--studyai-chat-viewport-bottom')
-      portal.style.removeProperty('--studyai-chat-viewport-height')
-      portal.style.removeProperty('--studyai-chat-dock-space')
-      portal.style.removeProperty('--studyai-chat-input-bottom-padding')
+      appShell.style.removeProperty('--studyai-chat-viewport-top')
+      appShell.style.removeProperty('--studyai-chat-viewport-bottom')
+      appShell.style.removeProperty('--studyai-chat-viewport-height')
+      appShell.style.removeProperty('--studyai-chat-dock-space')
+      appShell.style.removeProperty('--studyai-chat-input-bottom-padding')
     }
   }, [])
 
