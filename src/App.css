@@ -7507,7 +7507,7 @@ html body .app.chat-ai-portal .chat-page .ai-question-card textarea {
 html body .app.ai-page.chat-ai-portal,
 html body .app.host-mode.ai-page.chat-ai-portal {
   position: fixed !important;
-  top: var(--studyai-chat-viewport-top, 0px) !important;
+  top: 0 !important;
   right: 0 !important;
   bottom: var(--studyai-chat-viewport-bottom-gap, 0px) !important;
   left: 0 !important;
