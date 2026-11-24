@@ -4958,7 +4958,7 @@ function ChatAI({
 
         if (keyboardVisible) {
           // iOSのoffsetTopは入力フォーカス時の自動パンでも変化する。
-          // これをPortalのtopへ加算すると、WebView側の移動と二重補正になるため、
+          // これをアプリシェルのtopへ加算すると、WebView側の移動と二重補正になるため、
           // 共通アプリシェルの上端は動かさず、キーボードに合わせて高さだけを縮める。
           appShell.style.setProperty('--studyai-chat-viewport-top', '0px')
           appShell.style.setProperty('--studyai-chat-viewport-bottom', 'auto')
