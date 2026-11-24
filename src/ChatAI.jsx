@@ -4958,8 +4958,10 @@ function ChatAI({
         const keyboardVisible = height < baselineViewportHeight - 120
 
         if (keyboardVisible) {
-          const viewportTop = Math.max(0, viewport?.offsetTop || 0)
-          portal.style.setProperty('--studyai-chat-viewport-top', `${viewportTop}px`)
+          // iOSのoffsetTopは入力フォーカス時の自動パンでも変化する。
+          // これをPortalのtopへ加算すると、WebView側の移動と二重補正になるため、
+          // 画面上端は0pxのまま固定し、キーボードに合わせて高さだけを縮める。
+          portal.style.setProperty('--studyai-chat-viewport-top', '0px')
           portal.style.setProperty('--studyai-chat-viewport-bottom', 'auto')
           portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
           portal.style.setProperty('--studyai-chat-dock-space', '0px')
