@@ -1973,9 +1973,11 @@ export function evaluateResponseQuality(answer, message = '') {
 export function reviewAndImproveResponse(answer, message = '') {
   let improved = String(answer ?? '')
 
-  // 画面に文字として出てしまう改行記号を実際の改行へ戻す。
-    improved = improved.replace(/\\n/g, '\n')
+  // 実際の改行と、AI応答に含まれるエスケープ済み改行を統一する。
+  // CRLF形式をLF形式へ変換してから、文字列としての \r\n / \n を復元する。
+  improved = improved.replace(/\r\n?/g, '\n')
   improved = improved.replace(/\\r\\n/g, '\n')
+  improved = improved.replace(/\\n/g, '\n')
   improved = improved.trim()
 
   // 回答を直した後の状態で品質を再確認する。
