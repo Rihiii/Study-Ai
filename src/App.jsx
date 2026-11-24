@@ -1,6 +1,6 @@
 
 import './App.css'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from './supabase'
 
@@ -1520,28 +1520,6 @@ function App() {
   // ---------------------------------
   const [page, setPage] = useState('home')
   const [slideDirection, setSlideDirection] = useState('right')
-
-  // 画面を切り替えるたびに、前の画面のスクロール位置を引き継がない。
-  // iPhoneではキーボード表示中のスクロール位置が残ることがあるため、
-  // DOM更新直後と次の描画フレームの両方でページ先頭へ戻す。
-  useLayoutEffect(() => {
-    const resetPageScroll = () => {
-      window.scrollTo(0, 0)
-      document.documentElement.scrollTop = 0
-      document.body.scrollTop = 0
-    }
-
-    // AIチャットから移動するとき、入力欄にフォーカスが残っていれば解除する。
-    const focusedChatField = document.activeElement?.closest?.('.chat-input-area')
-    if (focusedChatField) {
-      document.activeElement?.blur?.()
-    }
-
-    resetPageScroll()
-    const frame = window.requestAnimationFrame(resetPageScroll)
-
-    return () => window.cancelAnimationFrame(frame)
-  }, [page])
 
   const navigateTo = (nextPage) => {
     const pageOrder = {
