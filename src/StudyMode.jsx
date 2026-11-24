@@ -16,6 +16,7 @@ const EMPTY_ANSWER = {
   recordSaved: false,
   geminiExplanationGrade: null,
   isCorrect: null,
+  didNotKnow: false,
 }
 
 function shuffle(array) {
@@ -767,7 +768,7 @@ function StudyMode({
   }
 
   // 答え合わせ
-  const handleCheck = async () => {
+  const handleCheck = async ({ forceWrong = false } = {}) => {
     if (checked || saving || !currentQuestion) return
 
     if (!userId) {
@@ -778,14 +779,16 @@ function StudyMode({
     setSaving(true)
 
     try {
-      let finalIsCorrect = isCorrect
-      let finalExplanationGrade =
-        currentAnswer.geminiExplanationGrade || explanationGrade
+      let finalIsCorrect = forceWrong ? false : isCorrect
+      let finalExplanationGrade = forceWrong
+        ? null
+        : (currentAnswer.geminiExplanationGrade || explanationGrade)
       let geminiDiagnostic = null
 
       // 説明せよ問題は、キーワード判定だけでなく毎回Geminiにも採点させる。
       // Geminiが利用できない場合は従来のローカル判定へフォールバックする。
       if (
+        !forceWrong &&
         type === 'explain' &&
         !currentAnswer.geminiExplanationGrade
       ) {
@@ -894,10 +897,11 @@ function StudyMode({
             question_id: currentQuestion.cloudId || null,
             is_correct: finalIsCorrect,
             // 説明問題はGemini呼び出し診断も含めて回答時点の状態を保存する。
-            question_snapshot: type === 'explain'
+            question_snapshot: type === 'explain' || forceWrong
               ? {
                   ...currentQuestion,
-                  _studyAiGeminiDiagnostics: geminiDiagnostic,
+                  ...(forceWrong ? { _studyAiDidNotKnow: true } : {}),
+                  ...(type === 'explain' ? { _studyAiGeminiDiagnostics: geminiDiagnostic } : {}),
                 }
               : currentQuestion,
           })
@@ -925,6 +929,7 @@ function StudyMode({
           ...(prev[currentIndex] || EMPTY_ANSWER),
           recordSaved: true,
           geminiExplanationGrade: finalExplanationGrade,
+          didNotKnow: forceWrong,
         },
       }))
 
@@ -953,6 +958,7 @@ function StudyMode({
           recordSaved: true,
           geminiExplanationGrade: finalExplanationGrade,
           isCorrect: finalIsCorrect,
+          didNotKnow: forceWrong,
         },
       }))
 
@@ -1745,22 +1751,32 @@ function StudyMode({
           </div>
         )}
 
-        {/* 答え合わせ */}
+        {/* 答え合わせ・わからない */}
         {!checked ? (
-          <button
-            className="show-answer-button"
-            onClick={handleCheck}
-            disabled={
-              saving ||
-              (type === 'written' || type === 'explain'
-                ? !userAnswer.trim()
-                : type === 'ordering'
-                  ? orderedItems.length !== (currentQuestion.options || []).length
-                  : selectedOptions.length === 0)
-            }
-          >
-            {saving ? '記録中...' : '答え合わせ'}
-          </button>
+          <div className="study-answer-actions">
+            <button
+              className="show-answer-button"
+              onClick={() => handleCheck()}
+              disabled={
+                saving ||
+                (type === 'written' || type === 'explain'
+                  ? !userAnswer.trim()
+                  : type === 'ordering'
+                    ? orderedItems.length !== (currentQuestion.options || []).length
+                    : selectedOptions.length === 0)
+              }
+            >
+              {saving ? '記録中...' : '答え合わせ'}
+            </button>
+            <button
+              type="button"
+              className="study-unknown-button"
+              onClick={() => handleCheck({ forceWrong: true })}
+              disabled={saving}
+            >
+              わからない
+            </button>
+          </div>
         ) : (
           <div
             className={`study-result ${
@@ -1768,7 +1784,9 @@ function StudyMode({
             }`}
           >
             <h3>
-              {isCorrect ? '🎉 正解！' : 'もう少し！'}
+              {currentAnswer.didNotKnow
+                ? '今回はわからなかったね'
+                : isCorrect ? '🎉 正解！' : 'もう少し！'}
             </h3>
 
             <p>正しい答え</p>
