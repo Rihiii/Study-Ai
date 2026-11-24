@@ -4916,10 +4916,14 @@ function ChatAI({
     // iOSではinnerHeight/clientHeightがVisualViewportより大きく残る場合がある。
     // 最大値を基準にすると、AI画面を開いた瞬間からキーボード表示中と誤判定するため、
     // 実際にユーザーへ見えているVisualViewportの高さを基準にする。
-    let baselineViewportHeight =
-      visualViewport?.height ||
-      window.innerHeight ||
-      document.documentElement.clientHeight
+    // キーボードが閉じているときの基準は、VisualViewport単独ではなく
+    // iPhone/PWAのレイアウトビューポートも含めた最大値にする。
+    // iOSではVisualViewport.heightが通常時にも画面全体より小さく報告される場合がある。
+    let baselineViewportHeight = Math.max(
+      visualViewport?.height || 0,
+      window.innerHeight || 0,
+      document.documentElement.clientHeight || 0,
+    )
     let animationFrame = 0
     let previousKeyboardVisible = false
     let shouldPinMessages = false
@@ -4936,25 +4940,33 @@ function ChatAI({
         const height = viewport?.height || window.innerHeight
         if (!Number.isFinite(height) || height <= 0) return
 
-        // Portalの上端と高さをVisualViewportの実測値に直接一致させる。
-        // bottom差分や100dvhとの混在を避け、通常時もキーボード表示中も
-        // 同じ座標系（VisualViewport）だけで画面全体を決定する。
-        const viewportTop = Math.max(0, viewport?.offsetTop || 0)
+        // キーボードが閉じている通常時は、VisualViewportの高さで画面を
+        // 縮めない。PortalはCSSの inset: 0 でiPhone画面の上下端まで広げる。
+        // VisualViewportはキーボード表示中だけ使い、入力欄をキーボード上端へ合わせる。
         const keyboardVisible = height < baselineViewportHeight - 120
 
-        portal.style.setProperty('--studyai-chat-viewport-top', `${viewportTop}px`)
-        portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
-
         if (keyboardVisible) {
+          const viewportTop = Math.max(0, viewport?.offsetTop || 0)
+          portal.style.setProperty('--studyai-chat-viewport-top', `${viewportTop}px`)
+          portal.style.setProperty('--studyai-chat-viewport-bottom', 'auto')
+          portal.style.setProperty('--studyai-chat-viewport-height', `${height}px`)
           portal.style.setProperty('--studyai-chat-dock-space', '0px')
           portal.style.setProperty('--studyai-chat-input-bottom-padding', '10px')
         } else {
-          // 通常時はナビゲーション用の余白とsafe-area設定をCSS既定値へ戻す。
+          // キーボードが閉じたら上下を固定し、画面下端まで必ず復帰させる。
+          portal.style.removeProperty('--studyai-chat-viewport-top')
+          portal.style.removeProperty('--studyai-chat-viewport-bottom')
+          portal.style.removeProperty('--studyai-chat-viewport-height')
           portal.style.removeProperty('--studyai-chat-dock-space')
           portal.style.removeProperty('--studyai-chat-input-bottom-padding')
 
           // 閉じるアニメーション中の一時的な低い高さで基準値を下げない。
-          baselineViewportHeight = Math.max(baselineViewportHeight, height)
+          baselineViewportHeight = Math.max(
+            baselineViewportHeight,
+            height,
+            window.innerHeight || 0,
+            document.documentElement.clientHeight || 0,
+          )
         }
 
         if (shouldPinMessages || previousKeyboardVisible !== keyboardVisible) {
@@ -4987,6 +4999,7 @@ function ChatAI({
       document.removeEventListener('focusout', handleViewportResize)
 
       portal.style.removeProperty('--studyai-chat-viewport-top')
+      portal.style.removeProperty('--studyai-chat-viewport-bottom')
       portal.style.removeProperty('--studyai-chat-viewport-height')
       portal.style.removeProperty('--studyai-chat-dock-space')
       portal.style.removeProperty('--studyai-chat-input-bottom-padding')
