@@ -7611,3 +7611,16 @@ html body .bottom-nav.ai-dark-nav.ai-nav-auto-hidden {
     padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+
+/* Keep page content reservation exactly equal to the fixed navigation height. */
+html body .app:not(.ai-page) {
+  padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+html body .app.chat-ai-portal .chat-page {
+  padding-bottom: var(
+    --studyai-chat-dock-space,
+    calc(70px + env(safe-area-inset-bottom, 0px))
+  ) !important;
+}
