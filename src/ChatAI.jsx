@@ -1073,6 +1073,12 @@ function ChatAI({
 
   const [input, setInput] = useState('')
   const [selectedImage, setSelectedImage] = useState(null)
+  const imageInputRef = useRef(null)
+  const [isAwaitingTestSubject, setIsAwaitingTestSubject] = useState(false)
+
+  const [latestAnsweredQuestion, setLatestAnsweredQuestion] =
+    useState(null)
+
   const mentionShortcuts = [
     { label: '問題を解く', prompt: '問題を出して', icon: '📝', description: '登録済みの問題から出題' },
     { label: '学習状況', prompt: '学習状況を分析して', icon: '📊', description: '学習履歴と成績を分析' },
@@ -1084,11 +1090,6 @@ function ChatAI({
   ]
   const mentionQuery = input.trimStart().startsWith('@') ? input.trimStart().slice(1).trim().toLowerCase() : null
   const filteredMentionShortcuts = mentionQuery === null ? [] : mentionShortcuts.filter((item) => `${item.label} ${item.description}`.toLowerCase().includes(mentionQuery))
-  const imageInputRef = useRef(null)
-  const [isAwaitingTestSubject, setIsAwaitingTestSubject] = useState(false)
-
-  const [latestAnsweredQuestion, setLatestAnsweredQuestion] =
-    useState(null)
 
   const bottomRef = useRef(null)
   const chatMessagesRef = useRef(null)
