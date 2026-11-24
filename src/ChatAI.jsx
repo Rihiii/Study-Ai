@@ -1073,6 +1073,17 @@ function ChatAI({
 
   const [input, setInput] = useState('')
   const [selectedImage, setSelectedImage] = useState(null)
+  const mentionShortcuts = [
+    { label: '問題を解く', prompt: '問題を出して', icon: '📝', description: '登録済みの問題から出題' },
+    { label: '学習状況', prompt: '学習状況を分析して', icon: '📊', description: '学習履歴と成績を分析' },
+    { label: '苦手分野', prompt: '自分の苦手分野を教えて', icon: '🎯', description: '苦手な単元を確認' },
+    { label: '確認テスト', prompt: 'AIに自分専用の確認テストを作って', icon: '🤖', description: '自分向けのテストを作成' },
+    { label: '数学の問題', prompt: '数学の問題を出して', icon: '🔢', description: '数学の練習問題を開始' },
+    { label: '勉強方法', prompt: '勉強方法を提案して', icon: '💡', description: '学習方法を相談' },
+    { label: '今解いた問題の解説', prompt: '今解いた問題の解説をして', icon: '📖', description: '直近の解答を詳しく解説', disabled: !latestAnsweredQuestion },
+  ]
+  const mentionQuery = input.trimStart().startsWith('@') ? input.trimStart().slice(1).trim().toLowerCase() : null
+  const filteredMentionShortcuts = mentionQuery === null ? [] : mentionShortcuts.filter((item) => `${item.label} ${item.description}`.toLowerCase().includes(mentionQuery))
   const imageInputRef = useRef(null)
   const [isAwaitingTestSubject, setIsAwaitingTestSubject] = useState(false)
 
@@ -5047,6 +5058,12 @@ function ChatAI({
         </button>
       </header>
 
+      <div className={`chat-status-bar${isSending ? ' is-thinking' : ''}`} role="status" aria-live="polite">
+        <span className="chat-status-indicator" />
+        <span>{isLoadingMessages || isLoadingMemory ? '学習データを同期中' : isSending ? (thinkingStatus || 'StudyAIが思考中') : 'オンライン・いつでも質問できます'}</span>
+        {isSending && <span className="chat-status-model">THINKING</span>}
+      </div>
+
       <button
         type="button"
         className={`chat-history-backdrop${isHistoryOpen ? ' is-visible' : ''}`}
@@ -5361,6 +5378,19 @@ function ChatAI({
         </div>
       </div>
 
+      {mentionQuery !== null && (
+        <div className="chat-mention-menu" role="listbox" aria-label="StudyAIショートカット">
+          <div className="chat-mention-heading"><span>@</span> ショートカット <small>選択すると実行します</small></div>
+          {filteredMentionShortcuts.length ? filteredMentionShortcuts.map((item) => (
+            <button key={item.label} type="button" className="chat-mention-item" disabled={item.disabled || isSending || isLoadingMessages || isLoadingMemory} onClick={() => { setInput(''); sendQuickMessage(item.prompt) }}>
+              <span className="chat-mention-icon">{item.icon}</span>
+              <span className="chat-mention-copy"><strong>{item.label}</strong><small>{item.description}</small></span>
+              <span className="chat-mention-arrow">↗</span>
+            </button>
+          )) : <p className="chat-mention-empty">一致するショートカットがありません</p>}
+        </div>
+      )}
+
       {selectedImage && (
         <div className="chat-image-preview">
           {selectedImage.kind === 'image'
@@ -5394,6 +5424,8 @@ function ChatAI({
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          aria-label="StudyAIへのメッセージ"
+          autoComplete="off"
           placeholder={
             isLoadingMemory
               ? '長期記憶を読み込んでいるよ...'
