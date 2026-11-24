@@ -7521,3 +7521,10 @@ html body .app.host-mode.ai-page.chat-ai-portal {
   padding: 0 !important;
   box-sizing: border-box !important;
 }
+
+/* 2026-11-24: AI chat iPhone — the page already reserves the dock AND
+   safe-area height. Do not reserve safe-area a second time inside the composer.
+   Keep the header and the body-level navigation dock untouched. */
+html body .app.ai-page.chat-ai-portal > .chat-page > .chat-input-area {
+  padding-bottom: 10px !important;
+}
