@@ -4941,18 +4941,18 @@ function ChatAI({
         // VisualViewportを移動させた場合にPortalの下端が実画面とずれる。
         // top + height で可視領域の下端を確定し、その範囲にPortalを一致させる。
         const keyboardVisible = height < baselineViewportHeight - 120
-        const top = Math.max(0, viewport?.offsetTop || 0)
-        const visibleBottom = top + height
-        // fixed要素の基準となるレイアウト viewport の下端から、
-        // VisualViewportの実際の下端までの差を求める。
-        // top + height の指定ではなく top + bottom で上下を固定する。
+        // 通常時はスマホ画面の最下端を基準にする。
+        // キーボード表示中だけ、VisualViewportの下端（キーボード上端）へ追従させる。
+        const visibleBottom = (viewport?.offsetTop || 0) + height
         const layoutHeight = Math.max(
           window.innerHeight || 0,
-          document.documentElement.clientHeight || 0
+          document.documentElement.clientHeight || 0,
+          baselineViewportHeight || 0
         )
-        const bottomGap = Math.max(0, layoutHeight - visibleBottom)
+        const bottomGap = keyboardVisible
+          ? Math.max(0, layoutHeight - visibleBottom)
+          : 0
 
-        portal.style.setProperty('--studyai-chat-viewport-top', `${top}px`)
         portal.style.setProperty('--studyai-chat-viewport-bottom-gap', `${bottomGap}px`)
 
         if (keyboardVisible) {
@@ -4996,7 +4996,6 @@ function ChatAI({
       document.removeEventListener('focusin', handleViewportResize)
       document.removeEventListener('focusout', handleViewportResize)
 
-      portal.style.removeProperty('--studyai-chat-viewport-top')
       portal.style.removeProperty('--studyai-chat-viewport-bottom-gap')
       portal.style.removeProperty('--studyai-chat-dock-space')
       portal.style.removeProperty('--studyai-chat-input-bottom-padding')
