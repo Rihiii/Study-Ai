@@ -3137,27 +3137,18 @@ function App() {
   // ===================================
   return (
     <>
-      {page === 'ai'
-        ? createPortal(
-            <div className={`app ai-page chat-ai-portal ${studyTheme === 'dark' ? 'study-dark-mode ' : ''}${isHostAccount ? 'host-mode' : ''}`}>
-              {pageContent}
-            </div>,
-            document.body
-          )
-        : (
-            <div
-              className={`app ${studyTheme === 'dark' ? 'study-dark-mode ' : ''}${isHostAccount ? 'host-mode ' : ''}${
-                page === 'home' ? 'home-page' : 'page-shell'
-              }`}
-            >
-              <div
-                key={page}
-                className={`page-transition slide-${slideDirection}`}
-              >
-                {pageContent}
-              </div>
-            </div>
-          )}
+      <div
+        className={`app ${page === 'ai' ? 'ai-page chat-ai-portal ' : ''}${studyTheme === 'dark' ? 'study-dark-mode ' : ''}${isHostAccount ? 'host-mode ' : ''}${
+          page === 'home' ? 'home-page' : page === 'ai' ? '' : 'page-shell'
+        }`}
+      >
+        <div
+          key={page}
+          className={`page-transition slide-${slideDirection}`}
+        >
+          {pageContent}
+        </div>
+      </div>
 
       {createPortal(
         <BottomNav
