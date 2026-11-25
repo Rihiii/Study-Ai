@@ -1,5 +1,5 @@
 // Generated from the live StudyAI Supabase project on 2026-11-25.
-// Reference contract only during the JavaScript-to-V2 migration.
+// Source of truth for the typed Supabase client and V2 repository contracts.
 export type Json =
   | string
   | number
