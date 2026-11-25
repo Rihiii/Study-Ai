@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "StudyAI",
+  "short_name": "StudyAI",
+  "description": "自分のペースで学び、理解を深める",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07110e",
+  "theme_color": "#07110e",
+  "icons": [
+    { "src": "/studyai-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
