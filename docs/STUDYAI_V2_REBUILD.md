@@ -164,3 +164,5 @@ This is a verified partial inventory, not a claim that every repository file or 
 - Expanded study regression coverage for single/multiple-choice option shuffling, ordering questions, immutable source question data, stable question keys, weakness prioritization, mastered-question exclusion, and order-independent multi-answer checking.
 - These latest commits have been pushed to the isolated V2 branch. The branch's configured GitHub Actions workflow runs tests, V2 lint, and the production build on pushes; the latest run on commit `56aae76eac9271d4f965a48175ffac340d05f9bb` completed successfully: 67 tests passed, ESLint passed, and Vite production build/PWA generation passed.
 - No production deployment, Supabase schema change, or live user-data write was performed.
+
+- Added repository contract tests for chat history loading (user scoping, newest-first ordering, bounded result size) and chat-memory read/update/insert ownership. These are regression assertions; they still require the newly triggered branch CI run to confirm execution.
