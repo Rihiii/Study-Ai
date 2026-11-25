@@ -183,3 +183,16 @@ This is a verified partial inventory, not a claim that every repository file or 
 - studyai-gemini-mentor v18, studyai-skill-builder v6, and analyze-unknown-phrase v7 also match the branch source byte-for-byte. report-unknown-phrase v8 differs only by one leading newline.
 - The deployed assistant's classify_study_explanation_route is now called by ChatAI with both the active StudyMode question and the last successfully answered question. Explicit current/last targets are not swapped; a quota/usage-manager block does not trigger a local route fallback.
 - These checks were read-only. No Edge Function deployment or Supabase data/schema write occurred.
+
+
+### Latest verified state — 2026-11-25
+
+- Current isolated branch head: `76d20b8bdaecd0a82e7f945bc143e6939a59f432`.
+- Compared with `main`: 303 commits ahead, 0 behind; 85 files changed. Production `main` remains untouched.
+- GitHub Actions run `45559324099` completed successfully: 81/81 Node tests passed, full `eslint src/v2 src/ai tests` passed, and `npm run build` completed with Vite production output and PWA generation.
+- Primary feature screens are lazy-loaded with React `Suspense`; the accessible route fallback reserves the screen area, including a full-height fallback on the AI page. Route contract tests cover the lazy imports, fallback sizing, and MyPage goal-editor remount.
+- Weak-only StudyMode now reports interrupted-session state through `onIncompleteChange`, so the navigation indicator is preserved when a weak-question session is left unfinished.
+- The usage dashboard refresh now reads the latest summary without a stale effect closure.
+- The ChatAI and StudyMode helper extractions, question persistence factory, AI provider/fallback contract tests, and single-owner viewport geometry checks are included in the successful branch build.
+- Still not complete: full legacy CSS migration/scoping, further decomposition of ChatAI/StudyMode orchestration, end-to-end real AI request testing, physical iPhone/PWA keyboard and safe-area verification, and production cutover. Do not merge or deploy until these are completed and the user confirms device verification.
+- No production deployment, Supabase schema mutation, or live user-data write was performed during this verification.
