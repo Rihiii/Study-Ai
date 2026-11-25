@@ -536,3 +536,98 @@ body { background:#f3f7f2; color:#243b30; }
 .app-frame.dark-theme:not(.chat-open) .ai-grade-feedback { border-color:#2a4031; background:#17271d; }
 .app-frame.dark-theme:not(.chat-open) .ai-grade-feedback small { color:#a8e7bb; }
 .app-frame.host-theme:not(.chat-open) .ai-grade-feedback small { color:#7042a8; }
+
+/* Main StudyAI screens use the original soft green-and-white visual language.
+   The AI chat remains independently dark; user dark mode and host purple are scoped below. */
+:root {
+  color-scheme: light;
+  --bg: #f3f7f2;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-soft: #edf6ef;
+  --line: #e5eee7;
+  --text: #243b30;
+  --muted: #82958a;
+  --green: #269b68;
+  --green-strong: #1c7951;
+}
+html, body { background:#f3f7f2; color:#243b30; }
+.app-shell { background:#f3f7f2; }
+.app-frame:not(.dark-theme):not(.chat-open) { background:#f3f7f2; color:#243b30; }
+.app-frame:not(.dark-theme):not(.host-theme):not(.chat-open) .home-header { background:#f3f7f2; }
+.app-frame:not(.dark-theme):not(.host-theme):not(.chat-open) .home-logo h1,
+.app-frame:not(.dark-theme):not(.host-theme):not(.chat-open) .section-heading h2,
+.app-frame:not(.dark-theme):not(.host-theme):not(.chat-open) .placeholder-screen h1,
+.app-frame:not(.dark-theme):not(.host-theme):not(.chat-open) .study-screen h1 { color:#243b30; }
+.app-frame:not(.dark-theme):not(.host-theme):not(.chat-open) .home-logo-icon { background:#176747; }
+.app-frame:not(.dark-theme):not(.host-theme):not(.chat-open) .profile-button { color:#397c59; background:#e8f2e9; }
+.app-frame:not(.dark-theme):not(.chat-open) .menu-tile,
+.app-frame:not(.dark-theme):not(.chat-open) .empty-panel,
+.app-frame:not(.dark-theme):not(.chat-open) .coming-card,
+.app-frame:not(.dark-theme):not(.chat-open) .question-library-summary,
+.app-frame:not(.dark-theme):not(.chat-open) .question-item,
+.app-frame:not(.dark-theme):not(.chat-open) .question-form,
+.app-frame:not(.dark-theme):not(.chat-open) .mypage-card,
+.app-frame:not(.dark-theme):not(.chat-open) .study-setup-card,
+.app-frame:not(.dark-theme):not(.chat-open) .study-result-card,
+.app-frame:not(.dark-theme):not(.chat-open) .study-question-card {
+  border-color:#e5eee7;
+  color:#243b30;
+  background:#fff;
+  box-shadow:0 4px 15px rgba(35,77,50,.05);
+}
+.app-frame:not(.dark-theme):not(.chat-open) .menu-tile > strong,
+.app-frame:not(.dark-theme):not(.chat-open) .question-item > strong,
+.app-frame:not(.dark-theme):not(.chat-open) .study-question-text,
+.app-frame:not(.dark-theme):not(.chat-open) .study-result-card h2,
+.app-frame:not(.dark-theme):not(.chat-open) .account-card strong,
+.app-frame:not(.dark-theme):not(.chat-open) .mypage-section-title strong,
+.app-frame:not(.dark-theme):not(.chat-open) .account-actions > strong { color:#243b30; }
+.app-frame:not(.dark-theme):not(.chat-open) .stat-card strong { color:#185e42; }
+.app-frame:not(.dark-theme):not(.chat-open) .stat-icon,
+.app-frame:not(.dark-theme):not(.chat-open) .tile-icon,
+.app-frame:not(.dark-theme):not(.chat-open) .mypage-card-icon { color:#269b68; background:#edf6ef; }
+.app-frame:not(.dark-theme):not(.chat-open) .menu-tile > small,
+.app-frame:not(.dark-theme):not(.chat-open) .question-item p,
+.app-frame:not(.dark-theme):not(.chat-open) .coming-card p { color:#82958a; }
+.app-frame:not(.dark-theme):not(.chat-open) .question-filters input,
+.app-frame:not(.dark-theme):not(.chat-open) .question-filters select,
+.app-frame:not(.dark-theme):not(.chat-open) .question-form input,
+.app-frame:not(.dark-theme):not(.chat-open) .question-form select,
+.app-frame:not(.dark-theme):not(.chat-open) .question-form textarea,
+.app-frame:not(.dark-theme):not(.chat-open) .study-answer-field textarea,
+.app-frame:not(.dark-theme):not(.chat-open) .study-filter-grid select,
+.app-frame:not(.dark-theme):not(.chat-open) .daily-goal-input-wrap {
+  border-color:#dcebe0;
+  color:#243b30;
+  background:#f7fbf8;
+}
+.app-frame:not(.dark-theme):not(.chat-open) .bottom-nav { border-color:#edf1ec; background:#fff; box-shadow:0 -3px 16px rgba(35,77,50,.035); }
+.app-frame:not(.dark-theme):not(.chat-open) .nav-item { color:#9aaa9f; }
+.app-frame:not(.dark-theme):not(.chat-open) .nav-item.active { color:#1c7951; background:#edf6ef; }
+.app-frame.dark-theme:not(.chat-open) {
+  color-scheme:dark;
+  --bg:#0b1410;
+  --surface:#121f17;
+  --surface-raised:#17251c;
+  --surface-soft:#0c1710;
+  --line:#26382d;
+  --text:#eaf2ec;
+  --muted:#91a397;
+  --green:#8fe0ad;
+  --green-strong:#53c982;
+}
+.app-frame.chat-open {
+  color-scheme:dark;
+  --bg:#07110e;
+  --surface:#0d1b16;
+  --surface-raised:#12231c;
+  --surface-soft:#172b22;
+  --line:rgba(211,239,222,.09);
+  --text:#f0f6f1;
+  --muted:#8fa399;
+  --green:#8fe0ad;
+  --green-strong:#53c982;
+  background:#07110e;
+}
+.app-frame.chat-open .bottom-nav { border-color:rgba(220,244,227,.08); background:#09130f; }
