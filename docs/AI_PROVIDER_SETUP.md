@@ -39,3 +39,13 @@ Deploy with JWT verification enabled:
 - Function name: `studyai-host-dashboard`
 
 Do not disable JWT verification. Do not expose the Supabase service-role key to the browser.
+
+## Cost-control defaults
+
+- Gemini defaults to `gemini-3.1-flash-lite`.
+- Groq defaults to `openai/gpt-oss-20b` because the previously common Llama 3.3 70B model was retired by Groq in August 2026.
+- Cloudflare defaults to `@cf/google/gemma-4-26b-a4b-it`, which is listed as available on Workers Free.
+- Workers AI's free allocation is 10,000 Neurons per day. It resets at 00:00 UTC. Keep the Cloudflare account on Workers Free if the intention is to avoid paid overages; the application does not upgrade the Cloudflare plan.
+- No model uses search grounding, paid tools, or image generation from the chat endpoints.
+
+The Cloudflare usage logger records returned token usage and estimates Gemma 4 Neurons using the published per-model input/output rates when the API response omits a Neuron total.
