@@ -539,8 +539,8 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
     event.preventDefault();
     if (goalSaving) return;
     const next = Number(goalInput);
-    if (!Number.isInteger(next) || next < 1 || next > 500) {
-      setGoalMessage("1〜500問の整数で入力してください。");
+    if (!Number.isInteger(next) || next < 1 || next > 300) {
+      setGoalMessage("1〜300問の整数で入力してください。");
       return;
     }
     setGoalSaving(true);
@@ -563,18 +563,10 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
     <section className="mypage-card goal-settings-card">
       <div className="mypage-section-title"><strong>1日の学習目標</strong><small>毎日の目標問題数</small></div>
       <form className="daily-goal-form" onSubmit={updateGoal}>
-        <label><span>目標問題数</span><div className="daily-goal-input-wrap"><input type="number" min="1" max="500" step="1" value={goalInput} onChange={event => setGoalInput(event.target.value)} disabled={goalLoading || goalSaving} /><span>問 / 日</span></div></label>
+        <label><span>目標問題数</span><div className="daily-goal-input-wrap"><input type="number" min="1" max="300" step="1" value={goalInput} onChange={event => setGoalInput(event.target.value)} disabled={goalLoading || goalSaving} /><span>問 / 日</span></div></label>
         <button className="primary-button" disabled={goalLoading || goalSaving}>{goalLoading ? "読み込み中..." : goalSaving ? "保存中..." : "目標を保存"}</button>
       </form>
       <p className="goal-settings-message" role="status">{goalMessage || `現在の目標：1日 ${dailyGoal} 問`}</p>
-    </section>
-    <section className="mypage-card daily-goal-settings">
-      <div className="mypage-section-title"><strong>1日の学習目標</strong><small>1〜300問</small></div>
-      <form onSubmit={updateGoal}>
-        <input type="number" min="1" max="300" value={dailyGoal} onChange={event => setDailyGoal(event.target.value)} aria-label="1日の学習目標" />
-        <button className="primary-button" disabled={goalSaving}>{goalSaving ? "保存中..." : "保存する"}</button>
-      </form>
-      {goalMessage && <p role="status">{goalMessage}</p>}
     </section>
     <section className="mypage-card">
       <div className="mypage-section-title"><strong>テーマ設定</strong><small>{isHost ? "ホストテーマ" : "表示モード"}</small></div>
