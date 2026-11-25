@@ -46,6 +46,8 @@ body {
 
 /* AI chat is sized from the live visual viewport, not a guessed keyboard offset. */
 .app.v2-app-shell.ai-page {
+  background: #030405 !important;
+  color: #f4f5f8 !important;
   position: fixed !important;
   top: var(--studyai-visual-viewport-offset-top, 0px) !important;
   left: 50% !important;
@@ -78,23 +80,10 @@ body {
   transform: none !important;
 }
 
-/* Neutralize the old :has() full-screen lock. The shell above is the sole viewport owner. */
-html:has(.chat-page),
-body:has(.chat-page),
-#root:has(.chat-page) {
-  position: static !important;
-  inset: auto !important;
-  width: 100% !important;
-  height: auto !important;
-  min-height: 100% !important;
-  max-height: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow-x: hidden !important;
-}
 
-body.studyai-ai-screen,
-html:has(.chat-page) {
+
+html.studyai-ai-screen,
+body.studyai-ai-screen {
   background: #030405 !important;
   color-scheme: dark !important;
 }
