@@ -1,4 +1,6 @@
-export function ChatHeader({ onBack, isHistoryOpen, onToggleHistory, RobotIcon }) {
+import ChatRobotIcon from './ChatRobotIcon'
+
+export function ChatHeader({ onBack, isHistoryOpen, onToggleHistory }) {
   return (
 <header className="chat-header">
         <button
@@ -10,7 +12,7 @@ export function ChatHeader({ onBack, isHistoryOpen, onToggleHistory, RobotIcon }
         </button>
 
         <div className="chat-avatar">
-          <RobotIcon />
+          <ChatRobotIcon />
         </div>
 
         <div className="chat-header-info">
