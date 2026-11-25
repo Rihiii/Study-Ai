@@ -39,15 +39,19 @@ test("navigation and composer do not stack duplicate bottom safe-area offsets", 
 });
 
 
-test("viewport sizing has one CSS-owned dynamic viewport rule and no JS keyboard compensation", async () => {
+test("one shared visual viewport measurement controls every app scene", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   const shellRules = [...css.matchAll(/\.app-shell\s*\{([^}]*)\}/g)].map(match => match[1]);
   const heightRule = shellRules.filter(rule => /height:/.test(rule)).at(-1) ?? "";
-  assert.match(heightRule, /height:\s*100vh/);
-  assert.match(heightRule, /height:\s*100dvh/);
-  assert.doesNotMatch(app, /visualViewport|studyai-keyboard-inset|studyai-viewport-height/);
-  assert.doesNotMatch(css, /studyai-keyboard-inset|studyai-nav-height|studyai-viewport-height/);
+  assert.match(heightRule, /position:\s*fixed/);
+  assert.match(heightRule, /height:\s*var\(--studyai-viewport-height,100dvh\)/);
+  assert.match(app, /visualViewport/);
+  assert.match(app, /studyai-viewport-height/);
+  assert.match(app, /studyai-viewport-top/);
+  assert.doesNotMatch(app, /studyai-keyboard-inset|studyai-nav-height/);
+  assert.doesNotMatch(css, /studyai-keyboard-inset|studyai-nav-height/);
 });
+
 
 test("chat composer stays in the flex column without positional keyboard transforms", () => {
   const composer = css.match(/\.chat-compose-wrap\s*\{([^}]*)\}/)?.[1] ?? "";
