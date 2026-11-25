@@ -28,6 +28,12 @@ export default defineConfig({
   preview: { host: "0.0.0.0" },
   build: {
     target: "es2022",
-    sourcemap: true
+    sourcemap: true,
+    rollupOptions: {
+      input: {
+        main: "index.html",
+        v3: "v3.html"
+      }
+    }
   }
 });
