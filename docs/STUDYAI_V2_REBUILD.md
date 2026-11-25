@@ -124,20 +124,23 @@ This is a verified partial inventory, not a claim that every repository file or 
 - No Storage buckets are currently configured. The current application must not gain an implicit dependency on a new bucket during migration.
 - Fifteen applied Supabase migrations were listed. No migration was created or applied for V2.
 
-### Confirmed layout conflict detail
+### Confirmed layout conflict and cleanup (2026-11-25)
 
-- `src/ChatAI.css` lines 645-649 style `html`, `body`, and `#root` via `:has(.chat-page)`; lines 1147-1169 then set those same global roots to full height/hidden overflow and set `.chat-page` to `position: fixed; inset: 0; height: 100vh/100dvh`.
-- `src/App.css` later contains multiple historical and conflicting `.app.ai-page`, `.chat-page`, and `.bottom-nav.ai-dark-nav` rules. For example, one block reserves a nav height on the app shell, a later block sets the chat page's bottom padding, and another later block resets that padding to zero. The last global nav override at the end of App.css sets a separate fixed geometry for the Portal nav.
-- These are confirmed competing layout owners. They justify rebuilding the shell and scoping chat layout, but they do not establish a single device-specific runtime root cause without a real iPhone test.
-
+- The original source audit found html/body/#root:has(.chat-page) selectors and a fixed-position .chat-page block in src/ChatAI.css. These global root selectors have now been removed. ChatAI.css styles the chat component only; it no longer changes document-root positioning, dimensions, or overflow.
+- AppShell now owns the studyai-ai-screen class on html and body, and owns the AI shell's VisualViewport height/offset. The chat page itself is positioned inside the shell rather than independently fixing the document.
+- The V2 shell now provides one shared minimum-height calculation for StudyMode, QuestionList, QuestionRegister, and BulkQuestionRegister. Their individual CSS files no longer claim a separate 100vh page height.
+- Legacy App.css and ChatAI.css still contain historical component/theme rules and require a complete scoped-style migration. The structural cleanup reduces competing viewport owners but is not proof of iPhone runtime correctness.
 
 ### Work still outstanding
 
-- [ ] Enumerate every repository file and inspect all remaining feature modules/styles.
-- [ ] Audit complete Supabase schema, RLS policies, triggers, storage, and Edge Function contracts without changing production data.
-- [ ] Trace all question schemas, answer grading paths, session persistence, chat history/memory, provider fallback and usage logging.
-- [ ] Implement the new shell and migrate features only after contracts are recorded.
-- [ ] Run build/lint and automated behavior checks; verify iPhone standalone PWA and keyboard behavior on a real device.
+- [ ] Split all remaining legacy screens into V2 feature components and complete chat/study component decomposition.
+- [ ] Finish the data-access layer split and apply verified database type contracts.
+- [x] Add a thin client AI Gateway and route all existing front-end Edge Function calls through it without changing payloads.
+- [ ] Compare and reconcile the deployed studyai-gemini-assistant source (version 64) with GitHub; add tests for its real request/response/fallback contracts. Do not deploy the Edge Function during this frontend migration.
+- [ ] Complete study-session, chat history/memory, grading, host/admin, and provider-usage regression tests.
+- [ ] Run full repository tests, lint, Vite build, and verify GitHub Actions results.
+- [ ] Verify iPhone standalone PWA safe areas, keyboard open/close, scrolling, and every screen on a real device.
+- [ ] Switch production only after parity and verification; retain rollback.
 
 
 ## Verification status
