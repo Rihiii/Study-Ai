@@ -1,13 +1,10 @@
 import { createPortal } from 'react-dom'
 import { useEffect, useState } from 'react'
 import BottomNavigation from './BottomNavigation'
+import { normalizeViewportMetrics } from '../shell/viewportMetrics.js'
 
 function readVisualViewport() {
-  const viewport = window.visualViewport
-  return {
-    height: Math.round(viewport?.height || window.innerHeight),
-    offsetTop: Math.round(viewport?.offsetTop || 0),
-  }
+  return normalizeViewportMetrics(window.visualViewport, window.innerHeight)
 }
 
 export default function AppShell({
@@ -37,11 +34,13 @@ export default function AppShell({
     visualViewport?.addEventListener('resize', updateViewport)
     visualViewport?.addEventListener('scroll', updateViewport)
     window.addEventListener('resize', updateViewport)
+    window.addEventListener('orientationchange', updateViewport)
 
     return () => {
       visualViewport?.removeEventListener('resize', updateViewport)
       visualViewport?.removeEventListener('scroll', updateViewport)
       window.removeEventListener('resize', updateViewport)
+      window.removeEventListener('orientationchange', updateViewport)
     }
   }, [])
 
