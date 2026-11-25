@@ -320,13 +320,15 @@ function QuestionsScreen({ userId }) {
       const answer = String(item.correctAnswer ?? item.answer ?? "").trim();
       const options = Array.isArray(item.options) ? item.options : [];
       const correctAnswers = Array.isArray(item.correctAnswers) ? item.correctAnswers : answer ? [answer] : [];
+      const type = ["written", "single", "multiple", "ordering", "explain"].includes(item.type) ? item.type : "written";
       if (!question || (!answer && options.length === 0)) { setError((index + 1) + "問目に問題文または正解データがありません。"); return; }
+      if (["single", "multiple", "ordering"].includes(type) && (options.length < 2 || correctAnswers.length === 0)) { setError((index + 1) + "問目の選択肢または正解が不足しています。"); return; }
       normalizedQuestions.push({
         id: crypto.randomUUID(),
         category: String(item.category ?? item.subject ?? "未分類"),
         chapter: String(item.chapter ?? ""),
         difficulty: ["easy", "normal", "hard"].includes(item.difficulty) ? item.difficulty : "normal",
-        type: ["written", "single", "multiple", "ordering", "explain"].includes(item.type) ? item.type : "written",
+        type,
         question,
         answer: answer || correctAnswers.join("、"),
         correctAnswer: answer || String(correctAnswers[0] ?? ""),
