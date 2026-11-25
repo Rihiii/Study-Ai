@@ -1,6 +1,7 @@
 import React from "react";
 import BottomNavigation from "./BottomNavigation.jsx";
 import "./AppShell.css";
+import "../features/questions/QuestionFeatures.css";
 
 export default function AppShell({ activePage, onNavigate, children, hasIncompleteStudy = false, header = null }) {
   return (
