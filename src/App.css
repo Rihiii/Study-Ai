@@ -7335,3 +7335,51 @@ html body.host-account-body.study-dark-mode #root .app.host-mode .capability-cen
   background-color: #120e19 !important;
   color: #f0eaff !important;
 }
+
+/* =========================================================
+   2026-11-25: ナビゲーションバーの位置を最終的に一元管理
+   Portalでbody直下にあるため、各ページのtransform/overflowの影響を受けない。
+   通常画面はフローティング、AI画面は従来どおり黒い全幅ドックを維持。
+========================================================= */
+html body .bottom-nav {
+  position: fixed !important;
+  top: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  width: min(calc(100% - 16px), 456px) !important;
+  max-width: 456px !important;
+  height: 66px !important;
+  min-height: 66px !important;
+  max-height: 66px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  transform: translate3d(-50%, 0, 0) !important;
+  -webkit-transform: translate3d(-50%, 0, 0) !important;
+  flex: none !important;
+}
+
+/* AI画面だけは黒い全幅ドックの外観・safe-area領域を維持する。 */
+html body .bottom-nav.ai-dark-nav {
+  left: 50% !important;
+  right: auto !important;
+  bottom: 0 !important;
+  width: min(100%, 480px) !important;
+  max-width: 480px !important;
+  height: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+  min-height: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+  max-height: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 7px 12px calc(7px + env(safe-area-inset-bottom, 0px)) !important;
+  transform: translate3d(-50%, 0, 0) !important;
+  -webkit-transform: translate3d(-50%, 0, 0) !important;
+  transition: transform 540ms cubic-bezier(.22, .78, .25, 1), opacity 360ms ease !important;
+  will-change: transform;
+}
+
+/* AI画面の自動収納時も中央位置を保ったまま、縦方向だけ移動する。 */
+html body .bottom-nav.ai-dark-nav.ai-nav-auto-hidden {
+  transform: translate3d(-50%, calc(100% + 2px), 0) !important;
+  -webkit-transform: translate3d(-50%, calc(100% + 2px), 0) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
