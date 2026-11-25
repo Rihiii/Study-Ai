@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import AuthScreen from "./auth/AuthScreen.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
+import { loadQuestionPage, saveQuestion, removeQuestion } from "./lib/studyRepository.js";
 import { loadDailySummary } from "./lib/studyRepository.js";
 
 const NAV_ITEMS = [
@@ -124,6 +125,109 @@ function ChatScreen() {
   </section>;
 }
 
+
+function QuestionsScreen({ userId }) {
+  const [items, setItems] = useState([]);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("all");
+  const [showForm, setShowForm] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [draft, setDraft] = useState({ category: "生物", chapter: "", difficulty: "normal", type: "written", question: "", answer: "", explanation: "" });
+
+  async function refresh() {
+    setLoading(true);
+    setError("");
+    try {
+      const rows = await loadQuestionPage({ userId, limit: 100, offset: 0 });
+      setItems(rows);
+    } catch (err) {
+      setError(err?.message || "問題を読み込めませんでした");
+    } finally {
+      setLoading(false);
+    }
+  }
+  useEffect(() => { refresh(); }, [userId]);
+
+  const normalized = items.map(row => ({ ...row, data: row.question_data || {} }));
+  const categories = [...new Set(normalized.map(row => row.data.category || row.data.subject).filter(Boolean))].sort();
+  const visible = normalized.filter(row => {
+    const data = row.data;
+    const text = [data.question, data.answer, data.correctAnswer, data.explanation, data.chapter, data.category, data.subject].filter(Boolean).join(" ").toLowerCase();
+    const matchesText = text.includes(query.toLowerCase());
+    const matchesCategory = category === "all" || (data.category || data.subject) === category;
+    return matchesText && matchesCategory;
+  });
+
+  async function createQuestion(event) {
+    event.preventDefault();
+    if (!draft.question.trim() || !draft.answer.trim() || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      await saveQuestion({
+        userId,
+        questionData: {
+          id: crypto.randomUUID(),
+          category: draft.category.trim(),
+          chapter: draft.chapter.trim(),
+          difficulty: draft.difficulty,
+          type: draft.type,
+          question: draft.question.trim(),
+          answer: draft.answer.trim(),
+          correctAnswer: draft.answer.trim(),
+          explanation: draft.explanation.trim()
+        }
+      });
+      setDraft(current => ({ ...current, question: "", answer: "", explanation: "" }));
+      setShowForm(false);
+      await refresh();
+    } catch (err) {
+      setError(err?.message || "問題を保存できませんでした");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteQuestion(id) {
+    if (!window.confirm("この問題を削除しますか？")) return;
+    try {
+      await removeQuestion({ userId, questionId: id });
+      await refresh();
+    } catch (err) {
+      setError(err?.message || "削除できませんでした");
+    }
+  }
+
+  return <div className="screen-content questions-screen">
+    <div className="questions-title-row"><div><p className="eyebrow">YOUR QUESTION LIBRARY</p><h1>問題一覧</h1><p className="muted">登録した問題を整理して、いつでも復習できます。</p></div><button className="add-question-button" onClick={() => setShowForm(v => !v)}><Icon name="plus" size={18} />追加</button></div>
+    <div className="question-library-summary"><strong>{items.length.toLocaleString()}</strong><span>件を表示中</span><small>最新100件</small></div>
+    {showForm && <form className="question-form" onSubmit={createQuestion}>
+      <div className="form-heading"><strong>新しい問題を登録</strong><button type="button" className="icon-button" onClick={() => setShowForm(false)} aria-label="閉じる"><Icon name="close" size={18} /></button></div>
+      <label>科目<input value={draft.category} onChange={e => setDraft({...draft,category:e.target.value})} required /></label>
+      <label>章・単元<input value={draft.chapter} onChange={e => setDraft({...draft,chapter:e.target.value})} placeholder="例：免疫" /></label>
+      <div className="form-two-columns">
+        <label>難易度<select value={draft.difficulty} onChange={e => setDraft({...draft,difficulty:e.target.value})}><option value="easy">易しい</option><option value="normal">普通</option><option value="hard">難しい</option></select></label>
+        <label>形式<select value={draft.type} onChange={e => setDraft({...draft,type:e.target.value})}><option value="written">記述</option><option value="explain">説明</option></select></label>
+      </div>
+      <label>問題文<textarea value={draft.question} onChange={e => setDraft({...draft,question:e.target.value})} rows={3} required /></label>
+      <label>正解<input value={draft.answer} onChange={e => setDraft({...draft,answer:e.target.value})} required /></label>
+      <label>解説<textarea value={draft.explanation} onChange={e => setDraft({...draft,explanation:e.target.value})} rows={2} /></label>
+      <button className="primary-button form-submit" disabled={saving}>{saving ? "保存中..." : "問題を保存する"} <Icon name="arrow" size={16} /></button>
+    </form>}
+    <div className="question-filters"><input value={query} onChange={e => setQuery(e.target.value)} placeholder="問題文・答え・章を検索" aria-label="問題を検索" /><select value={category} onChange={e => setCategory(e.target.value)}><option value="all">すべての科目</option>{categories.map(item => <option key={item} value={item}>{item}</option>)}</select></div>
+    {error && <p className="inline-error" role="alert">{error}</p>}
+    {loading ? <div className="empty-panel">問題を読み込んでいます...</div> : visible.length === 0 ? <div className="empty-panel"><strong>該当する問題がありません</strong><p>検索条件を変えるか、新しい問題を登録してください。</p></div> :
+      <div className="question-list">{visible.map(row => <article className="question-item" key={row.id}>
+        <div className="question-item-meta"><span>{row.data.category || row.data.subject || "未分類"}</span><span>{row.data.chapter || "章未設定"}</span><span>{row.data.difficulty || "難易度未設定"}</span></div>
+        <strong>{row.data.question || "問題文がありません"}</strong>
+        <p>正解：{row.data.correctAnswer || row.data.answer || "未設定"}</p>
+        <button className="delete-question" onClick={() => deleteQuestion(row.id)}>削除</button>
+      </article>)}</div>}
+  </div>;
+}
+
 function PlaceholderScreen({ page, onNavigate, onSignOut }) {
   const info = {
     questions: ["問題一覧", "登録した問題を整理して、いつでも復習できます。", "問題を追加"],
@@ -182,6 +286,7 @@ export default function App() {
     <div className="app-frame">
       {activePage === "chat" ? <ChatScreen /> :
         activePage === "home" ? <HomeScreen onNavigate={navigate} userId={session.user.id} /> :
+        activePage === "questions" ? <QuestionsScreen userId={session.user.id} /> :
         <PlaceholderScreen page={activePage} onNavigate={navigate} onSignOut={signOut} />}
       {activePage !== "chat" && <button className="floating-ai" onClick={() => navigate("chat")} aria-label="AIチャットを開く"><Icon name="spark" size={22} /></button>}
       <nav className="bottom-nav" aria-label="メインナビゲーション">
