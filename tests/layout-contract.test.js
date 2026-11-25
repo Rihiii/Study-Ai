@@ -42,9 +42,9 @@ test("navigation and composer do not stack duplicate bottom safe-area offsets", 
 test("viewport sizing has one CSS-owned dynamic viewport rule and no JS keyboard compensation", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   const shellRules = [...css.matchAll(/\.app-shell\s*\{([^}]*)\}/g)].map(match => match[1]);
-  const finalShellRule = shellRules.at(-1) ?? "";
-  assert.match(finalShellRule, /height:\s*100vh/);
-  assert.match(finalShellRule, /height:\s*100dvh/);
+  const heightRule = shellRules.filter(rule => /height:/.test(rule)).at(-1) ?? "";
+  assert.match(heightRule, /height:\s*100vh/);
+  assert.match(heightRule, /height:\s*100dvh/);
   assert.doesNotMatch(app, /visualViewport|studyai-keyboard-inset|studyai-viewport-height/);
   assert.doesNotMatch(css, /studyai-keyboard-inset|studyai-nav-height|studyai-viewport-height/);
 });
