@@ -196,3 +196,15 @@ This is a verified partial inventory, not a claim that every repository file or 
 - The ChatAI and StudyMode helper extractions, question persistence factory, AI provider/fallback contract tests, and single-owner viewport geometry checks are included in the successful branch build.
 - Still not complete: full legacy CSS migration/scoping, further decomposition of ChatAI/StudyMode orchestration, end-to-end real AI request testing, physical iPhone/PWA keyboard and safe-area verification, and production cutover. Do not merge or deploy until these are completed and the user confirms device verification.
 - No production deployment, Supabase schema mutation, or live user-data write was performed during this verification.
+
+### Latest follow-up verification (2026-11-25, supersedes earlier test-count snapshots)
+
+- [x] Latest GitHub Actions run `45559503245` on commit `76cb3ae1bcfb301a7d3fe182772fb0678406a3ce`: **83/83 tests passed**, full `eslint src/v2 src/ai tests` passed, and Vite production build plus PWA generation passed.
+- [x] Lazy-loaded route chunks behind an in-shell `Suspense` fallback. The initial JS entry chunk is now 481.01 kB (138.82 kB gzip); ChatAI is split into its own 120.62 kB (39.76 kB gzip) chunk. Host self-improvement remains a separate on-demand chunk.
+- [x] Added explicit CSS specificity protection and regression tests so legacy `.app:not(.ai-page)` bottom padding and legacy fixed-height AI rules cannot take ownership away from V2 AppShell.
+- [x] Weak-only study routes now send incomplete-session state to BottomNavigation.
+- [x] Added regression tests for question update payloads: client-only `cloudId` is removed before persistence while the source object remains unchanged.
+- [x] Verified the generated Supabase TypeScript schema against the live project's type generator. `src/types/database.types.ts` matches the generated output exactly after its two explanatory header comments; `src/supabase.js` attaches the `Database` generic to the client.
+- [ ] Still outstanding: full legacy CSS migration/scoping and decomposition of the large ChatAI/StudyMode orchestration components.
+- [ ] Still outstanding: end-to-end live AI provider/fallback requests, full user-flow regression against existing accounts/data, and physical iPhone PWA verification (all screens, 320px width, safe areas, keyboard open/close, scrolling, navigation).
+- [ ] Production cutover remains blocked until those checks are complete and the user explicitly confirms device verification. `main`, production deployment, Supabase schema, and user rows remain unchanged.
