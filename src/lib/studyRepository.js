@@ -62,3 +62,100 @@ export async function loadDailySummary(userId, now = new Date()) {
     dailyGoal: settings.data?.daily_goal ?? 20
   };
 }
+
+export async function loadStudyPool(userId, { weakOnly = false } = {}) {
+  const client = requireClient();
+  const questions = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await client
+      .from("questions")
+      .select("id, question_data, created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    questions.push(...(data ?? []));
+    if (!data || data.length < pageSize) break;
+  }
+
+  const { data: progressRows, error: progressError } = await client
+    .from("question_progress")
+    .select("question_id, wrong_count, weakness_score, consecutive_correct, mastered, manual_review, last_answered_at, last_asked_at")
+    .eq("user_id", userId);
+  if (progressError) throw progressError;
+
+  const progressByQuestion = new Map((progressRows ?? []).map(row => [String(row.question_id), row]));
+  let pool = questions.map(row => ({
+    ...row,
+    data: row.question_data || {},
+    progress: progressByQuestion.get(String(row.id)) || null
+  }));
+
+  if (weakOnly) {
+    pool = pool.filter(row => row.progress && (
+      row.progress.manual_review ||
+      Number(row.progress.weakness_score) > 0 ||
+      Number(row.progress.wrong_count) > 0
+    ));
+  }
+
+  // Weighted sampling keeps every question eligible while giving weak questions a higher chance.
+  return pool
+    .map(row => {
+      const p = row.progress || {};
+      const weight = 1 + Math.max(0, Number(p.weakness_score) || 0) +
+        2 * Math.max(0, Number(p.wrong_count) || 0) +
+        (p.manual_review ? 6 : 0) -
+        (p.mastered ? 0.5 : 0);
+      return { row, key: Math.pow(Math.random(), 1 / Math.max(0.5, weight)) };
+    })
+    .sort((a, b) => b.key - a.key)
+    .map(item => item.row);
+}
+
+export async function recordStudyAnswer({ userId, question, isCorrect, manualReview = false }) {
+  const client = requireClient();
+  const now = new Date().toISOString();
+  const questionId = String(question.id);
+  const { error: recordError } = await client
+    .from("study_records")
+    .insert({
+      user_id: userId,
+      question_id: question.id,
+      is_correct: Boolean(isCorrect),
+      question_snapshot: question.question_data || question.data || {}
+    });
+  if (recordError) throw recordError;
+
+  const { data: existing, error: existingError } = await client
+    .from("question_progress")
+    .select("id, wrong_count, weakness_score, consecutive_correct, mastered, manual_review")
+    .eq("user_id", userId)
+    .eq("question_id", questionId)
+    .maybeSingle();
+  if (existingError) throw existingError;
+
+  const wrongCount = (Number(existing?.wrong_count) || 0) + (isCorrect ? 0 : 1);
+  const consecutiveCorrect = isCorrect ? (Number(existing?.consecutive_correct) || 0) + 1 : 0;
+  const weaknessScore = Math.max(0, Math.min(100,
+    (Number(existing?.weakness_score) || 0) + (manualReview ? 3 : isCorrect ? -1 : 2)
+  ));
+  const values = {
+    user_id: userId,
+    question_id: questionId,
+    wrong_count: wrongCount,
+    weakness_score: weaknessScore,
+    consecutive_correct: consecutiveCorrect,
+    mastered: Boolean(existing?.mastered) || consecutiveCorrect >= 3,
+    manual_review: isCorrect ? false : Boolean(existing?.manual_review) || manualReview,
+    last_answered_at: now,
+    last_asked_at: now,
+    updated_at: now
+  };
+
+  const write = existing
+    ? await client.from("question_progress").update(values).eq("id", existing.id).eq("user_id", userId)
+    : await client.from("question_progress").insert(values);
+  if (write.error) throw write.error;
+}
