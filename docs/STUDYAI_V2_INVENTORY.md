@@ -182,7 +182,7 @@ assistantの差分には、学習中の問題と直前に解いた問題の説�
 - [x] クライアント側AI Edge Function Gatewayを追加し、全呼び出し箇所をGateway経由に統一
 - [ ] 稼働版 studyai-gemini-assistant とGitHubソース差分の統合テスト（稼働版を勝手にデプロイしない）
 - [ ] 学習セッション・チャット・管理機能の回帰テスト
-- [x] GitHub Actionsで `npm test` 24/24成功、V2 ESLint成功、Vite production build成功（commit `7db87a221a31999616ec8da1170eb21951413860`）。PWA precache 9 entriesを確認
+- [x] GitHub Actionsで `npm test` 31/31成功、V2 ESLint成功、Vite production build成功（commit `78a9e7d9e78e0ccd2684247f34469559569607e3`）。PWA precache 9 entriesを確認
 - [ ] iPhone PWA実機で全画面・キーボード・safe-area検証
 - [ ] 機能同等性を確認してから本番切替
 
@@ -202,4 +202,4 @@ assistantの差分には、学習中の問題と直前に解いた問題の説�
 - [x] 学習結果DonutChartの累積計算をimmutableなreduceへ変更。
 - [x] BottomNavigationのeffect内同期setStateを削除し、AppShellでページキーを付けて画面遷移時の状態をリセット。
 
-**重要:** 再構築は未完了。最新確認コミット `7db87a221a31999616ec8da1170eb21951413860` では、GitHub Actionsの24テスト・ESLint・Vite production buildがすべて成功。iPhone実機でのPWA表示・キーボード・safe-area検証、AI Edge Function稼働版との回帰テスト、データ型の全適用、全機能の実操作パリティ検証は未完了。Production/mainとSupabaseデータは変更していない。
+**重要:** 再構築は未完了。最新確認コミット `78a9e7d9e78e0ccd2684247f34469559569607e3` では、GitHub Actionsの31テスト・ESLint・Vite production buildがすべて成功。iPhone実機でのPWA表示・キーボード・safe-area検証、AI Edge Function稼働版との回帰テスト、データ型の全適用、全機能の実操作パリティ検証は未完了。Production/mainとSupabaseデータは変更していない。
