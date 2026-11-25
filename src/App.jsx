@@ -589,25 +589,33 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
     let aiGrade = null;
     setSaving(true);
     setSaveWarning("");
-    if (!manual && type === "explain" && answer.trim()) {
+    if (!manual && !["single", "multiple", "ordering"].includes(type) && answer.trim()) {
       try {
-        const { data: gradeData, error: gradeError } = await supabase.functions.invoke("studyai-grade-answer", {
+        const { data: gradeData, error: gradeError } = await supabase.functions.invoke("studyai-gemini-assistant", {
           body: {
+            mode: type === "explain" ? "explanation_grade" : "written_grade",
             question: data.question || "",
-            studentAnswer: answer,
             referenceAnswer: data.correctAnswer || data.answer || "",
             explanation: data.explanation || "",
+            userAnswer: answer,
             requiredKeywords: data.requiredKeywords || data.required_keywords || []
           }
         });
         if (gradeError) throw gradeError;
-        if (!gradeData?.success || typeof gradeData.correct !== "boolean") throw new Error(gradeData?.error || "AI採点結果を取得できませんでした。");
-        correct = gradeData.correct;
+        if (!gradeData?.success || typeof gradeData.isCorrect !== "boolean") {
+          throw new Error(gradeData?.error || "AI採点結果を取得できませんでした。");
+        }
+        correct = gradeData.isCorrect;
         aiGrade = {
-          score: gradeData.score,
-          feedback: gradeData.feedback,
-          missingPoints: gradeData.missingPoints || [],
-          provider: gradeData.provider
+          feedback: gradeData.feedback || "",
+          reason: gradeData.reason || "",
+          understoodPoints: gradeData.understoodPoints || "",
+          missingKeywords: gradeData.missingKeywords || [],
+          explanation: gradeData.explanation || "",
+          improvedAnswer: gradeData.improvedAnswer || "",
+          provider: gradeData.reviewedBy || "gemini",
+          fallbackUsed: gradeData.fallbackUsed === true,
+          confidence: gradeData.confidence || "medium"
         };
       } catch (err) {
         setSaveWarning("AI採点に接続できなかったため、登録キーワードによる暫定判定を使用しました。 " + (err?.message || ""));
@@ -698,8 +706,15 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
       </div> : <div className={result.correct ? "study-feedback correct" : "study-feedback incorrect"}>
         <strong>{result.correct ? "正解です！" : result.manual ? "今回はパスしました" : "もう一度復習しましょう"}</strong>
         <p>正解：{Array.isArray(data.correctAnswers) ? data.correctAnswers.join("、") : answerText || "登録された正解がありません"}</p>
-        {result.aiGrade && <div className="ai-grade-feedback"><small>AI採点 {result.aiGrade.score}点 ・ {result.aiGrade.provider === "gemini" ? "Gemini" : result.aiGrade.provider === "groq" ? "Groq" : "Cloudflare AI"}</small><p>{result.aiGrade.feedback}</p>{result.aiGrade.missingPoints.length > 0 && <ul>{result.aiGrade.missingPoints.map((point, pointIndex) => <li key={pointIndex}>{point}</li>)}</ul>}</div>}
-        {data.explanation && <div className="study-explanation"><b>解説</b><p>{data.explanation}</p></div>}
+        {result.aiGrade && <div className="ai-grade-feedback">
+          <small>AI採点 ・ {result.aiGrade.provider === "cloudflare" ? "Cloudflare AI" : result.aiGrade.provider === "groq" ? "Groq" : "Gemini"}{result.aiGrade.fallbackUsed ? "（自動切替）" : ""} ・ 信頼度 {result.aiGrade.confidence}</small>
+          {result.aiGrade.feedback && <p>{result.aiGrade.feedback}</p>}
+          {result.aiGrade.reason && <p>{result.aiGrade.reason}</p>}
+          {result.aiGrade.understoodPoints && <p>理解できている点：{result.aiGrade.understoodPoints}</p>}
+          {result.aiGrade.missingKeywords.length > 0 && <ul>{result.aiGrade.missingKeywords.map((point, pointIndex) => <li key={pointIndex}>{point}</li>)}</ul>}
+          {result.aiGrade.improvedAnswer && <p>解答例：{result.aiGrade.improvedAnswer}</p>}
+        </div>}
+        {(result.aiGrade?.explanation || data.explanation) && <div className="study-explanation"><b>解説</b><p>{result.aiGrade?.explanation || data.explanation}</p></div>}
         {saveWarning && <p className="save-warning">{saveWarning}</p>}
         <button className="primary-button" onClick={nextQuestion} disabled={saving}>{index + 1 >= pool.length ? "結果を見る" : "次の問題へ"} <Icon name="arrow" size={16} /></button>
       </div>}
