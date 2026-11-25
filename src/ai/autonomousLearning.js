@@ -2,6 +2,7 @@
 import { supabase } from '../supabase'
 import { createKnowledgeRepository } from '../v2/data/domainRepositories'
 
+
 const knowledgeRepository = createKnowledgeRepository(supabase)
 
 // ==========================================
