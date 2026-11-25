@@ -16,7 +16,7 @@ The existing repository and its `main` branch remain the canonical production so
 
 ## Layout invariants
 - One application frame owns the visible viewport.
-- The app shell reads the actual `window.visualViewport.height` and updates one CSS viewport-height variable. No keyboard correction constants or accumulated translate offsets.
+- The app shell reads the actual `window.visualViewport.height` and `offsetTop`, updating one shared CSS height/top pair for every scene. No keyboard correction constants or accumulated translate offsets are used.
 - Header, scrollable content, chat composer, and navigation are separate flex regions.
 - Scrollable children use `min-height: 0`.
 - The bottom navigation stays in normal flex layout rather than being positioned with screen-height correction values.
