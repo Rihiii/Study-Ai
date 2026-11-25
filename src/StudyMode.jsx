@@ -1,6 +1,9 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { createStudyRepository } from './v2/data/repositories'
+
+const studyRepository = createStudyRepository(supabase)
 import './StudyMode.css'
 import { gradeExplanationAnswer } from './ai/explanationGrader'
 import { isWrittenAnswerCorrect, isCalculationAnswerCorrect } from './ai/aiEngine'
@@ -889,20 +892,18 @@ function StudyMode({
 
       // 学習記録がまだ保存されていない場合のみ登録
       if (!currentAnswer.recordSaved) {
-        const { error } = await supabase
-          .from('study_records')
-          .insert({
-            user_id: userId,
-            question_id: currentQuestion.cloudId || null,
-            is_correct: finalIsCorrect,
-            // 説明問題はGemini呼び出し診断も含めて回答時点の状態を保存する。
-            question_snapshot: type === 'explain'
-              ? {
-                  ...currentQuestion,
-                  _studyAiGeminiDiagnostics: geminiDiagnostic,
-                }
-              : currentQuestion,
-          })
+        const { error } = await studyRepository.insertStudyRecord({
+          user_id: userId,
+          question_id: currentQuestion.cloudId || null,
+          is_correct: finalIsCorrect,
+          // 説明問題はGemini呼び出し診断も含めて回答時点の状態を保存する。
+          question_snapshot: type === 'explain'
+            ? {
+                ...currentQuestion,
+                _studyAiGeminiDiagnostics: geminiDiagnostic,
+              }
+            : currentQuestion,
+        })
 
         if (error) {
           console.error(
