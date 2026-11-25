@@ -75,6 +75,65 @@ Deno.serve(async (request: Request) => {
     return json({ success: false, error: "リクエストの形式が正しくありません。" }, 400);
   }
 
+  if (body.action === "save_improvement_proposals") {
+    const input = Array.isArray(body.proposals) ? body.proposals.slice(0, 5) : [];
+    if (!input.length) return json({ success: false, error: "保存する改善案がありません。" }, 400);
+    const allowedSignals = new Set(["unknown_request_fallback", "low_topic_coverage", "empty_answer"]);
+    const allowedLevels = new Set(["low", "medium", "high"]);
+    const clean = (value: unknown, max: number) => String(value ?? "").replace(/[\\u0000-\\u001f\\u007f]/g, " ").trim().slice(0, max);
+    const rows = [];
+    for (const item of input) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) {
+        return json({ success: false, error: "改善案の形式が正しくありません。" }, 400);
+      }
+      const proposal = item as Record<string, unknown>;
+      const signalType = clean(proposal.signalType, 80);
+      const title = clean(proposal.title, 140);
+      const summary = clean(proposal.summary, 700);
+      const riskReason = clean(proposal.riskReason, 500);
+      const priority = clean(proposal.priority, 10);
+      const confidence = clean(proposal.confidence, 10);
+      const riskLevel = clean(proposal.riskLevel, 10);
+      const implementationPlan = Array.isArray(proposal.implementationPlan)
+        ? proposal.implementationPlan.slice(0, 8).map(value => clean(value, 500)).filter(Boolean)
+        : [];
+      const testPlan = Array.isArray(proposal.testPlan)
+        ? proposal.testPlan.slice(0, 8).map(value => clean(value, 500)).filter(Boolean)
+        : [];
+      const codeGenerationPrompt = clean(proposal.codeGenerationPrompt, 6000);
+      if (!allowedSignals.has(signalType) || !title || !summary || !riskReason ||
+          !allowedLevels.has(priority) || !allowedLevels.has(confidence) ||
+          !allowedLevels.has(riskLevel) || !implementationPlan.length || !testPlan.length ||
+          !codeGenerationPrompt) {
+        return json({ success: false, error: "改善案に不足または不正な項目があります。" }, 400);
+      }
+      const targetFiles = signalType === "low_topic_coverage"
+        ? ["src/lib/aiRepository.js", "supabase/functions/studyai-grade-answer/index.ts"]
+        : ["src/lib/aiRepository.js", "supabase/functions/studyai-chat/index.ts"];
+      rows.push({
+        user_id: user.id,
+        signal_type: signalType,
+        title,
+        priority,
+        impact_score: Math.max(0, Math.min(100, Math.round(Number(proposal.impactScore) || 0))),
+        confidence,
+        risk_level: riskLevel,
+        risk_reason: riskReason,
+        target_files: targetFiles,
+        summary,
+        implementation_plan: implementationPlan,
+        test_plan: testPlan,
+        code_generation_prompt: codeGenerationPrompt,
+        status: "draft"
+      });
+    }
+    const { data, error } = await admin.from("ai_improvement_proposals")
+      .insert(rows)
+      .select("id, signal_type, title, priority, impact_score, confidence, risk_level, risk_reason, target_files, summary, implementation_plan, test_plan, status, created_at, updated_at");
+    if (error) return json({ success: false, error: "改善案を保存できませんでした。" }, 500);
+    return json({ success: true, proposals: data || [] });
+  }
+
   if (body.action === "update_limits") {
     const input = body.limits && typeof body.limits === "object" ? body.limits as Record<string, unknown> : {};
     const nextLimits = {
@@ -115,7 +174,7 @@ Deno.serve(async (request: Request) => {
       .select("id, signal_type, priority, title, summary, metrics, status, created_at")
       .order("created_at", { ascending: false }).limit(50),
     admin.from("ai_improvement_proposals")
-      .select("id, signal_type, title, priority, impact_score, confidence, risk_level, risk_reason, target_files, summary, status, created_at, updated_at")
+      .select("id, signal_type, title, priority, impact_score, confidence, risk_level, risk_reason, target_files, summary, implementation_plan, test_plan, status, created_at, updated_at")
       .order("created_at", { ascending: false }).limit(50)
   ]);
 
