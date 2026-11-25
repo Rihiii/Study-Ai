@@ -87,7 +87,7 @@ This is a verified partial inventory, not a claim that every repository file or 
 
 - `src/main.jsx` imports `src/index.css` before `src/App.css`. The first stylesheet sets `#root` to `display:flex`, `flex-direction:column`, `text-align:center`, a 1126px width cap, and inline borders. `App.css` later resets only some of those properties (width and min-height), so the remaining root-level rules still participate in the app layout.
 - `src/App.css` is 7,386 lines / 222,171 characters. A source scan found 14 `position:fixed` declarations, 76 `transform:` declarations, 1,721 `!important` occurrences, 42 safe-area references, and repeated `100vh`/`100dvh` layout rules. This is a strong CSS-cascade/ownership risk; it does not by itself prove one single cause of the reported offset.
-- `src/ChatAI.css` is 2,221 lines / 72,261 characters. It contains global `#root:has(.chat-page)` rules as well as a fixed-position chat shell, several repeated chat-shell overrides, and many `!important` declarations. Chat-specific CSS therefore reaches outside the chat component and can change the root layout.
+- `src/v2/features/chat/ChatAI.css` is 2,221 lines / 72,261 characters. It contains global `#root:has(.chat-page)` rules as well as a fixed-position chat shell, several repeated chat-shell overrides, and many `!important` declarations. Chat-specific CSS therefore reaches outside the chat component and can change the root layout.
 - `src/StudyMode.css`, `src/QuestionList.css`, `src/QuestionRegister.css`, `src/BulkQuestionRegister.css`, and `src/Auth.css` each also declare viewport-height minimums. The current shell and individual screens both claim responsibility for viewport height.
 - `BottomNav` is rendered through a portal into `document.body`, while screen content remains under `.app`. The bottom navigation and screen layout are therefore owned by different layout roots.
 - `src/main.jsx` installs document-wide gesture/zoom handlers. These are separate from the viewport layout and must be retained or intentionally replaced only after interaction tests.
@@ -133,7 +133,8 @@ This is a verified partial inventory, not a claim that every repository file or 
 
 ### Work still outstanding
 
-- [ ] Split all remaining legacy screens into V2 feature components and complete chat/study component decomposition.
+- [x] Move all primary route screens under the V2 feature tree and route them through AppRoutes.
+- [ ] Complete ChatAI / StudyMode internal component decomposition and fully scope legacy CSS.
 - [ ] Finish the data-access layer split and apply verified database type contracts.
 - [x] Add a thin client AI Gateway and route all existing front-end Edge Function calls through it without changing payloads.
 - [ ] Compare and reconcile the deployed studyai-gemini-assistant source (version 64) with GitHub; add tests for its real request/response/fallback contracts. Do not deploy the Edge Function during this frontend migration.
