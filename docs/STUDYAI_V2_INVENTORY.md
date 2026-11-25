@@ -187,6 +187,11 @@ assistantの差分には、学習中の問題と直前に解いた問題の説�
 - [ ] 機能同等性を確認してから本番切替
 
 **2026-11-25の追加作業:**
+**主要画面のV2配置（2026-11-25）:**
+- [x] Auth、QuestionRegister、QuestionList、BulkQuestionRegister、WeakQuestions、TemplateQuestions、AIQuestionGenerator、PythonLab、GeminiUsagePageをV2 featureディレクトリへ移動。
+- [x] ChatAI / StudyModeもV2 featureディレクトリへ移動し、AppRoutesからV2側を参照。
+- [x] V2画面のファイル配置とAppRoutes importを確認するルート契約テストを追加。
+- [ ] 画面本体の責務分割、旧CSSの完全スコープ化、操作・データの回帰テストは未完了。
 - [x] ChatAI.cssから html/body/#root:has(.chat-page) のグローバルレイアウト制御を削除。AI画面のシステム表示状態はAppShellがクラスを管理。
 - [x] StudyMode / QuestionList / QuestionRegister / BulkQuestionRegisterの画面高を個別の100vhからAppShell共通の画面高変数へ移管。
 - [x] 学習問題数の選択肢を300問まで拡張し、設定値を独立モジュール化。
