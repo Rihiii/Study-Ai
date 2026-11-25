@@ -29,6 +29,20 @@ export async function saveQuestion({ userId, questionData }) {
 }
 
 
+
+export async function updateQuestion({ userId, questionId, questionData }) {
+  const client = requireClient();
+  const { data, error } = await client
+    .from("questions")
+    .update({ question_data: questionData })
+    .eq("id", questionId)
+    .eq("user_id", userId)
+    .select("id, question_data, created_at")
+    .single();
+  if (error) throw error;
+  return data;
+}
+
 export async function saveQuestions({ userId, questionDataList }) {
   const client = requireClient();
   if (!Array.isArray(questionDataList) || questionDataList.length === 0) return [];
