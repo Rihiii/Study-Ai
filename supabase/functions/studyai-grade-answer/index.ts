@@ -70,7 +70,7 @@ async function requestGemini(prompt: string, apiKey: string) {
 }
 
 async function requestGroq(prompt: string, apiKey: string) {
-  const model = Deno.env.get("GROQ_MODEL") || "llama-3.3-70b-versatile";
+  const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
@@ -90,7 +90,7 @@ async function requestGroq(prompt: string, apiKey: string) {
 }
 
 async function requestCloudflare(prompt: string, accountId: string, apiToken: string) {
-  const model = Deno.env.get("CLOUDFLARE_AI_MODEL") || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+  const model = Deno.env.get("CLOUDFLARE_AI_MODEL") || "@cf/google/gemma-4-26b-a4b-it";
   const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + accountId + "/ai/run/" + model, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken },
@@ -155,7 +155,7 @@ Deno.serve(async (request: Request) => {
     }
   }
   if (groqKey) {
-    const model = Deno.env.get("GROQ_MODEL") || "llama-3.3-70b-versatile";
+    const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
     try {
       const result = await requestGroq(prompt, groqKey);
       await recordProviderUsage({ userId, provider: "groq", feature: "explanation_grading", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, providerStatus: result.providerStatus });
@@ -167,7 +167,7 @@ Deno.serve(async (request: Request) => {
     }
   }
   if (cfAccount && cfToken) {
-    const model = Deno.env.get("CLOUDFLARE_AI_MODEL") || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+    const model = Deno.env.get("CLOUDFLARE_AI_MODEL") || "@cf/google/gemma-4-26b-a4b-it";
     try {
       const result = await requestCloudflare(prompt, cfAccount, cfToken);
       await recordProviderUsage({ userId, provider: "cloudflare", feature: "explanation_grading", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, neurons: result.neurons, outputCharacters: result.grade.feedback.length, providerStatus: result.providerStatus });
