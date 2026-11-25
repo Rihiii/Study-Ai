@@ -115,6 +115,32 @@ export async function loadUserStudyMemory(userId: string) {
   }
 }
 
+
+export async function updateUserStudyMemory(userId: string, currentMemory: string, userMessage: string) {
+  const studyContext = /(勉強|学習|数学|物理|生物|歴史|地理|暗記|復習|説明|解説|問題|例題|苦手|得意)/i.test(userMessage);
+  if (!studyContext) return currentMemory;
+
+  const wantsClear = /(忘れて|記憶を消して|メモを削除|覚えなくていい)/.test(userMessage);
+  const wantsRemember = /(覚えて|記憶して|今後は|これからは|いつも|好み|苦手|得意)/.test(userMessage);
+  if (!wantsClear && !wantsRemember) return currentMemory;
+
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) return currentMemory;
+    const nextMemory = wantsClear ? "" : [currentMemory.trim(), "・" + userMessage.trim()].filter(Boolean).join("\n").slice(-3000);
+    const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { error } = await admin.from("chat_memories").upsert({
+      user_id: userId,
+      memory: nextMemory,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "user_id" });
+    return error ? currentMemory : nextMemory;
+  } catch {
+    return currentMemory;
+  }
+}
+
 type UsageEvent = {
   userId: string;
   provider: "gemini" | "groq" | "cloudflare";
