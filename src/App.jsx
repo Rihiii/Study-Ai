@@ -850,6 +850,7 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
   const [hostData, setHostData] = useState(null);
   const [hostLoading, setHostLoading] = useState(false);
   const [hostError, setHostError] = useState("");
+  const [hostUpdatedAt, setHostUpdatedAt] = useState("");
   const [limitDraft, setLimitDraft] = useState({ provider_rpm_limit: "", provider_tpm_limit: "", provider_rpd_limit: "", app_rpm_limit: "", app_tpm_limit: "", app_rpd_limit: "" });
   const [limitSaving, setLimitSaving] = useState(false);
   const [limitMessage, setLimitMessage] = useState("");
@@ -884,16 +885,26 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
     });
   }, [hostData?.limits]);
 
+  async function refreshHostDashboard(silent = false) {
+    if (!isHost) return;
+    if (!silent) setHostLoading(true);
+    try {
+      const data = await loadHostDashboard();
+      setHostData(data);
+      setHostUpdatedAt(data.generatedAt || new Date().toISOString());
+      setHostError("");
+    } catch (error) {
+      setHostError(error?.message || "ホスト情報を読み込めませんでした。");
+    } finally {
+      if (!silent) setHostLoading(false);
+    }
+  }
+
   useEffect(() => {
     if (!isHost) return undefined;
-    let active = true;
-    setHostLoading(true);
-    loadHostDashboard().then(data => {
-      if (active) { setHostData(data); setHostError(""); }
-    }).catch(error => {
-      if (active) setHostError(error?.message || "ホスト情報を読み込めませんでした。");
-    }).finally(() => { if (active) setHostLoading(false); });
-    return () => { active = false; };
+    refreshHostDashboard();
+    const interval = window.setInterval(() => refreshHostDashboard(true), 60_000);
+    return () => window.clearInterval(interval);
   }, [isHost]);
 
   async function updateHostLimits(event) {
@@ -980,7 +991,7 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
         </div>}
     </section>
     {isHost && <section className="host-dashboard-section">
-      <div className="host-section-heading"><div><p className="eyebrow">HOST CONTROL</p><h2>StudyAI 管理</h2></div><span className="host-status-pill">HOST</span></div>
+      <div className="host-section-heading"><div><p className="eyebrow">HOST CONTROL</p><h2>StudyAI 管理</h2>{hostUpdatedAt && <small className="host-updated-at">最終更新 {new Date(hostUpdatedAt).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})} ・ 60秒ごとに自動更新</small>}</div><div className="host-heading-actions"><span className="host-status-pill">HOST</span><button className="host-refresh-button" onClick={() => refreshHostDashboard()} disabled={hostLoading}>更新</button></div></div>
       {hostLoading ? <div className="host-loading">管理データを読み込んでいます...</div> : hostError ? <p className="host-error">{hostError}</p> : <>
         <div className="host-metric-grid">
           <article><small>Cloudflare Neurons推定値（直近100件）</small><strong>{Number(hostData?.totalNeurons || 0).toLocaleString(undefined,{maximumFractionDigits:2})}</strong></article>
