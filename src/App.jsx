@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import AuthScreen from "./auth/AuthScreen.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
-import { loadQuestionPage, saveQuestion, removeQuestion, loadStudyPool, recordStudyAnswer } from "./lib/studyRepository.js";
+import { loadQuestionPage, saveQuestion, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal } from "./lib/studyRepository.js";
 import { loadChatSessions, saveChatMessage } from "./lib/chatRepository.js";
 import { loadDailySummary } from "./lib/studyRepository.js";
 
@@ -519,12 +519,54 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
 }
 
 
-function MyPageScreen({ user, theme, onThemeChange, isHost, onSignOut }) {
+function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut }) {
+  const [dailyGoal, setDailyGoal] = useState(20);
+  const [goalInput, setGoalInput] = useState("20");
+  const [goalLoading, setGoalLoading] = useState(true);
+  const [goalSaving, setGoalSaving] = useState(false);
+  const [goalMessage, setGoalMessage] = useState("");
+  useEffect(() => {
+    let active = true;
+    loadDailySummary(userId).then(summary => {
+      if (!active) return;
+      setDailyGoal(summary.dailyGoal);
+      setGoalInput(String(summary.dailyGoal));
+    }).catch(error => { if (active) setGoalMessage(error?.message || "目標を読み込めませんでした"); })
+      .finally(() => { if (active) setGoalLoading(false); });
+    return () => { active = false; };
+  }, [userId]);
+  async function updateGoal(event) {
+    event.preventDefault();
+    if (goalSaving) return;
+    const next = Number(goalInput);
+    if (!Number.isInteger(next) || next < 1 || next > 500) {
+      setGoalMessage("1〜500問の整数で入力してください。");
+      return;
+    }
+    setGoalSaving(true);
+    setGoalMessage("");
+    try {
+      const saved = await saveDailyGoal(userId, next);
+      setDailyGoal(saved);
+      setGoalInput(String(saved));
+      setGoalMessage("今日の目標を保存しました。");
+    } catch (error) {
+      setGoalMessage(error?.message || "目標を保存できませんでした。");
+    } finally { setGoalSaving(false); }
+  }
   return <div className="screen-content mypage-screen">
     <p className="eyebrow">YOUR ACCOUNT</p><h1>マイページ</h1><p className="muted">アカウントとアプリの表示を設定します。</p>
     <section className="mypage-card account-card">
       <span className="mypage-card-icon"><Icon name="user" size={20} /></span>
       <div><small>ログイン中のアカウント</small><strong>{user.email || "メールアドレス未設定"}</strong></div>
+    </section>
+    <section className="mypage-card goal-settings-card">
+      <div className="mypage-section-title"><strong>1日の学習目標</strong><small>毎日の目標問題数</small></div>
+      <form className="daily-goal-form" onSubmit={updateGoal}>
+        <label><span>目標問題数</span><div className="daily-goal-input-wrap"><input type="number" min="1" max="500" step="1" value={goalInput} onChange={event => setGoalInput(event.target.value)} disabled={goalLoading || goalSaving} /><span>問 / 日</span></div></label>
+        <button className="primary-button" disabled={goalLoading || goalSaving}>{goalLoading ? "読み込み中..." : goalSaving ? "保存中..." : "目標を保存"}</button>
+      </form>
+      <p className="goal-settings-message" role="status">{goalMessage || `現在の目標：1日 ${dailyGoal} 問`}</p>
     </section>
     <section className="mypage-card">
       <div className="mypage-section-title"><strong>テーマ設定</strong><small>{isHost ? "ホストテーマ" : "表示モード"}</small></div>
@@ -628,7 +670,7 @@ export default function App() {
         activePage === "questions" ? <QuestionsScreen userId={session.user.id} /> :
         activePage === "study" ? <StudyScreen userId={session.user.id} /> :
         activePage === "weak" ? <StudyScreen userId={session.user.id} initialWeakOnly={true} /> :
-        activePage === "mypage" ? <MyPageScreen user={session.user} theme={theme} onThemeChange={setTheme} isHost={isHostAccount} onSignOut={signOut} /> :
+        activePage === "mypage" ? <MyPageScreen user={session.user} userId={session.user.id} theme={theme} onThemeChange={setTheme} isHost={isHostAccount} onSignOut={signOut} /> :
         <PlaceholderScreen page={activePage} onNavigate={navigate} onSignOut={signOut} />}
       <nav className="bottom-nav" aria-label="メインナビゲーション">
         {NAV_ITEMS.map(item => <button key={item.id} className={`nav-item ${activePage === item.id ? "active" : ""}`} onClick={() => navigate(item.id)} aria-current={activePage === item.id ? "page" : undefined}>
