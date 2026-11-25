@@ -59,10 +59,10 @@ export default function ChatMessageList({
                           onStudyRecordSaved
                         }
                         onLearningResultSaved={
-                          saveLearningMemory
+                          onLearningResultSaved
                         }
                         onQuestionAnswered={
-                          setLatestAnsweredQuestion
+                          onQuestionAnswered
                         }
                         onEnsureQuestionSaved={onEnsureQuestionSaved}
                         onAnswerSaved={onAnswerSaved}
