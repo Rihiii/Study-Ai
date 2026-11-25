@@ -320,7 +320,7 @@ function QuestionsScreen({ userId }) {
       const answer = String(item.correctAnswer ?? item.answer ?? "").trim();
       const options = Array.isArray(item.options) ? item.options : [];
       const correctAnswers = Array.isArray(item.correctAnswers) ? item.correctAnswers : answer ? [answer] : [];
-      const type = ["written", "single", "multiple", "ordering", "explain"].includes(item.type) ? item.type : "written";
+      const type = item.type === "explanation" ? "explain" : ["written", "single", "multiple", "ordering", "explain"].includes(item.type) ? item.type : "written";
       if (!question || (!answer && options.length === 0)) { setError((index + 1) + "問目に問題文または正解データがありません。"); return; }
       if (["single", "multiple", "ordering"].includes(type) && (options.length < 2 || correctAnswers.length === 0)) { setError((index + 1) + "問目の選択肢または正解が不足しています。"); return; }
       normalizedQuestions.push({
@@ -410,7 +410,7 @@ function QuestionsScreen({ userId }) {
       category: data.category || data.subject || "",
       chapter: data.chapter || "",
       difficulty: ["easy","normal","hard"].includes(data.difficulty) ? data.difficulty : "normal",
-      type: ["written","single","multiple","ordering","explain"].includes(data.type) ? data.type : "written",
+      type: data.type === "explanation" ? "explain" : ["written","single","multiple","ordering","explain"].includes(data.type) ? data.type : "written",
       question: data.question || "",
       answer: data.correctAnswer || data.answer || "",
       explanation: data.explanation || "",
@@ -554,7 +554,7 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
 
   const current = pool[index];
   const data = current?.data || {};
-  const type = data.type || "written";
+  const type = data.type === "explanation" ? "explain" : data.type || "written";
   const options = Array.isArray(data.options) ? data.options.map((option, optionIndex) => {
     if (typeof option === "string") return { value: option, label: option };
     const label = String(option?.text ?? option?.label ?? option?.value ?? option?.name ?? ("選択肢 " + (optionIndex + 1)));
