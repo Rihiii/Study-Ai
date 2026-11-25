@@ -452,3 +452,6 @@ body { background:#f3f7f2; color:#243b30; }
 .load-more-button { width:100%; min-height:42px; margin-top:12px; border:1px solid #dcebe0; border-radius:12px; color:#397c59; background:#fff; font-size:10px; font-weight:700; }
 .load-more-button:disabled { opacity:.55; }
 .app-frame.dark-theme:not(.chat-open) .load-more-button { border-color:#2a4031; color:#a8e7bb; background:#121f17; }
+
+.ordering-hint { margin:0 0 4px; color:var(--muted); font-size:10px; line-height:1.6; }
+.reset-order-button { display:block; margin:10px 0 0 auto; padding:7px 10px; border:1px solid var(--line); border-radius:10px; color:var(--muted); background:var(--surface-soft); font-size:9px; }
