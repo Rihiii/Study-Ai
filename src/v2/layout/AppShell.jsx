@@ -14,6 +14,7 @@ export default function AppShell({
   isHostAccount,
   navigateTo,
   showStudyReminder,
+  showNavigation = true,
   children,
 }) {
   const [viewport, setViewport] = useState(() =>
@@ -62,7 +63,7 @@ export default function AppShell({
   return (
     <>
       <div
-        className={`app v2-app-shell ${studyTheme === 'dark' ? 'study-dark-mode ' : ''}${isHostAccount ? 'host-mode ' : ''}${page === 'ai' ? 'ai-page' : page === 'home' ? 'home-page' : 'page-shell'}`}
+        className={`app v2-app-shell ${showNavigation ? '' : 'v2-no-navigation '}${studyTheme === 'dark' ? 'study-dark-mode ' : ''}${isHostAccount ? 'host-mode ' : ''}${page === 'ai' ? 'ai-page' : page === 'home' ? 'home-page' : 'page-shell'}`}
         style={viewportStyle}
         data-studyai-screen={page}
       >
@@ -71,9 +72,8 @@ export default function AppShell({
         </div>
       </div>
 
-      {createPortal(
+      {showNavigation ? createPortal(
         <BottomNavigation
-          key={page}
           page={page}
           navigateTo={navigateTo}
           showStudyReminder={showStudyReminder}
@@ -81,7 +81,7 @@ export default function AppShell({
           studyTheme={studyTheme}
         />,
         document.body
-      )}
+      ) : null}
     </>
   )
 }
