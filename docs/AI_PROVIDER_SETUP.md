@@ -4,6 +4,7 @@ The new application defines two independent Edge Functions:
 
 - `studyai-chat`: tutoring conversations
 - `studyai-grade-answer`: explanation-answer grading
+- `studyai-host-dashboard`: host-only API usage, limit, report, and improvement overview
 
 Both functions require an authenticated Supabase user JWT. Their source code is new and is stored under `supabase/functions/`; neither function imports the V1/V2 Edge Function source.
 
@@ -29,11 +30,12 @@ Optional model overrides:
 
 ## Deployment boundary
 
-The function source and authenticated-function configuration are committed to the rebuild branch. They are not deployed to the live Supabase project as part of ordinary source development. Deploy them only during the separate backend deployment/verification step after reviewing the provider secrets and free-tier/usage limits.
+The function source and authenticated-function configuration are committed to the rebuild branch. The chat and grading functions write provider usage events server-side; the host dashboard reads those events using the service-role key only inside the Edge Function. The host endpoint checks the authenticated user's `app_metadata.role === "host"` or `app_metadata.is_host === true` before reading administrative data. They are not deployed to the live Supabase project as part of ordinary source development. Deploy them only during the separate backend deployment/verification step after reviewing the provider secrets and free-tier/usage limits.
 
 Deploy with JWT verification enabled:
 
 - Function name: `studyai-chat`
 - Function name: `studyai-grade-answer`
+- Function name: `studyai-host-dashboard`
 
 Do not disable JWT verification. Do not expose the Supabase service-role key to the browser.
