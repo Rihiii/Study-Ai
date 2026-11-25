@@ -40,6 +40,22 @@ body {
   isolation: isolate;
 }
 
+.app.v2-app-shell.v2-no-navigation {
+  height: var(--studyai-visual-viewport-height, 100dvh);
+  min-height: 0;
+  padding-bottom: 0;
+  overflow-y: auto;
+}
+
+.app.v2-app-shell.v2-no-navigation > .page-transition {
+  height: 100%;
+  min-height: 0;
+}
+
+.app.v2-app-shell.v2-no-navigation .auth-page {
+  min-height: 100%;
+}
+
 .app.v2-app-shell > .page-transition > .study-page,
 .app.v2-app-shell > .page-transition > .list-page,
 .app.v2-app-shell > .page-transition > .register-page,
