@@ -52,3 +52,9 @@ test('route screens are lazy-loaded behind an in-shell loading fallback', () => 
   assert.match(routes, /<Suspense fallback=\{<div className="v2-route-loading"/)
   assert.match(readFileSync(new URL('../src/v2/layout/app-shell.css', import.meta.url), 'utf8'), /\.v2-route-loading/)
 })
+
+test('weak-only study sessions also report incomplete-session state to navigation', () => {
+  const weakStudyRoute = routes.match(/else if \(page === ['"]weakStudy['"]\) \{([\s\S]*?)\n  \}/)
+  assert.ok(weakStudyRoute, 'missing weak-study route')
+  assert.match(weakStudyRoute[1], /onIncompleteChange=\{setHasIncompleteStudy\}/)
+})
