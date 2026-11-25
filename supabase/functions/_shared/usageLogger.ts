@@ -37,7 +37,8 @@ async function readUsage(admin: ReturnType<typeof createClient>, since: string, 
   let query = admin.from("gemini_api_usage_events")
     .select("model, prompt_tokens, output_tokens, created_at")
     .gte("created_at", since);
-  if (provider) query = query.like("model", provider + ":%");
+  if (provider === "gemini") query = query.or("model.like.gemini:%,model.ilike.gemini-%");
+  else if (provider) query = query.like("model", provider + ":%");
   const { data, error } = await query;
   if (error) throw error;
   const rows = data || [];
