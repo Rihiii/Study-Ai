@@ -34,3 +34,6 @@ Use only the Supabase publishable/anon key in the browser. Never add a service-r
 Templates, advanced study analytics, AI reports/admin tools, detailed host permissions, Edge Function deployment, and final iPhone/PWA visual verification remain in progress.
 
 See [docs/REBUILD_SPEC.md](docs/REBUILD_SPEC.md) for architecture constraints and the validation plan.
+
+
+Development continuation notes: [docs/DEVELOPMENT_CHECKPOINT.md](docs/DEVELOPMENT_CHECKPOINT.md).
