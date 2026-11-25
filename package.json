@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "lint:v2": "eslint src/v2/data tests src/v2/features/chat src/v2/layout/AppShell.jsx src/v2/routing/AppRoutes.jsx src/v2/features/home/HomePage.jsx src/v2/features/admin/AiReportsPage.jsx"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",
