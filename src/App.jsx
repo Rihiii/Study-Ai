@@ -167,7 +167,7 @@ function ChatScreen({ userId }) {
     setChatError("");
     try {
       await saveChatMessage({ userId, role: "user", content: text, sessionId: sessionIdRef.current });
-      const { data, error } = await supabase.functions.invoke("studyai-gemini-assistant", {
+      const { data, error } = await supabase.functions.invoke("studyai-chat", {
         body: { message: text, conversation, allowLearning: true }
       });
       if (error) throw error;
