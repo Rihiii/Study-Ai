@@ -29,6 +29,7 @@ import {
 import './ChatAI.css'
 import MathText from './components/MathText'
 import QuestionCard from './v2/features/chat/QuestionCard'
+import { ChatHeader, ChatHistoryPanel } from './v2/features/chat/ChatPanels'
 import { normalizeText } from './v2/features/chat/chatUtils'
 import {
   buildReasoningPlan,
@@ -4308,96 +4309,22 @@ function ChatAI({
   return (
     <main className={`chat-page${isSending ? " chat-page-ai-responding" : ""}`}>
 
-      <header className="chat-header">
-        <button
-          onClick={onBack}
-          className="chat-back"
-          type="button"
-        >
-          ‹
-        </button>
-
-        <div className="chat-avatar">
-          <ChatRobotIcon />
-        </div>
-
-        <div className="chat-header-info">
-          <strong>StudyAI</strong>
-          <span>
-            あなた専用の学習アシスタント
-          </span>
-        </div>
-
-        <button
-          type="button"
-          className={`chat-history-toggle${isHistoryOpen ? ' is-open' : ''}`}
-          onClick={() => setIsHistoryOpen((open) => !open)}
-          aria-label="チャット履歴を開く"
-          aria-expanded={isHistoryOpen}
-          aria-controls="studyai-chat-history-panel"
-          title="チャット履歴"
-        >
-          <span className="chat-history-toggle-icon" aria-hidden="true">☷</span>
-          <span>履歴</span>
-        </button>
-      </header>
-
-      <button
-        type="button"
-        className={`chat-history-backdrop${isHistoryOpen ? ' is-visible' : ''}`}
-        onClick={() => setIsHistoryOpen(false)}
-        aria-label="チャット履歴を閉じる"
-        tabIndex={isHistoryOpen ? 0 : -1}
+      <ChatHeader
+        onBack={onBack}
+        isHistoryOpen={isHistoryOpen}
+        onToggleHistory={() => setIsHistoryOpen((open) => !open)}
+        RobotIcon={ChatRobotIcon}
       />
 
-      <aside
-        id="studyai-chat-history-panel"
-        className={`chat-history-panel${isHistoryOpen ? ' is-open' : ''}`}
-        aria-hidden={!isHistoryOpen}
-      >
-        <div className="chat-history-panel-header">
-          <div>
-            <strong>チャット履歴</strong>
-            <span>過去の会話に戻れます</span>
-          </div>
-          <button type="button" onClick={() => setIsHistoryOpen(false)} aria-label="閉じる">×</button>
-        </div>
-
-        <button
-          type="button"
-          className="chat-history-new-button"
-          onClick={startNewChat}
-        >
-          <span aria-hidden="true">＋</span>
-          新しいチャット
-        </button>
-
-        <div className="chat-history-list">
-          {chatSessions.length === 0 ? (
-            <div className="chat-history-empty">
-              <span aria-hidden="true">💬</span>
-              <strong>まだ履歴はありません</strong>
-              <p>会話を始めると、ここに保存されます。</p>
-            </div>
-          ) : (
-            chatSessions.map((session) => (
-              <button
-                type="button"
-                key={session.id}
-                className={`chat-history-item${session.id === currentSessionId ? ' is-current' : ''}`}
-                onClick={() => openChatSession(session)}
-              >
-                <span className="chat-history-item-icon" aria-hidden="true">◌</span>
-                <span className="chat-history-item-copy">
-                  <strong>{session.title || '新しいチャット'}</strong>
-                  <small>{session.messages?.filter((item) => item.role === 'user').length || 0}件のメッセージ</small>
-                </span>
-                <time>{formatChatSessionDate(session.updatedAt)}</time>
-              </button>
-            ))
-          )}
-        </div>
-      </aside>
+      <ChatHistoryPanel
+        isHistoryOpen={isHistoryOpen}
+        onCloseHistory={() => setIsHistoryOpen(false)}
+        chatSessions={chatSessions}
+        currentSessionId={currentSessionId}
+        onStartNewChat={startNewChat}
+        onOpenSession={openChatSession}
+        formatDate={formatChatSessionDate}
+      />
 
       <section ref={chatMessagesRef} className="chat-messages">
         {isLoadingMessages && (
