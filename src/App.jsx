@@ -243,7 +243,7 @@ function QuestionsScreen({ userId }) {
   const [bulkSaving, setBulkSaving] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [draft, setDraft] = useState({ category: "生物", chapter: "", difficulty: "normal", type: "written", question: "", answer: "", explanation: "", optionsText: "", correctAnswersText: "", keywordsText: "" });
+  const [draft, setDraft] = useState({ category: "生物", chapter: "", difficulty: "normal", type: "written", question: "", answer: "", explanation: "", optionsText: "", correctAnswersText: "", keywordsText: "", image: "" });
 
   async function refresh() {
     setLoading(true);
@@ -368,10 +368,11 @@ function QuestionsScreen({ userId }) {
           correctAnswer: choiceType ? correctAnswers[0] : draft.answer.trim(),
           ...(choiceType ? { options, correctAnswers } : {}),
           ...(draft.type === "explain" ? { requiredKeywords: draft.keywordsText.split("\n").map(value => value.trim()).filter(Boolean) } : {}),
-          explanation: draft.explanation.trim()
+          explanation: draft.explanation.trim(),
+          ...(draft.image.trim() ? { image: draft.image.trim() } : {})
         }
       });
-      setDraft(current => ({ ...current, question: "", answer: "", explanation: "", optionsText: "", correctAnswersText: "", keywordsText: "" }));
+      setDraft(current => ({ ...current, question: "", answer: "", explanation: "", optionsText: "", correctAnswersText: "", keywordsText: "", image: "" }));
       setShowForm(false);
       await refresh();
     } catch (err) {
@@ -414,6 +415,7 @@ function QuestionsScreen({ userId }) {
         <label>正解（選択肢と同じ文字を1行に1つ）<textarea value={draft.correctAnswersText} onChange={e => setDraft({...draft,correctAnswersText:e.target.value})} rows={2} placeholder="正解の選択肢" required /></label>
       </> : <label>正解<input value={draft.answer} onChange={e => setDraft({...draft,answer:e.target.value})} required /></label>}
       {draft.type === "explain" && <label>採点キーワード（1行に1つ）<textarea value={draft.keywordsText} onChange={e => setDraft({...draft,keywordsText:e.target.value})} rows={2} placeholder={"重要語句1\n重要語句2"} /></label>}
+      <label>画像URL（任意）<input type="url" value={draft.image} onChange={e => setDraft({...draft,image:e.target.value})} placeholder="https://..." /></label>
       <label>解説<textarea value={draft.explanation} onChange={e => setDraft({...draft,explanation:e.target.value})} rows={2} /></label>
       <button className="primary-button form-submit" disabled={saving}>{saving ? "保存中..." : "問題を保存する"} <Icon name="arrow" size={16} /></button>
     </form>}
@@ -619,6 +621,7 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
     <article className="study-question-card">
       <div className="question-item-meta"><span>{data.category || data.subject || "未分類"}</span>{data.chapter && <span>{data.chapter}</span>}<span>{data.difficulty || "標準"}</span></div>
       <p className="study-question-text">{data.question || "問題文がありません"}</p>
+      {data.image && <img className="study-question-image" src={data.image} alt="問題の参考画像" loading="lazy" />}
       {(type === "single" || type === "multiple" || type === "ordering") && options.length > 0 ? <div className="study-options">
         {type === "ordering" && <p className="ordering-hint">正しい順番で選択してください。選択順がそのまま解答になります。</p>}
         {options.map(option => {
