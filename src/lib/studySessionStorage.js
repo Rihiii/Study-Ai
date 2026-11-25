@@ -12,7 +12,7 @@ export function loadStudySession(userId) {
     if (!raw) return null;
     const saved = JSON.parse(raw);
     if (saved?.version !== STORAGE_VERSION) return null;
-    if (!["study", "result"].includes(saved.phase)) return null;
+    if (saved.phase !== "study") return null;
     if (!Array.isArray(saved.pool) || saved.pool.length === 0 || saved.pool.length > 300) return null;
     if (!Number.isInteger(saved.index) || saved.index < 0 || saved.index >= saved.pool.length) return null;
     if (!Array.isArray(saved.results) || saved.results.length > saved.pool.length) return null;
