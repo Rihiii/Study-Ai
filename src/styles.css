@@ -470,3 +470,9 @@ body { background:#f3f7f2; color:#243b30; }
 .study-filter-grid select { width:100%; min-width:0; min-height:41px; padding:0 10px; border:1px solid var(--line); border-radius:11px; color:var(--text); background:var(--surface-soft); font-size:10px; }
 
 .study-question-image { display:block; width:100%; max-height:320px; margin:0 0 18px; border:1px solid var(--line); border-radius:14px; object-fit:contain; background:var(--surface-soft); }
+
+.ai-grade-feedback { margin-top:12px; padding:11px; border:1px solid rgba(80,160,112,.2); border-radius:11px; background:rgba(80,160,112,.07); }
+.ai-grade-feedback > small { color:var(--green); font-size:9px; font-weight:750; }
+.ai-grade-feedback > p,.ai-grade-feedback li { color:var(--text); font-size:10px; line-height:1.7; }
+.ai-grade-feedback > p { margin:6px 0 0; }
+.ai-grade-feedback ul { margin:7px 0 0; padding-left:17px; }
