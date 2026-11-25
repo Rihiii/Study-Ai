@@ -22,3 +22,15 @@ export async function loadHostDashboard() {
     successfulRequests: gemini.filter(row => row.status === "success" || row.status === "completed").length
   };
 }
+
+export async function saveHostLimits(limits) {
+  if (!supabase) throw new Error("Supabase is not configured.");
+  const { data, error } = await supabase.functions.invoke("studyai-host-dashboard", {
+    body: { action: "update_limits", limits }
+  });
+  if (error) throw error;
+  if (!data?.success || !data.limits) {
+    throw new Error(data?.error || "API利用上限を保存できませんでした。");
+  }
+  return data.limits;
+}
