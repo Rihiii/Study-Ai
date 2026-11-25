@@ -39,7 +39,7 @@ export const DEFAULT_INTENT_BENCHMARK_DATA = {
 const normalize = (value) => String(value ?? '')
   .normalize('NFKC')
   .toLowerCase()
-  .replace(/[！!？?。、,.「」『』（）()【】［］\[\]{}・：:；;]/g, ' ')
+  .replace(/[！!？?。、,.「」『』（）()【】［］\u005B\u005D{}・：:；;]/g, ' ')
   .replace(/\s+/g, ' ')
   .trim()
 
