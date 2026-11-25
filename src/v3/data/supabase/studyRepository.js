@@ -1,4 +1,4 @@
-import { supabase as defaultSupabase } from "../../lib/supabase.js";
+import { supabase as defaultSupabase } from "../../../lib/supabase.js";
 
 function ensure(client, userId) {
   if (!client) throw new Error("Supabaseが設定されていません。");
