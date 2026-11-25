@@ -18,8 +18,8 @@ export async function getAuthenticatedUserId(authorization: string) {
 
 export function estimateTokens(value: string) {
   const text = String(value || "");
-  const unicodeCharacters = (text.match(/[^\\x00-\\x7F]/g) || []).length;
-  const asciiCharacters = (text.match(/[\\x00-\\x7F]/g) || []).length;
+  const unicodeCharacters = (text.match(/[^\x00-\x7F]/g) || []).length;
+  const asciiCharacters = (text.match(/[\x00-\x7F]/g) || []).length;
   return unicodeCharacters + Math.ceil(asciiCharacters / 4);
 }
 
