@@ -109,6 +109,28 @@ This is a verified partial inventory, not a claim that every repository file or 
 - `src/components/CapabilityDevelopmentCenter.jsx`, `src/components/GeminiUsagePage.jsx`
 - Core AI modules: aiEngine, explanationGrader, selfImprovement, codeGeneration, codeUnderstanding, developmentReasoning, knowledgeBase, learningService, geminiMentor, mentorExperiment, autonomousIntelligence, autonomousLearning, studyIntelligence, reasoningEngine, skillRuntime, successSound.
 
+
+### Database and server-side contract audit (read-only, 2026-11-25)
+
+- The connected Supabase project is active. No schema or data writes were performed during this audit.
+- The database contains 20 application tables in `public` and one application table in `private`. All 20 public application tables and the private provider-rotation table report RLS enabled.
+- Application tables: `questions`, `question_progress`, `study_records`, `study_settings`, `chat_messages`, `chat_memories`, `ai_reports`, `ai_improvement_observations`, `ai_improvement_proposals`, `ai_improvement_code_drafts`, `personal_knowledge`, `shared_knowledge`, `studyai_phrase_knowledge`, `studyai_mentor_lessons`, `studyai_skill_proposals`, `studyai_skill_registry`, `gemini_api_usage_limits`, `gemini_api_usage_events`, `cloudflare_ai_neuron_usage`, and `cloudflare_ai_neuron_budget_reservations`.
+- Private application table: `private.studyai_explanation_provider_rotation`.
+- Important data contracts include `questions.question_data` (JSONB), `study_records.question_snapshot` (JSONB snapshot of the question at answer time), `chat_messages.metadata` (JSONB), and the user's chat memory keyed by `user_id`. These must remain compatible; no conversion or reset is allowed as part of the UI rebuild.
+- All public application tables have RLS enabled. The current policy catalog also contains duplicate same-purpose policies on `personal_knowledge` and `question_progress`. They are recorded as existing database state and will not be cleaned up during this frontend migration.
+- Key server RPC contracts include `reserve_gemini_api_request`, `complete_gemini_api_request`, `next_studyai_explanation_provider`, `reserve_studyai_evolution_neurons`, `settle_studyai_evolution_neurons`, `get_gemini_usage_summary`, `get_gemini_usage_history`, `get_cloudflare_neuron_usage_summary`, `list_active_studyai_skills`, `create_studyai_skill_proposal`, `test_studyai_skill_proposal`, and `adopt_studyai_skill_proposal`.
+- The deployed Edge Functions are `studyai-gemini-assistant`, `report-unknown-phrase`, `analyze-unknown-phrase`, `studyai-gemini-mentor`, and `studyai-skill-builder`; all currently require JWT verification.
+- The main assistant Edge Function contains provider-specific Gemini, Groq, and Cloudflare Workers AI request paths, quota reservations/completions, and Cloudflare neuron accounting. The mentor/skill-building functions also have distinct Cloudflare-only paths for self-development. V2 must preserve these distinctions rather than replacing them with a simplified generic provider switch.
+- No Storage buckets are currently configured. The current application must not gain an implicit dependency on a new bucket during migration.
+- Fifteen applied Supabase migrations were listed. No migration was created or applied for V2.
+
+### Confirmed layout conflict detail
+
+- `src/ChatAI.css` lines 645-649 style `html`, `body`, and `#root` via `:has(.chat-page)`; lines 1147-1169 then set those same global roots to full height/hidden overflow and set `.chat-page` to `position: fixed; inset: 0; height: 100vh/100dvh`.
+- `src/App.css` later contains multiple historical and conflicting `.app.ai-page`, `.chat-page`, and `.bottom-nav.ai-dark-nav` rules. For example, one block reserves a nav height on the app shell, a later block sets the chat page's bottom padding, and another later block resets that padding to zero. The last global nav override at the end of App.css sets a separate fixed geometry for the Portal nav.
+- These are confirmed competing layout owners. They justify rebuilding the shell and scoping chat layout, but they do not establish a single device-specific runtime root cause without a real iPhone test.
+
+
 ### Work still outstanding
 
 - [ ] Enumerate every repository file and inspect all remaining feature modules/styles.
