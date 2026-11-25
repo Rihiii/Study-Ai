@@ -273,12 +273,12 @@
 
 
 /* 数式を教科書に近い見た目で表示 */
-.study-math-text {
+.chat-page .study-math-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.study-math-expression {
+.chat-page .study-math-expression {
   display: inline-block;
   margin: 0 0.08em;
   color: inherit;
@@ -288,11 +288,11 @@
   white-space: nowrap;
 }
 
-.study-math-variable {
+.chat-page .study-math-variable {
   font-style: italic;
 }
 
-.study-math-expression sup {
+.chat-page .study-math-expression sup {
   position: relative;
   top: -0.08em;
   font-size: 0.68em;
