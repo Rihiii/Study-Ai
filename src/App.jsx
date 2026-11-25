@@ -665,6 +665,7 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
     <article className="study-question-card">
       <div className="question-item-meta"><span>{data.category || data.subject || "未分類"}</span>{data.chapter && <span>{data.chapter}</span>}<span>{data.difficulty || "標準"}</span></div>
       <p className="study-question-text">{data.question || "問題文がありません"}</p>
+      {(data.image || data.imageUrl) && <img className="study-question-image" src={data.image || data.imageUrl} alt="問題の参考画像" loading="lazy" /> }
       {data.image && <img className="study-question-image" src={data.image} alt="問題の参考画像" loading="lazy" />}
       {(type === "single" || type === "multiple" || type === "ordering") && options.length > 0 ? <div className="study-options">
         {type === "ordering" && <p className="ordering-hint">正しい順番で選択してください。選択順がそのまま解答になります。</p>}
