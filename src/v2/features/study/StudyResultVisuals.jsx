@@ -1,14 +1,16 @@
 export function StudyDonutChart({ title, description, segments, total, centerLabel }) {
   const segmentTotal = segments.reduce((sum, segment) => sum + segment.value, 0)
-  let accumulated = 0
   const gradientStops = segments
     .filter((segment) => segment.value > 0 && segmentTotal > 0)
-    .map((segment) => {
-      const start = (accumulated / segmentTotal) * 100
-      accumulated += segment.value
+    .reduce((result, segment) => {
+      const start = (result.accumulated / segmentTotal) * 100
+      const accumulated = result.accumulated + segment.value
       const end = (accumulated / segmentTotal) * 100
-      return `${segment.color} ${start}% ${end}%`
-    })
+      return {
+        accumulated,
+        stops: [...result.stops, `${segment.color} ${start}% ${end}%`],
+      }
+    }, { accumulated: 0, stops: [] }).stops
   const ringBackground = gradientStops.length > 0
     ? `conic-gradient(${gradientStops.join(', ')})`
     : '#edf3ee'
