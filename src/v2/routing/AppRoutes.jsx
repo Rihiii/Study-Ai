@@ -26,6 +26,7 @@ export default function AppRoutes({
   handleSave,
   studyRecords,
   activeStudyQuestion,
+  lastAnsweredStudyQuestion,
   setStudyRecordsVersion,
   handleEnsureStudyQuestionSaved,
   handleAnswerSaved,
@@ -136,6 +137,7 @@ export default function AppRoutes({
         questions={questions}
         studyRecords={studyRecords}
         activeStudyQuestion={activeStudyQuestion}
+        lastAnsweredStudyQuestion={lastAnsweredStudyQuestion}
         userId={session.user.id}
         onStudyRecordSaved={() => {
           setStudyRecordsVersion((prev) => prev + 1)
