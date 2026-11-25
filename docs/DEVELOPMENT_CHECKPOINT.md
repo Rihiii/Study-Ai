@@ -24,6 +24,7 @@
 - Study sessions with 5/10/20/30/50/100/300 question counts, subject/chapter/difficulty filters, weak-question prioritization, single/multiple/ordering answers, blank-answer grading, unknown-answer review, explanations, AI grading for explanation questions, and a result summary.
 - Dedicated weak-question library with subject, chapter, and difficulty filters; review launches carry the selected filters into the session.
 - Study-pool progress metadata is paginated in 1,000-row pages as well as question rows, so large accounts do not silently lose weakness data at the PostgREST row cap.
+- Question pagination now uses a stable secondary ID sort when creation timestamps match, reducing skipped or repeated rows across page boundaries.
 - Home daily-answer counts use the Japan Standard Time day boundary rather than the device's local timezone.
 - The single-question editor's fixed-answer field is no longer browser-required when an explanation question already has grading keywords or an explanation; this aligns native form validation with the app's explanation-question rules.
 - Per-user interrupted-session recovery with saved answer state and a subtle Study navigation indicator.
