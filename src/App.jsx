@@ -801,7 +801,7 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
           {result.aiGrade.feedback && <p>{result.aiGrade.feedback}</p>}
           {result.aiGrade.reason && <p>{result.aiGrade.reason}</p>}
           {result.aiGrade.understoodPoints && <p>理解できている点：{result.aiGrade.understoodPoints}</p>}
-          {result.aiGrade.missingKeywords.length > 0 && <ul>{result.aiGrade.missingKeywords.map((point, pointIndex) => <li key={pointIndex}>{point}</li>)}</ul>}
+          {result.aiGrade.missingPoints.length > 0 && <ul>{result.aiGrade.missingPoints.map((point, pointIndex) => <li key={pointIndex}>{point}</li>)}</ul>}
           {result.aiGrade.improvedAnswer && <p>解答例：{result.aiGrade.improvedAnswer}</p>}
         </div>}
         {(result.aiGrade?.explanation || data.explanation) && <div className="study-explanation"><b>解説</b><p>{result.aiGrade?.explanation || data.explanation}</p></div>}
