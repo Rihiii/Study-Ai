@@ -8,18 +8,18 @@ export async function loadHostDashboard() {
 
   const usage = data.usage || {};
   const cloudflare = usage.cloudflare || [];
-  const gemini = usage.gemini || [];
+  const providerEvents = usage.providerEvents || [];
   return {
     usage: cloudflare,
-    providerUsage: gemini,
+    providerUsage: providerEvents,
     limits: usage.limits || null,
     reports: data.reports || [],
     observations: data.observations || [],
     proposals: data.proposals || [],
     totalNeurons: Number(usage.cloudflareNeurons) || 0,
-    providerPromptTokens: Number(usage.geminiPromptTokens) || 0,
-    providerOutputTokens: Number(usage.geminiOutputTokens) || 0,
-    successfulRequests: gemini.filter(row => row.status === "success" || row.status === "completed").length
+    providerPromptTokens: Number(usage.providerPromptTokens) || 0,
+    providerOutputTokens: Number(usage.providerOutputTokens) || 0,
+    successfulRequests: providerEvents.filter(row => row.status === "success" || row.status === "completed").length
   };
 }
 
