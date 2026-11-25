@@ -110,7 +110,7 @@ Deno.serve(async (request: Request) => {
   try { body = await request.json(); }
   catch { return respond({ success: false, error: "リクエストの形式が正しくありません。" }, 400); }
 
-  const message = String(body.message || "").trim();
+  let message = String(body.message || "").trim();
   if (!message) return respond({ success: false, error: "メッセージを入力してください。" }, 400);
   if (message.length > 5000) return respond({ success: false, error: "メッセージが長すぎます。" }, 413);
 
@@ -118,8 +118,8 @@ Deno.serve(async (request: Request) => {
   if (message.startsWith(reportPrefix)) {
     const phrase = message.slice(reportPrefix.length).replace(/^[:：\s]+/, "").trim();
     if (!phrase) return respond({ success: true, answer: "報告したい言葉を続けて入力してください。", generatedBy: "studyai" });
-    const saved = await recordUnknownPhrase(userId, phrase);
-    return respond({ success: true, answer: saved ? "「" + phrase.slice(0, 120) + "」をホストの確認レポートに保存しました。" : "レポートを保存できませんでした。時間をおいてもう一度お試しください。", generatedBy: "studyai" });
+    await recordUnknownPhrase(userId, phrase);
+    message = phrase;
   }
 
   const previous = Array.isArray(body.conversation) ? body.conversation : [];
