@@ -254,6 +254,7 @@ export default function AppRoutes({
         onQuestionAsked={handleQuestionAsked}
         onToggleManualReview={handleToggleManualReview}
         onCurrentQuestionChange={setActiveStudyQuestion}
+        onIncompleteChange={setHasIncompleteStudy}
       />
     )
   }
