@@ -51,7 +51,9 @@ test("one shared visual viewport measurement controls every app scene", async ()
   assert.doesNotMatch(app, /studyai-viewport-top|studyai-keyboard-inset|studyai-nav-height/);
   assert.doesNotMatch(css, /studyai-viewport-top|studyai-keyboard-inset|studyai-nav-height/);
   assert.match(app, /keyboardOpen/);
-  assert.match(css, /\.app-frame\.chat-open\.keyboard-open \.bottom-nav\s*\{\s*display:\s*none/);
+  assert.match(app, /\["app-shell", activePage === "chat" \? "chat-shell"/);
+  assert.match(app, /activePage === "chat" && keyboardOpen \? "keyboard-open"/);
+  assert.match(css, /\.app-shell\.chat-shell\.keyboard-open \.bottom-nav\s*\{\s*display:\s*none/);
 });
 
 
