@@ -125,15 +125,17 @@ export default function CapabilityDevelopmentCenter({
   }, [])
 
   useEffect(() => {
-    refreshAdoptedSkills()
+    // Defer initial state refresh until after effect setup; later refreshes are event-driven.
+    const initialRefresh = window.setTimeout(refreshAdoptedSkills, 0)
     const handleFocus = () => refreshAdoptedSkills()
     window.addEventListener('focus', handleFocus)
     const timer = window.setInterval(refreshAdoptedSkills, 60_000)
     return () => {
+      window.clearTimeout(initialRefresh)
       window.removeEventListener('focus', handleFocus)
       window.clearInterval(timer)
     }
-  }, [refreshAdoptedSkills, userId])
+  }, [refreshAdoptedSkills, userId]
 
 
   useEffect(() => {
