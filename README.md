@@ -3,7 +3,7 @@
 StudyAI is being rebuilt as a new application inside the existing `Rihiii/Study-Ai` repository. The `studyai-rebuild-from-zero` branch is the isolated implementation workspace. The existing `main` branch is left untouched.
 
 ## Source-code rule
-No V1/V2 application source, CSS, JSX, components, or layout logic is reused. The new app is authored independently. Existing StudyAI is used only as a product/design reference. Existing Supabase tables and secured Edge Function endpoints are treated as backend services so user data and AI capabilities can remain available without copying their frontend implementation.
+No V1/V2 application source, CSS, JSX, components, or layout logic is reused. The new app is authored independently. Existing StudyAI is used only as a product/design reference. Existing Supabase Auth and database tables are used as data services so existing user accounts and study data can be retained. All new AI Edge Function source is authored separately.
 
 ## Development
 - Node.js 22
@@ -24,13 +24,13 @@ Use only the Supabase publishable/anon key in the browser. Never add a service-r
 - Independent light-green home design, glass navigation, dark AI chat scene, user dark theme, and role-claim-based host purple theme
 - Live visual-viewport measurement and structural layout regression tests
 - Supabase authentication
-- Read-only dashboard statistics and daily-goal display
-- Question library search/filter, pagination, manual registration, and deletion
+- Dashboard statistics and editable per-user daily learning goals
+- Question library search/filter, pagination, manual registration, editing, deletion, and bulk import
 - Study session selection up to 300 questions, weighted weak-question priority, single/multiple-choice and ordering interactions, answer recording, and session results
-- Fresh authenticated AI chat and AI explanation-grading Edge Function source, with Gemini → Groq → Cloudflare AI fallback; persisted messages, recent history, and `@` shortcuts
+- Fresh authenticated AI chat and AI explanation-grading Edge Function source, with Gemini → Groq → Cloudflare AI fallback; persisted messages, recent history, and `@` shortcuts (the new functions are source-only until the separate deployment step)
 - JSON bulk import (up to 300 questions), optional question images, and chapter/difficulty filters
 
 ## Not yet complete
-Full question editing, templates, advanced study analytics, AI reports/admin tools, detailed host permissions, Edge Function deployment, and final iPhone/PWA visual verification remain in progress.
+Templates, advanced study analytics, AI reports/admin tools, detailed host permissions, Edge Function deployment, and final iPhone/PWA visual verification remain in progress.
 
 See [docs/REBUILD_SPEC.md](docs/REBUILD_SPEC.md) for architecture constraints and the validation plan.
