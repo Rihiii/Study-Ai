@@ -133,3 +133,64 @@ test('mentor and usage repositories preserve live RPC names', async () => {
     ],
   )
 })
+
+
+test('chat history reads remain user-scoped, newest-first, and bounded', () => {
+  const client = createFakeClient()
+  const repository = createChatRepository(client)
+
+  repository.listMessages('user-1')
+
+  assert.ok(client.calls.some((call) =>
+    call.table === 'chat_messages' &&
+    call.method === 'select' &&
+    call.args[0] === 'id, role, content, metadata, created_at'
+  ))
+  assert.ok(client.calls.some((call) =>
+    call.table === 'chat_messages' &&
+    call.method === 'eq' &&
+    call.args[0] === 'user_id' &&
+    call.args[1] === 'user-1'
+  ))
+  assert.ok(client.calls.some((call) =>
+    call.table === 'chat_messages' &&
+    call.method === 'order' &&
+    call.args[0] === 'created_at' &&
+    call.args[1]?.ascending === false
+  ))
+  assert.ok(client.calls.some((call) =>
+    call.table === 'chat_messages' &&
+    call.method === 'limit' &&
+    call.args[0] === 1000
+  ))
+})
+
+test('chat memory reads and writes remain keyed to the authenticated user', () => {
+  const client = createFakeClient()
+  const repository = createChatRepository(client)
+
+  repository.getMemory('user-1')
+  repository.updateMemory('user-1', { learning_style: 'examples-first' }, '2026-11-25T00:00:00Z')
+  repository.insertMemory('user-1', { learning_style: 'examples-first' }, '2026-11-25T00:00:00Z')
+
+  assert.ok(client.calls.some((call) =>
+    call.table === 'chat_memories' &&
+    call.method === 'select' &&
+    call.args[0] === 'memory, updated_at'
+  ))
+  assert.ok(client.calls.some((call) =>
+    call.table === 'chat_memories' &&
+    call.method === 'update' &&
+    call.args[0]?.memory?.learning_style === 'examples-first'
+  ))
+  assert.ok(client.calls.some((call) =>
+    call.table === 'chat_memories' &&
+    call.method === 'insert' &&
+    call.args[0]?.user_id === 'user-1'
+  ))
+  assert.equal(
+    client.calls.filter((call) => call.table === 'chat_memories' && call.method === 'eq')
+      .every((call) => call.args[0] === 'user_id' && call.args[1] === 'user-1'),
+    true,
+  )
+})
