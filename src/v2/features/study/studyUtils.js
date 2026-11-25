@@ -1,5 +1,5 @@
-import { gradeExplanationAnswer } from '../../../ai/explanationGrader'
-import { isWrittenAnswerCorrect, isCalculationAnswerCorrect } from '../../../ai/aiEngine'
+import { gradeExplanationAnswer } from '../../../ai/explanationGrader.js'
+import { isWrittenAnswerCorrect, isCalculationAnswerCorrect } from '../../../ai/aiEngine.js'
 
 export const EMPTY_ANSWER = {
   userAnswer: '',
