@@ -500,3 +500,27 @@ body { background:#f3f7f2; color:#243b30; }
 .brand-mark svg { display:block; width:32px; height:32px; overflow:visible; color:#b8f1c8; }
 .home-logo-icon .brand-mark svg { width:36px; height:36px; }
 .welcome-graphic .brand-mark svg { width:42px; height:42px; }
+
+.host-dashboard-section { display:grid; gap:12px; margin:18px 0; padding:16px; border:1px solid rgba(178,145,255,.2); border-radius:19px; background:linear-gradient(145deg,rgba(48,32,78,.38),rgba(16,18,34,.7)); }
+.host-section-heading,.host-data-title { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.host-section-heading h2 { color:#e6dcff; }
+.host-section-heading .eyebrow { color:#b89bff; }
+.host-status-pill { padding:5px 9px; border:1px solid rgba(190,165,255,.3); border-radius:20px; color:#d4c3ff; font-size:8px; font-weight:800; letter-spacing:.12em; }
+.host-metric-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.host-metric-grid article { min-width:0; padding:11px; border:1px solid rgba(190,165,255,.12); border-radius:12px; background:rgba(10,12,25,.45); }
+.host-metric-grid article:last-child { grid-column:1 / -1; }
+.host-metric-grid small { display:block; color:#a99bc5; font-size:9px; }
+.host-metric-grid strong { display:block; margin-top:5px; color:#f0eaff; font-size:20px; font-variant-numeric:tabular-nums; }
+.host-data-block { padding-top:12px; border-top:1px solid rgba(190,165,255,.13); }
+.host-data-title { margin-bottom:7px; color:#e3d9f8; font-size:11px; }
+.host-data-title small { color:#a99bc5; font-size:8px; }
+.host-log-row,.host-report-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 2px; border-top:1px solid rgba(190,165,255,.08); }
+.host-log-row > div,.host-report-row { min-width:0; }
+.host-log-row strong,.host-report-row strong { display:block; color:#e7e0f4; font-size:10px; overflow-wrap:anywhere; }
+.host-log-row small,.host-report-row small { display:block; margin-top:4px; color:#a99bc5; font-size:8px; line-height:1.5; }
+.host-log-row > span { flex:0 0 auto; color:#d5c5ff; font-size:9px; font-variant-numeric:tabular-nums; }
+.host-report-row { display:block; }
+.host-report-row p { margin:6px 0 0; color:#c0b5d4; font-size:9px; line-height:1.6; overflow-wrap:anywhere; }
+.host-empty,.host-loading,.host-error { margin:9px 0; color:#b6a9cc; font-size:9px; line-height:1.7; }
+.host-error { color:#f0a6b0; }
+.host-theme .mypage-card { border-color:rgba(183,157,255,.13); }
