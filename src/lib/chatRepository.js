@@ -52,3 +52,24 @@ export async function loadChatSessions(userId, limit = 250) {
     }))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
+
+export async function loadStudyMemory(userId) {
+  const client = clientOrThrow();
+  const { data, error } = await client.from("chat_memories")
+    .select("memory")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.memory || "";
+}
+
+export async function saveStudyMemory(userId, memory) {
+  const client = clientOrThrow();
+  const { error } = await client.from("chat_memories").upsert({
+    user_id: userId,
+    memory: String(memory || "").slice(0, 3000),
+    updated_at: new Date().toISOString()
+  }, { onConflict: "user_id" });
+  if (error) throw error;
+}
+
