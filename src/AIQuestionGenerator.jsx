@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
+import { aiGateway } from './v2/ai/aiGateway.js'
 import './AIQuestionGenerator.css'
 
 const categories = ['現代の国語','言語文化','英コミュ','論評','数1','数A','生物','物理','地理','歴史','情報']
@@ -227,7 +228,7 @@ function AIQuestionGenerator({ onBack, onSave, onAdded }) {
     setSelectedIndexes([])
     try {
       const requestFiles = binaryFiles.map(({ name, mimeType, data }) => ({ name, mimeType, data }))
-      const { data, error: invokeError } = await supabase.functions.invoke('studyai-gemini-assistant', {
+      const { data, error: invokeError } = await aiGateway.invoke('studyai-gemini-assistant', {
         body: {
           mode: 'generate_questions',
           subject: category,
