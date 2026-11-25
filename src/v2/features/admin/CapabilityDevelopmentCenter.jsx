@@ -135,8 +135,7 @@ export default function CapabilityDevelopmentCenter({
       window.removeEventListener('focus', handleFocus)
       window.clearInterval(timer)
     }
-  }, [refreshAdoptedSkills, userId])
-
+  }, [refreshAdoptedSkills, userId]);
 
   useEffect(() => {
     let cancelled = false
