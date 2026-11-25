@@ -265,8 +265,8 @@ function QuestionsScreen({ userId }) {
     event.preventDefault();
     if (!draft.question.trim() || saving) return;
     const choiceType = ["single", "multiple", "ordering"].includes(draft.type);
-    const options = draft.optionsText.split("\\n").map(value => value.trim()).filter(Boolean);
-    const correctAnswers = draft.correctAnswersText.split("\\n").map(value => value.trim()).filter(Boolean);
+    const options = draft.optionsText.split("\n").map(value => value.trim()).filter(Boolean);
+    const correctAnswers = draft.correctAnswersText.split("\n").map(value => value.trim()).filter(Boolean);
     if (choiceType && (options.length < 2 || !correctAnswers.length)) { setError("選択肢を2つ以上、正解を1つ以上入力してください。"); return; }
     if (!choiceType && !draft.answer.trim()) { setError("正解を入力してください。"); return; }
     setSaving(true);
@@ -284,7 +284,7 @@ function QuestionsScreen({ userId }) {
           answer: choiceType ? correctAnswers.join("、") : draft.answer.trim(),
           correctAnswer: choiceType ? correctAnswers[0] : draft.answer.trim(),
           ...(choiceType ? { options, correctAnswers } : {}),
-          ...(draft.type === "explain" ? { requiredKeywords: draft.keywordsText.split("\\n").map(value => value.trim()).filter(Boolean) } : {}),
+          ...(draft.type === "explain" ? { requiredKeywords: draft.keywordsText.split("\n").map(value => value.trim()).filter(Boolean) } : {}),
           explanation: draft.explanation.trim()
         }
       });
@@ -321,10 +321,10 @@ function QuestionsScreen({ userId }) {
       </div>
       <label>問題文<textarea value={draft.question} onChange={e => setDraft({...draft,question:e.target.value})} rows={3} required /></label>
       {["single","multiple","ordering"].includes(draft.type) ? <>
-        <label>選択肢（1行に1つ）<textarea value={draft.optionsText} onChange={e => setDraft({...draft,optionsText:e.target.value})} rows={4} placeholder={"選択肢A\\n選択肢B\\n選択肢C"} required /></label>
+        <label>選択肢（1行に1つ）<textarea value={draft.optionsText} onChange={e => setDraft({...draft,optionsText:e.target.value})} rows={4} placeholder={"選択肢A\n選択肢B\n選択肢C"} required /></label>
         <label>正解（選択肢と同じ文字を1行に1つ）<textarea value={draft.correctAnswersText} onChange={e => setDraft({...draft,correctAnswersText:e.target.value})} rows={2} placeholder="正解の選択肢" required /></label>
       </> : <label>正解<input value={draft.answer} onChange={e => setDraft({...draft,answer:e.target.value})} required /></label>}
-      {draft.type === "explain" && <label>採点キーワード（1行に1つ）<textarea value={draft.keywordsText} onChange={e => setDraft({...draft,keywordsText:e.target.value})} rows={2} placeholder={"重要語句1\\n重要語句2"} /></label>}
+      {draft.type === "explain" && <label>採点キーワード（1行に1つ）<textarea value={draft.keywordsText} onChange={e => setDraft({...draft,keywordsText:e.target.value})} rows={2} placeholder={"重要語句1\n重要語句2"} /></label>}
       <label>解説<textarea value={draft.explanation} onChange={e => setDraft({...draft,explanation:e.target.value})} rows={2} /></label>
       <button className="primary-button form-submit" disabled={saving}>{saving ? "保存中..." : "問題を保存する"} <Icon name="arrow" size={16} /></button>
     </form>}
