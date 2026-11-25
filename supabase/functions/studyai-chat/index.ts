@@ -77,7 +77,7 @@ async function groqChat(messages: ChatMessage[], key: string, memory: string) {
 
 async function cloudflareChat(messages: ChatMessage[], accountId: string, token: string, memory: string) {
   const model = Deno.env.get("CLOUDFLARE_CHAT_MODEL") || "@cf/google/gemma-4-26b-a4b-it";
-  const prompt = tutorPrompt(messages);
+  const prompt = tutorPrompt(messages, memory);
   const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + accountId + "/ai/run/" + model, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
