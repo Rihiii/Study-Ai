@@ -10,6 +10,7 @@ export async function loadHostDashboard() {
   const cloudflare = usage.cloudflare || [];
   const providerEvents = usage.providerEvents || [];
   return {
+    generatedAt: data.generatedAt || new Date().toISOString(),
     usage: cloudflare,
     providerUsage: providerEvents,
     limits: usage.limits || null,
