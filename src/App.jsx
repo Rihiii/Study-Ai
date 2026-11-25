@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import AuthScreen from "./auth/AuthScreen.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
-import { loadQuestionPage, saveQuestion, removeQuestion } from "./lib/studyRepository.js";
+import { loadQuestionPage, saveQuestion, removeQuestion, loadStudyPool, recordStudyAnswer } from "./lib/studyRepository.js";
 import { loadChatSessions, saveChatMessage } from "./lib/chatRepository.js";
 import { loadDailySummary } from "./lib/studyRepository.js";
 
@@ -329,6 +329,178 @@ function QuestionsScreen({ userId }) {
   </div>;
 }
 
+
+function normalizeStudyAnswer(value) {
+  return String(value ?? "").normalize("NFKC").toLowerCase().replace(/[ \\u3000。、，．,.!?！？]/g, "");
+}
+
+function StudyScreen({ userId }) {
+  const [phase, setPhase] = useState("setup");
+  const [count, setCount] = useState(20);
+  const [weakOnly, setWeakOnly] = useState(false);
+  const [pool, setPool] = useState([]);
+  const [index, setIndex] = useState(0);
+  const [answer, setAnswer] = useState("");
+  const [selectedOptions, setSelectedOptions] = useState([]);
+  const [result, setResult] = useState(null);
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [saveWarning, setSaveWarning] = useState("");
+
+  async function startStudy() {
+    setLoading(true);
+    setError("");
+    try {
+      const allQuestions = await loadStudyPool(userId, { weakOnly });
+      if (!allQuestions.length) {
+        setError(weakOnly ? "復習対象の弱点問題はまだありません。通常の学習に切り替えてください。" : "学習できる問題がありません。先に問題を登録してください。");
+        return;
+      }
+      setPool(allQuestions.slice(0, Math.min(Number(count), 300)));
+      setIndex(0);
+      setAnswer("");
+      setSelectedOptions([]);
+      setResult(null);
+      setResults([]);
+      setSaveWarning("");
+      setPhase("study");
+    } catch (err) {
+      setError(err?.message || "問題を読み込めませんでした。");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const current = pool[index];
+  const data = current?.data || {};
+  const type = data.type || "written";
+  const options = Array.isArray(data.options) ? data.options.map((option, optionIndex) => {
+    if (typeof option === "string") return { value: option, label: option };
+    const label = String(option?.text ?? option?.label ?? option?.value ?? option?.name ?? ("選択肢 " + (optionIndex + 1)));
+    return { value: String(option?.value ?? option?.id ?? label), label };
+  }) : [];
+
+  function expectedOptionValues() {
+    const raw = data.correctAnswers ?? data.correctAnswer ?? data.answer ?? [];
+    const values = Array.isArray(raw) ? raw : [raw];
+    return values.map(value => {
+      if (typeof value === "number") return options[value]?.value ?? String(value);
+      if (value && typeof value === "object") return String(value.value ?? value.id ?? value.text ?? value.label ?? "");
+      const text = String(value ?? "");
+      const numeric = Number(text);
+      return text.trim() !== "" && Number.isInteger(numeric) && numeric >= 0 && numeric < options.length ? options[numeric].value : text;
+    }).filter(Boolean);
+  }
+
+  function gradeCurrent(manual = false) {
+    if (manual) return false;
+    if (type === "single" || type === "multiple") {
+      const expected = expectedOptionValues().map(normalizeStudyAnswer).sort();
+      const actual = selectedOptions.map(normalizeStudyAnswer).sort();
+      return expected.length > 0 && expected.length === actual.length && expected.every((item, i) => item === actual[i]);
+    }
+    const accepted = [data.correctAnswer, data.answer, ...(Array.isArray(data.correctAnswers) ? data.correctAnswers : [])]
+      .filter(value => typeof value === "string" && value.trim())
+      .map(normalizeStudyAnswer);
+    const submitted = normalizeStudyAnswer(answer);
+    if (!submitted) return false;
+    if (accepted.includes(submitted)) return true;
+    const keywords = Array.isArray(data.requiredKeywords) ? data.requiredKeywords : Array.isArray(data.required_keywords) ? data.required_keywords : [];
+    if (keywords.length) {
+      const matched = keywords.filter(keyword => submitted.includes(normalizeStudyAnswer(keyword)));
+      return matched.length >= Math.max(1, Math.ceil(keywords.length * 0.6));
+    }
+    return false;
+  }
+
+  async function submitAnswer(manual = false) {
+    if (!current || result || saving) return;
+    const correct = gradeCurrent(manual);
+    setResult({ correct, manual });
+    setSaving(true);
+    setSaveWarning("");
+    try {
+      await recordStudyAnswer({ userId, question: current, isCorrect: correct, manualReview: manual });
+    } catch (err) {
+      setSaveWarning(err?.message || "回答結果を保存できませんでした。");
+    } finally {
+      setResults(previous => [...previous, { correct, manual }]);
+      setSaving(false);
+    }
+  }
+
+  function nextQuestion() {
+    if (index + 1 >= pool.length) {
+      setPhase("result");
+      return;
+    }
+    setIndex(value => value + 1);
+    setAnswer("");
+    setSelectedOptions([]);
+    setResult(null);
+    setSaveWarning("");
+  }
+
+  const correctCount = results.filter(item => item.correct).length;
+  const accuracy = results.length ? Math.round(correctCount / results.length * 100) : 0;
+
+  if (phase === "setup") return <div className="screen-content study-screen">
+    <p className="eyebrow">FOCUS ON LEARNING</p><h1>学習モード</h1><p className="muted">登録した問題から、今の理解度に合わせて出題します。</p>
+    <section className="study-setup-card">
+      <strong>何問解きますか？</strong>
+      <div className="count-grid">{[5,10,20,30,50,100,300].map(value => <button key={value} className={count === value ? "selected" : ""} onClick={() => setCount(value)}>{value}問</button>)}</div>
+      <label className="weak-only-toggle"><input type="checkbox" checked={weakOnly} onChange={e => setWeakOnly(e.target.checked)} />弱点問題だけから出題する</label>
+      <p className="study-hint">通常学習でも、間違えた問題や復習指定した問題が出やすくなります。出題対象は登録済みの問題全体です。</p>
+      {error && <p className="inline-error" role="alert">{error}</p>}
+      <button className="primary-button study-start-button" onClick={startStudy} disabled={loading}>{loading ? "問題を準備しています..." : "学習を開始する"} <Icon name="arrow" size={17} /></button>
+    </section>
+  </div>;
+
+  if (phase === "result") return <div className="screen-content study-screen">
+    <p className="eyebrow">SESSION COMPLETE</p><h1>学習結果</h1>
+    <section className="study-result-card">
+      <div className="result-ring" style={{ "--result-progress": accuracy + "%" }}><strong>{accuracy}<small>%</small></strong></div>
+      <h2>{pool.length}問の学習が完了しました</h2>
+      <p>正解 {correctCount}問 ・ 不正解 {results.length - correctCount}問</p>
+      <div className="result-bar"><span style={{ width: accuracy + "%" }} /></div>
+      <button className="primary-button study-start-button" onClick={() => setPhase("setup")}>もう一度学習する <Icon name="arrow" size={17} /></button>
+    </section>
+  </div>;
+
+  if (!current) return <div className="screen-content study-screen"><p className="inline-error">問題を表示できませんでした。</p><button className="primary-button" onClick={() => setPhase("setup")}>戻る</button></div>;
+
+  const answerText = data.correctAnswer ?? data.answer ?? (Array.isArray(data.correctAnswers) ? data.correctAnswers.join("、") : "");
+  return <div className="screen-content study-screen">
+    <div className="study-progress-head"><div><p className="eyebrow">STUDY SESSION</p><h1>問題を解こう</h1></div><span>{index + 1} / {pool.length}</span></div>
+    <div className="study-progress-track"><span style={{ width: ((index + 1) / pool.length * 100) + "%" }} /></div>
+    <article className="study-question-card">
+      <div className="question-item-meta"><span>{data.category || data.subject || "未分類"}</span>{data.chapter && <span>{data.chapter}</span>}<span>{data.difficulty || "標準"}</span></div>
+      <p className="study-question-text">{data.question || "問題文がありません"}</p>
+      {(type === "single" || type === "multiple") && options.length > 0 ? <div className="study-options">
+        {options.map(option => {
+          const selected = selectedOptions.includes(option.value);
+          return <button type="button" key={option.value} disabled={Boolean(result)} className={selected ? "selected" : ""} onClick={() => {
+            if (type === "single") setSelectedOptions([option.value]);
+            else setSelectedOptions(current => selected ? current.filter(value => value !== option.value) : [...current, option.value]);
+          }}><span className="option-indicator">{selected ? "✓" : ""}</span>{option.label}</button>;
+        })}
+      </div> : <label className="study-answer-field"><span>あなたの解答</span><textarea value={answer} onChange={e => setAnswer(e.target.value)} disabled={Boolean(result)} rows={3} placeholder="答えを入力してください..." /></label>}
+      {!result ? <div className="study-answer-actions">
+        <button className="unknown-answer-button" onClick={() => submitAnswer(true)} disabled={saving}>わからない</button>
+        <button className="primary-button" onClick={() => submitAnswer(false)} disabled={saving || (!(type === "single" || type === "multiple") && !answer.trim()) || ((type === "single" || type === "multiple") && selectedOptions.length === 0)}>{saving ? "採点中..." : "答え合わせ"} <Icon name="arrow" size={16} /></button>
+      </div> : <div className={result.correct ? "study-feedback correct" : "study-feedback incorrect"}>
+        <strong>{result.correct ? "正解です！" : result.manual ? "今回はパスしました" : "もう一度復習しましょう"}</strong>
+        <p>正解：{Array.isArray(data.correctAnswers) ? data.correctAnswers.join("、") : answerText || "登録された正解がありません"}</p>
+        {data.explanation && <div className="study-explanation"><b>解説</b><p>{data.explanation}</p></div>}
+        {saveWarning && <p className="save-warning">{saveWarning}</p>}
+        <button className="primary-button" onClick={nextQuestion}>{index + 1 >= pool.length ? "結果を見る" : "次の問題へ"} <Icon name="arrow" size={16} /></button>
+      </div>}
+    </article>
+  </div>;
+}
+
 function PlaceholderScreen({ page, onNavigate, onSignOut }) {
   const info = {
     questions: ["問題一覧", "登録した問題を整理して、いつでも復習できます。", "問題を追加"],
@@ -410,6 +582,7 @@ export default function App() {
       {activePage === "chat" ? <ChatScreen userId={session.user.id} /> :
         activePage === "home" ? <HomeScreen onNavigate={navigate} userId={session.user.id} /> :
         activePage === "questions" ? <QuestionsScreen userId={session.user.id} /> :
+        activePage === "study" ? <StudyScreen userId={session.user.id} /> :
         <PlaceholderScreen page={activePage} onNavigate={navigate} onSignOut={signOut} />}
       <nav className="bottom-nav" aria-label="メインナビゲーション">
         {NAV_ITEMS.map(item => <button key={item.id} className={`nav-item ${activePage === item.id ? "active" : ""}`} onClick={() => navigate(item.id)} aria-current={activePage === item.id ? "page" : undefined}>
