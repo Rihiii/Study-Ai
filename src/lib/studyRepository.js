@@ -92,6 +92,19 @@ export async function loadDailySummary(userId, now = new Date()) {
 }
 
 
+
+export async function loadRecentStudyRecords(userId, limit = 8) {
+  const client = requireClient();
+  const { data, error } = await client
+    .from("study_records")
+    .select("id, is_correct, created_at, question_snapshot")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(Math.max(1, Math.min(30, limit)));
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function loadStudyPool(userId, { weakOnly = false } = {}) {
   const client = requireClient();
   const questions = [];
