@@ -1,4 +1,4 @@
-import { checkAppUsageLimit, checkProviderUsageLimit, getAuthenticatedUserId, loadUserStudyMemory, recordProviderUsage, updateUserStudyMemory } from "../_shared/usageLogger.ts";
+import { checkAppUsageLimit, checkProviderUsageLimit, getAuthenticatedUserId, loadUserStudyMemory, recordProviderUsage, recordUnknownPhrase, updateUserStudyMemory } from "../_shared/usageLogger.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const headers = {
@@ -113,6 +113,14 @@ Deno.serve(async (request: Request) => {
   const message = String(body.message || "").trim();
   if (!message) return respond({ success: false, error: "メッセージを入力してください。" }, 400);
   if (message.length > 5000) return respond({ success: false, error: "メッセージが長すぎます。" }, 413);
+
+  const reportPrefix = "@わからない言葉を報告";
+  if (message.startsWith(reportPrefix)) {
+    const phrase = message.slice(reportPrefix.length).replace(/^[:：\\s]+/, "").trim();
+    if (!phrase) return respond({ success: true, answer: "報告したい言葉を続けて入力してください。", generatedBy: "studyai" });
+    const saved = await recordUnknownPhrase(userId, phrase);
+    return respond({ success: true, answer: saved ? "「" + phrase.slice(0, 120) + "」をホストの確認レポートに保存しました。" : "レポートを保存できませんでした。時間をおいてもう一度お試しください。", generatedBy: "studyai" });
+  }
 
   const previous = Array.isArray(body.conversation) ? body.conversation : [];
   const conversation: ChatMessage[] = previous
