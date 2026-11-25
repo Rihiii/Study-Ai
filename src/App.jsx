@@ -440,6 +440,11 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
   const [count, setCount] = useState(20);
   const [weakOnly, setWeakOnly] = useState(initialWeakOnly);
   const [pool, setPool] = useState([]);
+  const [availablePool, setAvailablePool] = useState([]);
+  const [poolLoading, setPoolLoading] = useState(true);
+  const [subjectFilter, setSubjectFilter] = useState("all");
+  const [chapterFilter, setChapterFilter] = useState("all");
+  const [difficultyFilter, setDifficultyFilter] = useState("all");
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState("");
   const [selectedOptions, setSelectedOptions] = useState([]);
@@ -451,11 +456,34 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
   const [error, setError] = useState("");
   const [saveWarning, setSaveWarning] = useState("");
 
+  useEffect(() => {
+    let active = true;
+    setPoolLoading(true);
+    loadStudyPool(userId, { weakOnly: false }).then(rows => {
+      if (active) setAvailablePool(rows);
+    }).catch(err => {
+      if (active) setError(err?.message || "問題を読み込めませんでした。");
+    }).finally(() => { if (active) setPoolLoading(false); });
+    return () => { active = false; };
+  }, [userId]);
+
+  const subjects = [...new Set(availablePool.map(row => row.data?.category || row.data?.subject).filter(Boolean))].sort();
+  const chapters = [...new Set(availablePool.filter(row => subjectFilter === "all" || (row.data?.category || row.data?.subject) === subjectFilter).map(row => row.data?.chapter).filter(Boolean))].sort();
+  const availableDifficulties = [...new Set(availablePool.map(row => row.data?.difficulty).filter(Boolean))];
+  const filteredStudyPool = availablePool.filter(row => {
+    const data = row.data || {};
+    const progress = row.progress || {};
+    const matchesWeak = !weakOnly || Boolean(progress.manual_review) || Number(progress.weakness_score) > 0 || Number(progress.wrong_count) > 0;
+    return matchesWeak && (subjectFilter === "all" || (data.category || data.subject) === subjectFilter) &&
+      (chapterFilter === "all" || data.chapter === chapterFilter) &&
+      (difficultyFilter === "all" || data.difficulty === difficultyFilter);
+  });
+
   async function startStudy() {
     setLoading(true);
     setError("");
     try {
-      const allQuestions = await loadStudyPool(userId, { weakOnly });
+      const allQuestions = filteredStudyPool;
       if (!allQuestions.length) {
         setError(weakOnly ? "復習対象の弱点問題はまだありません。通常の学習に切り替えてください。" : "学習できる問題がありません。先に問題を登録してください。");
         return;
@@ -558,10 +586,16 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
     <section className="study-setup-card">
       <strong>何問解きますか？</strong>
       <div className="count-grid">{[5,10,20,30,50,100,300].map(value => <button key={value} className={count === value ? "selected" : ""} onClick={() => setCount(value)}>{value}問</button>)}</div>
+      <div className="study-filter-grid">
+        <label>科目<select value={subjectFilter} onChange={event => { setSubjectFilter(event.target.value); setChapterFilter("all"); }}><option value="all">すべての科目</option>{subjects.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
+        <label>章・単元<select value={chapterFilter} onChange={event => setChapterFilter(event.target.value)}><option value="all">すべての章</option>{chapters.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
+        <label>難易度<select value={difficultyFilter} onChange={event => setDifficultyFilter(event.target.value)}><option value="all">すべて</option><option value="easy">易しい</option><option value="normal">普通</option><option value="hard">難しい</option></select></label>
+      </div>
+      <p className="study-hint">{poolLoading ? "問題を読み込んでいます..." : `現在の条件で ${filteredStudyPool.length.toLocaleString()} 問が出題対象です。`}</p>
       <label className="weak-only-toggle"><input type="checkbox" checked={weakOnly} onChange={e => setWeakOnly(e.target.checked)} />弱点問題だけから出題する</label>
       <p className="study-hint">通常学習でも、間違えた問題や復習指定した問題が出やすくなります。出題対象は登録済みの問題全体です。</p>
       {error && <p className="inline-error" role="alert">{error}</p>}
-      <button className="primary-button study-start-button" onClick={startStudy} disabled={loading}>{loading ? "問題を準備しています..." : "学習を開始する"} <Icon name="arrow" size={17} /></button>
+      <button className="primary-button study-start-button" onClick={startStudy} disabled={loading || poolLoading}>{loading ? "問題を準備しています..." : "学習を開始する"} <Icon name="arrow" size={17} /></button>
     </section>
   </div>;
 
