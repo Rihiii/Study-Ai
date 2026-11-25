@@ -81,7 +81,7 @@ Deno.serve(async (request: Request) => {
     return json({ success: true, limits: data });
   }
 
-  const [gemini, limits, cloudflare, reports, observations, proposals] = await Promise.all([
+  const [providerEvents, limits, cloudflare, reports, observations, proposals] = await Promise.all([
     admin.from("gemini_api_usage_events")
       .select("request_id, user_id, feature, model, status, prompt_tokens, output_tokens, provider_status, error_code, created_at, completed_at")
       .order("created_at", { ascending: false }).limit(100),
@@ -102,20 +102,20 @@ Deno.serve(async (request: Request) => {
       .order("created_at", { ascending: false }).limit(50)
   ]);
 
-  const firstError = [gemini.error, limits.error, cloudflare.error, reports.error, observations.error, proposals.error].find(Boolean);
+  const firstError = [providerEvents.error, limits.error, cloudflare.error, reports.error, observations.error, proposals.error].find(Boolean);
   if (firstError) return json({ success: false, error: "管理データの取得に失敗しました。" }, 500);
 
-  const geminiRows = gemini.data || [];
+  const providerRows = providerEvents.data || [];
   const cloudflareRows = cloudflare.data || [];
   return json({
     success: true,
     generatedAt: new Date().toISOString(),
     usage: {
-      gemini: geminiRows,
+      providerEvents: providerRows,
       cloudflare: cloudflareRows,
       limits: limits.data || null,
-      geminiPromptTokens: geminiRows.reduce((sum, row) => sum + (Number(row.prompt_tokens) || 0), 0),
-      geminiOutputTokens: geminiRows.reduce((sum, row) => sum + (Number(row.output_tokens) || 0), 0),
+      providerPromptTokens: providerRows.reduce((sum, row) => sum + (Number(row.prompt_tokens) || 0), 0),
+      providerOutputTokens: providerRows.reduce((sum, row) => sum + (Number(row.output_tokens) || 0), 0),
       cloudflareNeurons: cloudflareRows.reduce((sum, row) => sum + (Number(row.neurons) || 0), 0)
     },
     reports: reports.data || [],
