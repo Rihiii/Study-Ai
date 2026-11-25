@@ -231,6 +231,8 @@ function QuestionsScreen({ userId }) {
   const [items, setItems] = useState([]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
+  const [chapterFilter, setChapterFilter] = useState("all");
+  const [difficultyFilter, setDifficultyFilter] = useState("all");
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -331,12 +333,15 @@ function QuestionsScreen({ userId }) {
 
   const normalized = items.map(row => ({ ...row, data: row.question_data || {} }));
   const categories = [...new Set(normalized.map(row => row.data.category || row.data.subject).filter(Boolean))].sort();
+  const chapters = [...new Set(normalized.map(row => row.data.chapter).filter(Boolean))].sort();
   const visible = normalized.filter(row => {
     const data = row.data;
     const text = [data.question, data.answer, data.correctAnswer, data.explanation, data.chapter, data.category, data.subject].filter(Boolean).join(" ").toLowerCase();
     const matchesText = text.includes(query.toLowerCase());
     const matchesCategory = category === "all" || (data.category || data.subject) === category;
-    return matchesText && matchesCategory;
+    const matchesChapter = chapterFilter === "all" || data.chapter === chapterFilter;
+    const matchesDifficulty = difficultyFilter === "all" || data.difficulty === difficultyFilter;
+    return matchesText && matchesCategory && matchesChapter && matchesDifficulty;
   });
 
   async function createQuestion(event) {
@@ -412,7 +417,7 @@ function QuestionsScreen({ userId }) {
       <label>解説<textarea value={draft.explanation} onChange={e => setDraft({...draft,explanation:e.target.value})} rows={2} /></label>
       <button className="primary-button form-submit" disabled={saving}>{saving ? "保存中..." : "問題を保存する"} <Icon name="arrow" size={16} /></button>
     </form>}
-    <div className="question-filters"><input value={query} onChange={e => setQuery(e.target.value)} placeholder="問題文・答え・章を検索" aria-label="問題を検索" /><select value={category} onChange={e => setCategory(e.target.value)}><option value="all">すべての科目</option>{categories.map(item => <option key={item} value={item}>{item}</option>)}</select></div>
+    <div className="question-filters"><input value={query} onChange={e => setQuery(e.target.value)} placeholder="問題文・答え・章を検索" aria-label="問題を検索" /><select value={category} onChange={e => setCategory(e.target.value)}><option value="all">すべての科目</option>{categories.map(item => <option key={item} value={item}>{item}</option>)}</select><select value={chapterFilter} onChange={e => setChapterFilter(e.target.value)}><option value="all">すべての章</option>{chapters.map(item => <option key={item} value={item}>{item}</option>)}</select><select value={difficultyFilter} onChange={e => setDifficultyFilter(e.target.value)}><option value="all">すべての難易度</option><option value="easy">易しい</option><option value="normal">普通</option><option value="hard">難しい</option></select></div>
     {error && <p className="inline-error" role="alert">{error}</p>}
     {loading ? <div className="empty-panel">問題を読み込んでいます...</div> : visible.length === 0 ? <div className="empty-panel"><strong>該当する問題がありません</strong><p>検索条件を変えるか、新しい問題を登録してください。</p></div> :
       <div className="question-list">{visible.map(row => <article className="question-item" key={row.id}>
