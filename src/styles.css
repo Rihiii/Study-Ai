@@ -463,3 +463,8 @@ body { background:#f3f7f2; color:#243b30; }
 .question-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .question-filters input { grid-column:1 / -1; }
 .question-filters select { width:100%; min-width:0; }
+
+.study-filter-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:14px 0 8px; }
+.study-filter-grid label { display:grid; gap:6px; min-width:0; color:var(--muted); font-size:10px; font-weight:650; }
+.study-filter-grid label:last-child { grid-column:1 / -1; }
+.study-filter-grid select { width:100%; min-width:0; min-height:41px; padding:0 10px; border:1px solid var(--line); border-radius:11px; color:var(--text); background:var(--surface-soft); font-size:10px; }
