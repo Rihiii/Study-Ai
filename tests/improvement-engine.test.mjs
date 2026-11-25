@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  summarizeImprovementSignals,
+  buildImprovementPrompt,
+  normalizeImprovementDrafts
+} from "../src/lib/improvementEngine.js";
+
+const observations = [
+  { signal_type: "empty_answer", priority: "high", status: "detected", title: "空回答", summary: "応答が空", created_at: "2026-11-25T10:00:00Z" },
+  { signal_type: "empty_answer", priority: "medium", status: "reviewed", title: "空回答", summary: "本文なし", created_at: "2026-11-25T11:00:00Z" },
+  { signal_type: "unknown_request_fallback", priority: "low", status: "resolved", title: "解決済み", summary: "除外される" },
+  { signal_type: "unexpected_signal", priority: "high", status: "detected", title: "未知", summary: "除外される" }
+];
+
+test("improvement evidence is grouped without sending raw conversations", () => {
+  const groups = summarizeImprovementSignals(observations);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].count, 2);
+  const prompt = buildImprovementPrompt(observations);
+  assert.match(prompt, /JSON配列/);
+  assert.doesNotMatch(prompt, /除外される/);
+});
+
+test("proposal output is allowlisted, bounded, and remains a draft", () => {
+  const response = JSON.stringify([{
+    signalType: "empty_answer",
+    title: "空回答の再発を減らす",
+    summary: "回答本文が空のケースを調査する。",
+    priority: "high",
+    confidence: "medium",
+    riskLevel: "high",
+    riskReason: "チャット応答の安定性に影響する。",
+    implementationPlan: ["応答検証を確認する。"],
+    testPlan: ["空応答をエラーとして扱う。"]
+  }, {
+    signalType: "unknown_signal",
+    title: "不正な提案",
+    summary: "許可されない種類",
+    implementationPlan: ["x"],
+    testPlan: ["y"]
+  }]);
+  const drafts = normalizeImprovementDrafts(response, observations);
+  assert.equal(drafts.length, 1);
+  assert.equal(drafts[0].status, "draft");
+  assert.deepEqual(drafts[0].targetFiles, ["src/lib/aiRepository.js", "supabase/functions/studyai-chat/index.ts"]);
+  assert.match(drafts[0].codeGenerationPrompt, /人間の承認なしにGitHubへ書き込まない/);
+});
+
+test("invalid AI output produces no proposals", () => {
+  assert.deepEqual(normalizeImprovementDrafts("not json", observations), []);
+});
