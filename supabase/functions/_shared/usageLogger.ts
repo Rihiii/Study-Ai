@@ -126,7 +126,7 @@ export async function updateUserStudyMemory(userId: string, currentMemory: strin
   if (!studyContext) return currentMemory;
 
   const wantsClear = /(忘れて|記憶を消して|メモを削除|覚えなくていい)/.test(userMessage);
-  const wantsRemember = /(覚えて|記憶して|今後は|これからは|いつも|好み|苦手|得意)/.test(userMessage);
+  const wantsRemember = /(覚えて|記憶して|今後は|これからは|いつも|私の好み|説明は.{0,24}(?:がいい|にして)|.{0,24}してほしい|私は.{0,20}(?:苦手|得意)|.{0,20}が苦手です|.{0,20}が得意です)/.test(userMessage);
   if (!wantsClear && !wantsRemember) return currentMemory;
 
   try {
