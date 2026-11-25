@@ -46,7 +46,8 @@ export function ChatHistoryPanel({
   formatDate,
 }) {
   return (
-<button
+    <>
+      <button
         type="button"
         className={`chat-history-backdrop${isHistoryOpen ? ' is-visible' : ''}`}
         onClick={onCloseHistory}
@@ -102,5 +103,6 @@ export function ChatHistoryPanel({
           )}
         </div>
       </aside>
+    </>
   )
 }
