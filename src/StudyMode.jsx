@@ -888,7 +888,7 @@ function StudyMode({
       }
 
       // 学習記録がまだ保存されていない場合のみ登録
-      if (forceBlank || !currentAnswer.recordSaved) {
+      if (!currentAnswer.recordSaved) {
         const { error } = await supabase
           .from('study_records')
           .insert({
