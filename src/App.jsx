@@ -4,6 +4,7 @@ import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { loadQuestionPage, saveQuestion, saveQuestions, updateQuestion, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal } from "./lib/studyRepository.js";
 import { loadChatSessions, saveChatMessage, loadStudyMemory, saveStudyMemory } from "./lib/chatRepository.js";
 import { loadHostDashboard } from "./lib/hostRepository.js";
+import { sendTutorMessage, gradeWrittenAnswer } from "./lib/aiRepository.js";
 import { loadDailySummary, loadRecentStudyRecords } from "./lib/studyRepository.js";
 
 const NAV_ITEMS = [
@@ -192,15 +193,8 @@ function ChatScreen({ userId }) {
     setChatError("");
     try {
       await saveChatMessage({ userId, role: "user", content: text, sessionId: sessionIdRef.current });
-      const response = await supabase.functions.invoke("studyai-chat", {
-        body: { message: text, conversation }
-      });
-      if (response.error) throw response.error;
-      const data = response.data;
-      if (!data?.success || typeof data.answer !== "string" || !data.answer.trim()) {
-        throw new Error(data?.error || "AIから有効な回答を受け取れませんでした。");
-      }
-      const assistantMessage = { role: "assistant", text: data.answer.trim(), provider: data.generatedBy || data.provider || "AI" };
+      const data = await sendTutorMessage({ message: text, conversation });
+      const assistantMessage = { role: "assistant", text: data.answer, provider: data.provider };
       setMessages(current => [...current, assistantMessage]);
       await saveChatMessage({ userId, role: "assistant", content: assistantMessage.text, sessionId: sessionIdRef.current });
       const updated = await loadChatSessions(userId);
@@ -656,19 +650,7 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
         requiredKeywords: data.requiredKeywords || data.required_keywords || []
       };
       try {
-        const primary = await supabase.functions.invoke("studyai-grade-answer", { body: gradeBody });
-        if (primary.error) throw primary.error;
-        if (!primary.data?.success || typeof primary.data.correct !== "boolean") {
-          throw new Error(primary.data?.error || "AI採点結果を取得できませんでした。");
-        }
-        const gradeData = {
-          correct: primary.data.correct,
-          score: primary.data.score,
-          feedback: primary.data.feedback,
-          missingPoints: primary.data.missingPoints || [],
-          provider: primary.data.provider || "gemini",
-          fallbackUsed: primary.data.provider !== "gemini"
-        };
+        const gradeData = await gradeWrittenAnswer(gradeBody);
         correct = gradeData.correct;
         aiGrade = {
           score: gradeData.score,
