@@ -496,3 +496,7 @@ body { background:#f3f7f2; color:#243b30; }
 .app-frame.dark-theme:not(.chat-open) .bulk-question-button,.app-frame.dark-theme:not(.chat-open) .edit-question,.app-frame.dark-theme:not(.chat-open) .load-more-questions { border-color:#2a4031; color:#a8e7bb; background:#121f17; }
 .app-frame.dark-theme:not(.chat-open) .study-question-image { border-color:#2a4031; background:#0c1710; }
 .app-frame.host-theme:not(.chat-open) .bulk-question-button,.app-frame.host-theme:not(.chat-open) .edit-question,.app-frame.host-theme:not(.chat-open) .load-more-questions { border-color:#e5daf3; color:#7042a8; background:#fbf8ff; }
+
+.brand-mark svg { display:block; width:32px; height:32px; overflow:visible; color:#b8f1c8; }
+.home-logo-icon .brand-mark svg { width:36px; height:36px; }
+.welcome-graphic .brand-mark svg { width:42px; height:42px; }
