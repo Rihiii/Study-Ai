@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { createStudyRepository } from './v2/data/repositories'
 
-const studyRepository = createStudyRepository(supabase)
 import './StudyMode.css'
 import { gradeExplanationAnswer } from './ai/explanationGrader'
 import { isWrittenAnswerCorrect, isCalculationAnswerCorrect } from './ai/aiEngine'
 import { playSuccessSound } from './ai/successSound'
+
+const studyRepository = createStudyRepository(supabase)
 
 const QUESTION_COUNTS = [5, 10, 20, 30, 50, 100]
 
