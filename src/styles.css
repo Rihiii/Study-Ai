@@ -731,3 +731,8 @@ html, body { background:#f3f7f2; color:#243b30; }
 .host-limit-editor input:focus { border-color:#9a72c8; box-shadow:0 0 0 2px rgba(154,114,200,.12); }
 .host-limit-message { min-height:14px; margin:7px 0; color:#8e6bb2; font-size:8px; }
 .host-limit-save { width:100%; min-height:38px; font-size:9px; }
+
+.host-heading-actions { display:flex; align-items:center; gap:8px; }
+.host-updated-at { display:block; margin-top:4px; color:#a99bc5; font-size:8px; }
+.host-refresh-button { min-height:30px; padding:0 10px; border:1px solid #e3d5f4; border-radius:9px; color:#7042a8; background:#fbf8ff; font-size:9px; font-weight:750; }
+.host-refresh-button:disabled { opacity:.55; }
