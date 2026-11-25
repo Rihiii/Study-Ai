@@ -480,6 +480,46 @@ function QuestionsScreen({ userId }) {
 }
 
 
+function WeakQuestionsScreen({ userId, onStartReview }) {
+  const [rows, setRows] = useState([]);
+  const [subject, setSubject] = useState("all");
+  const [chapter, setChapter] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    loadStudyPool(userId, { weakOnly: true }).then(data => {
+      if (active) setRows(data);
+    }).catch(err => {
+      if (active) setError(err?.message || "弱点問題を読み込めませんでした。");
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [userId]);
+
+  const subjects = [...new Set(rows.map(row => row.data?.category || row.data?.subject).filter(Boolean))].sort();
+  const chapters = [...new Set(rows.filter(row => subject === "all" || (row.data?.category || row.data?.subject) === subject).map(row => row.data?.chapter).filter(Boolean))].sort();
+  const visible = rows.filter(row => (subject === "all" || (row.data?.category || row.data?.subject) === subject) && (chapter === "all" || row.data?.chapter === chapter));
+
+  return <div className="screen-content weak-screen">
+    <p className="eyebrow">REVIEW YOUR WEAK POINTS</p><h1>弱点問題</h1>
+    <p className="muted">間違えた問題や復習指定した問題をまとめています。正解を重ねて習得すると、ここから自動で外れます。</p>
+    <section className="weak-summary-card"><div><small>復習が必要な問題</small><strong>{loading ? "—" : visible.length.toLocaleString()}<span>問</span></strong></div><button className="primary-button" onClick={onStartReview} disabled={loading || rows.length === 0}>まとめて復習する <Icon name="arrow" size={16} /></button></section>
+    <div className="weak-filters"><select value={subject} onChange={event => { setSubject(event.target.value); setChapter("all"); }}><option value="all">すべての科目</option>{subjects.map(item => <option key={item} value={item}>{item}</option>)}</select><select value={chapter} onChange={event => setChapter(event.target.value)}><option value="all">すべての章</option>{chapters.map(item => <option key={item} value={item}>{item}</option>)}</select></div>
+    {error && <p className="inline-error" role="alert">{error}</p>}
+    {loading ? <div className="empty-panel">弱点問題を読み込んでいます...</div> : visible.length === 0 ? <div className="empty-panel"><strong>復習が必要な問題はありません</strong><p>学習を続けると、間違えた問題がここに自動で追加されます。</p></div> :
+      <div className="weak-question-list">{visible.map(row => {
+        const data = row.data || {};
+        const progress = row.progress || {};
+        return <article className="weak-question-card" key={row.id}>
+          <div className="question-item-meta"><span>{data.category || data.subject || "未分類"}</span>{data.chapter && <span>{data.chapter}</span>}<span>{data.difficulty || "標準"}</span></div>
+          <strong>{data.question || "問題文がありません"}</strong>
+          <div className="weak-question-meta"><span>間違い {Number(progress.wrong_count) || 0}回</span><span>弱点スコア {Number(progress.weakness_score) || 0}</span>{progress.manual_review && <span className="manual-review-tag">復習指定</span>}</div>
+        </article>;
+      })}</div>}
+  </div>;
+}
+
 function normalizeStudyAnswer(value) {
   return String(value ?? "").normalize("NFKC").toLowerCase().replace(/[。、，．,.!?！？]/g, "").replaceAll(" ", "").replaceAll("　", "");
 }
@@ -866,6 +906,7 @@ function PlaceholderScreen({ page, onNavigate, onSignOut }) {
 
 export default function App() {
   const [activePage, setActivePage] = useState("home");
+  const [weakStudyActive, setWeakStudyActive] = useState(false);
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem("studyai-theme") === "dark" ? "dark" : "light"; } catch { return "light"; } });
   useEffect(() => { try { localStorage.setItem("studyai-theme", theme); } catch { /* storage may be unavailable in private browsing */ } }, [theme]);
   useEffect(() => {
@@ -934,6 +975,8 @@ export default function App() {
 
   function navigate(page) {
     setActivePage(page);
+    if (page !== "weak") setWeakStudyActive(false);
+    else setWeakStudyActive(false);
   }
 
   return <main className={activePage === "chat" ? "app-shell chat-shell" : isHostAccount ? "app-shell host-shell" : theme === "dark" ? "app-shell dark-shell" : "app-shell"}>
@@ -942,7 +985,7 @@ export default function App() {
         activePage === "home" ? <HomeScreen onNavigate={navigate} userId={session.user.id} /> :
         activePage === "questions" ? <QuestionsScreen userId={session.user.id} /> :
         activePage === "study" ? <StudyScreen userId={session.user.id} /> :
-        activePage === "weak" ? <StudyScreen userId={session.user.id} initialWeakOnly={true} /> :
+        activePage === "weak" ? (weakStudyActive ? <StudyScreen userId={session.user.id} initialWeakOnly={true} /> : <WeakQuestionsScreen userId={session.user.id} onStartReview={() => setWeakStudyActive(true)} />) :
         activePage === "mypage" ? <MyPageScreen user={session.user} userId={session.user.id} theme={theme} onThemeChange={setTheme} isHost={isHostAccount} onSignOut={signOut} /> :
         <PlaceholderScreen page={activePage} onNavigate={navigate} onSignOut={signOut} />}
       <nav className="bottom-nav" aria-label="メインナビゲーション">
