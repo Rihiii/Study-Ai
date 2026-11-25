@@ -11,15 +11,14 @@ export async function loadHostDashboard() {
   const gemini = usage.gemini || [];
   return {
     usage: cloudflare,
-    geminiUsage: gemini,
+    providerUsage: gemini,
     limits: usage.limits || null,
     reports: data.reports || [],
     observations: data.observations || [],
     proposals: data.proposals || [],
     totalNeurons: Number(usage.cloudflareNeurons) || 0,
-    geminiPromptTokens: Number(usage.geminiPromptTokens) || 0,
-    geminiOutputTokens: Number(usage.geminiOutputTokens) || 0,
-    successfulRequests: cloudflare.filter(row => row.status === "success" || row.status === "completed").length +
-      gemini.filter(row => row.status === "success" || row.status === "completed").length
+    providerPromptTokens: Number(usage.geminiPromptTokens) || 0,
+    providerOutputTokens: Number(usage.geminiOutputTokens) || 0,
+    successfulRequests: gemini.filter(row => row.status === "success" || row.status === "completed").length
   };
 }
