@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { aiGateway } from './v2/ai/aiGateway.js'
 import { createStudyRepository } from './v2/data/repositories'
 
 import './StudyMode.css'
@@ -811,7 +812,7 @@ function StudyMode({
 
         try {
           const { data: reviewResult, error: reviewError } =
-            await supabase.functions.invoke(
+            await aiGateway.invoke(
               'studyai-gemini-assistant',
               {
                 body: {
