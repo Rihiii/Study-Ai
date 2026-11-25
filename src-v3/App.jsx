@@ -16,7 +16,6 @@ const ROUTES = {
   bulk: { title: '一括登録', description: '複数の問題をまとめて登録します。' },
   templates: { title: 'テンプレ問題', description: 'V1の785問を参照し、選択して自分の問題集へ追加します。' },
   aiGenerate: { title: 'AI問題生成', description: '写真・PDF・テキスト資料から問題を生成します。' },
-  pythonLab: { title: 'Python Lab', description: '隔離されたPython実行環境で学習用コードを動かします。' },
   mypage: { title: 'マイページ', description: '学習目標・テーマ・アカウント設定を管理します。' },
 }
 
