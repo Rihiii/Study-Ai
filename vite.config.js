@@ -28,7 +28,6 @@ export default defineConfig({
   preview: { host: "0.0.0.0" },
   build: {
     target: "es2022",
-    sourcemap: true,
-    rollupOptions: { output: { manualChunks: { react: ["react", "react-dom"] } } }
+    sourcemap: true
   }
 });
