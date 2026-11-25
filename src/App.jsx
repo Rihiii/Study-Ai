@@ -733,7 +733,6 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
       <div className="question-item-meta"><span>{data.category || data.subject || "未分類"}</span>{data.chapter && <span>{data.chapter}</span>}<span>{data.difficulty || "標準"}</span></div>
       <p className="study-question-text">{data.question || "問題文がありません"}</p>
       {(data.image || data.imageUrl) && <img className="study-question-image" src={data.image || data.imageUrl} alt="問題の参考画像" loading="lazy" /> }
-      {data.image && <img className="study-question-image" src={data.image} alt="問題の参考画像" loading="lazy" />}
       {(type === "single" || type === "multiple" || type === "ordering") && options.length > 0 ? <div className="study-options">
         {type === "ordering" && <p className="ordering-hint">正しい順番で選択してください。選択順がそのまま解答になります。</p>}
         {(type === "ordering" ? orderingOptions : options).map(option => {
@@ -754,12 +753,9 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
         <strong>{result.correct ? "正解です！" : result.manual ? "今回はパスしました" : "もう一度復習しましょう"}</strong>
         <p>正解：{Array.isArray(data.correctAnswers) ? data.correctAnswers.join("、") : answerText || "登録された正解がありません"}</p>
         {result.aiGrade && <div className="ai-grade-feedback">
-          <small>AI採点 ・ {result.aiGrade.provider === "cloudflare" ? "Cloudflare AI" : result.aiGrade.provider === "groq" ? "Groq" : "Gemini"}{result.aiGrade.fallbackUsed ? "（自動切替）" : ""} ・ 信頼度 {result.aiGrade.confidence}</small>
+          <small>AI採点 ・ {result.aiGrade.provider === "cloudflare" ? "Cloudflare AI" : result.aiGrade.provider === "groq" ? "Groq" : "Gemini"}{result.aiGrade.fallbackUsed ? "（自動切替）" : ""} ・ 評価 {result.aiGrade.score}/100</small>
           {result.aiGrade.feedback && <p>{result.aiGrade.feedback}</p>}
-          {result.aiGrade.reason && <p>{result.aiGrade.reason}</p>}
-          {result.aiGrade.understoodPoints && <p>理解できている点：{result.aiGrade.understoodPoints}</p>}
           {result.aiGrade.missingPoints.length > 0 && <ul>{result.aiGrade.missingPoints.map((point, pointIndex) => <li key={pointIndex}>{point}</li>)}</ul>}
-          {result.aiGrade.improvedAnswer && <p>解答例：{result.aiGrade.improvedAnswer}</p>}
         </div>}
         {(result.aiGrade?.explanation || data.explanation) && <div className="study-explanation"><b>解説</b><p>{result.aiGrade?.explanation || data.explanation}</p></div>}
         {saveWarning && <p className="save-warning">{saveWarning}</p>}
