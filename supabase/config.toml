@@ -3,3 +3,6 @@ verify_jwt = true
 
 [functions.studyai-chat]
 verify_jwt = true
+
+[functions.studyai-host-dashboard]
+verify_jwt = true
