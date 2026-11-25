@@ -112,6 +112,10 @@ function ChatScreen({ userId }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [chatError, setChatError] = useState("");
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const shortcuts = ["学習状況を教えて", "苦手分野を分析して", "復習問題を出して", "今解いている問題を解説して", "数学の問題を出して", "勉強方法を教えて", "StudyAIの使い方を教えて"];
+  const mention = value.match(/@([^\\s@]*)$/);
+  const matchingShortcuts = mention ? shortcuts.filter(item => item.includes(mention[1])) : [];
   const sessionIdRef = useRef(crypto.randomUUID());
   const listRef = useRef(null);
   const inputRef = useRef(null);
@@ -213,8 +217,9 @@ function ChatScreen({ userId }) {
     </div>
     <div className="chat-compose-wrap">
       {chatError && <p className="chat-error" role="status">{chatError}</p>}
+      {showShortcuts && mention && <div className="chat-shortcut-panel">{(matchingShortcuts.length ? matchingShortcuts : shortcuts).map(item => <button type="button" key={item} onClick={() => { setValue(current => current.replace(/@[^\\s@]*$/, "@" + item + " ")); setShowShortcuts(false); inputRef.current?.focus(); }}>@{item}</button>)}</div>}
       <form className="chat-compose" onSubmit={sendMessage}>
-        <input ref={inputRef} value={value} onChange={event => setValue(event.target.value)} placeholder="メッセージを入力..." aria-label="メッセージ" />
+        <input ref={inputRef} value={value} onChange={event => { setValue(event.target.value); setShowShortcuts(/@[^\\s@]*$/.test(event.target.value)); }} placeholder="メッセージを入力..." aria-label="メッセージ" />
         <button className="send-button" type="submit" disabled={!value.trim() || thinking} aria-label="送信"><Icon name="send" size={18} /></button>
       </form>
       <div className="compose-hint">StudyAI は回答を間違えることがあります。大切な内容は確認してください。</div>
