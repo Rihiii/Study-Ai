@@ -528,3 +528,11 @@ body { background:#f3f7f2; color:#243b30; }
 .auth-panel .brand-mark svg { display:block; width:34px; height:34px; color:#b8f1c8; }
 .auth-forgot-button { display:block; margin:12px auto 0; padding:7px 10px; border:0; color:var(--green); background:transparent; font-size:10px; }
 .auth-forgot-button:disabled { opacity:.55; }
+
+.ai-grade-feedback { margin-top:12px; padding:12px; border:1px solid rgba(60,130,85,.16); border-radius:12px; background:rgba(255,255,255,.62); }
+.ai-grade-feedback small { display:block; margin-bottom:7px; color:#397c59; font-size:9px; font-weight:750; }
+.ai-grade-feedback p { margin:5px 0; font-size:10px; line-height:1.7; overflow-wrap:anywhere; }
+.ai-grade-feedback ul { margin:7px 0 0; padding-left:18px; font-size:10px; line-height:1.7; }
+.app-frame.dark-theme:not(.chat-open) .ai-grade-feedback { border-color:#2a4031; background:#17271d; }
+.app-frame.dark-theme:not(.chat-open) .ai-grade-feedback small { color:#a8e7bb; }
+.app-frame.host-theme:not(.chat-open) .ai-grade-feedback small { color:#7042a8; }
