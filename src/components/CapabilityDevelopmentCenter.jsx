@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../supabase'
+import { createUsageRepository } from '../v2/data/domainRepositories'
+
+const usageRepository = createUsageRepository(supabase)
 import { askGeminiMentor, challengeGeminiMentorLesson, generateGeminiMentorImprovementPlan, listGeminiMentorLessons, reviewGeminiMentorLesson, generateAndTestStudyAISkill, listStudyAISkillProposals, adoptStudyAISkillProposal } from '../ai/geminiMentor'
 import { refreshActiveStudyAISkills } from '../ai/skillRuntime'
 import { runIntentRoutingBenchmark, DEFAULT_INTENT_BENCHMARK_DATA } from '../ai/mentorExperiment'
@@ -61,7 +64,7 @@ export default function CapabilityDevelopmentCenter({
   const [neuronBudgetError, setNeuronBudgetError] = useState('')
 
   const refreshNeuronBudget = useCallback(async () => {
-    const { data, error } = await supabase.rpc('get_cloudflare_neuron_usage_summary')
+    const { data, error } = await usageRepository.getNeuronUsageSummary()
     if (error) {
       setNeuronBudgetError(error.message || 'Neurons使用量を取得できませんでした。')
       return
@@ -73,7 +76,7 @@ export default function CapabilityDevelopmentCenter({
   useEffect(() => {
     let cancelled = false
     const load = async () => {
-      const { data, error } = await supabase.rpc('get_cloudflare_neuron_usage_summary')
+      const { data, error } = await usageRepository.getNeuronUsageSummary()
       if (cancelled) return
       if (error) {
         setNeuronBudgetError(error.message || 'Neurons使用量を取得できませんでした。')
@@ -105,7 +108,7 @@ export default function CapabilityDevelopmentCenter({
     setSkillRegistryError('')
     try {
       // 表示件数・一覧は正式採用レジストリを唯一の参照元にする。
-      const { data, error } = await supabase.rpc('list_active_studyai_skills')
+      const { data, error } = await usageRepository.listActiveSkills()
       if (error) throw error
       const rows = Array.isArray(data) ? data : []
       setActiveSkills(rows)
