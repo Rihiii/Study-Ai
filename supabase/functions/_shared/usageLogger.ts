@@ -14,6 +14,89 @@ export async function getAuthenticatedUserId(authorization: string) {
   return data.user.id;
 }
 
+
+type UsageLimits = {
+  provider_rpm_limit: number | null;
+  provider_tpm_limit: number | null;
+  provider_rpd_limit: number | null;
+  app_rpm_limit: number | null;
+  app_tpm_limit: number | null;
+  app_rpd_limit: number | null;
+};
+
+async function loadLimits(admin: ReturnType<typeof createClient>) {
+  const { data, error } = await admin.from("gemini_api_usage_limits")
+    .select("provider_rpm_limit, provider_tpm_limit, provider_rpd_limit, app_rpm_limit, app_tpm_limit, app_rpd_limit")
+    .eq("singleton", true)
+    .maybeSingle();
+  if (error) throw error;
+  return data as UsageLimits | null;
+}
+
+async function readUsage(admin: ReturnType<typeof createClient>, since: string, provider?: string) {
+  let query = admin.from("gemini_api_usage_events")
+    .select("model, prompt_tokens, output_tokens, created_at")
+    .gte("created_at", since);
+  if (provider) query = query.like("model", provider + ":%");
+  const { data, error } = await query;
+  if (error) throw error;
+  const rows = data || [];
+  return {
+    requests: rows.length,
+    tokens: rows.reduce((sum, row) => sum + (Number(row.prompt_tokens) || 0) + (Number(row.output_tokens) || 0), 0)
+  };
+}
+
+export async function checkAppUsageLimit() {
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) return { allowed: false, error: "利用上限を確認できないため、安全のためAIを一時停止しています。" };
+    const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const limits = await loadLimits(admin);
+    if (!limits) return { allowed: true };
+    const now = Date.now();
+    const minute = new Date(now - 60_000).toISOString();
+    const dayStart = new Date(now);
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const [minuteUsage, dayUsage] = await Promise.all([
+      readUsage(admin, minute),
+      readUsage(admin, dayStart.toISOString())
+    ]);
+    if (limits.app_rpm_limit && minuteUsage.requests >= limits.app_rpm_limit) return { allowed: false, error: "StudyAI全体の1分あたりのAI利用上限に達しました。少し待ってから再試行してください。" };
+    if (limits.app_tpm_limit && minuteUsage.tokens >= limits.app_tpm_limit) return { allowed: false, error: "StudyAI全体の1分あたりのトークン上限に達しました。少し待ってから再試行してください。" };
+    if (limits.app_rpd_limit && dayUsage.requests >= limits.app_rpd_limit) return { allowed: false, error: "StudyAIの本日のAI利用上限に達しました。UTC 0時の更新後に再試行してください。" };
+    return { allowed: true };
+  } catch {
+    return { allowed: false, error: "AI利用上限を確認できませんでした。安全のため少し時間をおいて再試行してください。" };
+  }
+}
+
+export async function checkProviderUsageLimit(provider: "gemini" | "groq" | "cloudflare") {
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) return { allowed: false, error: "プロバイダー利用上限を確認できません。" };
+    const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const limits = await loadLimits(admin);
+    if (!limits) return { allowed: true };
+    const now = Date.now();
+    const minute = new Date(now - 60_000).toISOString();
+    const dayStart = new Date(now);
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const [minuteUsage, dayUsage] = await Promise.all([
+      readUsage(admin, minute, provider),
+      readUsage(admin, dayStart.toISOString(), provider)
+    ]);
+    if (limits.provider_rpm_limit && minuteUsage.requests >= limits.provider_rpm_limit) return { allowed: false, error: provider + "の1分あたりの利用上限に達しました。" };
+    if (limits.provider_tpm_limit && minuteUsage.tokens >= limits.provider_tpm_limit) return { allowed: false, error: provider + "の1分あたりのトークン上限に達しました。" };
+    if (limits.provider_rpd_limit && dayUsage.requests >= limits.provider_rpd_limit) return { allowed: false, error: provider + "の本日の利用上限に達しました。" };
+    return { allowed: true };
+  } catch {
+    return { allowed: false, error: provider + "の利用上限を確認できませんでした。" };
+  }
+}
+
 type UsageEvent = {
   userId: string;
   provider: "gemini" | "groq" | "cloudflare";
