@@ -687,3 +687,19 @@ html, body { background:#f3f7f2; color:#243b30; }
 .host-limit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
 .host-limit-grid span { display:flex; justify-content:space-between; gap:8px; padding:8px 9px; border:1px solid rgba(190,165,255,.1); border-radius:9px; color:#b9accd; background:rgba(10,12,25,.35); font-size:8px; }
 .host-limit-grid b { color:#eadfff; font-size:9px; font-variant-numeric:tabular-nums; }
+
+.weak-summary-card { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:18px; padding:16px; border:1px solid #dcebe0; border-radius:18px; background:linear-gradient(120deg,#eaf7ee,#fff); }
+.weak-summary-card small { display:block; color:#82958a; font-size:9px; }
+.weak-summary-card strong { display:block; margin-top:5px; color:#185e42; font-size:26px; font-variant-numeric:tabular-nums; }
+.weak-summary-card strong span { margin-left:3px; color:#82958a; font-size:10px; }
+.weak-summary-card .primary-button { flex:0 0 auto; padding:10px 12px; font-size:10px; }
+.weak-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:14px 0; }
+.weak-filters select { width:100%; min-width:0; min-height:40px; padding:0 10px; border:1px solid #dcebe0; border-radius:11px; color:#243b30; background:#fff; font-size:10px; }
+.weak-question-list { display:grid; gap:9px; }
+.weak-question-card { padding:14px; border:1px solid #e5eee7; border-radius:15px; background:#fff; box-shadow:0 3px 12px rgba(35,77,50,.04); }
+.weak-question-card > strong { display:block; color:#243b30; font-size:12px; line-height:1.7; overflow-wrap:anywhere; }
+.weak-question-meta { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; color:#82958a; font-size:8px; }
+.manual-review-tag { color:#a45f5f; font-weight:750; }
+.app-frame.dark-theme:not(.chat-open) .weak-summary-card,.app-frame.dark-theme:not(.chat-open) .weak-question-card { border-color:#26382d; color:#eaf2ec; background:#121f17; box-shadow:none; }
+.app-frame.dark-theme:not(.chat-open) .weak-summary-card strong,.app-frame.dark-theme:not(.chat-open) .weak-question-card > strong { color:#d9eee0; }
+.app-frame.dark-theme:not(.chat-open) .weak-filters select { border-color:#2a4031; color:#eaf2ec; background:#0c1710; }
