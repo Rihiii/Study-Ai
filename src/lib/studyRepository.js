@@ -172,3 +172,24 @@ export async function recordStudyAnswer({ userId, question, isCorrect, manualRev
     : await client.from("question_progress").insert(values);
   if (write.error) throw write.error;
 }
+
+export async function loadDailyGoal(userId) {
+  const client = requireClient();
+  const { data, error } = await client
+    .from("study_settings")
+    .select("daily_goal")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return Number(data?.daily_goal) || 20;
+}
+
+export async function saveDailyGoal(userId, dailyGoal) {
+  const client = requireClient();
+  const safeGoal = Math.max(1, Math.min(300, Math.round(Number(dailyGoal) || 20)));
+  const { error } = await client
+    .from("study_settings")
+    .upsert({ user_id: userId, daily_goal: safeGoal }, { onConflict: "user_id" });
+  if (error) throw error;
+  return safeGoal;
+}
