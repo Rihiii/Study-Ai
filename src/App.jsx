@@ -4,7 +4,8 @@ import TemplateLibrary from "./TemplateLibrary.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { loadQuestionPage, saveQuestion, saveQuestions, updateQuestion, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal, loadDailySummary, loadRecentStudyRecords } from "./lib/studyRepository.js";
 import { loadChatSessions, saveChatMessage, loadStudyMemory, saveStudyMemory } from "./lib/chatRepository.js";
-import { loadHostDashboard, saveHostLimits } from "./lib/hostRepository.js";
+import { loadHostDashboard, saveHostLimits, saveImprovementProposals } from "./lib/hostRepository.js";
+import { buildImprovementPrompt, normalizeImprovementDrafts } from "./lib/improvementEngine.js";
 import { sendTutorMessage, gradeWrittenAnswer } from "./lib/aiRepository.js";
 import { clearStudySession, loadStudySession, saveStudySession } from "./lib/studySessionStorage.js";
 
@@ -871,6 +872,8 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
   const [limitDraft, setLimitDraft] = useState({ provider_rpm_limit: "", provider_tpm_limit: "", provider_rpd_limit: "", app_rpm_limit: "", app_tpm_limit: "", app_rpd_limit: "" });
   const [limitSaving, setLimitSaving] = useState(false);
   const [limitMessage, setLimitMessage] = useState("");
+  const [proposalSaving, setProposalSaving] = useState(false);
+  const [proposalMessage, setProposalMessage] = useState("");
   useEffect(() => {
     let active = true;
     loadDailySummary(userId).then(summary => {
@@ -941,6 +944,30 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
       setLimitMessage(error?.message || "API利用上限を保存できませんでした。");
     } finally {
       setLimitSaving(false);
+    }
+  }
+
+  async function generateImprovementDrafts() {
+    if (proposalSaving || !isHost) return;
+    const observations = hostData?.observations || [];
+    const prompt = buildImprovementPrompt(observations);
+    if (!prompt) {
+      setProposalMessage("改善対象となる未解決の観測がありません。");
+      return;
+    }
+    setProposalSaving(true);
+    setProposalMessage("");
+    try {
+      const response = await sendTutorMessage({ message: prompt, conversation: [] });
+      const drafts = normalizeImprovementDrafts(response.answer, observations);
+      if (!drafts.length) throw new Error("AIから有効な改善案を取得できませんでした。もう一度お試しください。");
+      const saved = await saveImprovementProposals(drafts);
+      await refreshHostDashboard(true);
+      setProposalMessage(saved.length + "件の改善案を下書きとして保存しました。コードは変更されていません。");
+    } catch (error) {
+      setProposalMessage(error?.message || "改善案を生成できませんでした。");
+    } finally {
+      setProposalSaving(false);
     }
   }
 
@@ -1047,8 +1074,8 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
           {hostData?.observations?.length ? hostData.observations.slice(0,8).map(row => <div className="host-report-row" key={row.id}><strong>{row.title}</strong><small>{row.priority || "通常"} ・ {row.status || "未設定"}</small><p>{row.summary}</p></div>) : <p className="host-empty">改善観測はありません。</p>}
           {hostData?.observationsError && <p className="host-error">{hostData.observationsError}</p>}
         </div>
-        <div className="host-data-block"><div className="host-data-title"><strong>AI改善提案</strong><small>直近50件</small></div>
-          {hostData?.proposals?.length ? hostData.proposals.slice(0,8).map(row => <div className="host-report-row" key={row.id}><strong>{row.title}</strong><small>{row.priority || "通常"} ・ リスク {row.risk_level || "未評価"} ・ {row.status || "未設定"}</small><p>{row.summary}</p></div>) : <p className="host-empty">改善提案はありません。</p>}
+        <div className="host-data-block"><div className="host-data-title"><strong>AI改善提案</strong><button className="host-refresh-button" onClick={generateImprovementDrafts} disabled={proposalSaving || hostLoading}>{proposalSaving ? "分析中..." : "改善案を生成"}</button></div><p className="host-limit-message" role="status">{proposalMessage}</p>
+          {hostData?.proposals?.length ? hostData.proposals.slice(0,8).map(row => <div className="host-report-row" key={row.id}><strong>{row.title}</strong><small>{row.priority || "通常"} ・ リスク {row.risk_level || "未評価"} ・ {row.status || "未設定"}</small><p>{row.summary}</p>{Array.isArray(row.implementation_plan) && row.implementation_plan.length > 0 && <details><summary>実装計画</summary><ul>{row.implementation_plan.map((step,index) => <li key={index}>{step}</li>)}</ul></details>}{Array.isArray(row.test_plan) && row.test_plan.length > 0 && <details><summary>検証計画</summary><ul>{row.test_plan.map((step,index) => <li key={index}>{step}</li>)}</ul></details>}</div>) : <p className="host-empty">改善提案はありません。</p>}
         </div>
       </>}
     </section>}
