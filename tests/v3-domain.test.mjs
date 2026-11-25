@@ -117,7 +117,7 @@ test('the study question limit is capped at 300', () => {
   assert.equal(MAX_QUESTION_COUNT, 300)
   assert.deepEqual(QUESTION_COUNTS, [5, 10, 20, 30, 50, 100, 150, 200, 250, 300])
   assert.equal(clampQuestionCount(999), 300)
-  assert.equal(clampQuestionCount(0), 1)
+  assert.equal(clampQuestionCount(0), 5)
 })
 
 test('weak-only study excludes normal and mastered questions', () => {
@@ -168,4 +168,66 @@ test('template additions retain the source template id and prevent duplicates', 
   assert.equal(added.difficulty, 'normal')
   assert.equal(isTemplateAlreadyAdded(template, [added]), true)
   assert.equal(isTemplateAlreadyAdded({ id: 'template-2' }, [added]), false)
+})
+
+import {
+  getStudySessionStorageKey,
+  loadStudySession,
+  saveStudySession,
+  updateIncompleteReminder,
+} from '../src-v3/platform/studySessionStorage.js'
+
+test('session storage keeps the V1 key contract and restores only existing questions', () => {
+  const values = new Map()
+  const storage = {
+    getItem: (key) => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: (key) => values.delete(key),
+  }
+  const questions = [{ id: 'q-1' }, { id: 'q-2' }]
+  const session = {
+    questionCount: 300,
+    category: '生物',
+    chapter: '免疫',
+    format: 'choice',
+    difficulty: 'hard',
+    studyQuestions: questions,
+    currentIndex: 1,
+    answersByQuestion: { 1: { userAnswer: 'A', checked: true, recordSaved: true } },
+    finished: false,
+    correctCount: 1,
+  }
+  assert.equal(getStudySessionStorageKey('user-1', false), 'study-progress-user-1')
+  assert.equal(getStudySessionStorageKey('user-1', true), 'study-progress-user-1-weak')
+  saveStudySession(storage, 'user-1', session)
+  const restored = loadStudySession(storage, 'user-1', questions)
+  assert.equal(restored.questionCount, 300)
+  assert.equal(restored.currentIndex, 1)
+  assert.equal(restored.answersByQuestion[1].recordSaved, true)
+  assert.equal(loadStudySession(storage, 'user-1', [{ id: 'q-1' }]), null)
+})
+
+test('legacy single-answer session is upgraded and incomplete reminder persists', () => {
+  const values = new Map()
+  const storage = {
+    getItem: (key) => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: (key) => values.delete(key),
+  }
+  values.set('study-progress-user-2', JSON.stringify({
+    questionCount: 10,
+    studyQuestions: [{ id: 'legacy-q' }],
+    currentIndex: 0,
+    userAnswer: '途中の回答',
+    selectedOptions: [1],
+    checked: true,
+  }))
+  const restored = loadStudySession(storage, 'user-2', [{ id: 'legacy-q' }])
+  assert.equal(restored.answersByQuestion[0].userAnswer, '途中の回答')
+  assert.equal(restored.answersByQuestion[0].recordSaved, true)
+
+  updateIncompleteReminder(storage, 'user-2', true)
+  assert.equal(storage.getItem('study-incomplete-user-2'), '1')
+  updateIncompleteReminder(storage, 'user-2', false)
+  assert.equal(storage.getItem('study-incomplete-user-2'), null)
 })
