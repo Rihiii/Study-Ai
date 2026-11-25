@@ -1,4 +1,4 @@
-import { Component, useEffect, useState } from 'react'
+import { Component, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../../supabase'
 import { aiGateway } from '../../ai/aiGatewayClient.js'
 import { createUsageRepository } from '../../data/domainRepositories'
@@ -87,6 +87,11 @@ class GeminiUsageErrorBoundary extends Component {
 
 function GeminiUsagePageContent({ onBack }) {
   const [summary, setSummary] = useState(null)
+  const summaryRef = useRef(summary)
+
+  useEffect(() => {
+    summaryRef.current = summary
+  }, [summary])
   const [apiHistory, setApiHistory] = useState([])
   const [historyProviderFilter, setHistoryProviderFilter] = useState('all')
   const [historyAccountFilter, setHistoryAccountFilter] = useState('all')
@@ -110,7 +115,7 @@ function GeminiUsagePageContent({ onBack }) {
     const load = async () => {
       // 初回表示後の自動更新ではローディング画面に切り替えず、
       // 既存の画面とスクロール位置をそのまま維持する。
-      if (!summary) setLoading(true)
+      if (!summaryRef.current) setLoading(true)
       setError('')
       try {
         // Supabaseの戻り値はPromise風オブジェクトの場合があるため、
@@ -152,19 +157,19 @@ function GeminiUsagePageContent({ onBack }) {
 
         if (summaryResult.error) {
           // バックグラウンド更新に失敗しても、直前に取得した表示内容は保持する。
-          if (!summary) setError(summaryResult.error.message || '使用量データを取得できませんでした。')
+          if (!summaryRef.current) setError(summaryResult.error.message || '使用量データを取得できませんでした。')
           else console.warn('StudyAI API集計の更新エラー:', summaryResult.error.message)
         } else if (summaryResult.data && typeof summaryResult.data === 'object') {
           setSummary(summaryResult.data)
           setError('')
-        } else if (!summary) {
+        } else if (!summaryRef.current) {
           setError('使用量データの形式を確認できませんでした。')
         }
       } catch (loadError) {
         if (!cancelled) {
           setProviderStatusChecked(true)
           console.error('StudyAI API使用量の読み込みエラー:', loadError)
-          if (!summary) setError(loadError?.message || 'API管理データの読み込みに失敗しました。')
+          if (!summaryRef.current) setError(loadError?.message || 'API管理データの読み込みに失敗しました。')
           else console.warn('StudyAI API管理データのバックグラウンド更新に失敗しました:', loadError)
         }
       } finally {
