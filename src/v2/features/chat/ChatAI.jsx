@@ -128,13 +128,13 @@ function ChatAI({
   onEnsureQuestionSaved,
   onAnswerSaved,
 }) {
-  const initialMessage = {
+  const initialMessage = useMemo(() => ({
     role: 'ai',
     text:
       'こんにちは！StudyAIだよ！🌱\n' +
       '勉強の質問や学習相談を気軽にしてね！\n\n' +
       '登録されている問題を使った出題や、学習状況の分析もできるよ！',
-  }
+  }), [])
 
   const [messages, setMessages] = useState([
     initialMessage,
@@ -407,7 +407,7 @@ function ChatAI({
     return () => {
       isMounted = false
     }
-  }, [userId])
+  }, [userId, initialMessage])
 
   const startNewChat = () => {
     const nextId = createChatSessionId()
@@ -430,25 +430,26 @@ function ChatAI({
     setIsHistoryOpen(false)
   }
 
-  // 現在の会話のタイトル・最終更新時刻を一覧へ反映する。
-  useEffect(() => {
-    if (!userId || isLoadingMessages || !currentSessionId) return
-    if (!messages.some((message) => message.role === 'user')) return
+  // 現在の会話は履歴一覧用に導出する。effect内で同期setStateを行わない。
+  const visibleChatSessions = useMemo(() => {
+    if (!userId || isLoadingMessages || !currentSessionId) return chatSessions
+    if (!messages.some((message) => message.role === 'user')) return chatSessions
 
-    setChatSessions((previous) => {
-      const existing = previous.find((session) => session.id === currentSessionId)
-      const hasNewMessages = !existing || (existing.messages?.length || 0) < messages.length
-      const updated = {
-        id: currentSessionId,
-        title: getChatSessionTitle(messages),
-        messages,
-        updatedAt: hasNewMessages ? new Date().toISOString() : (existing.updatedAt || new Date().toISOString()),
-      }
-      return [updated, ...previous.filter((session) => session.id !== currentSessionId)]
-        .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
-        .slice(0, 100)
-    })
-  }, [messages, currentSessionId, userId, isLoadingMessages])
+    const existing = chatSessions.find((session) => session.id === currentSessionId)
+    const hasNewMessages = !existing || (existing.messages?.length || 0) < messages.length
+    const updated = {
+      id: currentSessionId,
+      title: getChatSessionTitle(messages),
+      messages,
+      updatedAt: hasNewMessages
+        ? new Date().toISOString()
+        : (existing.updatedAt || new Date().toISOString()),
+    }
+
+    return [updated, ...chatSessions.filter((session) => session.id !== currentSessionId)]
+      .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+      .slice(0, 100)
+  }, [chatSessions, messages, currentSessionId, userId, isLoadingMessages])
 
   // 読み込んだ本人の会話履歴を、アプリが利用可能な間に少しずつ個人学習へ反映する。
   // 履歴全文を共有せず、抽出した学習メモだけを本人のpersonal_knowledgeへ保存する。
@@ -1721,18 +1722,11 @@ function ChatAI({
           .join('\n')
       : 'まだ教科ごとの傾向を判断するには記録が少ないよ。'
 
-    let advice = ''
-
-    if (recentAccuracy >= 80) {
-      advice =
-        '最近は正答率が高く、順調に理解できているみたい！応用問題にも少しずつ挑戦してみよう！'
-    } else if (recentAccuracy >= 60) {
-      advice =
-        '基本的な内容は身についてきているね！間違えた問題を中心に復習すると、さらに安定しそうだよ！'
-    } else {
-      advice =
-        '最近は復習すると伸びそうな部分がありそうだよ！間違えた問題の解説を確認して、基礎から整理してみよう！'
-    }
+    const advice = recentAccuracy >= 80
+      ? '最近は正答率が高く、順調に理解できているみたい！応用問題にも少しずつ挑戦してみよう！'
+      : recentAccuracy >= 60
+        ? '基本的な内容は身についてきているね！間違えた問題を中心に復習すると、さらに安定しそうだよ！'
+        : '最近は復習すると伸びそうな部分がありそうだよ！間違えた問題の解説を確認して、基礎から整理してみよう！'
 
     return (
       `📊 最近の学習傾向を分析したよ！🌱\n\n` +
@@ -4055,10 +4049,7 @@ function ChatAI({
           : {}),
       }
 
-      const {
-        data: savedMessages,
-        error: saveError,
-      } = await chatRepository.insertMessagePair(userId, [
+      const { error: saveError } = await chatRepository.insertMessagePair(userId, [
         { role: 'user', content: userMessage.text, metadata: { session_id: currentSessionId } },
         { role: 'assistant', content: responseMessage.text, metadata: assistantMetadata },
       ], true)
@@ -4121,7 +4112,7 @@ function ChatAI({
       <ChatHistoryPanel
         isHistoryOpen={isHistoryOpen}
         onCloseHistory={() => setIsHistoryOpen(false)}
-        chatSessions={chatSessions}
+        chatSessions={visibleChatSessions}
         currentSessionId={currentSessionId}
         onStartNewChat={startNewChat}
         onOpenSession={openChatSession}
