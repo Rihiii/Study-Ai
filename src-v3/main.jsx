@@ -7,6 +7,7 @@ import './styles/shell.css'
 import './styles/navigation.css'
 import './styles/home.css'
 import './styles/placeholder.css'
+import './styles/auth.css'
 
 const root = document.getElementById('studyai-v3-root')
 
