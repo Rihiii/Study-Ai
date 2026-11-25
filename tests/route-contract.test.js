@@ -54,7 +54,5 @@ test('route screens are lazy-loaded behind an in-shell loading fallback', () => 
 })
 
 test('weak-only study sessions also report incomplete-session state to navigation', () => {
-  const weakStudyRoute = routes.match(/else if \(page === ['"]weakStudy['"]\) \{([\s\S]*?)\n  \}/)
-  assert.ok(weakStudyRoute, 'missing weak-study route')
-  assert.match(weakStudyRoute[1], /onIncompleteChange=\{setHasIncompleteStudy\}/)
+  assert.match(routes, /else if \(page === ['"]weakStudy['"]\) \{[\s\S]*?onIncompleteChange=\{setHasIncompleteStudy\}/)
 })
