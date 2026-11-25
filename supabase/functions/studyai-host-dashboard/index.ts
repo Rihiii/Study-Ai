@@ -12,6 +12,13 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+function parseLimit(value: unknown, maximum: number) {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > maximum) return Number.NaN;
+  return parsed;
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return json({ success: false, error: "POST only" }, 405);
@@ -42,6 +49,37 @@ Deno.serve(async (request: Request) => {
   const admin = createClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false }
   });
+
+  let body: Record<string, unknown> = {};
+  try {
+    const parsed = await request.json();
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) body = parsed;
+  } catch {
+    return json({ success: false, error: "リクエストの形式が正しくありません。" }, 400);
+  }
+
+  if (body.action === "update_limits") {
+    const input = body.limits && typeof body.limits === "object" ? body.limits as Record<string, unknown> : {};
+    const nextLimits = {
+      provider_rpm_limit: parseLimit(input.provider_rpm_limit, 10000),
+      provider_tpm_limit: parseLimit(input.provider_tpm_limit, 10000000),
+      provider_rpd_limit: parseLimit(input.provider_rpd_limit, 1000000),
+      app_rpm_limit: parseLimit(input.app_rpm_limit, 100000),
+      app_tpm_limit: parseLimit(input.app_tpm_limit, 50000000),
+      app_rpd_limit: parseLimit(input.app_rpd_limit, 5000000),
+      updated_at: new Date().toISOString()
+    };
+    if (Object.values(nextLimits).some(value => typeof value === "number" && Number.isNaN(value))) {
+      return json({ success: false, error: "API上限は1以上の整数、または空欄にしてください。" }, 400);
+    }
+    const { data, error } = await admin.from("gemini_api_usage_limits")
+      .update(nextLimits)
+      .eq("singleton", true)
+      .select("singleton, provider_rpm_limit, provider_tpm_limit, provider_rpd_limit, app_rpm_limit, app_tpm_limit, app_rpd_limit, updated_at")
+      .maybeSingle();
+    if (error || !data) return json({ success: false, error: "API利用上限を保存できませんでした。" }, 500);
+    return json({ success: true, limits: data });
+  }
 
   const [gemini, limits, cloudflare, reports, observations, proposals] = await Promise.all([
     admin.from("gemini_api_usage_events")
