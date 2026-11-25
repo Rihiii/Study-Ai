@@ -2,12 +2,12 @@ import { useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import { authRepository } from '../data/authRepository.js'
 
-export default function AuthPage({ configured = true }) {
+export default function AuthPage({ configured = true, initialMessage = '' }) {
   const [mode, setMode] = useState('signup')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [message, setMessage] = useState('')
-  const [isError, setIsError] = useState(false)
+  const [message, setMessage] = useState(initialMessage)
+  const [isError, setIsError] = useState(Boolean(initialMessage))
   const [loading, setLoading] = useState(false)
 
   const isSignUp = mode === 'signup'
