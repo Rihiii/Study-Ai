@@ -4,6 +4,9 @@
  * this intentionally preserves the existing database contract.
  */
 
+/**
+ * @param {import('@supabase/supabase-js').SupabaseClient<import('../../types/database.types').Database>} client
+ */
 export function createChatRepository(client) {
   if (!client) throw new Error('Supabase client is required.')
 
