@@ -39,6 +39,17 @@ test("navigation and composer do not stack duplicate bottom safe-area offsets", 
 });
 
 
+test("all signed-in scenes share exactly one top safe-area inset", () => {
+  const frame = css.match(/\\.app-frame\\s*\\{([^}]*)\\}/)?.[1] ?? "";
+  const screen = css.match(/\\.screen-content\\s*\\{([^}]*)\\}/)?.[1] ?? "";
+  const chat = css.match(/\\.chat-screen\\s*\\{([^}]*)\\}/)?.[1] ?? "";
+  const home = css.match(/\\.home-header\\s*\\{([^}]*)\\}/)?.[1] ?? "";
+  assert.match(frame, /padding-top:\\s*var\\(--safe-top\\)/);
+  assert.doesNotMatch(screen, /safe-top/);
+  assert.doesNotMatch(chat, /safe-top/);
+  assert.doesNotMatch(home, /safe-top/);
+});
+
 test("one shared visual viewport measurement controls every app scene", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   const shellRules = [...css.matchAll(/\.app-shell\s*\{([^}]*)\}/g)].map(match => match[1]);
