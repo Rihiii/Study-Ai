@@ -1,6 +1,6 @@
 import QuestionRegister from '../../QuestionRegister'
 import QuestionList from '../../QuestionList'
-import StudyMode from '../../StudyMode'
+import StudyMode from '../features/study/StudyMode'
 import BulkQuestionRegister from '../../BulkQuestionRegister'
 import AIQuestionGenerator from '../../AIQuestionGenerator'
 import WeakQuestions from '../../WeakQuestions'
