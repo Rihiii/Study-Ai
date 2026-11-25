@@ -45,3 +45,14 @@ test('AI navigation resets on page entry without synchronous effect state update
   // Non-AI pages exit the effect before installing AI-only listeners; do not set state in that branch.
   assert.match(bottomNavigation, /if \(page !== ['"]ai['"]\) \{\s*return undefined\s*\}/)
 })
+
+test('chat math typography stays scoped to the chat screen', () => {
+  for (const selector of [
+    '.chat-page .study-math-text',
+    '.chat-page .study-math-expression',
+    '.chat-page .study-math-variable',
+  ]) {
+    assert.ok(chatCss.includes(selector), `missing chat-scoped selector: ${selector}`)
+  }
+  assert.doesNotMatch(chatCss, /(^|\\n)\\s*\\.study-math-(?:text|expression|variable)\\s*[,:{]/)
+})
