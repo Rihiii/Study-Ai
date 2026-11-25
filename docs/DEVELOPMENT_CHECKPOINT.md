@@ -7,7 +7,7 @@
 - Do not copy old JSX, CSS, components, hooks, or layout logic. Existing visuals and behavior may be consulted only as product/design references.
 - Keep the existing Supabase Auth and user data so accounts, questions, study history, and learning memories are retained.
 - Keep changes isolated and committed in small feature-sized steps.
-- The separate verification phase has not been started: do not describe the current branch as build-verified or iPhone-verified.
+- GitHub Actions has passed the Node layout-contract tests and Vite PWA build for the latest viewport-layout changes. Physical iPhone/PWA behavior is still unverified.
 
 ## Current development branch
 
@@ -15,7 +15,7 @@
 
 ## Freshly implemented application areas
 
-- New app shell, responsive screen structure, Safe Area handling, and a shared `visualViewport` measurement that sizes and anchors the whole app shell. The chat composer stays in normal flex flow; no composer translate offsets or duplicate keyboard-inset compensation are used.
+- New app shell, responsive screen structure, Safe Area handling, and one shared `visualViewport.height` measurement. The app shell remains anchored at the screen origin (no `offsetTop` or viewport-scroll repositioning); in chat, the bottom navigation is hidden while the keyboard is open so the composer stays at the visible bottom. The composer remains in normal flex flow with no translate offsets.
 - Original soft green/white main-app theme, separate dark AI chat, optional user dark theme, and purple host theme.
 - Original StudyAI robot emblem and PWA SVG icon.
 - New Supabase authentication screen with password recovery.
@@ -42,7 +42,7 @@
 
 ## Still separate from development
 
-- Build and static checks.
+- Automated layout-contract tests and Vite PWA build: passed in GitHub Actions for the latest viewport-layout commit.
 - Edge Function deployment to Supabase.
 - PWA deployment.
 - iPhone/PWA visual and interaction verification, especially keyboard open/close, all screens, Safe Area, and bottom navigation.
