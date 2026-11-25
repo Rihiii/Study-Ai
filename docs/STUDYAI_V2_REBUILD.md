@@ -139,7 +139,7 @@ This is a verified partial inventory, not a claim that every repository file or 
 - [x] Add a thin client AI Gateway and route all existing front-end Edge Function calls through it without changing payloads.
 - [x] Compare deployed `studyai-gemini-assistant` version 64 with GitHub and sync the deployed source into the rebuild branch only; add static contract tests for provider routing, quota accounting, study-question routing, explanation grading, and generation/diagnostic modes. No Edge Function deployment was performed.
 - [ ] Complete study-session resume/interrupt, grading/fallback, host/admin, and provider-usage regression tests. Chat history and memory repository contract tests have now been added; end-to-end behavior remains unverified.
-- [x] Run repository contract tests, V2 ESLint, Vite production build, and verify GitHub Actions: 70/70 tests passed, ESLint passed, and Vite production build/PWA generation passed on commit `89f5bb68e5c4ad5f983d0584a218b3406fdca6f5`.
+- [x] Run repository contract tests, V2 ESLint, Vite production build, and verify GitHub Actions: 74/74 tests passed, ESLint passed, and Vite production build/PWA generation passed on commit `2f78035dfb4f6f862c7796cdc8cf2c87cdeee937`.
 - [ ] Verify iPhone standalone PWA safe areas, keyboard open/close, scrolling, and every screen on a real device.
 - [ ] Switch production only after parity and verification; retain rollback.
 
@@ -168,7 +168,8 @@ This is a verified partial inventory, not a claim that every repository file or 
 - Added repository contract tests for chat history loading (user scoping, newest-first ordering, bounded result size) and chat-memory read/update/insert ownership; latest CI confirms they pass.
 - Extracted 323 lines of pure chat/session intent and memory-normalization helpers from ChatAI into `chatUtils.js`, and 227 lines of study-session answer, option-shuffling, difficulty, progress, and prioritization helpers from StudyMode into `studyUtils.js`. Added focused tests for both modules.
 - Removed the legacy AI-page `html/body/#root:has(...)` background detection from `App.css`; AppShell now applies the AI background to `html`, `body`, and `#root` using its `studyai-ai-screen` state class.
-- Added `studyUtils.js` to the V2 ESLint target. The remaining full legacy CSS scoping and further ChatAI/StudyMode decomposition are still open.
+- Expanded `lint:v2` to lint the complete `src/v2`, `src/ai`, and `tests` trees rather than a selected file list. Resolved the surfaced lint errors, including narrow documented exceptions for synchronous account-data resets and extracted AI-generated question ID creation into `questionFactory.js`.
+- Latest GitHub Actions run on `2f78035dfb4f6f862c7796cdc8cf2c87cdeee937` confirms 74/74 tests passed, full V2+AI lint passed, and the Vite production build/PWA generation passed. The remaining full legacy CSS scoping and further ChatAI/StudyMode component decomposition are still open.
 
 
 ### Latest branch state (after 2026-11-25 follow-up commits)
