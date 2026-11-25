@@ -418,19 +418,7 @@ function SelfImprovementPage({ userId, onBack }) {
       setError('')
       setProposalError('')
 
-      const [observationResult, proposalResult, codeDraftResult] = await Promise.all([
-        // ホスト専用ページで、全ユーザーの非機密な診断シグナルを集計する。
-        // 生の会話本文はこのテーブルに保存していない。
-        supabase.from('ai_improvement_observations')
-          .select('id, signal_type, priority, title, summary, metrics, status, created_at')
-          .order('created_at', { ascending: false }).limit(2000),
-        supabase.from('ai_improvement_proposals')
-          .select('id, signal_type, title, priority, impact_score, confidence, risk_level, risk_reason, target_files, summary, implementation_plan, test_plan, code_generation_prompt, status, created_at')
-          .eq('user_id', userId).order('created_at', { ascending: false }).limit(100),
-        supabase.from('ai_improvement_code_drafts')
-          .select('id, proposal_id, file_path, proposed_code, validation_status, validation_report, status, created_at')
-          .eq('user_id', userId).order('created_at', { ascending: false }).limit(100),
-      ])
+      const [observationResult, proposalResult, codeDraftResult] = await adminRepository.listSelfImprovementData(userId)
 
       if (cancelled) return
       const loadedObservations = observationResult.data || []
@@ -474,26 +462,21 @@ function SelfImprovementPage({ userId, onBack }) {
           const draft = buildImprovementProposal(group)
           if (!draft) continue
 
-          const { data: createdProposal, error: createError } = await supabase
-            .from('ai_improvement_proposals')
-            .insert({
-              user_id: userId,
-              signal_type: draft.signalType,
-              title: draft.title,
-              priority: draft.priority,
-              impact_score: draft.impactScore,
-              confidence: draft.confidence,
-              risk_level: draft.riskLevel,
-              risk_reason: draft.riskReason,
-              target_files: draft.targetFiles,
-              summary: draft.summary,
-              implementation_plan: draft.implementationPlan,
-              test_plan: draft.testPlan,
-              code_generation_prompt: draft.codeGenerationPrompt,
-              status: 'draft',
-            })
-            .select('id, signal_type, title, priority, impact_score, confidence, risk_level, risk_reason, target_files, summary, implementation_plan, test_plan, code_generation_prompt, status, created_at')
-            .single()
+          const { data: createdProposal, error: createError } = await adminRepository.insertProposal(userId, {
+            signal_type: draft.signalType,
+            title: draft.title,
+            priority: draft.priority,
+            impact_score: draft.impactScore,
+            confidence: draft.confidence,
+            risk_level: draft.riskLevel,
+            risk_reason: draft.riskReason,
+            target_files: draft.targetFiles,
+            summary: draft.summary,
+            implementation_plan: draft.implementationPlan,
+            test_plan: draft.testPlan,
+            code_generation_prompt: draft.codeGenerationPrompt,
+            status: 'draft',
+          })
 
           if (cancelled) return
           if (createError) {
@@ -542,26 +525,21 @@ function SelfImprovementPage({ userId, onBack }) {
 
     setSavingSignal(group.signalType)
     setProposalError('')
-    const { data, error: insertError } = await supabase
-      .from('ai_improvement_proposals')
-      .insert({
-        user_id: userId,
-        signal_type: draft.signalType,
-        title: draft.title,
-        priority: draft.priority,
-        impact_score: draft.impactScore,
-        confidence: draft.confidence,
-        risk_level: draft.riskLevel,
-        risk_reason: draft.riskReason,
-        target_files: draft.targetFiles,
-        summary: draft.summary,
-        implementation_plan: draft.implementationPlan,
-        test_plan: draft.testPlan,
-        code_generation_prompt: draft.codeGenerationPrompt,
-        status: 'draft',
-      })
-      .select('id, signal_type, title, priority, impact_score, confidence, risk_level, risk_reason, target_files, summary, implementation_plan, test_plan, code_generation_prompt, status, created_at')
-      .single()
+    const { data, error: insertError } = await adminRepository.insertProposal(userId, {
+      signal_type: draft.signalType,
+      title: draft.title,
+      priority: draft.priority,
+      impact_score: draft.impactScore,
+      confidence: draft.confidence,
+      risk_level: draft.riskLevel,
+      risk_reason: draft.riskReason,
+      target_files: draft.targetFiles,
+      summary: draft.summary,
+      implementation_plan: draft.implementationPlan,
+      test_plan: draft.testPlan,
+      code_generation_prompt: draft.codeGenerationPrompt,
+      status: 'draft',
+    })
 
     if (insertError) {
       console.error('改善案の保存に失敗:', insertError)
@@ -672,19 +650,14 @@ function SelfImprovementPage({ userId, onBack }) {
     }
     setSavingCodeDraft(true)
     setCodeDraftError('')
-    const { data, error: insertError } = await supabase
-      .from('ai_improvement_code_drafts')
-      .insert({
-        user_id: userId,
-        proposal_id: activeProposal.id,
-        file_path: selectedCodePath,
-        proposed_code: proposedCode,
-        validation_status: validation.status,
-        validation_report: validation,
-        status: 'draft',
-      })
-      .select('id, proposal_id, file_path, proposed_code, validation_status, validation_report, status, created_at')
-      .single()
+    const { data, error: insertError } = await adminRepository.insertCodeDraft(userId, {
+      proposal_id: activeProposal.id,
+      file_path: selectedCodePath,
+      proposed_code: proposedCode,
+      validation_status: validation.status,
+      validation_report: validation,
+      status: 'draft',
+    })
     if (insertError) {
       console.error('コード案の保存に失敗:', insertError)
       setCodeDraftError(insertError.message)
@@ -700,11 +673,7 @@ function SelfImprovementPage({ userId, onBack }) {
   const handleCodeDraftStatus = async (draft, nextStatus) => {
     const labels = { reviewed: '確認済み', approved: 'コード案を承認', rejected: '却下' }
     if (!window.confirm('このコード案を「' + labels[nextStatus] + '」にしますか？\\n\\nGitHubのファイルは変更されません。')) return
-    const { error: updateError } = await supabase
-      .from('ai_improvement_code_drafts')
-      .update({ status: nextStatus })
-      .eq('id', draft.id)
-      .eq('user_id', userId)
+    const { error: updateError } = await adminRepository.updateCodeDraftStatus(draft.id, userId, nextStatus)
     if (updateError) {
       alert('状態を更新できませんでした: ' + updateError.message)
       return
@@ -718,11 +687,7 @@ function SelfImprovementPage({ userId, onBack }) {
     const label = nextStatus === 'approved' ? '実装準備を承認' : '却下'
     if (!window.confirm(`「${proposal.title}」を「${label}」にしますか？\n\nこの操作でコードは変更されません。`)) return
 
-    const { error: updateError } = await supabase
-      .from('ai_improvement_proposals')
-      .update({ status: nextStatus })
-      .eq('id', proposal.id)
-      .eq('user_id', userId)
+    const { error: updateError } = await adminRepository.updateProposalStatus(proposal.id, userId, nextStatus)
 
     if (updateError) {
       console.error('改善案の状態更新に失敗:', updateError)
@@ -755,19 +720,14 @@ function SelfImprovementPage({ userId, onBack }) {
             note: '補助コード断片の生成確認です。既存ファイルへの統合・ビルド・実機テストは未実施です。',
           }
 
-          const { data: savedDraft, error: draftError } = await supabase
-            .from('ai_improvement_code_drafts')
-            .insert({
-              user_id: userId,
-              proposal_id: proposal.id,
-              file_path: targetPath,
-              proposed_code: candidate.code,
-              validation_status: 'caution',
-              validation_report: validationReport,
-              status: 'draft',
-            })
-            .select('id, proposal_id, file_path, proposed_code, validation_status, validation_report, status, created_at')
-            .single()
+          const { data: savedDraft, error: draftError } = await adminRepository.insertCodeDraft(userId, {
+            proposal_id: proposal.id,
+            file_path: targetPath,
+            proposed_code: candidate.code,
+            validation_status: 'caution',
+            validation_report: validationReport,
+            status: 'draft',
+          })
 
           if (draftError) throw draftError
           if (savedDraft) setCodeDrafts((current) => [savedDraft, ...current])
@@ -1319,10 +1279,7 @@ function App() {
       setLoadingAiReports(true)
       setAiReportsError('')
 
-      const { data, error } = await supabase
-        .from('ai_reports')
-        .select('id, phrase, sender_email, created_at')
-        .order('created_at', { ascending: false })
+      const { data, error } = await adminRepository.listAiReports()
 
       if (cancelled) return
 
