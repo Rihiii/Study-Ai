@@ -767,7 +767,7 @@ function StudyMode({
   }
 
   // 答え合わせ
-  const handleCheck = async () => {
+  const handleCheck = async (forceBlank = false) => {
     if (checked || saving || !currentQuestion) return
 
     if (!userId) {
@@ -778,14 +778,16 @@ function StudyMode({
     setSaving(true)
 
     try {
-      let finalIsCorrect = isCorrect
-      let finalExplanationGrade =
-        currentAnswer.geminiExplanationGrade || explanationGrade
+      let finalIsCorrect = forceBlank ? false : isCorrect
+      let finalExplanationGrade = forceBlank
+        ? null
+        : (currentAnswer.geminiExplanationGrade || explanationGrade)
       let geminiDiagnostic = null
 
       // 説明せよ問題は、キーワード判定だけでなく毎回Geminiにも採点させる。
       // Geminiが利用できない場合は従来のローカル判定へフォールバックする。
       if (
+        !forceBlank &&
         type === 'explain' &&
         !currentAnswer.geminiExplanationGrade
       ) {
@@ -886,7 +888,7 @@ function StudyMode({
       }
 
       // 学習記録がまだ保存されていない場合のみ登録
-      if (!currentAnswer.recordSaved) {
+      if (forceBlank || !currentAnswer.recordSaved) {
         const { error } = await supabase
           .from('study_records')
           .insert({
@@ -923,6 +925,7 @@ function StudyMode({
         ...prev,
         [currentIndex]: {
           ...(prev[currentIndex] || EMPTY_ANSWER),
+          ...(forceBlank ? { userAnswer: '', selectedOptions: [], orderedItems: [] } : {}),
           recordSaved: true,
           geminiExplanationGrade: finalExplanationGrade,
         },
@@ -949,6 +952,7 @@ function StudyMode({
         ...prev,
         [currentIndex]: {
           ...(prev[currentIndex] || EMPTY_ANSWER),
+          ...(forceBlank ? { userAnswer: '', selectedOptions: [], orderedItems: [] } : {}),
           checked: true,
           recordSaved: true,
           geminiExplanationGrade: finalExplanationGrade,
@@ -1743,6 +1747,17 @@ function StudyMode({
               )}
             </div>
           </div>
+        )}
+
+        {!checked && (
+          <button
+            type="button"
+            className="study-dont-know-button"
+            onClick={() => handleCheck(true)}
+            disabled={saving}
+          >
+            {saving ? '記録中...' : 'わからない'}
+          </button>
         )}
 
         {/* 答え合わせ */}
