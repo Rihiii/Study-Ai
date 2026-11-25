@@ -139,7 +139,7 @@ This is a verified partial inventory, not a claim that every repository file or 
 - [x] Add a thin client AI Gateway and route all existing front-end Edge Function calls through it without changing payloads.
 - [x] Compare deployed `studyai-gemini-assistant` version 64 with GitHub and sync the deployed source into the rebuild branch only; add static contract tests for provider routing, quota accounting, study-question routing, explanation grading, and generation/diagnostic modes. No Edge Function deployment was performed.
 - [ ] Complete study-session, chat history/memory, grading, host/admin, and provider-usage regression tests.
-- [x] Run repository contract tests, V2 ESLint, Vite production build, and verify GitHub Actions: 38/38 tests passed, ESLint passed, and Vite production build/PWA generation passed on commit `1614c4e6db95cf1c64a30fe2268b13dc613940af`.
+- [x] Run repository contract tests, V2 ESLint, Vite production build, and verify GitHub Actions: 67/67 tests passed, ESLint passed, and Vite production build/PWA generation passed on commit `56aae76eac9271d4f965a48175ffac340d05f9bb`.
 - [ ] Verify iPhone standalone PWA safe areas, keyboard open/close, scrolling, and every screen on a real device.
 - [ ] Switch production only after parity and verification; retain rollback.
 
@@ -151,7 +151,7 @@ This is a verified partial inventory, not a claim that every repository file or 
 - [x] V2 AppShell, VisualViewport measurement, safe-area variables, and independent BottomNavigation implemented.
 - [x] Main application screens moved into V2 feature folders and AppRoutes/App entry imports switched to the V2 modules.
 - [ ] Complete feature parity and real interaction regression checks (including AI provider/fallback behavior and deployed assistant Edge Function version 64 contract).
-- [x] GitHub Actions verification on commit `1614c4e6db95cf1c64a30fe2268b13dc613940af`: 38/38 Node tests passed, ESLint passed, Vite production build passed, and PWA generation completed.
+- [x] GitHub Actions verification on commit `56aae76eac9271d4f965a48175ffac340d05f9bb`: 67/67 Node tests passed, ESLint passed, Vite production build passed, and PWA generation completed.
 - [ ] iPhone standalone PWA verification: all screens, safe areas, keyboard open/close, scrolling, and navigation on a physical device.
 - [ ] Production switch; keep `main` and current deployed app untouched until the above checks pass.
 
@@ -162,5 +162,5 @@ This is a verified partial inventory, not a claim that every repository file or 
 - Scoped StudyMode's `.show-answer-button` and difficulty-label selectors beneath `.study-page`, preventing the StudyMode stylesheet from changing unrelated screens.
 - Added layout-contract assertions for both CSS boundaries.
 - Expanded study regression coverage for single/multiple-choice option shuffling, ordering questions, immutable source question data, stable question keys, weakness prioritization, mastered-question exclusion, and order-independent multi-answer checking.
-- These latest commits have been pushed to the isolated V2 branch. The branch's configured GitHub Actions workflow runs tests, V2 lint, and the production build on pushes; the new run's result has not yet been independently confirmed here.
+- These latest commits have been pushed to the isolated V2 branch. The branch's configured GitHub Actions workflow runs tests, V2 lint, and the production build on pushes; the latest run on commit `56aae76eac9271d4f965a48175ffac340d05f9bb` completed successfully: 67 tests passed, ESLint passed, and Vite production build/PWA generation passed.
 - No production deployment, Supabase schema change, or live user-data write was performed.
