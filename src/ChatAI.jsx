@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { supabase } from './supabase'
-import { aiGateway } from './v2/ai/aiGateway.js'
+import { createAIGateway } from './v2/ai/aiGateway.js'
 import { createAdminRepository } from './v2/data/repositories'
 import { createChatRepository } from './v2/data/chatRepository'
 
@@ -45,6 +45,7 @@ import { applyActiveStudyAISkill, refreshActiveStudyAISkills } from './ai/skillR
 
 const adminRepository = createAdminRepository(supabase)
 const chatRepository = createChatRepository(supabase)
+const aiGateway = createAIGateway(supabase)
 
 
 
