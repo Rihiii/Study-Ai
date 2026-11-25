@@ -66,7 +66,7 @@ test('study answer and difficulty styles stay scoped to the study screen', () =>
     '.study-page .difficulty-normal',
     '.study-page .difficulty-hard',
   ]) {
-    assert.ok(studyCss.includes(selector), \`missing study-scoped selector: \${selector}\`)
+    assert.ok(studyCss.includes(selector), 'missing study-scoped selector: ' + selector)
   }
   assert.doesNotMatch(studyCss, /(^|\n)\s*\.(?:show-answer-button|difficulty-(?:easy|normal|hard))\s*[,:{]/)
 })
