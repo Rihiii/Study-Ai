@@ -412,3 +412,15 @@ body { background:#f3f7f2; color:#243b30; }
 .app-frame.host-theme:not(.chat-open) .count-grid button.selected,.app-frame.host-theme:not(.chat-open) .theme-choice button.selected { border-color:#8657bd; color:#60339a; background:#f3ebff; }
 .app-frame.host-theme:not(.chat-open) .primary-button { color:#fff; background:#7042a8; }
 .app-frame.host-theme.chat-open .chat-avatar,.app-frame.host-theme.chat-open .message-avatar { border-color:rgba(190,160,230,.2); color:#e7d5ff; background:linear-gradient(145deg,#633d91,#35204f); }
+
+.daily-goal-form { display:flex; align-items:end; gap:10px; margin-top:14px; }
+.daily-goal-form > label { display:grid; flex:1; gap:7px; color:var(--muted); font-size:10px; font-weight:650; }
+.daily-goal-input-wrap { display:flex; align-items:center; gap:8px; min-height:43px; padding:0 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface-soft); }
+.daily-goal-input-wrap input { width:100%; min-width:0; border:0; outline:0; color:var(--text); background:transparent; font:inherit; font-size:15px; font-weight:750; }
+.daily-goal-input-wrap span { flex:0 0 auto; color:var(--muted); font-size:10px; }
+.daily-goal-form .primary-button { min-height:43px; padding:0 14px; white-space:nowrap; }
+.goal-settings-message { min-height:15px; margin:9px 0 0; color:var(--muted); font-size:9px; line-height:1.6; }
+@media (max-width:360px) {
+  .daily-goal-form { align-items:stretch; flex-direction:column; }
+  .daily-goal-form .primary-button { width:100%; }
+}
