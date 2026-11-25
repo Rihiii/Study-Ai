@@ -16,7 +16,6 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --studyai-viewport-height: 100dvh;
-  --studyai-viewport-top: 0px;
 }
 * { box-sizing: border-box; }
 html, body, #root { width: 100%; height: 100%; min-height: 100%; margin: 0; }
