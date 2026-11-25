@@ -223,12 +223,4 @@ export async function saveDailyGoal(userId, dailyGoal) {
   return safeGoal;
 }
 
-export async function updateQuestion({ userId, questionId, questionData }) {
-  const client = requireClient();
-  const { error } = await client
-    .from("questions")
-    .update({ question_data: questionData })
-    .eq("id", questionId)
-    .eq("user_id", userId);
-  if (error) throw error;
-}
+
