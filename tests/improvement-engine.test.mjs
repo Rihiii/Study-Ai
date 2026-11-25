@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   summarizeImprovementSignals,
   buildImprovementPrompt,
@@ -49,4 +50,15 @@ test("proposal output is allowlisted, bounded, and remains a draft", () => {
 
 test("invalid AI output produces no proposals", () => {
   assert.deepEqual(normalizeImprovementDrafts("not json", observations), []);
+});
+
+test("proposal persistence is host-gated and only creates review drafts", async () => {
+  const edge = await readFile(new URL("../supabase/functions/studyai-host-dashboard/index.ts", import.meta.url), "utf8");
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(edge, /if \(!isHost\) return json/);
+  assert.match(edge, /save_improvement_proposals/);
+  assert.match(edge, /admin\.from\("ai_improvement_proposals"\)[\s\S]*?\.insert\(rows\)/);
+  assert.match(edge, /status: "draft"/);
+  assert.doesNotMatch(edge, /git\.push|createCommit|applySourceCode/);
+  assert.match(app, /コードは変更されていません/);
 });
