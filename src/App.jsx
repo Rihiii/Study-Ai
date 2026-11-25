@@ -568,6 +568,14 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
       </form>
       <p className="goal-settings-message" role="status">{goalMessage || `現在の目標：1日 ${dailyGoal} 問`}</p>
     </section>
+    <section className="mypage-card daily-goal-settings">
+      <div className="mypage-section-title"><strong>1日の学習目標</strong><small>1〜300問</small></div>
+      <form onSubmit={updateGoal}>
+        <input type="number" min="1" max="300" value={dailyGoal} onChange={event => setDailyGoal(event.target.value)} aria-label="1日の学習目標" />
+        <button className="primary-button" disabled={goalSaving}>{goalSaving ? "保存中..." : "保存する"}</button>
+      </form>
+      {goalMessage && <p role="status">{goalMessage}</p>}
+    </section>
     <section className="mypage-card">
       <div className="mypage-section-title"><strong>テーマ設定</strong><small>{isHost ? "ホストテーマ" : "表示モード"}</small></div>
       {isHost ? <div className="theme-locked"><span className="theme-preview purple-preview" />ホスト専用パープルテーマが適用されます</div> :
