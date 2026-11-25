@@ -445,3 +445,6 @@ body { background:#f3f7f2; color:#243b30; }
   .question-header-actions { gap:5px; }
   .bulk-question-button { padding:0 8px; font-size:9px; }
 }
+
+.load-more-questions { display:block; width:100%; min-height:43px; margin:14px 0 22px; border:1px solid var(--line); border-radius:13px; color:var(--green); background:var(--surface-soft); font-size:10px; font-weight:700; }
+.load-more-questions:disabled { opacity:.55; }
