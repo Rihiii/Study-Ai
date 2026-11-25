@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../supabase'
 import { createStudyRepository, createAdminRepository } from '../data/repositories'
 import { createStudyQuestionSnapshot } from '../features/study/studyQuestionSnapshot.js'
-import { createQuestionToSave } from '../data/questionFactory.js'
+import { createQuestionToSave, createQuestionUpdatePayload } from '../data/questionFactory.js'
 
 const HOST_ACCOUNT_EMAIL = '23j116@kaetsuariake.ed.jp'
 const studyRepository = createStudyRepository(supabase)
@@ -604,8 +604,7 @@ export default function useStudyAIController() {
       throw new Error('編集する問題を確認できませんでした。')
     }
 
-    const questionData = { ...updatedQuestion }
-    delete questionData.cloudId
+    const questionData = createQuestionUpdatePayload(updatedQuestion)
 
     const { error } = await studyRepository.updateQuestion(target.cloudId, session.user.id, questionData)
 
