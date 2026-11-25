@@ -10,6 +10,7 @@ import { isWrittenAnswerCorrect, isCalculationAnswerCorrect } from './ai/aiEngin
 import { playSuccessSound } from './ai/successSound'
 import { QUESTION_COUNTS } from './v2/features/study/studyConfig.js'
 import { StudyDonutChart, StudyResultQuestionList } from './v2/features/study/StudyResultVisuals.jsx'
+import { buildStudyResultSummary } from './v2/features/study/studyResults.js'
 
 const studyRepository = createStudyRepository(supabase)
 
@@ -1190,105 +1191,31 @@ function StudyMode({
 
   // 結果画面
   if (finished) {
-    const total = studyQuestions.length
-    const resultItems = studyQuestions.map((question, index) => {
-      const answer = answersByQuestion[index] || EMPTY_ANSWER
-      const progress = getProgress(question, questionProgress)
-      return {
-        key: getQuestionKey(question) || `question-${index}`,
-        index,
-        question,
-        checked: Boolean(answer.checked),
-        isCorrect: answer.checked
-          ? getAnswerCorrectness(question, answer)
-          : false,
-        progress,
-      }
+    const {
+      total,
+      answeredItems,
+      correctItems,
+      incorrectItems,
+      unansweredItems,
+      percentage,
+      correctStreakItems,
+      incorrectStreakItems,
+      streakOtherCount,
+      focusWeaknessItems,
+      reviewWeaknessItems,
+      noWeaknessItems,
+      overallSegments,
+      streakSegments,
+      weaknessSegments,
+    } = buildStudyResultSummary({
+      studyQuestions,
+      answersByQuestion,
+      questionProgress,
+      emptyAnswer: EMPTY_ANSWER,
+      getQuestionKey,
+      getAnswerCorrectness,
+      getProgress,
     })
-
-    const answeredItems = resultItems.filter((item) => item.checked)
-    const correctItems = answeredItems.filter((item) => item.isCorrect)
-    const incorrectItems = answeredItems.filter((item) => !item.isCorrect)
-    const unansweredItems = resultItems.filter((item) => !item.checked)
-    const percentage = answeredItems.length > 0
-      ? Math.round((correctItems.length / answeredItems.length) * 100)
-      : 0
-
-    // 出題順に隣接する2問以上の正解・不正解を連続記録として分類する。
-    const correctStreakKeys = new Set()
-    const incorrectStreakKeys = new Set()
-    let streakIndex = 0
-
-    while (streakIndex < resultItems.length) {
-      const current = resultItems[streakIndex]
-      if (!current.checked) {
-        streakIndex += 1
-        continue
-      }
-
-      const outcome = current.isCorrect
-      let streakEnd = streakIndex + 1
-      while (
-        streakEnd < resultItems.length &&
-        resultItems[streakEnd].checked &&
-        resultItems[streakEnd].isCorrect === outcome
-      ) {
-        streakEnd += 1
-      }
-
-      if (streakEnd - streakIndex >= 2) {
-        for (let index = streakIndex; index < streakEnd; index += 1) {
-          if (outcome) {
-            correctStreakKeys.add(resultItems[index].key)
-          } else {
-            incorrectStreakKeys.add(resultItems[index].key)
-          }
-        }
-      }
-
-      streakIndex = streakEnd
-    }
-
-    const correctStreakItems = resultItems.filter((item) =>
-      correctStreakKeys.has(item.key)
-    )
-    const incorrectStreakItems = resultItems.filter((item) =>
-      incorrectStreakKeys.has(item.key)
-    )
-    const streakOtherCount = Math.max(
-      0,
-      answeredItems.length - correctStreakItems.length - incorrectStreakItems.length
-    )
-
-    const focusWeaknessItems = resultItems.filter((item) =>
-      item.progress.manual_review ||
-      Number(item.progress.weakness_score || 0) >= 3
-    )
-    const reviewWeaknessItems = resultItems.filter((item) =>
-      !item.progress.manual_review &&
-      Number(item.progress.weakness_score || 0) > 0 &&
-      Number(item.progress.weakness_score || 0) < 3
-    )
-    const noWeaknessItems = resultItems.filter((item) =>
-      !item.progress.manual_review &&
-      Number(item.progress.weakness_score || 0) === 0
-    )
-
-    const overallSegments = [
-      { label: '正解', value: correctItems.length, color: '#32a96b' },
-      { label: '不正解', value: incorrectItems.length, color: '#ed7777' },
-      { label: '未回答', value: unansweredItems.length, color: '#cbd5d0' },
-    ]
-    const streakSegments = [
-      { label: '連続正解', value: correctStreakItems.length, color: '#32a96b' },
-      { label: '2問以上連続不正解', value: incorrectStreakItems.length, color: '#ed7777' },
-      { label: 'その他', value: streakOtherCount, color: '#a7b5ac' },
-    ]
-    const weaknessSegments = [
-      { label: '重点復習', value: focusWeaknessItems.length, color: '#e69a48' },
-      { label: '復習中', value: reviewWeaknessItems.length, color: '#e8c85a' },
-      { label: '苦手なし', value: noWeaknessItems.length, color: '#32a96b' },
-    ]
 
     return (
       <main className="study-page study-result-page">
