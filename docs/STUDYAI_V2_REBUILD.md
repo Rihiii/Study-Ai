@@ -135,7 +135,7 @@ This is a verified partial inventory, not a claim that every repository file or 
 
 - [x] Move all primary route screens under the V2 feature tree and route them through AppRoutes.
 - [ ] Complete ChatAI / StudyMode internal component decomposition and fully scope legacy CSS.
-- [ ] Finish the data-access layer split and apply verified database type contracts.
+- [x] Move application-side PostgREST table/RPC access behind the Study, Chat, Admin, Knowledge, Mentor, and Usage repositories; generate `src/types/database.types.ts` from the live Supabase schema and bind the shared Supabase client/repository factories to `Database`. Edge Function-internal service-role access remains server-side by design.
 - [x] Add a thin client AI Gateway and route all existing front-end Edge Function calls through it without changing payloads.
 - [x] Compare deployed `studyai-gemini-assistant` version 64 with GitHub and sync the deployed source into the rebuild branch only; add static contract tests for provider routing, quota accounting, study-question routing, explanation grading, and generation/diagnostic modes. No Edge Function deployment was performed.
 - [ ] Complete study-session, chat history/memory, grading, host/admin, and provider-usage regression tests.
