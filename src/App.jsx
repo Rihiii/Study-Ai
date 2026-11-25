@@ -252,15 +252,19 @@ export default function App() {
       return undefined;
     }
     let alive = true;
-    supabase.auth.getSession().then(({ data, error }) => {
+    let authEventReceived = false;
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      authEventReceived = true;
       if (alive) {
-        if (!error) setSession(data.session);
+        setSession(nextSession);
         setAuthLoading(false);
       }
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-      setAuthLoading(false);
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (alive && !authEventReceived) {
+        if (!error) setSession(data.session);
+        setAuthLoading(false);
+      }
     });
     return () => {
       alive = false;
