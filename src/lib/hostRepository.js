@@ -35,3 +35,13 @@ export async function saveHostLimits(limits) {
   }
   return data.limits;
 }
+
+export async function saveImprovementProposals(proposals) {
+  if (!supabase) throw new Error("Supabase is not configured.");
+  const { data, error } = await supabase.functions.invoke("studyai-host-dashboard", {
+    body: { action: "save_improvement_proposals", proposals }
+  });
+  if (error) throw error;
+  if (!data?.success) throw new Error(data?.error || "改善案を保存できませんでした。");
+  return data.proposals || [];
+}
