@@ -1066,27 +1066,25 @@ export default function App() {
   const [hasUnfinishedStudy, setHasUnfinishedStudy] = useState(false);
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem("studyai-theme") === "dark" ? "dark" : "light"; } catch { return "light"; } });
   useEffect(() => { try { localStorage.setItem("studyai-theme", theme); } catch { /* storage may be unavailable in private browsing */ } }, [theme]);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   useEffect(() => {
     const root = document.documentElement;
     const viewport = window.visualViewport;
     const updateViewport = () => {
       const height = viewport?.height ?? window.innerHeight;
-      const top = viewport?.offsetTop ?? 0;
+      const layoutHeight = window.innerHeight;
       root.style.setProperty("--studyai-viewport-height", `${Math.round(height)}px`);
-      root.style.setProperty("--studyai-viewport-top", `${Math.round(top)}px`);
+      setKeyboardOpen(layoutHeight - height > 120);
     };
     updateViewport();
     viewport?.addEventListener("resize", updateViewport);
-    viewport?.addEventListener("scroll", updateViewport);
     window.addEventListener("resize", updateViewport);
     window.addEventListener("orientationchange", updateViewport);
     return () => {
       viewport?.removeEventListener("resize", updateViewport);
-      viewport?.removeEventListener("scroll", updateViewport);
       window.removeEventListener("resize", updateViewport);
       window.removeEventListener("orientationchange", updateViewport);
       root.style.removeProperty("--studyai-viewport-height");
-      root.style.removeProperty("--studyai-viewport-top");
     };
   }, []);
 
@@ -1141,7 +1139,7 @@ export default function App() {
     else setWeakStudyActive(false);
   }
 
-  return <main className={activePage === "chat" ? "app-shell chat-shell" : isHostAccount ? "app-shell host-shell" : theme === "dark" ? "app-shell dark-shell" : "app-shell"}>
+  return <main className={["app-shell", activePage === "chat" ? "chat-shell" : "", activePage === "chat" && keyboardOpen ? "keyboard-open" : "", isHostAccount ? "host-shell" : theme === "dark" ? "dark-shell" : ""].filter(Boolean).join(" ")}>
     <div className={["app-frame", activePage === "chat" ? "chat-open" : "", isHostAccount ? "host-theme" : theme === "dark" ? "dark-theme" : ""].filter(Boolean).join(" ")}>
       {activePage === "chat" ? <ChatScreen userId={session.user.id} /> :
         activePage === "home" ? <HomeScreen onNavigate={navigate} userId={session.user.id} /> :
