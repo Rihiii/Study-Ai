@@ -40,6 +40,11 @@ body {
   isolation: isolate;
 }
 
+/* Higher specificity than legacy .app:not(.ai-page) spacing rules. */
+.app.v2-app-shell:not(.ai-page) {
+  padding-bottom: calc(var(--studyai-nav-height) + 22px + var(--studyai-safe-bottom));
+}
+
 .app.v2-app-shell.v2-no-navigation {
   height: var(--studyai-visual-viewport-height, 100dvh);
   min-height: 0;
