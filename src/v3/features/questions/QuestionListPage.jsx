@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-export default function QuestionListPage({ questions = [], onEdit, onDelete, onBack }) {
+export default function QuestionListPage({ questions = [], onEdit, onDelete, onDeleteMany, onBack }) {
   const [category, setCategory] = useState("すべて");
   const [chapter, setChapter] = useState("すべて");
   const [expandedId, setExpandedId] = useState(null);
@@ -14,7 +14,7 @@ export default function QuestionListPage({ questions = [], onEdit, onDelete, onB
   return (
     <section className="v3-question-list">
       <header><button type="button" onClick={onBack}>戻る</button><h1>問題一覧</h1><p>{filtered.length}問</p></header>
-      <div className="v3-filter-row"><select value={category} onChange={(e) => { setCategory(e.target.value); setChapter("すべて"); }}>{categories.map((item) => <option key={item}>{item}</option>)}</select><select value={chapter} onChange={(e) => setChapter(e.target.value)}>{chapters.map((item) => <option key={item}>{item}</option>)}</select></div>
+      <div className="v3-filter-row"><select value={category} onChange={(e) => { setCategory(e.target.value); setChapter("すべて"); }}>{categories.map((item) => <option key={item}>{item}</option>)}</select><select value={chapter} onChange={(e) => setChapter(e.target.value)}>{chapters.map((item) => <option key={item}>{item}</option>)}</select></div><div className="v3-list-actions"><button type="button" onClick={() => setSelected(filtered.map(idOf))}>表示中をすべて選択</button><button type="button" onClick={() => setSelected([])}>選択解除</button><button type="button" disabled={!selected.length || !onDeleteMany} onClick={() => onDeleteMany(selected)}>{selected.length}問を一括削除</button></div>
       <div className="v3-question-items">
         {filtered.map((question) => {
           const id = idOf(question);
