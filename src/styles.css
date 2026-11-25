@@ -524,3 +524,7 @@ body { background:#f3f7f2; color:#243b30; }
 .host-empty,.host-loading,.host-error { margin:9px 0; color:#b6a9cc; font-size:9px; line-height:1.7; }
 .host-error { color:#f0a6b0; }
 .host-theme .mypage-card { border-color:rgba(183,157,255,.13); }
+
+.auth-panel .brand-mark svg { display:block; width:34px; height:34px; color:#b8f1c8; }
+.auth-forgot-button { display:block; margin:12px auto 0; padding:7px 10px; border:0; color:var(--green); background:transparent; font-size:10px; }
+.auth-forgot-button:disabled { opacity:.55; }
