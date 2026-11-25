@@ -433,6 +433,7 @@ function QuestionsScreen({ userId }) {
   function closeQuestionForm() {
     setShowForm(false);
     setEditingId(null);
+    setDraft({ category: "生物", chapter: "", difficulty: "normal", type: "written", question: "", answer: "", explanation: "", optionsText: "", correctAnswersText: "", keywordsText: "", image: "" });
   }
 
   async function deleteQuestion(id) {
@@ -446,7 +447,7 @@ function QuestionsScreen({ userId }) {
   }
 
   return <div className="screen-content questions-screen">
-    <div className="questions-title-row"><div><p className="eyebrow">YOUR QUESTION LIBRARY</p><h1>問題一覧</h1><p className="muted">登録した問題を整理して、いつでも復習できます。</p></div><div className="question-header-actions"><button className="bulk-question-button" onClick={() => setBulkOpen(value => !value)}>一括登録</button><button className="add-question-button" onClick={() => setShowForm(v => !v)}><Icon name="plus" size={18} />追加</button></div></div>
+    <div className="questions-title-row"><div><p className="eyebrow">YOUR QUESTION LIBRARY</p><h1>問題一覧</h1><p className="muted">登録した問題を整理して、いつでも復習できます。</p></div><div className="question-header-actions"><button className="bulk-question-button" onClick={() => setBulkOpen(value => !value)}>一括登録</button><button className="add-question-button" onClick={() => { if (showForm) closeQuestionForm(); else { setEditingId(null); setBulkOpen(false); setDraft({ category: "生物", chapter: "", difficulty: "normal", type: "written", question: "", answer: "", explanation: "", optionsText: "", correctAnswersText: "", keywordsText: "", image: "" }); setShowForm(true); } }}><Icon name="plus" size={18} />追加</button></div></div>
     <div className="question-library-summary"><strong>{items.length.toLocaleString()}</strong><span>件を表示中</span><small>読み込み済み</small></div>
     {bulkOpen && <form className="question-form bulk-question-form" onSubmit={importBulkQuestions}>
       <div className="form-heading"><strong>問題を一括登録</strong><button type="button" className="icon-button" onClick={() => setBulkOpen(false)} aria-label="閉じる"><Icon name="close" size={18} /></button></div>
