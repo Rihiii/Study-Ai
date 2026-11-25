@@ -205,3 +205,11 @@
 - [x] BottomNavigationのeffect内同期setStateを削除し、AppShellでページキーを付けて画面遷移時の状態をリセット。
 
 **重要:** 再構築は未完了。最新確認コミット `23c82f1630417f33ddd3b760d248ee050da4fdc5` では、GitHub Actionsの75テスト・ESLint・Vite production buildがすべて成功。iPhone実機でのPWA表示・キーボード・safe-area検証、AI Edge Function稼働版との回帰テスト、データ型の全適用、全機能の実操作パリティ検証は未完了。Production/mainとSupabaseデータは変更していない。
+
+## 7. Latest V2 verification update (2026-11-25)
+
+- GitHub Actions run `45559503245`, commit `76cb3ae1bcfb301a7d3fe182772fb0678406a3ce`: 83/83 Node tests passed, full `eslint src/v2 src/ai tests` passed, and Vite production build/PWA generation passed.
+- The Supabase type generator for the active StudyAI project was run read-only. Its generated schema matches `src/types/database.types.ts` after the two repository header comments. The typed `SupabaseClient<Database>` is attached in `src/supabase.js`.
+- React lazy routes split screen code into separate chunks. Initial JS entry: 481.01 kB (138.82 kB gzip); ChatAI: 120.62 kB (39.76 kB gzip); self-improvement admin: 785.64 kB (193.30 kB gzip), loaded only when its host route is opened. PWA precache currently contains 37 entries (~2.12 MB), so lazy loading reduces initial JS evaluation/download but does not reduce total offline-install precache size.
+- Additional regressions now cover cloud ID removal on question edits, weak-only incomplete-session navigation, lazy route fallback sizing, and legacy CSS geometry override protection.
+- Remaining verification is not automated by CI: physical iPhone PWA safe-area/keyboard/navigation behavior, real Supabase account-level CRUD and history flows, and live AI provider/fallback behavior. No production deployment or database mutation was performed.
