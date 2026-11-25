@@ -190,6 +190,8 @@ assistantの差分には、学習中の問題と直前に解いた問題の説�
 **主要画面のV2配置（2026-11-25）:**
 - [x] Auth、QuestionRegister、QuestionList、BulkQuestionRegister、WeakQuestions、TemplateQuestions、AIQuestionGenerator、PythonLab、GeminiUsagePageをV2 featureディレクトリへ移動。
 - [x] ChatAI / StudyModeもV2 featureディレクトリへ移動し、AppRoutesからV2側を参照。
+- [x] 認証確認中・ログイン・問題読み込み中の画面もAppShell内へ移し、下部ナビなしの共通viewport shellで表示。
+- [x] CapabilityDevelopmentCenterをV2 admin feature配下へ移動し、SelfImprovementPageから参照。
 - [x] V2画面のファイル配置とAppRoutes importを確認するルート契約テストを追加。
 - [ ] 画面本体の責務分割、旧CSSの完全スコープ化、操作・データの回帰テストは未完了。
 - [x] ChatAI.cssから html/body/#root:has(.chat-page) のグローバルレイアウト制御を削除。AI画面のシステム表示状態はAppShellがクラスを管理。
