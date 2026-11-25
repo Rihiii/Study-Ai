@@ -1,4 +1,4 @@
-import { supabase as defaultSupabase } from "../../lib/supabase.js";
+import { supabase as defaultSupabase } from "../../../lib/supabase.js";
 import { normalizeQuestion, toQuestionRecord } from "../../domain/questions/questionModel.js";
 
 function requireClient(client) {
