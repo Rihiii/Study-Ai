@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../../../supabase'
+import { aiGateway } from '../../ai/aiGateway.js'
 import { createStudyRepository } from '../../data/repositories'
 import { normalizeAnswer } from './chatUtils'
 import { isWrittenAnswerCorrect } from '../../../ai/aiEngine'
@@ -215,7 +216,7 @@ export default function QuestionCard({
 
         try {
           const { data: reviewResult, error: reviewError } =
-            await supabase.functions.invoke(
+            await aiGateway.invoke(
               'studyai-gemini-assistant',
               {
                 body: {
