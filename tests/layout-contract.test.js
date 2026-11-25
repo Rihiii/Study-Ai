@@ -40,6 +40,8 @@ test('authentication and loading screens use the same viewport shell without bot
 
 
 test('AI navigation resets on page entry without synchronous effect state updates', () => {
+  // AppShell changes the component key on every page transition, so local nav state is reset by remount.
   assert.match(shellJsx, /<BottomNavigation[\s\S]*key=\{page\}/)
-  assert.doesNotMatch(bottomNavigation, /page !== ['"]ai['"][\\s\\S]{0,100}setIsAutoHidden\\(false\\)/)
+  // Non-AI pages exit the effect before installing AI-only listeners; do not set state in that branch.
+  assert.match(bottomNavigation, /if \(page !== ['"]ai['"]\) \{\s*return undefined\s*\}/)
 })
