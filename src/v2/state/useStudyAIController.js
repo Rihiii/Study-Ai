@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../supabase'
 import { createStudyRepository, createAdminRepository } from '../data/repositories'
+import { createStudyQuestionSnapshot } from '../features/study/studyQuestionSnapshot.js'
 
 const HOST_ACCOUNT_EMAIL = '23j116@kaetsuariake.ed.jp'
 const studyRepository = createStudyRepository(supabase)
@@ -134,6 +135,7 @@ export default function useStudyAIController() {
   const [questionProgress, setQuestionProgress] = useState({})
   const [weakQuestions, setWeakQuestions] = useState([])
   const [activeStudyQuestion, setActiveStudyQuestion] = useState(null)
+  const [lastAnsweredStudyQuestion, setLastAnsweredStudyQuestion] = useState(null)
   const [hasIncompleteStudy, setHasIncompleteStudy] = useState(false)
 
   // ログインユーザーごとに、未完了の暗記セッション通知を復元する。
@@ -1036,6 +1038,7 @@ export default function useStudyAIController() {
     }))
 
     setStudyRecordsVersion((prev) => prev + 1)
+    setLastAnsweredStudyQuestion(createStudyQuestionSnapshot(question))
 
     return true
   }
@@ -1055,6 +1058,8 @@ export default function useStudyAIController() {
     setQuestionProgress({})
     setWeakQuestions([])
     setStudyRecords([])
+    setActiveStudyQuestion(null)
+    setLastAnsweredStudyQuestion(null)
 
     setTodayStats({
       total: 0,
@@ -1082,6 +1087,7 @@ export default function useStudyAIController() {
     weakQuestions,
     activeStudyQuestion,
     setActiveStudyQuestion,
+    lastAnsweredStudyQuestion,
     hasIncompleteStudy,
     setHasIncompleteStudy,
     studyRecords,
