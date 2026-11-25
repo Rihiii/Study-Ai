@@ -176,7 +176,7 @@ export async function recordStudyAnswer({ userId, question, isCorrect, manualRev
     wrong_count: wrongCount,
     weakness_score: weaknessScore,
     consecutive_correct: consecutiveCorrect,
-    mastered: Boolean(existing?.mastered) || consecutiveCorrect >= 3,
+    mastered: consecutiveCorrect >= 3,
     manual_review: isCorrect ? false : Boolean(existing?.manual_review) || manualReview,
     last_answered_at: now,
     last_asked_at: now,
