@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#07110e",
-  "theme_color": "#07110e",
+  "background_color": "#f3f7f2",
+  "theme_color": "#f3f7f2",
   "icons": [
     {
       "src": "/studyai-icon.svg",
