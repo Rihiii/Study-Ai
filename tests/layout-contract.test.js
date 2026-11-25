@@ -73,3 +73,14 @@ test("chat composer stays in the flex column without positional keyboard transfo
   assert.match(composer, /flex:\s*0\s+0\s+auto/);
   assert.doesNotMatch(composer, /transform:|position:\s*fixed|position:\s*absolute/);
 });
+
+test("primary navigation matches the five V1 destinations while My Page remains reachable from Home", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const nav = app.match(/const NAV_ITEMS = \[([\s\S]*?)\];/)?.[1] ?? "";
+  for (const id of ["home", "questions", "study", "weak", "chat"]) {
+    assert.match(nav, new RegExp('id: "' + id + '"'));
+  }
+  assert.doesNotMatch(nav, /id: "mypage"/);
+  assert.match(app, /onNavigate\("mypage"\)/);
+  assert.match(app, /activePage === "chat" \? <ChatScreen/);
+});
