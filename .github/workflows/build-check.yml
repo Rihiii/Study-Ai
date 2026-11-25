@@ -22,6 +22,6 @@ jobs:
       - name: Run repository contract tests
         run: npm test
       - name: Run ESLint
-        run: npm run lint
+        run: npm run lint:v2
       - name: Build application (includes JS/JSX syntax validation)
         run: npm run build
