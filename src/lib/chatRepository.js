@@ -34,7 +34,7 @@ export async function loadChatSessions(userId, limit = 250) {
   const groups = new Map();
   for (const row of [...(data ?? [])].reverse()) {
     const storedId = row.metadata?.session_id;
-    const sessionId = storedId ? String(storedId) : "legacy";
+    const sessionId = storedId ? String(storedId) : `legacy-${String(row.created_at).slice(0, 10)}`;
     if (!groups.has(sessionId)) groups.set(sessionId, []);
     groups.get(sessionId).push({
       id: row.id,
