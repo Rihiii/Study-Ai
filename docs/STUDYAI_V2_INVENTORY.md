@@ -182,7 +182,7 @@ assistantの差分には、学習中の問題と直前に解いた問題の説�
 - [x] クライアント側AI Edge Function Gatewayを追加し、全呼び出し箇所をGateway経由に統一
 - [ ] 稼働版 studyai-gemini-assistant とGitHubソース差分の統合テスト（稼働版を勝手にデプロイしない）
 - [ ] 学習セッション・チャット・管理機能の回帰テスト
-- [x] GitHub Actionsで `npm test` 31/31成功、V2 ESLint成功、Vite production build成功（commit `78a9e7d9e78e0ccd2684247f34469559569607e3`）。PWA precache 9 entriesを確認
+- [x] 既存ベースラインのGitHub Actionsで `npm test` 31/31、V2 ESLint、Vite production build成功（commit `78a9e7d9e78e0ccd2684247f34469559569607e3`、今回の追加変更より前）。PWA precache 9 entriesを確認。今回の追加変更後のCI再実行結果は未確認
 - [ ] iPhone PWA実機で全画面・キーボード・safe-area検証
 - [ ] 機能同等性を確認してから本番切替
 
