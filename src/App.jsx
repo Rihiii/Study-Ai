@@ -554,14 +554,39 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
 
   async function submitAnswer(manual = false) {
     if (!current || result || saving) return;
-    const correct = gradeCurrent(manual);
-    setResult({ correct, manual });
+    let correct = gradeCurrent(manual);
+    let aiGrade = null;
     setSaving(true);
     setSaveWarning("");
+    if (!manual && type === "explain" && answer.trim()) {
+      try {
+        const { data: gradeData, error: gradeError } = await supabase.functions.invoke("studyai-grade-answer", {
+          body: {
+            question: data.question || "",
+            studentAnswer: answer,
+            referenceAnswer: data.correctAnswer || data.answer || "",
+            explanation: data.explanation || "",
+            requiredKeywords: data.requiredKeywords || data.required_keywords || []
+          }
+        });
+        if (gradeError) throw gradeError;
+        if (!gradeData?.success || typeof gradeData.correct !== "boolean") throw new Error(gradeData?.error || "AI採点結果を取得できませんでした。");
+        correct = gradeData.correct;
+        aiGrade = {
+          score: gradeData.score,
+          feedback: gradeData.feedback,
+          missingPoints: gradeData.missingPoints || [],
+          provider: gradeData.provider
+        };
+      } catch (err) {
+        setSaveWarning("AI採点に接続できなかったため、登録キーワードによる暫定判定を使用しました。 " + (err?.message || ""));
+      }
+    }
+    setResult({ correct, manual, aiGrade });
     try {
       await recordStudyAnswer({ userId, question: current, isCorrect: correct, manualReview: manual });
     } catch (err) {
-      setSaveWarning(err?.message || "回答結果を保存できませんでした。");
+      setSaveWarning(previous => [previous, err?.message || "回答結果を保存できませんでした。"].filter(Boolean).join(" "));
     } finally {
       setResults(previous => [...previous, { correct, manual }]);
       setSaving(false);
@@ -641,6 +666,7 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
       </div> : <div className={result.correct ? "study-feedback correct" : "study-feedback incorrect"}>
         <strong>{result.correct ? "正解です！" : result.manual ? "今回はパスしました" : "もう一度復習しましょう"}</strong>
         <p>正解：{Array.isArray(data.correctAnswers) ? data.correctAnswers.join("、") : answerText || "登録された正解がありません"}</p>
+        {result.aiGrade && <div className="ai-grade-feedback"><small>AI採点 {result.aiGrade.score}点 ・ {result.aiGrade.provider === "gemini" ? "Gemini" : result.aiGrade.provider === "groq" ? "Groq" : "Cloudflare AI"}</small><p>{result.aiGrade.feedback}</p>{result.aiGrade.missingPoints.length > 0 && <ul>{result.aiGrade.missingPoints.map((point, pointIndex) => <li key={pointIndex}>{point}</li>)}</ul>}</div>}
         {data.explanation && <div className="study-explanation"><b>解説</b><p>{data.explanation}</p></div>}
         {saveWarning && <p className="save-warning">{saveWarning}</p>}
         <button className="primary-button" onClick={nextQuestion} disabled={saving}>{index + 1 >= pool.length ? "結果を見る" : "次の問題へ"} <Icon name="arrow" size={16} /></button>
