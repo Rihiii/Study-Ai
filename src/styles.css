@@ -724,3 +724,10 @@ html, body { background:#f3f7f2; color:#243b30; }
 .session-resume-note { margin:0 0 12px; padding:9px 12px; border:1px solid #cfe6d6; border-radius:11px; color:#276847; background:#eff8f1; font-size:10px; line-height:1.55; }
 .app-frame.dark-theme:not(.chat-open) .session-resume-note { border-color:#355744; color:#c4e8d0; background:#17271d; }
 .app-frame.host-theme:not(.chat-open) .session-resume-note { border-color:#e3d5f4; color:#7042a8; background:#f6f0ff; }
+
+.host-limit-editor { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.host-limit-editor label { display:grid; gap:5px; color:#a99bc5; font-size:8px; font-weight:700; }
+.host-limit-editor input { width:100%; min-width:0; height:36px; padding:0 9px; border:1px solid #e3d5f4; border-radius:9px; outline:none; color:#352447; background:#fbf8ff; font:inherit; font-size:10px; font-variant-numeric:tabular-nums; }
+.host-limit-editor input:focus { border-color:#9a72c8; box-shadow:0 0 0 2px rgba(154,114,200,.12); }
+.host-limit-message { min-height:14px; margin:7px 0; color:#8e6bb2; font-size:8px; }
+.host-limit-save { width:100%; min-height:38px; font-size:9px; }
