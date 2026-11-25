@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from 'react'
-import { supabase } from '../../../supabase'
 import { aiGateway } from '../../ai/aiGatewayClient.js'
 import './AIQuestionGenerator.css'
 
@@ -20,7 +19,7 @@ function readFileAsBase64(file, timeoutMs = 30000) {
       callback(value)
     }
     const timer = setTimeout(() => {
-      try { reader.abort() } catch {}
+      try { reader.abort() } catch { /* ignore an already-finished FileReader abort */ }
       finish(reject, new Error('ファイルの読み込みに時間がかかりすぎています。iPhoneの「ファイル」アプリでPDFを端末内にダウンロードしてから、もう一度選択してください。'))
     }, timeoutMs)
     reader.onload = () => {
