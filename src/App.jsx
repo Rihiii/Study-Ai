@@ -34,7 +34,18 @@ function Icon({ name, size = 21 }) {
 }
 
 function BrandMark() {
-  return <div className="brand-mark" aria-hidden="true"><span /><span /><span /></div>;
+  return <div className="brand-mark" aria-hidden="true">
+    <svg viewBox="0 0 48 48" role="presentation">
+      <path d="M24 4v5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="24" cy="3.5" r="2.2" fill="#8fe0ad" />
+      <rect x="7" y="11" width="34" height="29" rx="10" fill="none" stroke="currentColor" strokeWidth="2.4" />
+      <path d="M13 18h22" stroke="currentColor" strokeWidth="1.5" opacity=".35" />
+      <rect x="13" y="20" width="8" height="8" rx="3.5" fill="#8fe0ad" />
+      <rect x="27" y="20" width="8" height="8" rx="3.5" fill="#8fe0ad" />
+      <path d="M17 33c2 2.2 4.3 3.2 7 3.2s5-1 7-3.2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M3 24h4M41 24h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity=".7" />
+    </svg>
+  </div>;
 }
 
 function SectionHeading({ eyebrow, title, action }) {
