@@ -26,4 +26,6 @@ test('the exact current and last answered questions reach ChatAI', () => {
 test('explicit classifier fallback never swaps current and last answered targets', () => {
   assert.match(chat, /explicitlyLastAnswered && lastAnsweredStudyQuestion\?\.question/)
   assert.match(chat, /explicitlyCurrent && activeStudyQuestion\?\.question/)
+  assert.match(chat, /STUDYAI_QUOTA_LIMIT/)
+  assert.match(chat, /classifierBlocked/)
 })
