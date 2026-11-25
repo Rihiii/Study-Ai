@@ -160,10 +160,10 @@
 - `studyai-gemini-mentor`: 完全一致
 - `studyai-skill-builder`: 完全一致
 - `analyze-unknown-phrase`: 完全一致
-- `report-unknown-phrase`: 先頭の改行差のみ
-- `studyai-gemini-assistant`: **不一致**。稼働版はGitHub版より約12,000文字大きく、13か所の差分ブロックを確認。
+- `report-unknown-phrase`: 先頭の改行1文字のみ異なる（機能差なし）
+- `studyai-gemini-assistant`: **稼働版v64とGitHub V2ブランチのindex.tsが89,747文字で完全一致**することを再取得・文字単位比較で確認。
 
-assistantの差分には、学習中の問題と直前に解いた問題の説明対象を選ぶ専用ルーティング、説明採点プロバイダの切替管理、プロバイダfallback条件、説明採点プロンプトとレスポンス項目の差が含まれる。GitHub版と稼働版の片方を無条件に採用すると機能・挙動が変わる。V2では稼働版を基準に差分を統合し、既存の採点・fallback・利用量計測を回帰テストする。Edge Functionは明示的な別作業なしにデプロイしない。
+当初の13か所の差分には、学習中の問題と直前に解いた問題の説明対象を選ぶ専用ルーティング、説明採点プロバイダの切替管理、プロバイダfallback条件、説明採点プロンプトとレスポンス項目が含まれていた。稼働版v64を基準にV2ブランチへ同期済み。ChatAIから専用ルーターを呼び、現在の問題と直前に解いた問題を別々に渡すように接続した。利用上限を返した場合にローカルfallbackで制限を迂回しないよう保護した。Edge Functionはデプロイしていない。
 
 ## 6. V2実装開始時点
 
@@ -180,7 +180,7 @@ assistantの差分には、学習中の問題と直前に解いた問題の説�
 - [x] 主要画面（Auth / Home / 問題登録・一括登録・一覧 / StudyMode / 苦手 / テンプレ / AI問題生成 / ChatAI / Python Lab / Gemini使用量 / 自己改善）をV2 featureへ移動し、AppRoutesとAppの参照をV2へ切替。共通アイコン・数式表示・能力開発センターは共有コンポーネントとして維持
 - [ ] データアクセス層の分割と型契約適用（Repositoryは導入済み。全画面の完全移行とDB型の適用は未完了）
 - [x] クライアント側AI Edge Function Gatewayを追加し、全呼び出し箇所をGateway経由に統一
-- [ ] 稼働版 studyai-gemini-assistant とGitHubソース差分の統合テスト（稼働版を勝手にデプロイしない）
+- [x] 稼働版 studyai-gemini-assistant v64をGitHubソースへ同期し、文字単位一致を確認。現在/直前の学習問題ルーティングをフロントから接続し、provider/quotaルート契約テストを追加（Edge Functionは未デプロイ）
 - [ ] 学習セッション・チャット・管理機能の回帰テスト
 - [x] 既存ベースラインのGitHub Actionsで `npm test` 31/31、V2 ESLint、Vite production build成功（commit `78a9e7d9e78e0ccd2684247f34469559569607e3`、今回の追加変更より前）。PWA precache 9 entriesを確認。今回の追加変更後のCI再実行結果は未確認
 - [ ] iPhone PWA実機で全画面・キーボード・safe-area検証
