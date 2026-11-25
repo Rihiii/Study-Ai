@@ -1,5 +1,11 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { supabase } from './supabase'
+import { createStudyRepository, createAdminRepository } from './v2/data/repositories'
+import { createChatRepository } from './v2/data/chatRepository'
+
+const studyRepository = createStudyRepository(supabase)
+const adminRepository = createAdminRepository(supabase)
+const chatRepository = createChatRepository(supabase)
 import {
   generateResponse,
   analyzeIntent,
@@ -778,20 +784,18 @@ function QuestionCard({
         : selected.map((optionIndex) => options[optionIndex]).filter(Boolean).join('、')
       const answeredAt = new Date().toISOString()
 
-      const { error } = await supabase
-        .from('study_records')
-        .insert({
-          user_id: userId,
-          question_id: savedQuestion.cloudId,
-          is_correct: finalIsCorrect,
-          question_snapshot: {
-            ...savedQuestion,
-            _studyAiUserAnswer: submittedAnswer,
-            _studyAiIsCorrect: finalIsCorrect,
-            _studyAiAnsweredAt: answeredAt,
-            _studyAiGeminiDiagnostics: geminiDiagnostic,
-          },
-        })
+      const { error } = await studyRepository.insertStudyRecord({
+        user_id: userId,
+        question_id: savedQuestion.cloudId,
+        is_correct: finalIsCorrect,
+        question_snapshot: {
+          ...savedQuestion,
+          _studyAiUserAnswer: submittedAnswer,
+          _studyAiIsCorrect: finalIsCorrect,
+          _studyAiAnsweredAt: answeredAt,
+          _studyAiGeminiDiagnostics: geminiDiagnostic,
+        },
+      })
 
       if (error) throw error
 
@@ -1106,29 +1110,14 @@ function ChatAI({
       setIsLoadingMessages(true)
 
       try {
-        const { data, error } = await supabase
-          .from('chat_messages')
-          .select(
-            'id, role, content, metadata, created_at'
-          )
-          .eq('user_id', userId)
-          .order('created_at', {
-            ascending: false,
-          })
-          .limit(1000)
+        const { data, error } = await chatRepository.listMessages(userId)
 
         if (error) throw error
         if (!isMounted) return
 
         // AIチャット内で解いた問題の回答状態も、学習記録から復元する。
         // 古いチャット履歴に問題IDが保存されていない場合に備え、問題文でも照合する。
-        const { data: answerRecords, error: answerRecordsError } = await supabase
-          .from('study_records')
-          .select('question_id, is_correct, created_at, question_snapshot')
-          .eq('user_id', userId)
-          .not('question_id', 'is', null)
-          .order('created_at', { ascending: false })
-          .limit(1000)
+        const { data: answerRecords, error: answerRecordsError } = await chatRepository.listAnswerRecords(userId)
 
         if (answerRecordsError) {
           console.warn('AIチャットの回答状態を復元できませんでした:', answerRecordsError.message)
@@ -1398,11 +1387,7 @@ function ChatAI({
       setIsLoadingMemory(true)
 
       try {
-        const { data, error } = await supabase
-          .from('chat_memories')
-          .select('memory, updated_at')
-          .eq('user_id', userId)
-          .maybeSingle()
+        const { data, error } = await chatRepository.getMemory(userId, true)
 
         if (error) throw error
         if (!isMounted) return
@@ -1460,11 +1445,7 @@ function ChatAI({
 
     const saveTask = async () => {
       try {
-        const { data, error } = await supabase
-          .from('chat_memories')
-          .select('memory')
-          .eq('user_id', userId)
-          .maybeSingle()
+        const { data, error } = await chatRepository.getMemory(userId, false)
 
         if (error) throw error
 
@@ -1532,26 +1513,12 @@ function ChatAI({
         const memoryText = JSON.stringify(newMemory)
 
         if (data) {
-          const { error: updateError } =
-            await supabase
-              .from('chat_memories')
-              .update({
-                memory: memoryText,
-                updated_at: answeredAt,
-              })
-              .eq('user_id', userId)
+          const { error: updateError } = await chatRepository.updateMemory(userId, memoryText, answeredAt)
 
           if (updateError) throw updateError
 
         } else {
-          const { error: insertError } =
-            await supabase
-              .from('chat_memories')
-              .insert({
-                user_id: userId,
-                memory: memoryText,
-                updated_at: answeredAt,
-              })
+          const { error: insertError } = await chatRepository.insertMemory(userId, memoryText, answeredAt)
 
           if (insertError) throw insertError
         }
@@ -3109,22 +3076,10 @@ function ChatAI({
       }
 
       try {
-        const { error } = await supabase
-          .from('chat_messages')
-          .insert([
-            {
-              user_id: userId,
-              role: 'user',
-              content: userMessage.text,
-              metadata: { session_id: currentSessionId },
-            },
-            {
-              user_id: userId,
-              role: 'assistant',
-              content: responseMessage.text,
-              metadata: { session_id: currentSessionId },
-            },
-          ])
+        const { error } = await chatRepository.insertMessagePair(userId, [
+          { role: 'user', content: userMessage.text, metadata: { session_id: currentSessionId } },
+          { role: 'assistant', content: responseMessage.text, metadata: { session_id: currentSessionId } },
+        ])
 
         if (error) throw error
 
@@ -4731,9 +4686,7 @@ function ChatAI({
             metrics: candidate.metrics,
           }))
 
-          const { error: observationError } = await supabase
-            .from('ai_improvement_observations')
-            .insert(observations)
+          const { error: observationError } = await adminRepository.insertObservations(observations)
 
           if (observationError) throw observationError
 
@@ -4841,23 +4794,10 @@ function ChatAI({
       const {
         data: savedMessages,
         error: saveError,
-      } = await supabase
-        .from('chat_messages')
-        .insert([
-          {
-            user_id: userId,
-            role: 'user',
-            content: userMessage.text,
-            metadata: { session_id: currentSessionId },
-          },
-          {
-            user_id: userId,
-            role: 'assistant',
-            content: responseMessage.text,
-            metadata: assistantMetadata,
-          },
-        ])
-        .select('id, role, metadata')
+      } = await chatRepository.insertMessagePair(userId, [
+        { role: 'user', content: userMessage.text, metadata: { session_id: currentSessionId } },
+        { role: 'assistant', content: responseMessage.text, metadata: assistantMetadata },
+      ], true)
 
       if (saveError) throw saveError
 
