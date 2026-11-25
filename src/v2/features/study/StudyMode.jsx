@@ -6,6 +6,8 @@ import { createStudyRepository } from '../../data/repositories'
 
 import './StudyMode.css'
 import { playSuccessSound } from '../../../ai/successSound'
+import { gradeExplanationAnswer } from '../../../ai/explanationGrader.js'
+import { isWrittenAnswerCorrect, isCalculationAnswerCorrect } from '../../../ai/aiEngine.js'
 import { QUESTION_COUNTS } from './studyConfig.js'
 import { StudyDonutChart, StudyResultQuestionList } from './StudyResultVisuals.jsx'
 import { buildStudyResultSummary } from './studyResults.js'
@@ -973,10 +975,8 @@ function StudyMode({
       percentage,
       correctStreakItems,
       incorrectStreakItems,
-      streakOtherCount,
       focusWeaknessItems,
       reviewWeaknessItems,
-      noWeaknessItems,
       overallSegments,
       streakSegments,
       weaknessSegments,
