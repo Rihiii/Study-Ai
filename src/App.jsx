@@ -22,6 +22,7 @@ function App() {
     weakQuestions,
     activeStudyQuestion,
     setActiveStudyQuestion,
+    lastAnsweredStudyQuestion,
     hasIncompleteStudy,
     setHasIncompleteStudy,
     studyRecords,
@@ -145,6 +146,7 @@ function App() {
       handleSave={handleSave}
       studyRecords={studyRecords}
       activeStudyQuestion={activeStudyQuestion}
+      lastAnsweredStudyQuestion={lastAnsweredStudyQuestion}
       setStudyRecordsVersion={setStudyRecordsVersion}
       handleEnsureStudyQuestionSaved={handleEnsureStudyQuestionSaved}
       handleAnswerSaved={handleAnswerSaved}
