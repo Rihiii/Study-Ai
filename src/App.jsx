@@ -608,7 +608,7 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
       {data.image && <img className="study-question-image" src={data.image} alt="問題の参考画像" loading="lazy" />}
       {(type === "single" || type === "multiple" || type === "ordering") && options.length > 0 ? <div className="study-options">
         {type === "ordering" && <p className="ordering-hint">正しい順番で選択してください。選択順がそのまま解答になります。</p>}
-        {options.map(option => {
+        {(type === "ordering" ? orderingOptions : options).map(option => {
           const selected = selectedOptions.includes(option.value);
           const orderNumber = selectedOptions.indexOf(option.value) + 1;
           return <button type="button" key={option.value} disabled={Boolean(result) || (type === "ordering" && selected)} className={selected ? "selected" : ""} onClick={() => {
