@@ -86,3 +86,13 @@ test('legacy App.css no longer competes with AppShell for viewport height or bot
   assert.doesNotMatch(legacyAppCss, /\.app\s*\{[^}]*padding-bottom:\s*88px/s)
   assert.match(shellCss, /\.app\.v2-app-shell\s*\{[^}]*min-height:\s*100dvh/s)
 })
+
+test('V2 shell explicitly wins over legacy app bottom-spacing rules', () => {
+  assert.match(legacyAppCss, /\.app:not\(\.ai-page\)\s*\{[^}]*padding-bottom:\s*calc\(104px/s)
+  assert.match(shellCss, /\.app\.v2-app-shell:not\(\.ai-page\)\s*\{[^}]*padding-bottom:\s*calc\(var\(--studyai-nav-height\)/s)
+})
+
+test('V2 AI shell explicitly overrides the legacy fixed-height chat layout', () => {
+  assert.match(legacyAppCss, /\.app\.ai-page\s*\{[^}]*height:\s*calc\(100dvh\s*-\s*70px/s)
+  assert.match(shellCss, /\.app\.v2-app-shell\.ai-page\s*\{[^}]*height:\s*var\(--studyai-visual-viewport-height/s)
+})
