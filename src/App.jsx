@@ -3,7 +3,7 @@ import AuthScreen from "./auth/AuthScreen.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { loadQuestionPage, saveQuestion, saveQuestions, updateQuestion, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal } from "./lib/studyRepository.js";
 import { loadChatSessions, saveChatMessage, loadStudyMemory, saveStudyMemory } from "./lib/chatRepository.js";
-import { loadHostDashboard } from "./lib/hostRepository.js";
+import { loadHostDashboard, saveHostLimits } from "./lib/hostRepository.js";
 import { sendTutorMessage, gradeWrittenAnswer } from "./lib/aiRepository.js";
 import { clearStudySession, loadStudySession, saveStudySession } from "./lib/studySessionStorage.js";
 import { loadDailySummary, loadRecentStudyRecords } from "./lib/studyRepository.js";
@@ -850,6 +850,9 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
   const [hostData, setHostData] = useState(null);
   const [hostLoading, setHostLoading] = useState(false);
   const [hostError, setHostError] = useState("");
+  const [limitDraft, setLimitDraft] = useState({ provider_rpm_limit: "", provider_tpm_limit: "", provider_rpd_limit: "", app_rpm_limit: "", app_tpm_limit: "", app_rpd_limit: "" });
+  const [limitSaving, setLimitSaving] = useState(false);
+  const [limitMessage, setLimitMessage] = useState("");
   useEffect(() => {
     let active = true;
     loadDailySummary(userId).then(summary => {
@@ -870,6 +873,18 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
     return () => { active = false; };
   }, [userId]);
   useEffect(() => {
+    if (!hostData?.limits) return;
+    setLimitDraft({
+      provider_rpm_limit: hostData.limits.provider_rpm_limit ?? "",
+      provider_tpm_limit: hostData.limits.provider_tpm_limit ?? "",
+      provider_rpd_limit: hostData.limits.provider_rpd_limit ?? "",
+      app_rpm_limit: hostData.limits.app_rpm_limit ?? "",
+      app_tpm_limit: hostData.limits.app_tpm_limit ?? "",
+      app_rpd_limit: hostData.limits.app_rpd_limit ?? ""
+    });
+  }, [hostData?.limits]);
+
+  useEffect(() => {
     if (!isHost) return undefined;
     let active = true;
     setHostLoading(true);
@@ -880,6 +895,26 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
     }).finally(() => { if (active) setHostLoading(false); });
     return () => { active = false; };
   }, [isHost]);
+
+  async function updateHostLimits(event) {
+    event.preventDefault();
+    if (limitSaving) return;
+    setLimitSaving(true);
+    setLimitMessage("");
+    const payload = Object.fromEntries(Object.entries(limitDraft).map(([key, value]) => [
+      key,
+      value === "" ? null : Number(value)
+    ]));
+    try {
+      const limits = await saveHostLimits(payload);
+      setHostData(current => current ? { ...current, limits } : current);
+      setLimitMessage("API利用上限を保存しました。");
+    } catch (error) {
+      setLimitMessage(error?.message || "API利用上限を保存できませんでした。");
+    } finally {
+      setLimitSaving(false);
+    }
+  }
 
   async function updateStudyMemory(event) {
     event.preventDefault();
@@ -959,11 +994,22 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
           {hostData?.usageError && <p className="host-error">{hostData.usageError}</p>}
         </div>
         <div className="host-data-block"><div className="host-data-title"><strong>AIプロバイダー利用履歴</strong><small>直近100件</small></div>
-          {hostData?.providerUsage?.length ? hostData.providerUsage.slice(0,12).map(row => <div className="host-log-row" key={row.request_id}><div><strong>{row.feature || "AI request"}</strong><small>{row.model || "モデル不明"} ・ {new Date(row.created_at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></div><span>{Number(row.prompt_tokens || 0).toLocaleString()} / {Number(row.output_tokens || 0).toLocaleString()} tok</span></div>) : <p className="host-empty">Geminiの利用履歴はありません。</p>}
+          {hostData?.providerUsage?.length ? hostData.providerUsage.slice(0,12).map(row => <div className="host-log-row" key={row.request_id}><div><strong>{row.feature || "AI request"}</strong><small>{row.model || "モデル不明"} ・ {new Date(row.created_at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></div><span>{Number(row.prompt_tokens || 0).toLocaleString()} / {Number(row.output_tokens || 0).toLocaleString()} tok</span></div>) : <p className="host-empty">AIプロバイダーの利用履歴はありません。</p>}
         </div>
-        {hostData?.limits && <div className="host-data-block"><div className="host-data-title"><strong>API利用上限</strong><small>現在の設定</small></div>
-          <div className="host-limit-grid"><span>Provider RPM <b>{hostData.limits.provider_rpm_limit ?? "—"}</b></span><span>Provider TPM <b>{Number(hostData.limits.provider_tpm_limit ?? 0).toLocaleString()}</b></span><span>Provider RPD <b>{hostData.limits.provider_rpd_limit ?? "—"}</b></span><span>App RPM <b>{hostData.limits.app_rpm_limit ?? "—"}</b></span><span>App TPM <b>{Number(hostData.limits.app_tpm_limit ?? 0).toLocaleString()}</b></span><span>App RPD <b>{hostData.limits.app_rpd_limit ?? "—"}</b></span></div>
-          <p className="host-limit-caption">日次上限は日本時間の毎日0:00に自動更新されます。</p>
+        {hostData?.limits && <div className="host-data-block"><div className="host-data-title"><strong>API利用上限</strong><small>ホスト設定</small></div>
+          <form className="host-limit-form" onSubmit={updateHostLimits}>
+            <div className="host-limit-editor">
+              <label>Provider RPM<input type="number" min="1" max="10000" value={limitDraft.provider_rpm_limit} onChange={event => setLimitDraft(current => ({ ...current, provider_rpm_limit: event.target.value }))} placeholder="無制限" /></label>
+              <label>Provider TPM<input type="number" min="1" max="10000000" value={limitDraft.provider_tpm_limit} onChange={event => setLimitDraft(current => ({ ...current, provider_tpm_limit: event.target.value }))} placeholder="無制限" /></label>
+              <label>Provider RPD<input type="number" min="1" max="1000000" value={limitDraft.provider_rpd_limit} onChange={event => setLimitDraft(current => ({ ...current, provider_rpd_limit: event.target.value }))} placeholder="無制限" /></label>
+              <label>App RPM<input type="number" min="1" max="100000" value={limitDraft.app_rpm_limit} onChange={event => setLimitDraft(current => ({ ...current, app_rpm_limit: event.target.value }))} placeholder="無制限" /></label>
+              <label>App TPM<input type="number" min="1" max="50000000" value={limitDraft.app_tpm_limit} onChange={event => setLimitDraft(current => ({ ...current, app_tpm_limit: event.target.value }))} placeholder="無制限" /></label>
+              <label>App RPD<input type="number" min="1" max="5000000" value={limitDraft.app_rpd_limit} onChange={event => setLimitDraft(current => ({ ...current, app_rpd_limit: event.target.value }))} placeholder="無制限" /></label>
+            </div>
+            <p className="host-limit-caption">空欄は上限なし。日次上限は日本時間の毎日0:00に自動更新されます。</p>
+            <p className="host-limit-message" role="status">{limitMessage}</p>
+            <button className="primary-button host-limit-save" disabled={limitSaving}>{limitSaving ? "保存中..." : "API利用上限を保存"}</button>
+          </form>
         </div>}
         <div className="host-data-block"><div className="host-data-title"><strong>わからない言葉のレポート</strong><small>直近50件</small></div>
           {hostData?.reports?.length ? hostData.reports.slice(0,10).map(row => <div className="host-report-row" key={row.id}><strong>{row.phrase}</strong><small>{row.sender_email || "ユーザー"} ・ {row.source || "unknown"} ・ {new Date(row.created_at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></div>) : <p className="host-empty">レポートはありません。</p>}
