@@ -270,3 +270,18 @@ body.studyai-ai-screen #root {
   }
   .v2-bottom-nav .v2-study-reminder-dot { animation: none; }
 }
+
+/* Lazy-loaded routes reserve the screen area while their first chunk is fetched. */
+.v2-route-loading {
+  display: grid;
+  min-height: var(--studyai-screen-min-height, 60vh);
+  place-items: center;
+  padding: 24px;
+  color: inherit;
+  text-align: center;
+}
+
+.app.v2-app-shell.ai-page .v2-route-loading {
+  min-height: 100%;
+  height: 100%;
+}
