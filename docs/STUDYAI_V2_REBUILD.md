@@ -208,3 +208,10 @@ This is a verified partial inventory, not a claim that every repository file or 
 - [ ] Still outstanding: full legacy CSS migration/scoping and decomposition of the large ChatAI/StudyMode orchestration components.
 - [ ] Still outstanding: end-to-end live AI provider/fallback requests, full user-flow regression against existing accounts/data, and physical iPhone PWA verification (all screens, 320px width, safe areas, keyboard open/close, scrolling, navigation).
 - [ ] Production cutover remains blocked until those checks are complete and the user explicitly confirms device verification. `main`, production deployment, Supabase schema, and user rows remain unchanged.
+### Viewport ownership follow-up (2026-11-25)
+
+- [x] Removed `100dvh` min-height ownership from the V2 base stylesheet's `html`, `body`, and `#root`; the V2 AppShell is now the only global viewport-height owner.
+- [x] Removed the standalone `100vh` min-height from the authentication screen; authentication/loading routes use the AppShell's no-navigation viewport container.
+- [x] Added regression coverage proving base CSS and Auth.css do not compete with AppShell viewport height.
+- [x] GitHub Actions run `45559663690` on commit `dcf688c0` passed **84/84 tests**, full V2+AI ESLint, Vite production build, and PWA generation.
+- [ ] Physical iPhone testing is still required; removing competing CSS viewport owners is source-level verification, not proof of real-device keyboard/safe-area behavior.
