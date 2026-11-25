@@ -7,10 +7,10 @@ import './StudyMode.css'
 import { gradeExplanationAnswer } from './ai/explanationGrader'
 import { isWrittenAnswerCorrect, isCalculationAnswerCorrect } from './ai/aiEngine'
 import { playSuccessSound } from './ai/successSound'
+import { QUESTION_COUNTS } from './v2/features/study/studyConfig.js'
 
 const studyRepository = createStudyRepository(supabase)
 
-const QUESTION_COUNTS = [5, 10, 20, 30, 50, 100]
 
 const EMPTY_ANSWER = {
   userAnswer: '',
