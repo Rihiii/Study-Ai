@@ -88,8 +88,7 @@ export async function checkProviderUsageLimit(provider: "gemini" | "groq" | "clo
     if (!limits) return { allowed: true };
     const now = Date.now();
     const minute = new Date(now - 60_000).toISOString();
-    const dayStart = new Date(now);
-    dayStart.setUTCHours(0, 0, 0, 0);
+    const dayStart = japanDayStart(now);
     const [minuteUsage, dayUsage] = await Promise.all([
       readUsage(admin, minute, provider),
       readUsage(admin, dayStart, provider)
