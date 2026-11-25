@@ -15,7 +15,7 @@ export default function ChatShortcuts({
           <button
             type="button"
             className="chat-quick-collapse-button"
-            onClick={() => setIsShortcutsVisible((visible) => !visible)}
+            onClick={onToggleShortcuts}
             aria-label={isShortcutsVisible ? 'ショートカットを閉じる' : 'ショートカットを開く'}
             aria-expanded={isShortcutsVisible}
             aria-controls="studyai-chat-shortcut-actions"
