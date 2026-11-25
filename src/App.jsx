@@ -522,7 +522,7 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
   const filteredStudyPool = availablePool.filter(row => {
     const data = row.data || {};
     const progress = row.progress || {};
-    const matchesWeak = !weakOnly || Boolean(progress.manual_review) || Number(progress.weakness_score) > 0 || Number(progress.wrong_count) > 0;
+    const matchesWeak = !weakOnly || (!progress.mastered && (Boolean(progress.manual_review) || Number(progress.weakness_score) > 0 || Number(progress.wrong_count) > 0));
     return matchesWeak && (subjectFilter === "all" || (data.category || data.subject) === subjectFilter) &&
       (chapterFilter === "all" || data.chapter === chapterFilter) &&
       (difficultyFilter === "all" || data.difficulty === difficultyFilter);
