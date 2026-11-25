@@ -1,6 +1,6 @@
 import React, { Component, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { aiGateway } from './v2/ai/aiGatewayClient.js'
+import { aiGateway } from '../v2/ai/aiGatewayClient.js'
 import { createUsageRepository } from '../v2/data/domainRepositories'
 
 const usageRepository = createUsageRepository(supabase)
