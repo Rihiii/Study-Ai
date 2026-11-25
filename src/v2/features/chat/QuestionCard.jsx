@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../../../supabase'
-import { aiGateway } from '../../ai/aiGateway.js'
+import { aiGateway } from '../../ai/aiGatewayClient.js'
 import { createStudyRepository } from '../../data/repositories'
 import { normalizeAnswer } from './chatUtils'
 import { isWrittenAnswerCorrect } from '../../../ai/aiEngine'
