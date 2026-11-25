@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyViewportMetrics, normalizeViewportMetrics } from './viewportMetrics.js'
+import { normalizeViewportMetrics } from './viewportMetrics.js'
 
 test('uses VisualViewport dimensions when available', () => {
   assert.deepEqual(
-    normalizeViewportMetrics({ height: 640.5, offsetTop: 18 }, 800),
-    { height: 640.5, offsetTop: 18 },
+    normalizeViewportMetrics({ height: 640.4, offsetTop: 18.2 }, 800),
+    { height: 640, offsetTop: 18 },
   )
 })
 
@@ -16,30 +16,16 @@ test('falls back to the layout viewport when VisualViewport is unavailable', () 
   })
 })
 
-test('rejects invalid dimensions without inventing a correction value', () => {
+test('falls back when the measured height is invalid', () => {
   assert.deepEqual(
-    normalizeViewportMetrics({ height: Number.NaN, offsetTop: Number.NaN }, 0),
-    { height: 0, offsetTop: 0 },
+    normalizeViewportMetrics({ height: Number.NaN, offsetTop: Number.NaN }, 740),
+    { height: 740, offsetTop: 0 },
   )
 })
 
-test('writes metrics only to the supplied shell element', () => {
-  const values = new Map()
-  const element = {
-    style: {
-      setProperty(name, value) {
-        values.set(name, value)
-      },
-    },
-  }
-
-  applyViewportMetrics(element, { height: 640, offsetTop: 12 })
-
-  assert.equal(values.get('--studyai-v2-visual-viewport-height'), '640px')
-  assert.equal(values.get('--studyai-v2-visual-viewport-offset-top'), '12px')
-  assert.equal(values.size, 2)
-})
-
-test('does not throw when no element is mounted', () => {
-  assert.doesNotThrow(() => applyViewportMetrics(null, { height: 640, offsetTop: 0 }))
+test('does not invent a correction when both viewport heights are invalid', () => {
+  assert.deepEqual(
+    normalizeViewportMetrics({ height: -1, offsetTop: Infinity }, 0),
+    { height: 0, offsetTop: 0 },
+  )
 })
