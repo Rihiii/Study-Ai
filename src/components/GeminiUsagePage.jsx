@@ -1,5 +1,6 @@
 import React, { Component, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
+import { aiGateway } from '../v2/ai/aiGateway.js'
 import { createUsageRepository } from '../v2/data/domainRepositories'
 
 const usageRepository = createUsageRepository(supabase)
@@ -123,7 +124,7 @@ function GeminiUsagePageContent({ onBack }) {
         }
         const [summaryResult, statusResult, neuronResult, historyResult] = await Promise.all([
           safeRequest(() => usageRepository.getGeminiUsageSummary()),
-          safeRequest(() => supabase.functions.invoke('studyai-gemini-assistant', {
+          safeRequest(() => aiGateway.invoke('studyai-gemini-assistant', {
             body: { mode: 'provider_status' },
           })),
           safeRequest(() => usageRepository.getNeuronUsageSummary()),
@@ -196,7 +197,7 @@ function GeminiUsagePageContent({ onBack }) {
     setGroqTestRunning(true)
     setGroqTestResult(null)
     try {
-      const { data, error: invokeError } = await supabase.functions.invoke(
+      const { data, error: invokeError } = await aiGateway.invoke(
         'studyai-gemini-assistant',
         { body: { mode: 'groq_connection_test' } }
       )
@@ -240,7 +241,7 @@ function GeminiUsagePageContent({ onBack }) {
     setGroqFallbackTestRunning(true)
     setGroqFallbackTestResult(null)
     try {
-      const { data, error: invokeError } = await supabase.functions.invoke(
+      const { data, error: invokeError } = await aiGateway.invoke(
         'studyai-gemini-assistant',
         { body: { mode: 'groq_fallback_test' } }
       )
@@ -280,7 +281,7 @@ function GeminiUsagePageContent({ onBack }) {
     setCloudflareTestRunning(true)
     setCloudflareTestResult(null)
     try {
-      const { data, error: invokeError } = await supabase.functions.invoke(
+      const { data, error: invokeError } = await aiGateway.invoke(
         'studyai-gemini-assistant',
         { body: { mode: 'cloudflare_fallback_test' } }
       )
