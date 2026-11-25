@@ -672,3 +672,14 @@ html, body { background:#f3f7f2; color:#243b30; }
 .app-frame.dark-theme:not(.chat-open) .recent-study-item { border-color:#26382d; }
 .app-frame.dark-theme:not(.chat-open) .recent-study-item strong { color:#d9eee0; }
 .app-frame.dark-theme:not(.chat-open) .recent-study-empty { border-color:#26382d; color:#91a397; background:#121f17; }
+
+@keyframes pageFade { from { opacity:0; } to { opacity:1; } }
+@keyframes progressGrow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+.home-page,.questions-screen,.study-screen,.mypage-screen { animation:pageFade .25s ease both; }
+.welcome-graphic { animation:iconFloat 3s ease-in-out infinite; }
+.progress-fill,.study-progress-track span,.result-bar span { transform-origin:left center; animation:progressGrow .7s ease both; }
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+}
+.app-frame.host-theme:not(.chat-open) .recent-result-mark.correct { color:#7042a8; background:#f2eaff; }
+.app-frame.host-theme:not(.chat-open) .recent-result-label.correct { color:#7042a8; }
