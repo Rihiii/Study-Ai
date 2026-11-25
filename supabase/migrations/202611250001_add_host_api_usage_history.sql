@@ -1,7 +1,12 @@
 -- Host-only API request history for StudyAI.
--- Exposes account identity only to the configured host account.
+-- The SECURITY DEFINER implementation stays in a non-exposed schema.
+-- The public RPC is SECURITY INVOKER and only delegates to that protected function.
 
-create or replace function public.get_gemini_usage_history()
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.get_gemini_usage_history()
 returns table (
   request_id uuid,
   feature text,
@@ -18,10 +23,11 @@ returns table (
 )
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = pg_catalog, public, auth, private
 as $$
 begin
-  if lower(coalesce(auth.jwt() ->> 'email', '')) <> '23j116@kaetsuariake.ed.jp' then
+  if auth.uid() is null
+     or lower(coalesce(auth.jwt() ->> 'email', '')) <> '23j116@kaetsuariake.ed.jp' then
     raise exception 'host account only';
   end if;
 
@@ -52,6 +58,32 @@ begin
   order by e.created_at desc
   limit 200;
 end;
+$$;
+
+revoke all on function private.get_gemini_usage_history() from public, anon;
+grant execute on function private.get_gemini_usage_history() to authenticated;
+
+create or replace function public.get_gemini_usage_history()
+returns table (
+  request_id uuid,
+  feature text,
+  provider text,
+  model text,
+  status text,
+  prompt_tokens integer,
+  output_tokens integer,
+  provider_status integer,
+  error_code text,
+  created_at timestamptz,
+  account_email text,
+  account_label text
+)
+language sql
+security invoker
+set search_path = public, pg_temp
+as $$
+  select *
+  from private.get_gemini_usage_history();
 $$;
 
 revoke all on function public.get_gemini_usage_history() from public, anon;
