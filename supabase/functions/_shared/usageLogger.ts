@@ -71,7 +71,7 @@ export async function checkAppUsageLimit() {
     ]);
     if (limits.app_rpm_limit && minuteUsage.requests >= limits.app_rpm_limit) return { allowed: false, error: "StudyAI全体の1分あたりのAI利用上限に達しました。少し待ってから再試行してください。" };
     if (limits.app_tpm_limit && minuteUsage.tokens >= limits.app_tpm_limit) return { allowed: false, error: "StudyAI全体の1分あたりのトークン上限に達しました。少し待ってから再試行してください。" };
-    if (limits.app_rpd_limit && dayUsage.requests >= limits.app_rpd_limit) return { allowed: false, error: "StudyAIの本日のAI利用上限に達しました。UTC 0時の更新後に再試行してください。" };
+    if (limits.app_rpd_limit && dayUsage.requests >= limits.app_rpd_limit) return { allowed: false, error: "StudyAIの本日のAI利用上限に達しました。日本時間の0時の更新後に再試行してください。" };
     return { allowed: true };
   } catch {
     return { allowed: false, error: "AI利用上限を確認できませんでした。安全のため少し時間をおいて再試行してください。" };
