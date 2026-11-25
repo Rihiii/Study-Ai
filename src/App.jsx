@@ -836,6 +836,9 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
           {hostData?.observations?.length ? hostData.observations.slice(0,8).map(row => <div className="host-report-row" key={row.id}><strong>{row.title}</strong><small>{row.priority || "通常"} ・ {row.status || "未設定"}</small><p>{row.summary}</p></div>) : <p className="host-empty">改善観測はありません。</p>}
           {hostData?.observationsError && <p className="host-error">{hostData.observationsError}</p>}
         </div>
+        <div className="host-data-block"><div className="host-data-title"><strong>AI改善提案</strong><small>直近50件</small></div>
+          {hostData?.proposals?.length ? hostData.proposals.slice(0,8).map(row => <div className="host-report-row" key={row.id}><strong>{row.title}</strong><small>{row.priority || "通常"} ・ リスク {row.risk_level || "未評価"} ・ {row.status || "未設定"}</small><p>{row.summary}</p></div>) : <p className="host-empty">改善提案はありません。</p>}
+        </div>
       </>}
     </section>}
     <section className="mypage-card account-actions">
