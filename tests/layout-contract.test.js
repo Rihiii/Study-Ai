@@ -54,5 +54,5 @@ test('chat math typography stays scoped to the chat screen', () => {
   ]) {
     assert.ok(chatCss.includes(selector), `missing chat-scoped selector: ${selector}`)
   }
-  assert.doesNotMatch(chatCss, /(^|\\n)\\s*\\.study-math-(?:text|expression|variable)\\s*[,:{]/)
+  assert.doesNotMatch(chatCss, /(^|\n)\s*\.study-math-(?:text|expression|variable)\s*[,:{]/)
 })
