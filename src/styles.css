@@ -718,3 +718,9 @@ html, body { background:#f3f7f2; color:#243b30; }
 .memory-actions small { color:var(--muted); font-size:8px; font-variant-numeric:tabular-nums; }
 .memory-actions .primary-button { min-height:38px; padding:0 13px; font-size:9px; }
 .app-frame.host-theme:not(.chat-open) .study-memory-card textarea { border-color:#e3d5f4; background:#fbf8ff; }
+
+.nav-icon { position:relative; }
+.nav-status-dot { position:absolute; top:-3px; right:-5px; width:7px; height:7px; border:1.5px solid var(--nav-bg,#fff); border-radius:50%; background:#e7a64d; box-shadow:0 0 0 2px rgba(231,166,77,.13); }
+.session-resume-note { margin:0 0 12px; padding:9px 12px; border:1px solid #cfe6d6; border-radius:11px; color:#276847; background:#eff8f1; font-size:10px; line-height:1.55; }
+.app-frame.dark-theme:not(.chat-open) .session-resume-note { border-color:#355744; color:#c4e8d0; background:#17271d; }
+.app-frame.host-theme:not(.chat-open) .session-resume-note { border-color:#e3d5f4; color:#7042a8; background:#f6f0ff; }
