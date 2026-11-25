@@ -28,6 +28,20 @@ export async function saveQuestion({ userId, questionData }) {
   return data;
 }
 
+
+export async function saveQuestions({ userId, questionDataList }) {
+  const client = requireClient();
+  if (!Array.isArray(questionDataList) || questionDataList.length === 0) return [];
+  if (questionDataList.length > 300) throw new Error("一度に登録できる問題は300問までです。");
+  const rows = questionDataList.map(question_data => ({ user_id: userId, question_data }));
+  const { data, error } = await client
+    .from("questions")
+    .insert(rows)
+    .select("id, question_data, created_at");
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function removeQuestion({ userId, questionId }) {
   const client = requireClient();
   const { error } = await client
