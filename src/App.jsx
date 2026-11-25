@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import AuthScreen from "./auth/AuthScreen.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
-import { loadQuestionPage, saveQuestion, saveQuestions, updateQuestion, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal } from "./lib/studyRepository.js";
+import { loadQuestionPage, saveQuestion, saveQuestions, updateQuestion, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal, loadDailySummary, loadRecentStudyRecords } from "./lib/studyRepository.js";
 import { loadChatSessions, saveChatMessage, loadStudyMemory, saveStudyMemory } from "./lib/chatRepository.js";
 import { loadHostDashboard, saveHostLimits } from "./lib/hostRepository.js";
 import { sendTutorMessage, gradeWrittenAnswer } from "./lib/aiRepository.js";
 import { clearStudySession, loadStudySession, saveStudySession } from "./lib/studySessionStorage.js";
-import { loadDailySummary, loadRecentStudyRecords } from "./lib/studyRepository.js";
 
 const NAV_ITEMS = [
   { id: "home", label: "ホーム", icon: "home" },
