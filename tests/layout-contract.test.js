@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const css = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
+
+test("application frame uses the dynamic viewport", () => {
+  assert.match(css, /height:\s*100dvh/);
+  assert.match(css, /env\(safe-area-inset-top/);
+  assert.match(css, /env\(safe-area-inset-bottom/);
+});
+
+test("bottom navigation stays in normal flex layout", () => {
+  const nav = css.match(/\.bottom-nav\s*\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(nav, /flex:\s*0\s+0\s+auto/);
+  assert.doesNotMatch(nav, /position:\s*fixed/);
+  assert.doesNotMatch(nav, /position:\s*absolute/);
+});
+
+test("chat message history is the only vertically scrolling chat region", () => {
+  const chat = css.match(/\.chat-screen\s*\{([^}]*)\}/)?.[1] ?? "";
+  const messages = css.match(/\.chat-messages\s*\{([^}]*)\}/)?.[1] ?? "";
+  const composer = css.match(/\.chat-compose-wrap\s*\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(chat, /display:\s*flex/);
+  assert.match(chat, /flex-direction:\s*column/);
+  assert.match(chat, /min-height:\s*0/);
+  assert.match(messages, /flex:\s*1\s+1\s+auto/);
+  assert.match(messages, /min-height:\s*0/);
+  assert.match(messages, /overflow-y:\s*auto/);
+  assert.match(composer, /flex:\s*0\s+0\s+auto/);
+});
+
+test("navigation and composer do not stack duplicate bottom safe-area offsets", () => {
+  const nav = css.match(/\.bottom-nav\s*\{([^}]*)\}/)?.[1] ?? "";
+  const composer = css.match(/\.chat-compose-wrap\s*\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(nav, /safe-bottom/);
+  assert.doesNotMatch(composer, /safe-bottom/);
+});
