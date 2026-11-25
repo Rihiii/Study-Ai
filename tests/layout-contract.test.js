@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const chatCss = readFileSync(new URL('../src/v2/features/chat/ChatAI.css', import.meta.url), 'utf8')
+const legacyAppCss = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8')
 const studyCss = readFileSync(new URL('../src/v2/features/study/StudyMode.css', import.meta.url), 'utf8')
 const shellCss = readFileSync(new URL('../src/v2/layout/app-shell.css', import.meta.url), 'utf8')
 const shellJsx = readFileSync(new URL('../src/v2/layout/AppShell.jsx', import.meta.url), 'utf8')
@@ -69,4 +70,11 @@ test('study answer and difficulty styles stay scoped to the study screen', () =>
     assert.ok(studyCss.includes(selector), 'missing study-scoped selector: ' + selector)
   }
   assert.doesNotMatch(studyCss, /(^|\n)\s*\.(?:show-answer-button|difficulty-(?:easy|normal|hard))\s*[,:{]/)
+})
+
+
+test('AI safe-area background is controlled by AppShell classes, not :has selectors', () => {
+  assert.doesNotMatch(legacyAppCss, /html:has\(body #root \.app\.ai-page\)/)
+  assert.doesNotMatch(legacyAppCss, /body:has\(#root \.app\.ai-page\)/)
+  assert.match(shellCss, /body\.studyai-ai-screen #root/)
 })
