@@ -3,6 +3,9 @@
  * RPC names and query shapes intentionally mirror the live database contract.
  */
 
+/**
+ * @param {import('@supabase/supabase-js').SupabaseClient<import('../../types/database.types').Database>} client
+ */
 export function createKnowledgeRepository(client) {
   if (!client) throw new Error('Supabase client is required.')
 
@@ -65,6 +68,9 @@ export function createKnowledgeRepository(client) {
   }
 }
 
+/**
+ * @param {import('@supabase/supabase-js').SupabaseClient<import('../../types/database.types').Database>} client
+ */
 export function createMentorRepository(client) {
   if (!client) throw new Error('Supabase client is required.')
 
@@ -121,6 +127,9 @@ export function createMentorRepository(client) {
   }
 }
 
+/**
+ * @param {import('@supabase/supabase-js').SupabaseClient<import('../../types/database.types').Database>} client
+ */
 export function createUsageRepository(client) {
   if (!client) throw new Error('Supabase client is required.')
 
