@@ -14,7 +14,8 @@ export default function MyPage({
   const [savingGoal, setSavingGoal] = useState(false)
 
   useEffect(() => {
-    setGoalInput(String(dailyGoal))
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- synchronize the editable field when the server-owned goal changes.
+    setGoalInput(String(dailyGoal)
   }, [dailyGoal])
 
   const handleGoalSave = async () => {
