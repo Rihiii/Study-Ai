@@ -518,6 +518,29 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
   </div>;
 }
 
+
+function MyPageScreen({ user, theme, onThemeChange, isHost, onSignOut }) {
+  return <div className="screen-content mypage-screen">
+    <p className="eyebrow">YOUR ACCOUNT</p><h1>マイページ</h1><p className="muted">アカウントとアプリの表示を設定します。</p>
+    <section className="mypage-card account-card">
+      <span className="mypage-card-icon"><Icon name="user" size={20} /></span>
+      <div><small>ログイン中のアカウント</small><strong>{user.email || "メールアドレス未設定"}</strong></div>
+    </section>
+    <section className="mypage-card">
+      <div className="mypage-section-title"><strong>テーマ設定</strong><small>{isHost ? "ホストテーマ" : "表示モード"}</small></div>
+      {isHost ? <div className="theme-locked"><span className="theme-preview purple-preview" />ホスト専用パープルテーマが適用されます</div> :
+        <div className="theme-choice">
+          <button className={theme === "light" ? "selected" : ""} onClick={() => onThemeChange("light")}><span className="theme-preview light-preview" />ライト</button>
+          <button className={theme === "dark" ? "selected" : ""} onClick={() => onThemeChange("dark")}><span className="theme-preview dark-preview" />ダーク</button>
+        </div>}
+    </section>
+    <section className="mypage-card account-actions">
+      <strong>アカウント</strong>
+      <button className="signout-button" onClick={onSignOut}>ログアウト</button>
+    </section>
+  </div>;
+}
+
 function PlaceholderScreen({ page, onNavigate, onSignOut }) {
   const info = {
     questions: ["問題一覧", "登録した問題を整理して、いつでも復習できます。", "問題を追加"],
@@ -533,6 +556,8 @@ function PlaceholderScreen({ page, onNavigate, onSignOut }) {
 
 export default function App() {
   const [activePage, setActivePage] = useState("home");
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem("studyai-theme") === "dark" ? "dark" : "light"; } catch { return "light"; } });
+  useEffect(() => { try { localStorage.setItem("studyai-theme", theme); } catch { /* storage may be unavailable in private browsing */ } }, [theme]);
   useEffect(() => {
     const root = document.documentElement;
     const viewport = window.visualViewport;
@@ -595,7 +620,7 @@ export default function App() {
   }
 
   return <main className="app-shell">
-    <div className={activePage === "chat" ? "app-frame chat-open" : "app-frame"}>
+    <div className={["app-frame", activePage === "chat" ? "chat-open" : "", isHostAccount ? "host-theme" : theme === "dark" ? "dark-theme" : ""].filter(Boolean).join(" ")}>
       {activePage === "chat" ? <ChatScreen userId={session.user.id} /> :
         activePage === "home" ? <HomeScreen onNavigate={navigate} userId={session.user.id} /> :
         activePage === "questions" ? <QuestionsScreen userId={session.user.id} /> :
