@@ -177,12 +177,21 @@ assistantの差分には、学習中の問題と直前に解いた問題の説�
 - [x] ChatAI / StudyModeのチャット・学習記録アクセスをRepositoryへ移動
 - [x] 個人知識・共有知識・AIメンター・スキル・API利用量のアクセスをRepositoryへ移動
 - [x] Supabase Repositoryの契約テストを追加し、CIにtest/lint/buildを登録
-- [ ] 既存全画面のV2コンポーネント分割
-- [ ] データアクセス層の分割と型契約適用
-- [ ] AIゲートウェイと稼働版Edge Function差分の統合テスト
+- [ ] 既存全画面のV2コンポーネント分割（StudyModeの結果表示は分離済み。登録・一覧・テンプレ・Python Lab等は旧画面）
+- [ ] データアクセス層の分割と型契約適用（Repositoryは導入済み。全画面の完全移行とDB型の適用は未完了）
+- [x] クライアント側AI Edge Function Gatewayを追加し、全呼び出し箇所をGateway経由に統一
+- [ ] 稼働版 studyai-gemini-assistant とGitHubソース差分の統合テスト（稼働版を勝手にデプロイしない）
 - [ ] 学習セッション・チャット・管理機能の回帰テスト
 - [ ] lint/build/CI（ワークフロー定義済み。実行結果は未確認）
 - [ ] iPhone PWA実機で全画面・キーボード・safe-area検証
 - [ ] 機能同等性を確認してから本番切替
 
-**重要:** 現段階はV2の土台を作り始めた状態であり、再構築完了・ビルド成功・iPhone実機検証済みとは扱わない。
+**2026-11-25の追加作業:**
+- [x] ChatAI.cssから html/body/#root:has(.chat-page) のグローバルレイアウト制御を削除。AI画面のシステム表示状態はAppShellがクラスを管理。
+- [x] StudyMode / QuestionList / QuestionRegister / BulkQuestionRegisterの画面高を個別の100vhからAppShell共通の画面高変数へ移管。
+- [x] 学習問題数の選択肢を300問まで拡張し、設定値を独立モジュール化。
+- [x] StudyModeの結果グラフ・結果リスト表示と結果集計ロジックを分離。
+- [x] 結果集計、300問設定、AI Gateway、viewport測定の単体テストを追加。
+- [x] 追加した未使用Shell/重複CI workflowを削除し、既存AppShell/既存CIに統合。
+
+**重要:** 再構築は未完了。14件の新規ロジック単体テストは一時的なNodeテスト環境で確認したが、リポジトリ全体の npm test、npm run lint:v2、Vite build、GitHub Actions実行結果、iPhone実機検証は未確認。Production/mainとSupabaseデータは変更していない。
