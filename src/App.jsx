@@ -5,6 +5,7 @@ import { loadQuestionPage, saveQuestion, saveQuestions, updateQuestion, removeQu
 import { loadChatSessions, saveChatMessage, loadStudyMemory, saveStudyMemory } from "./lib/chatRepository.js";
 import { loadHostDashboard } from "./lib/hostRepository.js";
 import { sendTutorMessage, gradeWrittenAnswer } from "./lib/aiRepository.js";
+import { clearStudySession, loadStudySession, saveStudySession } from "./lib/studySessionStorage.js";
 import { loadDailySummary, loadRecentStudyRecords } from "./lib/studyRepository.js";
 
 const NAV_ITEMS = [
@@ -523,7 +524,7 @@ function normalizeStudyAnswer(value) {
   return String(value ?? "").normalize("NFKC").toLowerCase().replace(/[。、，．,.!?！？]/g, "").replaceAll(" ", "").replaceAll("　", "");
 }
 
-function StudyScreen({ userId, initialWeakOnly = false, initialSubjectFilter = "all", initialChapterFilter = "all", initialDifficultyFilter = "all" }) {
+function StudyScreen({ userId, initialWeakOnly = false, initialSubjectFilter = "all", initialChapterFilter = "all", initialDifficultyFilter = "all", onSessionStatusChange }) {
   const [phase, setPhase] = useState("setup");
   const [count, setCount] = useState(20);
   const [weakOnly, setWeakOnly] = useState(initialWeakOnly);
@@ -543,6 +544,61 @@ function StudyScreen({ userId, initialWeakOnly = false, initialSubjectFilter = "
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saveWarning, setSaveWarning] = useState("");
+  const [restoreChecked, setRestoreChecked] = useState(false);
+  const [sessionRestored, setSessionRestored] = useState(false);
+
+  useEffect(() => {
+    const saved = loadStudySession(userId);
+    if (saved) {
+      setPhase(saved.phase);
+      setCount(saved.count);
+      setWeakOnly(saved.weakOnly);
+      setPool(saved.pool);
+      setIndex(saved.index);
+      setSubjectFilter(saved.subjectFilter);
+      setChapterFilter(saved.chapterFilter);
+      setDifficultyFilter(saved.difficultyFilter);
+      setAnswer(saved.answer);
+      setSelectedOptions(saved.selectedOptions);
+      setOrderingOptions(saved.orderingOptions);
+      setResult(saved.result);
+      setResults(saved.results);
+      setSessionRestored(true);
+    }
+    setRestoreChecked(true);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!restoreChecked) return;
+    if (phase !== "study") {
+      clearStudySession(userId);
+      onSessionStatusChange?.(false);
+      return;
+    }
+    if (saving) return;
+    const compactPool = pool.map(row => ({
+      id: row.id,
+      created_at: row.created_at,
+      data: row.data || row.question_data || {},
+      progress: row.progress || null
+    }));
+    const saved = saveStudySession(userId, {
+      phase,
+      pool: compactPool,
+      index,
+      count,
+      weakOnly,
+      subjectFilter,
+      chapterFilter,
+      difficultyFilter,
+      answer,
+      selectedOptions,
+      orderingOptions,
+      result,
+      results
+    });
+    onSessionStatusChange?.(saved);
+  }, [userId, restoreChecked, phase, pool, index, count, weakOnly, subjectFilter, chapterFilter, difficultyFilter, answer, selectedOptions, orderingOptions, result, results, saving, onSessionStatusChange]);
 
   useEffect(() => {
     let active = true;
@@ -730,6 +786,7 @@ function StudyScreen({ userId, initialWeakOnly = false, initialSubjectFilter = "
 
   const answerText = data.correctAnswer ?? data.answer ?? (Array.isArray(data.correctAnswers) ? data.correctAnswers.join("、") : "");
   return <div className="screen-content study-screen">
+    {sessionRestored && <p className="session-resume-note">前回中断した学習を復元しました。続きから再開できます。</p>}
     <div className="study-progress-head"><div><p className="eyebrow">STUDY SESSION</p><h1>問題を解こう</h1></div><span>{index + 1} / {pool.length}</span></div>
     <div className="study-progress-track"><span style={{ width: ((index + 1) / pool.length * 100) + "%" }} /></div>
     <article className="study-question-card">
@@ -934,6 +991,7 @@ export default function App() {
   const [activePage, setActivePage] = useState("home");
   const [weakStudyActive, setWeakStudyActive] = useState(false);
   const [weakStudyFilters, setWeakStudyFilters] = useState({ subject: "all", chapter: "all", difficulty: "all" });
+  const [hasUnfinishedStudy, setHasUnfinishedStudy] = useState(false);
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem("studyai-theme") === "dark" ? "dark" : "light"; } catch { return "light"; } });
   useEffect(() => { try { localStorage.setItem("studyai-theme", theme); } catch { /* storage may be unavailable in private browsing */ } }, [theme]);
   useEffect(() => {
@@ -961,6 +1019,10 @@ export default function App() {
   }, []);
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    setHasUnfinishedStudy(Boolean(session?.user?.id && loadStudySession(session.user.id)?.phase === "study"));
+  }, [session?.user?.id]);
 
   useEffect(() => {
     if (!supabase) {
@@ -1011,13 +1073,13 @@ export default function App() {
       {activePage === "chat" ? <ChatScreen userId={session.user.id} /> :
         activePage === "home" ? <HomeScreen onNavigate={navigate} userId={session.user.id} /> :
         activePage === "questions" ? <QuestionsScreen userId={session.user.id} /> :
-        activePage === "study" ? <StudyScreen userId={session.user.id} /> :
-        activePage === "weak" ? (weakStudyActive ? <StudyScreen userId={session.user.id} initialWeakOnly={true} initialSubjectFilter={weakStudyFilters.subject} initialChapterFilter={weakStudyFilters.chapter} initialDifficultyFilter={weakStudyFilters.difficulty} /> : <WeakQuestionsScreen userId={session.user.id} onStartReview={filters => { setWeakStudyFilters(filters); setWeakStudyActive(true); }} />) :
+        activePage === "study" ? <StudyScreen userId={session.user.id} onSessionStatusChange={setHasUnfinishedStudy} /> :
+        activePage === "weak" ? (weakStudyActive ? <StudyScreen userId={session.user.id} initialWeakOnly={true} initialSubjectFilter={weakStudyFilters.subject} initialChapterFilter={weakStudyFilters.chapter} initialDifficultyFilter={weakStudyFilters.difficulty} onSessionStatusChange={setHasUnfinishedStudy} /> : <WeakQuestionsScreen userId={session.user.id} onStartReview={filters => { setWeakStudyFilters(filters); setWeakStudyActive(true); }} />) :
         activePage === "mypage" ? <MyPageScreen user={session.user} userId={session.user.id} theme={theme} onThemeChange={setTheme} isHost={isHostAccount} onSignOut={signOut} /> :
         <PlaceholderScreen page={activePage} onNavigate={navigate} onSignOut={signOut} />}
       <nav className="bottom-nav" aria-label="メインナビゲーション">
         {NAV_ITEMS.map(item => <button key={item.id} className={`nav-item ${activePage === item.id ? "active" : ""}`} onClick={() => navigate(item.id)} aria-current={activePage === item.id ? "page" : undefined}>
-          <span className="nav-icon"><Icon name={item.icon} size={20} /></span><span>{item.label}</span>
+          <span className="nav-icon"><Icon name={item.icon} size={20} />{item.id === "study" && hasUnfinishedStudy && <i className="nav-status-dot" aria-label="中断中の学習があります" />}</span><span>{item.label}</span>
         </button>)}
       </nav>
     </div>
