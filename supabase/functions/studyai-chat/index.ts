@@ -54,7 +54,7 @@ async function geminiChat(messages: ChatMessage[], key: string, memory: string) 
 
 async function groqChat(messages: ChatMessage[], key: string, memory: string) {
   const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
-  const prompt = tutorPrompt(messages);
+  const prompt = tutorPrompt(messages, memory);
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
