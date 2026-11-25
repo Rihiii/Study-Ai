@@ -4,7 +4,7 @@ import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { loadQuestionPage, saveQuestion, saveQuestions, updateQuestion, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal } from "./lib/studyRepository.js";
 import { loadChatSessions, saveChatMessage } from "./lib/chatRepository.js";
 import { loadHostDashboard } from "./lib/hostRepository.js";
-import { loadDailySummary } from "./lib/studyRepository.js";
+import { loadDailySummary, loadRecentStudyRecords } from "./lib/studyRepository.js";
 
 const NAV_ITEMS = [
   { id: "home", label: "ホーム", icon: "home" },
@@ -59,10 +59,12 @@ function SectionHeading({ eyebrow, title, action }) {
 function HomeScreen({ onNavigate, userId }) {
   const [summary, setSummary] = useState({ totalQuestions: 0, todayAnswered: 0, todayCorrect: 0, dailyGoal: 20 });
   const [summaryError, setSummaryError] = useState("");
+  const [recentRecords, setRecentRecords] = useState([]);
   useEffect(() => {
     let active = true;
     loadDailySummary(userId).then(data => { if (active) { setSummary(data); setSummaryError(""); } })
       .catch(error => { if (active) setSummaryError(error?.message || "学習データを読み込めませんでした"); });
+    loadRecentStudyRecords(userId, 6).then(rows => { if (active) setRecentRecords(rows); }).catch(() => {});
     return () => { active = false; };
   }, [userId]);
   const progress = summary.dailyGoal > 0 ? Math.min(100, Math.round(summary.todayAnswered / summary.dailyGoal * 100)) : 0;
@@ -100,6 +102,17 @@ function HomeScreen({ onNavigate, userId }) {
       <section className="stats">
         <div className="stat-card"><span className="stat-icon"><Icon name="layers" size={19} /></span><div><p>登録した問題</p><strong>{summary.totalQuestions.toLocaleString()}<span>問</span></strong></div></div>
         <div className="stat-card"><span className="stat-icon"><Icon name="target" size={19} /></span><div><p>今日の正答率</p><strong>{accuracy}<span>%</span></strong></div></div>
+      </section>
+      <section className="recent-study-section">
+        <div className="section-heading"><div><span className="eyebrow">RECENT ACTIVITY</span><h2>最近の学習</h2></div><span className="menu-note">直近6件</span></div>
+        {recentRecords.length ? <div className="recent-study-list">{recentRecords.map(record => {
+          const snapshot = record.question_snapshot || {};
+          return <article className="recent-study-item" key={record.id}>
+            <span className={record.is_correct ? "recent-result-mark correct" : "recent-result-mark incorrect"}>{record.is_correct ? "✓" : "×"}</span>
+            <div><strong>{snapshot.question || "学習問題"}</strong><small>{snapshot.category || snapshot.subject || "未分類"} ・ {new Date(record.created_at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></div>
+            <span className={record.is_correct ? "recent-result-label correct" : "recent-result-label incorrect"}>{record.is_correct ? "正解" : "復習"}</span>
+          </article>;
+        })}</div> : <div className="recent-study-empty">まだ学習履歴はありません。学習モードから始めてみましょう。</div>}
       </section>
       <section className="menu-section">
         <div className="section-heading menu-heading"><div><span className="eyebrow">LEARNING MENU</span><h2>学習メニュー</h2></div><span className="menu-note">何から始める？</span></div>
