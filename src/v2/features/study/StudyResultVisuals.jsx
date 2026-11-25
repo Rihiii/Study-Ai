@@ -60,7 +60,7 @@ export function StudyDonutChart({ title, description, segments, total, centerLab
   )
 }
 
-function StudyResultQuestionList({ title, items, emptyText, tone = 'neutral' }) {
+export function StudyResultQuestionList({ title, items, emptyText, tone = 'neutral' }) {
   return (
     <section className={`study-result-insight-card tone-${tone}`}>
       <div className="study-result-insight-heading">
