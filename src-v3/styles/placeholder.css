@@ -1,0 +1,104 @@
+.v3-placeholder-page {
+  min-height: 100%;
+  padding: 18px 18px 30px;
+  background: var(--v3-page);
+}
+
+.v3-subpage-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 24px;
+}
+
+.v3-subpage-header h1 {
+  margin: 3px 0 0;
+  color: var(--v3-green-950);
+  font-size: 20px;
+}
+
+.v3-back-button {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 1px solid var(--v3-border);
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  color: var(--v3-green-800);
+  cursor: pointer;
+}
+
+.v3-placeholder-card {
+  padding: 24px 20px;
+  border: 1px solid var(--v3-border);
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: var(--v3-shadow-card);
+}
+
+.v3-placeholder-mark {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--v3-green-800);
+  background: var(--v3-green-100);
+}
+
+.v3-placeholder-card h2 {
+  margin: 18px 0 8px;
+  color: var(--v3-green-950);
+  font-size: 18px;
+}
+
+.v3-placeholder-card p {
+  margin: 0;
+  color: #64786a;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.v3-placeholder-card .v3-placeholder-note {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--v3-border);
+  color: #819087;
+  font-size: 11px;
+}
+
+.v3-placeholder-page.is-dark {
+  min-height: 100%;
+  background: var(--v3-chat-bg);
+  color: #f5f6fa;
+}
+
+.v3-placeholder-page.is-dark .v3-subpage-header h1 {
+  color: #f5f6fa;
+}
+
+.v3-placeholder-page.is-dark .v3-back-button {
+  border-color: var(--v3-chat-border);
+  background: var(--v3-chat-surface);
+  color: var(--v3-purple-400);
+}
+
+.v3-placeholder-page.is-dark .v3-placeholder-card {
+  border-color: var(--v3-chat-border);
+  background: #10131a;
+}
+
+.v3-placeholder-page.is-dark .v3-placeholder-mark {
+  background: rgba(189, 131, 255, 0.12);
+  color: var(--v3-purple-400);
+}
+
+.v3-placeholder-page.is-dark .v3-placeholder-card h2 {
+  color: #f5f6fa;
+}
+
+.v3-placeholder-page.is-dark .v3-placeholder-card p {
+  color: #a4aaba;
+}

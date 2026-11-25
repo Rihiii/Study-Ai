@@ -1,0 +1,25 @@
+:root {
+  --v3-green-950: #173d2d;
+  --v3-green-900: #1b4c36;
+  --v3-green-800: #176747;
+  --v3-green-700: #23865e;
+  --v3-green-500: #43a875;
+  --v3-green-100: #e6f2e9;
+  --v3-green-050: #f3f7f2;
+  --v3-ink: #243b30;
+  --v3-muted: #718477;
+  --v3-border: #dfe9e1;
+  --v3-surface: #ffffff;
+  --v3-page: #f3f7f2;
+  --v3-purple-700: #6d28d9;
+  --v3-purple-400: #bd83ff;
+  --v3-chat-bg: #030405;
+  --v3-chat-surface: #10131a;
+  --v3-chat-border: #343947;
+  --v3-chat-green: #62f0b0;
+  --v3-radius-card: 22px;
+  --v3-radius-control: 15px;
+  --v3-shadow-card: 0 8px 28px rgba(24, 67, 43, 0.07);
+  --v3-content-width: 480px;
+  --v3-nav-height: 66px;
+}
