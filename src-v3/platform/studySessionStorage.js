@@ -1,5 +1,5 @@
 import { getQuestionId } from '../domain/question.js'
-import { clampQuestionCount, getQuestionKey } from '../domain/studySession.js'
+import { clampQuestionCount } from '../domain/studySession.js'
 
 export function getStudySessionStorageKey(userId, weakOnly = false) {
   if (!userId) throw new Error('ユーザーIDが必要です。')
@@ -25,8 +25,8 @@ export function loadStudySession(storage, userId, questions, options = {}) {
   const savedQuestions = saved?.studyQuestions
   if (!Array.isArray(savedQuestions) || savedQuestions.length === 0) return null
 
-  const currentKeys = new Set((questions || []).map(getQuestionKey))
-  const allQuestionsStillExist = savedQuestions.every((question) => currentKeys.has(getQuestionKey(question)))
+  const currentKeys = new Set((questions || []).map(getQuestionId))
+  const allQuestionsStillExist = savedQuestions.every((question) => currentKeys.has(getQuestionId(question)))
   if (!allQuestionsStillExist) return null
 
   const currentIndex = Math.min(
