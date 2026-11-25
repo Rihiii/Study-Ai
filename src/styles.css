@@ -710,3 +710,11 @@ html, body { background:#f3f7f2; color:#243b30; }
 .app-frame.host-theme:not(.chat-open) .manual-review-tag { color:#7042a8; }
 
 .host-limit-caption { margin:7px 1px 0; color:#a99bc5; font-size:8px; line-height:1.5; }
+
+.memory-help { margin:9px 0 12px; color:var(--muted); font-size:9px; line-height:1.7; }
+.study-memory-card textarea { width:100%; min-height:100px; padding:12px; border:1px solid var(--line); border-radius:12px; outline:none; color:var(--text); background:var(--surface-soft); font:inherit; font-size:11px; line-height:1.7; resize:vertical; }
+.study-memory-card textarea:focus { border-color:var(--green); }
+.memory-actions { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:9px; }
+.memory-actions small { color:var(--muted); font-size:8px; font-variant-numeric:tabular-nums; }
+.memory-actions .primary-button { min-height:38px; padding:0 13px; font-size:9px; }
+.app-frame.host-theme:not(.chat-open) .study-memory-card textarea { border-color:#e3d5f4; background:#fbf8ff; }
