@@ -1,0 +1,2 @@
+[functions.studyai-grade-answer]
+verify_jwt = true
