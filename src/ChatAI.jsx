@@ -3,9 +3,6 @@ import { supabase } from './supabase'
 import { createStudyRepository, createAdminRepository } from './v2/data/repositories'
 import { createChatRepository } from './v2/data/chatRepository'
 
-const studyRepository = createStudyRepository(supabase)
-const adminRepository = createAdminRepository(supabase)
-const chatRepository = createChatRepository(supabase)
 import {
   generateResponse,
   analyzeIntent,
@@ -43,6 +40,10 @@ import { playSuccessSound } from './ai/successSound'
 import { detectImprovementOpportunities } from './ai/selfImprovement'
 import { applyActiveStudyAISkill, refreshActiveStudyAISkills } from './ai/skillRuntime'
 
+
+const studyRepository = createStudyRepository(supabase)
+const adminRepository = createAdminRepository(supabase)
+const chatRepository = createChatRepository(supabase)
 
 function ChatRobotIcon() {
   return (
