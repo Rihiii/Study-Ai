@@ -6,6 +6,7 @@ const css = await readFile(new URL("../src/styles.css", import.meta.url), "utf8"
 
 test("application frame uses the dynamic viewport", () => {
   assert.match(css, /height:\s*100dvh/);
+  assert.match(css, /height:\s*var\(--studyai-viewport-height,100dvh\)/);
   assert.match(css, /env\(safe-area-inset-top/);
   assert.match(css, /env\(safe-area-inset-bottom/);
 });
