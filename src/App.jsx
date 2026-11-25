@@ -480,6 +480,7 @@ function WeakQuestionsScreen({ userId, onStartReview }) {
   const [rows, setRows] = useState([]);
   const [subject, setSubject] = useState("all");
   const [chapter, setChapter] = useState("all");
+  const [difficulty, setDifficulty] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -495,13 +496,14 @@ function WeakQuestionsScreen({ userId, onStartReview }) {
 
   const subjects = [...new Set(rows.map(row => row.data?.category || row.data?.subject).filter(Boolean))].sort();
   const chapters = [...new Set(rows.filter(row => subject === "all" || (row.data?.category || row.data?.subject) === subject).map(row => row.data?.chapter).filter(Boolean))].sort();
-  const visible = rows.filter(row => (subject === "all" || (row.data?.category || row.data?.subject) === subject) && (chapter === "all" || row.data?.chapter === chapter));
+  const difficulties = [...new Set(rows.map(row => row.data?.difficulty).filter(Boolean))];
+  const visible = rows.filter(row => (subject === "all" || (row.data?.category || row.data?.subject) === subject) && (chapter === "all" || row.data?.chapter === chapter) && (difficulty === "all" || row.data?.difficulty === difficulty));
 
   return <div className="screen-content weak-screen">
     <p className="eyebrow">REVIEW YOUR WEAK POINTS</p><h1>弱点問題</h1>
     <p className="muted">間違えた問題や復習指定した問題をまとめています。正解を重ねて習得すると、ここから自動で外れます。</p>
-    <section className="weak-summary-card"><div><small>復習が必要な問題</small><strong>{loading ? "—" : visible.length.toLocaleString()}<span>問</span></strong></div><button className="primary-button" onClick={onStartReview} disabled={loading || rows.length === 0}>まとめて復習する <Icon name="arrow" size={16} /></button></section>
-    <div className="weak-filters"><select value={subject} onChange={event => { setSubject(event.target.value); setChapter("all"); }}><option value="all">すべての科目</option>{subjects.map(item => <option key={item} value={item}>{item}</option>)}</select><select value={chapter} onChange={event => setChapter(event.target.value)}><option value="all">すべての章</option>{chapters.map(item => <option key={item} value={item}>{item}</option>)}</select></div>
+    <section className="weak-summary-card"><div><small>復習が必要な問題</small><strong>{loading ? "—" : visible.length.toLocaleString()}<span>問</span></strong></div><button className="primary-button" onClick={() => onStartReview({ subject, chapter, difficulty })} disabled={loading || visible.length === 0}>まとめて復習する <Icon name="arrow" size={16} /></button></section>
+    <div className="weak-filters"><select value={subject} onChange={event => { setSubject(event.target.value); setChapter("all"); }}><option value="all">すべての科目</option>{subjects.map(item => <option key={item} value={item}>{item}</option>)}</select><select value={chapter} onChange={event => setChapter(event.target.value)}><option value="all">すべての章</option>{chapters.map(item => <option key={item} value={item}>{item}</option>)}</select><select value={difficulty} onChange={event => setDifficulty(event.target.value)}><option value="all">すべての難易度</option>{difficulties.map(item => <option key={item} value={item}>{item === "easy" ? "易しい" : item === "hard" ? "難しい" : "普通"}</option>)}</select></div>
     {error && <p className="inline-error" role="alert">{error}</p>}
     {loading ? <div className="empty-panel">弱点問題を読み込んでいます...</div> : visible.length === 0 ? <div className="empty-panel"><strong>復習が必要な問題はありません</strong><p>学習を続けると、間違えた問題がここに自動で追加されます。</p></div> :
       <div className="weak-question-list">{visible.map(row => {
@@ -520,16 +522,16 @@ function normalizeStudyAnswer(value) {
   return String(value ?? "").normalize("NFKC").toLowerCase().replace(/[。、，．,.!?！？]/g, "").replaceAll(" ", "").replaceAll("　", "");
 }
 
-function StudyScreen({ userId, initialWeakOnly = false }) {
+function StudyScreen({ userId, initialWeakOnly = false, initialSubjectFilter = "all", initialChapterFilter = "all", initialDifficultyFilter = "all" }) {
   const [phase, setPhase] = useState("setup");
   const [count, setCount] = useState(20);
   const [weakOnly, setWeakOnly] = useState(initialWeakOnly);
   const [pool, setPool] = useState([]);
   const [availablePool, setAvailablePool] = useState([]);
   const [poolLoading, setPoolLoading] = useState(true);
-  const [subjectFilter, setSubjectFilter] = useState("all");
-  const [chapterFilter, setChapterFilter] = useState("all");
-  const [difficultyFilter, setDifficultyFilter] = useState("all");
+  const [subjectFilter, setSubjectFilter] = useState(initialSubjectFilter);
+  const [chapterFilter, setChapterFilter] = useState(initialChapterFilter);
+  const [difficultyFilter, setDifficultyFilter] = useState(initialDifficultyFilter);
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState("");
   const [selectedOptions, setSelectedOptions] = useState([]);
@@ -930,6 +932,7 @@ function PlaceholderScreen({ page, onNavigate, onSignOut }) {
 export default function App() {
   const [activePage, setActivePage] = useState("home");
   const [weakStudyActive, setWeakStudyActive] = useState(false);
+  const [weakStudyFilters, setWeakStudyFilters] = useState({ subject: "all", chapter: "all", difficulty: "all" });
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem("studyai-theme") === "dark" ? "dark" : "light"; } catch { return "light"; } });
   useEffect(() => { try { localStorage.setItem("studyai-theme", theme); } catch { /* storage may be unavailable in private browsing */ } }, [theme]);
   useEffect(() => {
@@ -1008,7 +1011,7 @@ export default function App() {
         activePage === "home" ? <HomeScreen onNavigate={navigate} userId={session.user.id} /> :
         activePage === "questions" ? <QuestionsScreen userId={session.user.id} /> :
         activePage === "study" ? <StudyScreen userId={session.user.id} /> :
-        activePage === "weak" ? (weakStudyActive ? <StudyScreen userId={session.user.id} initialWeakOnly={true} /> : <WeakQuestionsScreen userId={session.user.id} onStartReview={() => setWeakStudyActive(true)} />) :
+        activePage === "weak" ? (weakStudyActive ? <StudyScreen userId={session.user.id} initialWeakOnly={true} initialSubjectFilter={weakStudyFilters.subject} initialChapterFilter={weakStudyFilters.chapter} initialDifficultyFilter={weakStudyFilters.difficulty} /> : <WeakQuestionsScreen userId={session.user.id} onStartReview={filters => { setWeakStudyFilters(filters); setWeakStudyActive(true); }} />) :
         activePage === "mypage" ? <MyPageScreen user={session.user} userId={session.user.id} theme={theme} onThemeChange={setTheme} isHost={isHostAccount} onSignOut={signOut} /> :
         <PlaceholderScreen page={activePage} onNavigate={navigate} onSignOut={signOut} />}
       <nav className="bottom-nav" aria-label="メインナビゲーション">
