@@ -326,9 +326,9 @@ function QuestionsScreen({ userId }) {
       question: data.question || "",
       answer: data.correctAnswer || data.answer || "",
       explanation: data.explanation || "",
-      optionsText: Array.isArray(data.options) ? data.options.map(option => typeof option === "string" ? option : option.text || option.label || option.value || "").join("\\n") : "",
-      correctAnswersText: Array.isArray(data.correctAnswers) ? data.correctAnswers.map(String).join("\\n") : "",
-      keywordsText: Array.isArray(data.requiredKeywords) ? data.requiredKeywords.join("\\n") : "",
+      optionsText: Array.isArray(data.options) ? data.options.map(option => typeof option === "string" ? option : option.text || option.label || option.value || "").join("\n") : "",
+      correctAnswersText: Array.isArray(data.correctAnswers) ? data.correctAnswers.map(String).join("\n") : "",
+      keywordsText: Array.isArray(data.requiredKeywords) ? data.requiredKeywords.join("\n") : "",
       image: data.image || ""
     });
     setShowForm(true);
