@@ -1,3 +1,4 @@
+import { getAuthenticatedUserId, recordProviderUsage } from "../_shared/usageLogger.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const headers = {
@@ -46,7 +47,7 @@ async function geminiChat(messages: ChatMessage[], key: string) {
   const data = await response.json();
   const answer = data?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("").trim();
   if (!answer) throw new Error("Geminiから回答が返りませんでした。");
-  return answer;
+  return { answer, model, promptTokens: data?.usageMetadata?.promptTokenCount || 0, outputTokens: data?.usageMetadata?.candidatesTokenCount || 0, providerStatus: response.status };
 }
 
 async function groqChat(messages: ChatMessage[], key: string) {
@@ -69,7 +70,7 @@ async function groqChat(messages: ChatMessage[], key: string) {
   const data = await response.json();
   const answer = data?.choices?.[0]?.message?.content?.trim();
   if (!answer) throw new Error("Groqから回答が返りませんでした。");
-  return answer;
+  return { answer, model, promptTokens: data?.usage?.prompt_tokens || 0, outputTokens: data?.usage?.completion_tokens || 0, providerStatus: response.status };
 }
 
 async function cloudflareChat(messages: ChatMessage[], accountId: string, token: string) {
@@ -89,15 +90,19 @@ async function cloudflareChat(messages: ChatMessage[], accountId: string, token:
   const data = await response.json();
   const answer = (data?.result?.response || data?.result?.output || "").trim();
   if (!answer) throw new Error("Cloudflare AIから回答が返りませんでした。");
-  return answer;
+  return { answer, model, promptTokens: data?.result?.usage?.prompt_tokens || 0, outputTokens: data?.result?.usage?.completion_tokens || 0, neurons: data?.result?.usage?.neurons || 0, providerStatus: response.status };
 }
 
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return respond({ success: false, error: "POST only" }, 405);
-  if (!request.headers.get("Authorization")?.startsWith("Bearer ")) {
+  const authorization = request.headers.get("Authorization");
+  if (!authorization?.startsWith("Bearer ")) {
     return respond({ success: false, error: "ログインが必要です。" }, 401);
   }
+  let userId: string;
+  try { userId = await getAuthenticatedUserId(authorization); }
+  catch { return respond({ success: false, error: "ログイン状態を確認できませんでした。" }, 401); }
 
   let body: { message?: unknown; conversation?: unknown };
   try { body = await request.json(); }
@@ -122,16 +127,40 @@ Deno.serve(async (request: Request) => {
   const cfToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
 
   if (geminiKey) {
-    try { return respond({ success: true, answer: await geminiChat(conversation, geminiKey), generatedBy: "gemini" }); }
-    catch (error) { failures.push("Gemini: " + (error instanceof Error ? error.message : "failed")); }
+    const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.1-flash-lite";
+    try {
+      const result = await geminiChat(conversation, geminiKey);
+      await recordProviderUsage({ userId, provider: "gemini", feature: "chat", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, providerStatus: result.providerStatus });
+      return respond({ success: true, answer: result.answer, generatedBy: "gemini" });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "failed";
+      await recordProviderUsage({ userId, provider: "gemini", feature: "chat", model, status: "failed", errorCode: message });
+      failures.push("Gemini: " + message);
+    }
   }
   if (groqKey) {
-    try { return respond({ success: true, answer: await groqChat(conversation, groqKey), generatedBy: "groq" }); }
-    catch (error) { failures.push("Groq: " + (error instanceof Error ? error.message : "failed")); }
+    const model = Deno.env.get("GROQ_MODEL") || "llama-3.3-70b-versatile";
+    try {
+      const result = await groqChat(conversation, groqKey);
+      await recordProviderUsage({ userId, provider: "groq", feature: "chat", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, providerStatus: result.providerStatus });
+      return respond({ success: true, answer: result.answer, generatedBy: "groq" });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "failed";
+      await recordProviderUsage({ userId, provider: "groq", feature: "chat", model, status: "failed", errorCode: message });
+      failures.push("Groq: " + message);
+    }
   }
   if (cfAccount && cfToken) {
-    try { return respond({ success: true, answer: await cloudflareChat(conversation, cfAccount, cfToken), generatedBy: "cloudflare" }); }
-    catch (error) { failures.push("Cloudflare: " + (error instanceof Error ? error.message : "failed")); }
+    const model = Deno.env.get("CLOUDFLARE_CHAT_MODEL") || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+    try {
+      const result = await cloudflareChat(conversation, cfAccount, cfToken);
+      await recordProviderUsage({ userId, provider: "cloudflare", feature: "chat", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, neurons: result.neurons, outputCharacters: result.answer.length, providerStatus: result.providerStatus });
+      return respond({ success: true, answer: result.answer, generatedBy: "cloudflare" });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "failed";
+      await recordProviderUsage({ userId, provider: "cloudflare", feature: "chat", model, status: "failed", errorCode: message });
+      failures.push("Cloudflare: " + message);
+    }
   }
 
   return respond({
