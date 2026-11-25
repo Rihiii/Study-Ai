@@ -192,16 +192,11 @@ function ChatScreen({ userId }) {
     setChatError("");
     try {
       await saveChatMessage({ userId, role: "user", content: text, sessionId: sessionIdRef.current });
-      let response = await supabase.functions.invoke("studyai-chat", {
+      const response = await supabase.functions.invoke("studyai-chat", {
         body: { message: text, conversation }
       });
-      if (response.error) {
-        response = await supabase.functions.invoke("studyai-gemini-assistant", {
-          body: { message: text, conversation, allowLearning: true }
-        });
-      }
-      const data = response.data;
       if (response.error) throw response.error;
+      const data = response.data;
       if (!data?.success || typeof data.answer !== "string" || !data.answer.trim()) {
         throw new Error(data?.error || "AIから有効な回答を受け取れませんでした。");
       }
@@ -661,46 +656,19 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
         requiredKeywords: data.requiredKeywords || data.required_keywords || []
       };
       try {
-        let gradeData = null;
         const primary = await supabase.functions.invoke("studyai-grade-answer", { body: gradeBody });
-        if (!primary.error && primary.data?.success && typeof primary.data.correct === "boolean") {
-          gradeData = {
-            correct: primary.data.correct,
-            score: primary.data.score,
-            feedback: primary.data.feedback,
-            missingPoints: primary.data.missingPoints || [],
-            provider: primary.data.provider,
-            fallbackUsed: false
-          };
-        } else {
-          const legacy = await supabase.functions.invoke("studyai-gemini-assistant", {
-            body: {
-              mode: type === "explain" ? "explanation_grade" : "written_grade",
-              question: gradeBody.question,
-              referenceAnswer: gradeBody.referenceAnswer,
-              explanation: gradeBody.explanation,
-              userAnswer: gradeBody.studentAnswer,
-              requiredKeywords: gradeBody.requiredKeywords
-            }
-          });
-          if (legacy.error) throw legacy.error;
-          if (!legacy.data?.success || typeof legacy.data.isCorrect !== "boolean") {
-            throw new Error(legacy.data?.error || primary.data?.error || "AI採点結果を取得できませんでした。");
-          }
-          gradeData = {
-            correct: legacy.data.isCorrect,
-            score: legacy.data.score ?? (legacy.data.isCorrect ? 100 : 0),
-            feedback: legacy.data.feedback || "",
-            missingPoints: legacy.data.missingPoints || legacy.data.missingKeywords || [],
-            provider: legacy.data.reviewedBy || "gemini",
-            fallbackUsed: legacy.data.fallbackUsed === true,
-            reason: legacy.data.reason || "",
-            understoodPoints: legacy.data.understoodPoints || "",
-            explanation: legacy.data.explanation || "",
-            improvedAnswer: legacy.data.improvedAnswer || "",
-            confidence: legacy.data.confidence || "medium"
-          };
+        if (primary.error) throw primary.error;
+        if (!primary.data?.success || typeof primary.data.correct !== "boolean") {
+          throw new Error(primary.data?.error || "AI採点結果を取得できませんでした。");
         }
+        const gradeData = {
+          correct: primary.data.correct,
+          score: primary.data.score,
+          feedback: primary.data.feedback,
+          missingPoints: primary.data.missingPoints || [],
+          provider: primary.data.provider || "gemini",
+          fallbackUsed: primary.data.provider !== "gemini"
+        };
         correct = gradeData.correct;
         aiGrade = {
           score: gradeData.score,
