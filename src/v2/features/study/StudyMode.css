@@ -120,7 +120,7 @@
   border-color: #45b66d;
 }
 
-.show-answer-button {
+.study-page .show-answer-button {
   width: 100%;
   border: none;
   background: linear-gradient(135deg, #39a967, #72c985);
@@ -133,7 +133,7 @@
   margin-top: 15px;
 }
 
-.show-answer-button:disabled {
+.study-page .show-answer-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -277,17 +277,17 @@
   font-weight: 700;
 }
 
-.difficulty-easy {
+.study-page .difficulty-easy {
   background: #e3f8eb;
   color: #16834b;
 }
 
-.difficulty-normal {
+.study-page .difficulty-normal {
   background: #fff4d6;
   color: #a87500;
 }
 
-.difficulty-hard {
+.study-page .difficulty-hard {
   background: #ffe5e5;
   color: #d33b3b;
 }
