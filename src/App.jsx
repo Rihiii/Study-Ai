@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import AuthScreen from "./auth/AuthScreen.jsx";
+import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 
 const NAV_ITEMS = [
   { id: "home", label: "ホーム", icon: "home" },
@@ -112,7 +114,7 @@ function ChatScreen() {
   </section>;
 }
 
-function PlaceholderScreen({ page, onNavigate }) {
+function PlaceholderScreen({ page, onNavigate, onSignOut }) {
   const info = {
     questions: ["問題一覧", "登録した問題を整理して、いつでも復習できます。", "問題を追加"],
     study: ["学習モード", "今日の目標に向けて、問題に取り組みましょう。", "学習を開始"],
@@ -121,16 +123,48 @@ function PlaceholderScreen({ page, onNavigate }) {
   }[page];
   return <div className="screen-content placeholder-screen">
     <p className="eyebrow">STUDYAI</p><h1>{info[0]}</h1><p className="muted">{info[1]}</p>
-    <div className="coming-card"><BrandMark /><strong>新しい仕組みを構築中です</strong><p>この画面は旧プログラムを移植せず、独立した設計で順次実装します。</p><button className="primary-button" onClick={() => onNavigate(page === "mypage" ? "home" : "chat")}>{info[2]} <Icon name="arrow" size={17} /></button></div>
+    <div className="coming-card"><BrandMark /><strong>新しい仕組みを構築中です</strong><p>この画面は旧プログラムを移植せず、独立した設計で順次実装します。</p><button className="primary-button" onClick={() => onNavigate(page === "mypage" ? "home" : "chat")}>{info[2]} <Icon name="arrow" size={17} /></button>{page === "mypage" && <button className="signout-button" onClick={onSignOut}>ログアウト</button>}</div>
   </div>;
 }
 
 export default function App() {
   const [activePage, setActivePage] = useState("home");
-  const [chatFrom, setChatFrom] = useState("home");
+  const [session, setSession] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    if (!supabase) {
+      setAuthLoading(false);
+      return undefined;
+    }
+    let alive = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (alive) {
+        if (!error) setSession(data.session);
+        setAuthLoading(false);
+      }
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setAuthLoading(false);
+    });
+    return () => {
+      alive = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  async function signOut() {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) console.error("StudyAI sign out failed:", error.message);
+    setActivePage("home");
+  }
+
+  if (authLoading) return <main className="auth-screen"><div className="auth-loading"><BrandMark /><span>StudyAI を準備しています</span></div></main>;
+  if (!session) return <AuthScreen configured={isSupabaseConfigured} />;
 
   function navigate(page) {
-    if (page === "chat") setChatFrom(activePage);
     setActivePage(page);
   }
 
@@ -138,7 +172,7 @@ export default function App() {
     <div className="app-frame">
       {activePage === "chat" ? <ChatScreen /> :
         activePage === "home" ? <HomeScreen onNavigate={navigate} /> :
-        <PlaceholderScreen page={activePage} onNavigate={navigate} />}
+        <PlaceholderScreen page={activePage} onNavigate={navigate} onSignOut={signOut} />}
       {activePage !== "chat" && <button className="floating-ai" onClick={() => navigate("chat")} aria-label="AIチャットを開く"><Icon name="spark" size={22} /></button>}
       <nav className="bottom-nav" aria-label="メインナビゲーション">
         {NAV_ITEMS.map(item => <button key={item.id} className={`nav-item ${activePage === item.id ? "active" : ""}`} onClick={() => navigate(item.id)} aria-current={activePage === item.id ? "page" : undefined}>
