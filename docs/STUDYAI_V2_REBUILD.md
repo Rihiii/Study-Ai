@@ -154,3 +154,13 @@ This is a verified partial inventory, not a claim that every repository file or 
 - [x] GitHub Actions verification on commit `1614c4e6db95cf1c64a30fe2268b13dc613940af`: 38/38 Node tests passed, ESLint passed, Vite production build passed, and PWA generation completed.
 - [ ] iPhone standalone PWA verification: all screens, safe areas, keyboard open/close, scrolling, and navigation on a physical device.
 - [ ] Production switch; keep `main` and current deployed app untouched until the above checks pass.
+
+
+### Additional isolation and regression work (2026-11-25)
+
+- Scoped ChatAI's math typography selectors beneath `.chat-page`; these class names are not used by StudyMode, so the chat stylesheet no longer styles a similarly named element on another screen.
+- Scoped StudyMode's `.show-answer-button` and difficulty-label selectors beneath `.study-page`, preventing the StudyMode stylesheet from changing unrelated screens.
+- Added layout-contract assertions for both CSS boundaries.
+- Expanded study regression coverage for single/multiple-choice option shuffling, ordering questions, immutable source question data, stable question keys, weakness prioritization, mastered-question exclusion, and order-independent multi-answer checking.
+- These latest commits have been pushed to the isolated V2 branch. The branch's configured GitHub Actions workflow runs tests, V2 lint, and the production build on pushes; the new run's result has not yet been independently confirmed here.
+- No production deployment, Supabase schema change, or live user-data write was performed.
