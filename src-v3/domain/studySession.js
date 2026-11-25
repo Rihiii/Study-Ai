@@ -5,7 +5,7 @@ export const QUESTION_COUNTS = Object.freeze([5, 10, 20, 30, 50, 100, 150, 200, 
 
 export function clampQuestionCount(value) {
   const count = Math.floor(Number(value) || 1)
-  return Math.max(1, Math.min(MAX_QUESTION_COUNT, count))
+  return Math.max(5, Math.min(MAX_QUESTION_COUNT, count))
 }
 
 export function shuffleItems(items, random = Math.random) {
