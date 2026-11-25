@@ -157,6 +157,10 @@ export function createStudyRepository(client) {
         .from('question_progress')
         .upsert(rows, { onConflict: 'user_id,question_id' })
     },
+
+    insertStudyRecord(record) {
+      return client.from('study_records').insert(record)
+    },
   }
 }
 
@@ -226,6 +230,10 @@ export function createAdminRepository(client) {
         .update({ status })
         .eq('id', proposalId)
         .eq('user_id', userId)
+    },
+
+    insertObservations(observations) {
+      return client.from('ai_improvement_observations').insert(observations)
     },
   }
 }
