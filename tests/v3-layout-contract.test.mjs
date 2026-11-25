@@ -40,11 +40,12 @@ test('navigation contains the five V1 destinations and drag selection', () => {
   assert.match(navigation, /onPointerUp={finishPointer}/)
 })
 
-test('the first route map includes V1 secondary features', () => {
+test('the first route map includes required secondary features and excludes Python Lab', () => {
   const app = read('../src-v3/App.jsx')
-  for (const route of ['templates', 'aiGenerate', 'pythonLab', 'mypage', 'register', 'bulk']) {
+  for (const route of ['templates', 'aiGenerate', 'mypage', 'register', 'bulk']) {
     assert.match(app, new RegExp(route + ':'))
   }
+  assert.doesNotMatch(app, /pythonLab:/)
 })
 
 test('V3 styles are scoped and do not use important overrides or fixed-position patches', () => {
