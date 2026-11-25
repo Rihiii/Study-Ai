@@ -21,7 +21,7 @@ async function invokeStudyAI(functionName, body, fallbackMessage) {
   return data;
 }
 
-export async function sendTutorMessage({ message, conversation = [] }) {
+export async function sendTutorMessage({ message, conversation = [], studyContext = null }) {
   const text = String(message || "").trim();
   if (!text) throw new Error("メッセージを入力してください。");
   if (text.length > 5000) throw new Error("メッセージは5,000文字以内で入力してください。");
@@ -35,7 +35,19 @@ export async function sendTutorMessage({ message, conversation = [] }) {
 
   const data = await invokeStudyAI(
     "studyai-chat",
-    { message: text, conversation: safeConversation },
+    {
+      message: text,
+      conversation: safeConversation,
+      studyContext: studyContext && typeof studyContext === "object" ? {
+        question: String(studyContext.question || "").slice(0, 3000),
+        referenceAnswer: String(studyContext.referenceAnswer || "").slice(0, 2000),
+        explanation: String(studyContext.explanation || "").slice(0, 2000),
+        studentAnswer: String(studyContext.studentAnswer || "").slice(0, 2000),
+        questionType: String(studyContext.questionType || "written").slice(0, 40),
+        questionNumber: Math.max(0, Math.min(300, Number(studyContext.questionNumber) || 0)),
+        totalQuestions: Math.max(0, Math.min(300, Number(studyContext.totalQuestions) || 0))
+      } : null
+    },
     "AIから回答を受け取れませんでした。"
   );
 
