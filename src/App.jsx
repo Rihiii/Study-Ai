@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import AuthScreen from "./auth/AuthScreen.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { loadQuestionPage, saveQuestion, saveQuestions, updateQuestion, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal } from "./lib/studyRepository.js";
-import { loadChatSessions, saveChatMessage } from "./lib/chatRepository.js";
+import { loadChatSessions, saveChatMessage, loadStudyMemory, saveStudyMemory } from "./lib/chatRepository.js";
 import { loadHostDashboard } from "./lib/hostRepository.js";
 import { loadDailySummary, loadRecentStudyRecords } from "./lib/studyRepository.js";
 
@@ -825,6 +825,10 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
   const [goalLoading, setGoalLoading] = useState(true);
   const [goalSaving, setGoalSaving] = useState(false);
   const [goalMessage, setGoalMessage] = useState("");
+  const [memoryText, setMemoryText] = useState("");
+  const [memoryLoading, setMemoryLoading] = useState(true);
+  const [memorySaving, setMemorySaving] = useState(false);
+  const [memoryMessage, setMemoryMessage] = useState("");
   const [hostData, setHostData] = useState(null);
   const [hostLoading, setHostLoading] = useState(false);
   const [hostError, setHostError] = useState("");
@@ -839,6 +843,15 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
     return () => { active = false; };
   }, [userId]);
   useEffect(() => {
+    let active = true;
+    loadStudyMemory(userId).then(memory => {
+      if (active) setMemoryText(memory);
+    }).catch(error => {
+      if (active) setMemoryMessage(error?.message || "学習メモを読み込めませんでした。");
+    }).finally(() => { if (active) setMemoryLoading(false); });
+    return () => { active = false; };
+  }, [userId]);
+  useEffect(() => {
     if (!isHost) return undefined;
     let active = true;
     setHostLoading(true);
@@ -849,6 +862,19 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
     }).finally(() => { if (active) setHostLoading(false); });
     return () => { active = false; };
   }, [isHost]);
+
+  async function updateStudyMemory(event) {
+    event.preventDefault();
+    if (memorySaving) return;
+    setMemorySaving(true);
+    setMemoryMessage("");
+    try {
+      await saveStudyMemory(userId, memoryText);
+      setMemoryMessage("AIの学習メモを保存しました。");
+    } catch (error) {
+      setMemoryMessage(error?.message || "学習メモを保存できませんでした。");
+    } finally { setMemorySaving(false); }
+  }
 
   async function updateGoal(event) {
     event.preventDefault();
@@ -882,6 +908,15 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
         <button className="primary-button" disabled={goalLoading || goalSaving}>{goalLoading ? "読み込み中..." : goalSaving ? "保存中..." : "目標を保存"}</button>
       </form>
       <p className="goal-settings-message" role="status">{goalMessage || `現在の目標：1日 ${dailyGoal} 問`}</p>
+    </section>
+    <section className="mypage-card study-memory-card">
+      <div className="mypage-section-title"><strong>AIの学習メモ</strong><small>あなたの説明・学習の好み</small></div>
+      <p className="memory-help">「数学は基礎から説明してほしい」など、StudyAIに覚えておいてほしい学習上の希望を保存できます。チャットで「覚えて」と伝えた内容も反映されます。</p>
+      <form onSubmit={updateStudyMemory}>
+        <textarea value={memoryText} onChange={event => setMemoryText(event.target.value)} rows={4} maxLength={3000} disabled={memoryLoading || memorySaving} placeholder="例：数学は公式の意味から説明し、最後に例題を出してほしい。" />
+        <div className="memory-actions"><small>{memoryText.length}/3000</small><button className="primary-button" disabled={memoryLoading || memorySaving}>{memoryLoading ? "読み込み中..." : memorySaving ? "保存中..." : "学習メモを保存"}</button></div>
+      </form>
+      <p className="goal-settings-message" role="status">{memoryMessage}</p>
     </section>
     <section className="mypage-card">
       <div className="mypage-section-title"><strong>テーマ設定</strong><small>{isHost ? "ホストテーマ" : "表示モード"}</small></div>
