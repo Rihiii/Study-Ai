@@ -107,8 +107,10 @@ body {
 
 
 html.studyai-ai-screen,
-body.studyai-ai-screen {
+body.studyai-ai-screen,
+body.studyai-ai-screen #root {
   background: #030405 !important;
+  background-color: #030405 !important;
   color-scheme: dark !important;
 }
 
