@@ -784,11 +784,11 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
       <div className="host-section-heading"><div><p className="eyebrow">HOST CONTROL</p><h2>StudyAI 管理</h2></div><span className="host-status-pill">HOST</span></div>
       {hostLoading ? <div className="host-loading">管理データを読み込んでいます...</div> : hostError ? <p className="host-error">{hostError}</p> : <>
         <div className="host-metric-grid">
-          <article><small>Cloudflare AI Neurons</small><strong>{Number(hostData?.totalNeurons || 0).toLocaleString(undefined,{maximumFractionDigits:2})}</strong></article>
-          <article><small>成功リクエスト</small><strong>{Number(hostData?.successfulRequests || 0).toLocaleString()}</strong></article>
-          <article><small>未確認レポート</small><strong>{hostData?.reports?.length || 0}</strong></article>
+          <article><small>Neurons（直近100件）</small><strong>{Number(hostData?.totalNeurons || 0).toLocaleString(undefined,{maximumFractionDigits:2})}</strong></article>
+          <article><small>成功リクエスト（直近100件）</small><strong>{Number(hostData?.successfulRequests || 0).toLocaleString()}</strong></article>
+          <article><small>レポート数（直近50件）</small><strong>{hostData?.reports?.length || 0}</strong></article>
         </div>
-        <div className="host-data-block"><div className="host-data-title"><strong>API利用履歴</strong><small>直近100件</small></div>
+        <div className="host-data-block"><div className="host-data-title"><strong>Cloudflare AI利用履歴</strong><small>直近100件</small></div>
           {hostData?.usage?.length ? hostData.usage.slice(0,12).map(row => <div className="host-log-row" key={row.event_id}><div><strong>{row.feature || "AI request"}</strong><small>{row.model || "モデル不明"} ・ {new Date(row.created_at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></div><span>{Number(row.neurons || 0).toLocaleString(undefined,{maximumFractionDigits:2})} N</span></div>) : <p className="host-empty">まだ利用履歴がありません。</p>}
           {hostData?.usageError && <p className="host-error">{hostData.usageError}</p>}
         </div>
