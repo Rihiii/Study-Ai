@@ -24,6 +24,12 @@ type UsageLimits = {
   app_rpd_limit: number | null;
 };
 
+function japanDayStart(now = Date.now()) {
+  const japanTime = new Date(now + 9 * 60 * 60 * 1000);
+  japanTime.setUTCHours(0, 0, 0, 0);
+  return new Date(japanTime.getTime() - 9 * 60 * 60 * 1000).toISOString();
+}
+
 async function loadLimits(admin: ReturnType<typeof createClient>) {
   const { data, error } = await admin.from("gemini_api_usage_limits")
     .select("provider_rpm_limit, provider_tpm_limit, provider_rpd_limit, app_rpm_limit, app_tpm_limit, app_rpd_limit")
@@ -58,11 +64,10 @@ export async function checkAppUsageLimit() {
     if (!limits) return { allowed: true };
     const now = Date.now();
     const minute = new Date(now - 60_000).toISOString();
-    const dayStart = new Date(now);
-    dayStart.setUTCHours(0, 0, 0, 0);
+    const dayStart = japanDayStart(now);
     const [minuteUsage, dayUsage] = await Promise.all([
       readUsage(admin, minute),
-      readUsage(admin, dayStart.toISOString())
+      readUsage(admin, dayStart)
     ]);
     if (limits.app_rpm_limit && minuteUsage.requests >= limits.app_rpm_limit) return { allowed: false, error: "StudyAI全体の1分あたりのAI利用上限に達しました。少し待ってから再試行してください。" };
     if (limits.app_tpm_limit && minuteUsage.tokens >= limits.app_tpm_limit) return { allowed: false, error: "StudyAI全体の1分あたりのトークン上限に達しました。少し待ってから再試行してください。" };
@@ -87,7 +92,7 @@ export async function checkProviderUsageLimit(provider: "gemini" | "groq" | "clo
     dayStart.setUTCHours(0, 0, 0, 0);
     const [minuteUsage, dayUsage] = await Promise.all([
       readUsage(admin, minute, provider),
-      readUsage(admin, dayStart.toISOString(), provider)
+      readUsage(admin, dayStart, provider)
     ]);
     if (limits.provider_rpm_limit && minuteUsage.requests >= limits.provider_rpm_limit) return { allowed: false, error: provider + "の1分あたりの利用上限に達しました。" };
     if (limits.provider_tpm_limit && minuteUsage.tokens >= limits.provider_tpm_limit) return { allowed: false, error: provider + "の1分あたりのトークン上限に達しました。" };
