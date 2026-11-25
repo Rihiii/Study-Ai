@@ -269,6 +269,24 @@ function PlaceholderScreen({ page, onNavigate, onSignOut }) {
 
 export default function App() {
   const [activePage, setActivePage] = useState("home");
+  useEffect(() => {
+    const root = document.documentElement;
+    const viewport = window.visualViewport;
+    const updateViewportHeight = () => {
+      const height = viewport?.height || window.innerHeight;
+      root.style.setProperty("--studyai-viewport-height", `${Math.round(height)}px`);
+    };
+    updateViewportHeight();
+    viewport?.addEventListener("resize", updateViewportHeight);
+    window.addEventListener("resize", updateViewportHeight);
+    window.addEventListener("orientationchange", updateViewportHeight);
+    return () => {
+      viewport?.removeEventListener("resize", updateViewportHeight);
+      window.removeEventListener("resize", updateViewportHeight);
+      window.removeEventListener("orientationchange", updateViewportHeight);
+      root.style.removeProperty("--studyai-viewport-height");
+    };
+  }, []);
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
 
