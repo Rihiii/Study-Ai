@@ -317,7 +317,12 @@ function QuestionsScreen({ userId }) {
       const rawCorrectAnswers = item.correctAnswers;
       const correctAnswers = Array.isArray(rawCorrectAnswers) ? rawCorrectAnswers : rawCorrectAnswers != null ? [rawCorrectAnswers] : answer ? [answer] : [];
       const type = item.type === "explanation" ? "explain" : ["written", "single", "multiple", "ordering", "explain"].includes(item.type) ? item.type : "written";
-      if (!question || (!answer && options.length === 0)) { setError((index + 1) + "問目に問題文または正解データがありません。"); return; }
+      const hasExplanationCriteria = type === "explain" && (
+        (Array.isArray(item.requiredKeywords) && item.requiredKeywords.length > 0) ||
+        (Array.isArray(item.required_keywords) && item.required_keywords.length > 0) ||
+        Boolean(String(item.explanation || "").trim())
+      );
+      if (!question || (!answer && options.length === 0 && !hasExplanationCriteria)) { setError((index + 1) + "問目に問題文または正解データがありません。"); return; }
       if (["single", "multiple", "ordering"].includes(type) && (options.length < 2 || correctAnswers.length === 0)) { setError((index + 1) + "問目の選択肢または正解が不足しています。"); return; }
       normalizedQuestions.push({
         id: crypto.randomUUID(),
@@ -368,7 +373,7 @@ function QuestionsScreen({ userId }) {
     const options = draft.optionsText.split("\n").map(value => value.trim()).filter(Boolean);
     const correctAnswers = draft.correctAnswersText.split("\n").map(value => value.trim()).filter(Boolean);
     if (choiceType && (options.length < 2 || !correctAnswers.length)) { setError("選択肢を2つ以上、正解を1つ以上入力してください。"); return; }
-    if (!choiceType && !draft.answer.trim()) { setError("正解を入力してください。"); return; }
+    if (!choiceType && !draft.answer.trim() && !(draft.type === "explain" && (draft.keywordsText.trim() || draft.explanation.trim()))) { setError("正解、または説明問題用の採点キーワード・解説を入力してください。"); return; }
     setSaving(true);
     setError("");
     try {
@@ -469,7 +474,7 @@ function QuestionsScreen({ userId }) {
       <div className="question-list">{visible.map(row => <article className="question-item" key={row.id}>
         <div className="question-item-meta"><span>{row.data.category || row.data.subject || "未分類"}</span><span>{row.data.chapter || "章未設定"}</span><span>{row.data.difficulty || "難易度未設定"}</span></div>
         <strong>{row.data.question || "問題文がありません"}</strong>
-        <p>正解：{row.data.correctAnswer || row.data.answer || "未設定"}</p>
+        <p>正解：{row.data.correctAnswer || row.data.answer || (row.data.type === "explain" || row.data.type === "explanation" ? "AI採点（キーワード・解説）" : "未設定")}</p>
         <div className="question-item-actions"><button className="edit-question" onClick={() => beginEdit(row)}>編集</button><button className="delete-question" onClick={() => deleteQuestion(row.id)}>削除</button></div>
       </article>)}</div>}
     {!loading && hasMore && <button className="load-more-questions" onClick={loadMoreQuestions} disabled={loadingMore}>{loadingMore ? "読み込み中..." : "さらに100問読み込む"}</button>}
