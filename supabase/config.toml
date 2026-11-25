@@ -1,2 +1,5 @@
 [functions.studyai-grade-answer]
 verify_jwt = true
+
+[functions.studyai-chat]
+verify_jwt = true
