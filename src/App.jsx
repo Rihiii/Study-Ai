@@ -931,7 +931,7 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
       <div className="host-section-heading"><div><p className="eyebrow">HOST CONTROL</p><h2>StudyAI 管理</h2></div><span className="host-status-pill">HOST</span></div>
       {hostLoading ? <div className="host-loading">管理データを読み込んでいます...</div> : hostError ? <p className="host-error">{hostError}</p> : <>
         <div className="host-metric-grid">
-          <article><small>Cloudflare Neurons（直近100件）</small><strong>{Number(hostData?.totalNeurons || 0).toLocaleString(undefined,{maximumFractionDigits:2})}</strong></article>
+          <article><small>Cloudflare Neurons推定値（直近100件）</small><strong>{Number(hostData?.totalNeurons || 0).toLocaleString(undefined,{maximumFractionDigits:2})}</strong></article>
           <article><small>AI入力トークン（直近100件）</small><strong>{Number(hostData?.providerPromptTokens || 0).toLocaleString()}</strong></article>
           <article><small>AI出力トークン（直近100件）</small><strong>{Number(hostData?.providerOutputTokens || 0).toLocaleString()}</strong></article>
           <article><small>成功リクエスト（直近100件）</small><strong>{Number(hostData?.successfulRequests || 0).toLocaleString()}</strong></article>
