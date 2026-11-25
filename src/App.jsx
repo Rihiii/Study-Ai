@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import AuthScreen from "./auth/AuthScreen.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { loadQuestionPage, saveQuestion, removeQuestion } from "./lib/studyRepository.js";
+import { loadChatSessions, saveChatMessage } from "./lib/chatRepository.js";
 import { loadDailySummary } from "./lib/studyRepository.js";
 
 const NAV_ITEMS = [
@@ -102,46 +103,116 @@ function HomeScreen({ onNavigate, userId }) {
   </div>;
 }
 
-function ChatScreen() {
-  const [messages, setMessages] = useState([{ role: "assistant", text: "こんにちは！StudyAIです。\n勉強でわからないことや、問題の解説など、気軽に質問してください。" }]);
+function ChatScreen({ userId }) {
+  const greeting = { role: "assistant", text: "こんにちは！StudyAIです。\n勉強でわからないことや、問題の解説など、気軽に質問してください。" };
+  const [messages, setMessages] = useState([greeting]);
   const [value, setValue] = useState("");
   const [thinking, setThinking] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [chatError, setChatError] = useState("");
+  const sessionIdRef = useRef(crypto.randomUUID());
   const listRef = useRef(null);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    loadChatSessions(userId).then(sessions => {
+      if (!active) return;
+      setHistory(sessions);
+      if (sessions.length) {
+        const latest = sessions[0];
+        sessionIdRef.current = latest.id.startsWith("legacy-") ? crypto.randomUUID() : latest.id;
+        setMessages(latest.messages.length ? latest.messages : [greeting]);
+      }
+    }).catch(error => {
+      if (active) setChatError(error?.message || "チャット履歴を読み込めませんでした");
+    }).finally(() => { if (active) setHistoryLoading(false); });
+    return () => { active = false; };
+  }, [userId]);
 
   useEffect(() => {
     const node = listRef.current;
     if (node) node.scrollTo({ top: node.scrollHeight, behavior: "smooth" });
   }, [messages, thinking]);
 
-  function sendMessage(event) {
+  function startNewChat() {
+    sessionIdRef.current = crypto.randomUUID();
+    setMessages([greeting]);
+    setHistoryOpen(false);
+    setChatError("");
+  }
+
+  function openHistorySession(session) {
+    sessionIdRef.current = session.id.startsWith("legacy-") ? crypto.randomUUID() : session.id;
+    setMessages(session.messages.length ? session.messages : [greeting]);
+    setHistoryOpen(false);
+    setChatError("");
+  }
+
+  async function sendMessage(event) {
     event.preventDefault();
     const text = value.trim();
     if (!text || thinking) return;
-    setMessages(current => [...current, { role: "user", text }]);
+    const conversation = messages.slice(-6).map(item => ({ role: item.role, text: item.text }));
+    const userMessage = { role: "user", text };
+    setMessages(current => [...current, userMessage]);
     setValue("");
     setThinking(true);
-    // AI provider integration is intentionally a separate implementation milestone.
-    window.setTimeout(() => {
+    setChatError("");
+    try {
+      await saveChatMessage({ userId, role: "user", content: text, sessionId: sessionIdRef.current });
+      const { data, error } = await supabase.functions.invoke("studyai-gemini-assistant", {
+        body: { message: text, conversation, allowLearning: true }
+      });
+      if (error) throw error;
+      if (!data?.success || typeof data.answer !== "string" || !data.answer.trim()) {
+        throw new Error(data?.error || "AIから有効な回答を受け取れませんでした。");
+      }
+      const assistantMessage = { role: "assistant", text: data.answer.trim(), provider: data.generatedBy || "AI" };
+      setMessages(current => [...current, assistantMessage]);
+      await saveChatMessage({ userId, role: "assistant", content: assistantMessage.text, sessionId: sessionIdRef.current });
+      const updated = await loadChatSessions(userId);
+      setHistory(updated);
+    } catch (error) {
+      const message = error?.message || "AIへの接続に失敗しました。時間をおいて再度お試しください。";
+      setChatError(message);
+      setMessages(current => [...current, { role: "assistant", text: "申し訳ありません。回答を取得できませんでした。\n" + message }]);
+    } finally {
       setThinking(false);
-      setMessages(current => [...current, { role: "assistant", text: "AI接続はこれから新しい仕組みとして実装します。質問内容は入力できました。" }]);
-    }, 450);
+    }
   }
 
   return <section className="chat-screen" aria-label="AIチャット">
     <header className="chat-header">
       <div className="chat-heading"><div className="chat-avatar"><Icon name="spark" size={20} /></div><div><strong>StudyAI</strong><span><i /> 学習アシスタント</span></div></div>
-      <button className="icon-button" aria-label="チャットメニュー"><Icon name="menu" /></button>
+      <div className="chat-header-actions">
+        <button className="icon-button" onClick={startNewChat} aria-label="新しいチャット"><Icon name="plus" size={18} /></button>
+        <button className="icon-button" onClick={() => setHistoryOpen(open => !open)} aria-label="チャット履歴"><Icon name="menu" /></button>
+      </div>
     </header>
+    {historyOpen && <aside className="chat-history-panel">
+      <div className="chat-history-title"><strong>最近のチャット</strong><button className="history-new-button" onClick={startNewChat}><Icon name="plus" size={15} />新しいチャット</button></div>
+      {historyLoading ? <p className="history-empty">履歴を読み込んでいます...</p> : history.length === 0 ? <p className="history-empty">まだチャット履歴はありません。</p> :
+        history.map(session => {
+          const firstUser = session.messages.find(item => item.role === "user");
+          return <button className="history-item" key={session.id} onClick={() => openHistorySession(session)}>
+            <strong>{(firstUser?.text || "StudyAIとの会話").slice(0, 42)}</strong>
+            <small>{new Date(session.updatedAt).toLocaleString("ja-JP", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" })}</small>
+          </button>;
+        })}
+    </aside>}
     <div className="chat-messages" ref={listRef}>
-      <div className="chat-date">NEW CONVERSATION</div>
-      {messages.map((message, index) => <div className={`message-row ${message.role}`} key={index}>
+      <div className="chat-date">STUDYAI ASSISTANT</div>
+      {messages.map((message, index) => <div className={`message-row ${message.role}`} key={message.id || index}>
         {message.role === "assistant" && <div className="message-avatar"><Icon name="spark" size={15} /></div>}
         <div className="message-bubble">{message.text}</div>
       </div>)}
       {thinking && <div className="message-row assistant"><div className="message-avatar"><Icon name="spark" size={15} /></div><div className="message-bubble thinking"><i /><i /><i /></div></div>}
     </div>
     <div className="chat-compose-wrap">
+      {chatError && <p className="chat-error" role="status">{chatError}</p>}
       <form className="chat-compose" onSubmit={sendMessage}>
         <input ref={inputRef} value={value} onChange={event => setValue(event.target.value)} placeholder="メッセージを入力..." aria-label="メッセージ" />
         <button className="send-button" type="submit" disabled={!value.trim() || thinking} aria-label="送信"><Icon name="send" size={18} /></button>
@@ -150,7 +221,6 @@ function ChatScreen() {
     </div>
   </section>;
 }
-
 
 function QuestionsScreen({ userId }) {
   const [items, setItems] = useState([]);
@@ -332,7 +402,7 @@ export default function App() {
 
   return <main className="app-shell">
     <div className={activePage === "chat" ? "app-frame chat-open" : "app-frame"}>
-      {activePage === "chat" ? <ChatScreen /> :
+      {activePage === "chat" ? <ChatScreen userId={session.user.id} /> :
         activePage === "home" ? <HomeScreen onNavigate={navigate} userId={session.user.id} /> :
         activePage === "questions" ? <QuestionsScreen userId={session.user.id} /> :
         <PlaceholderScreen page={activePage} onNavigate={navigate} onSignOut={signOut} />}
