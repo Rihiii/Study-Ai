@@ -249,6 +249,7 @@ function QuestionsScreen({ userId }) {
     try {
       const rows = await loadQuestionPage({ userId, limit: 100, offset: 0 });
       setItems(rows);
+      setHasMore(rows.length === 100);
       setOffset(rows.length);
       setHasMore(rows.length === 100);
     } catch (err) {
@@ -258,6 +259,18 @@ function QuestionsScreen({ userId }) {
     }
   }
   useEffect(() => { refresh(); }, [userId]);
+
+  async function loadMore() {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const rows = await loadQuestionPage({ userId, limit: 100, offset: items.length });
+      setItems(current => [...current, ...rows]);
+      setHasMore(rows.length === 100);
+    } catch (err) {
+      setError(err?.message || "追加の問題を読み込めませんでした");
+    } finally { setLoadingMore(false); }
+  }
 
 
   async function loadMoreQuestions() {
@@ -375,7 +388,7 @@ function QuestionsScreen({ userId }) {
 
   return <div className="screen-content questions-screen">
     <div className="questions-title-row"><div><p className="eyebrow">YOUR QUESTION LIBRARY</p><h1>問題一覧</h1><p className="muted">登録した問題を整理して、いつでも復習できます。</p></div><div className="question-header-actions"><button className="bulk-question-button" onClick={() => setBulkOpen(value => !value)}>一括登録</button><button className="add-question-button" onClick={() => setShowForm(v => !v)}><Icon name="plus" size={18} />追加</button></div></div>
-    <div className="question-library-summary"><strong>{items.length.toLocaleString()}</strong><span>件を表示中</span><small>最新100件</small></div>
+    <div className="question-library-summary"><strong>{items.length.toLocaleString()}</strong><span>件を表示中</span><small>読み込み済み</small></div>
     {bulkOpen && <form className="question-form bulk-question-form" onSubmit={importBulkQuestions}>
       <div className="form-heading"><strong>問題を一括登録</strong><button type="button" className="icon-button" onClick={() => setBulkOpen(false)} aria-label="閉じる"><Icon name="close" size={18} /></button></div>
       <p className="bulk-help">JSON配列を貼り付けてください。最大300問まで一度に登録できます。</p>
