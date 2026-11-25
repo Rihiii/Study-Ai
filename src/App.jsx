@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import AuthScreen from "./auth/AuthScreen.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
-import { loadQuestionPage, saveQuestion, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal } from "./lib/studyRepository.js";
+import { loadQuestionPage, saveQuestion, saveQuestions, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal } from "./lib/studyRepository.js";
 import { loadChatSessions, saveChatMessage } from "./lib/chatRepository.js";
 import { loadDailySummary } from "./lib/studyRepository.js";
 
@@ -233,6 +233,9 @@ function QuestionsScreen({ userId }) {
   const [category, setCategory] = useState("all");
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkText, setBulkText] = useState("");
+  const [bulkSaving, setBulkSaving] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [draft, setDraft] = useState({ category: "生物", chapter: "", difficulty: "normal", type: "written", question: "", answer: "", explanation: "", optionsText: "", correctAnswersText: "", keywordsText: "" });
@@ -250,6 +253,50 @@ function QuestionsScreen({ userId }) {
     }
   }
   useEffect(() => { refresh(); }, [userId]);
+
+
+  async function importBulkQuestions(event) {
+    event.preventDefault();
+    if (bulkSaving) return;
+    setError("");
+    let parsed;
+    try { parsed = JSON.parse(bulkText); }
+    catch { setError("JSONの形式を確認してください。"); return; }
+    if (!Array.isArray(parsed) || parsed.length === 0) { setError("JSON配列で1問以上を指定してください。"); return; }
+    if (parsed.length > 300) { setError("一度に登録できる問題は300問までです。"); return; }
+    const normalizedQuestions = [];
+    for (let index = 0; index < parsed.length; index += 1) {
+      const item = parsed[index];
+      if (!item || typeof item !== "object" || Array.isArray(item)) { setError((index + 1) + "問目の形式が正しくありません。"); return; }
+      const question = String(item.question ?? item.prompt ?? "").trim();
+      const answer = String(item.correctAnswer ?? item.answer ?? "").trim();
+      const options = Array.isArray(item.options) ? item.options : [];
+      const correctAnswers = Array.isArray(item.correctAnswers) ? item.correctAnswers : answer ? [answer] : [];
+      if (!question || (!answer && options.length === 0)) { setError((index + 1) + "問目に問題文または正解データがありません。"); return; }
+      normalizedQuestions.push({
+        id: crypto.randomUUID(),
+        category: String(item.category ?? item.subject ?? "未分類"),
+        chapter: String(item.chapter ?? ""),
+        difficulty: ["easy","normal","hard"].includes(item.difficulty) ? item.difficulty : "normal",
+        type: ["written","single","multiple","ordering","explain"].includes(item.type) ? item.type : "written",
+        question, answer: answer || correctAnswers.join("、"),
+        correctAnswer: answer || String(correctAnswers[0] ?? ""),
+        ...(options.length ? { options, correctAnswers } : {}),
+        ...(Array.isArray(item.requiredKeywords) ? { requiredKeywords: item.requiredKeywords } : {}),
+        explanation: String(item.explanation ?? ""),
+        ...(item.image ? { image: item.image } : {})
+      });
+    }
+    setBulkSaving(true);
+    try {
+      await saveQuestions({ userId, questionDataList: normalizedQuestions });
+      setBulkText("");
+      setBulkOpen(false);
+      await refresh();
+      setError(normalizedQuestions.length + "問を一括登録しました。");
+    } catch (err) { setError(err?.message || "一括登録に失敗しました。"); }
+    finally { setBulkSaving(false); }
+  }
 
   const normalized = items.map(row => ({ ...row, data: row.question_data || {} }));
   const categories = [...new Set(normalized.map(row => row.data.category || row.data.subject).filter(Boolean))].sort();
@@ -309,8 +356,14 @@ function QuestionsScreen({ userId }) {
   }
 
   return <div className="screen-content questions-screen">
-    <div className="questions-title-row"><div><p className="eyebrow">YOUR QUESTION LIBRARY</p><h1>問題一覧</h1><p className="muted">登録した問題を整理して、いつでも復習できます。</p></div><button className="add-question-button" onClick={() => setShowForm(v => !v)}><Icon name="plus" size={18} />追加</button></div>
+    <div className="questions-title-row"><div><p className="eyebrow">YOUR QUESTION LIBRARY</p><h1>問題一覧</h1><p className="muted">登録した問題を整理して、いつでも復習できます。</p></div><div className="question-header-actions"><button className="bulk-question-button" onClick={() => setBulkOpen(value => !value)}>一括登録</button><button className="add-question-button" onClick={() => setShowForm(v => !v)}><Icon name="plus" size={18} />追加</button></div></div>
     <div className="question-library-summary"><strong>{items.length.toLocaleString()}</strong><span>件を表示中</span><small>最新100件</small></div>
+    {bulkOpen && <form className="question-form bulk-question-form" onSubmit={importBulkQuestions}>
+      <div className="form-heading"><strong>問題を一括登録</strong><button type="button" className="icon-button" onClick={() => setBulkOpen(false)} aria-label="閉じる"><Icon name="close" size={18} /></button></div>
+      <p className="bulk-help">JSON配列を貼り付けてください。最大300問まで一度に登録できます。</p>
+      <textarea value={bulkText} onChange={event => setBulkText(event.target.value)} rows={9} spellCheck="false" placeholder={'[{"category":"生物","chapter":"免疫","question":"抗体を産生する細胞は？","answer":"形質細胞","explanation":"B細胞が分化して形質細胞になる。"}]'}/>
+      <button className="primary-button form-submit" disabled={bulkSaving || !bulkText.trim()}>{bulkSaving ? "一括登録中..." : "JSONを読み込んで登録する"} <Icon name="arrow" size={16} /></button>
+    </form>}
     {showForm && <form className="question-form" onSubmit={createQuestion}>
       <div className="form-heading"><strong>新しい問題を登録</strong><button type="button" className="icon-button" onClick={() => setShowForm(false)} aria-label="閉じる"><Icon name="close" size={18} /></button></div>
       <label>科目<input value={draft.category} onChange={e => setDraft({...draft,category:e.target.value})} required /></label>
