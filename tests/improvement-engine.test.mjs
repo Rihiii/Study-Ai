@@ -62,3 +62,13 @@ test("proposal persistence is host-gated and only creates review drafts", async 
   assert.doesNotMatch(edge, /git\.push|createCommit|applySourceCode/);
   assert.match(app, /コードは変更されていません/);
 });
+
+test("chat failures create privacy-limited improvement signals with throttling", async () => {
+  const usage = await readFile(new URL("../supabase/functions/_shared/usageLogger.ts", import.meta.url), "utf8");
+  const chat = await readFile(new URL("../supabase/functions/studyai-chat/index.ts", import.meta.url), "utf8");
+  assert.match(usage, /recordImprovementObservation/);
+  assert.match(usage, /15 \* 60_000/);
+  assert.match(chat, /recordFallbackIfNeeded\(userId, result\.answer\)/);
+  assert.match(chat, /signalType: "empty_answer"/);
+  assert.doesNotMatch(chat, /metrics:\s*\{[^}]*userMessage/);
+});
