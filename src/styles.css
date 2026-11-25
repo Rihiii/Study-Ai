@@ -35,6 +35,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--green); out
   justify-content: center;
 }
 .app-frame {
+  padding-top: var(--safe-top);
   width: min(100%, 480px);
   height: 100%;
   min-height: 0;
@@ -51,7 +52,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--green); out
   overflow-y: auto;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
-  padding: calc(24px + var(--safe-top)) 22px 28px;
+  padding: 24px 22px 28px;
   scrollbar-width: none;
 }
 .screen-content::-webkit-scrollbar, .chat-messages::-webkit-scrollbar { display: none; }
@@ -115,7 +116,7 @@ h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.025em; }
 .coming-card strong { font-size: 15px; }
 .coming-card p { margin: 8px 0 20px; color: var(--muted); font-size: 11px; line-height: 1.8; }
 .primary-button { display: inline-flex; align-items: center; gap: 9px; padding: 12px 15px; border: 0; border-radius: 12px; color: #082013; background: var(--green); font-size: 11px; font-weight: 800; }
-.chat-screen { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding-top: var(--safe-top); }
+.chat-screen { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .chat-header { flex: 0 0 auto; min-height: 64px; padding: 8px 17px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: rgba(8,18,13,.96); }
 .chat-heading { display: flex; align-items: center; gap: 10px; }
 .chat-avatar, .message-avatar { display: grid; place-items: center; color: #c7f5d2; background: linear-gradient(145deg, #1d5837, #123522); border: 1px solid rgba(143,224,173,.18); }
@@ -216,7 +217,7 @@ body { background:#f3f7f2; color:#243b30; }
 .app-shell { background:#f3f7f2; }
 .app-frame { background:#f3f7f2; }
 .home-page { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
-.home-header { flex:0 0 auto; height:calc(72px + var(--safe-top)); padding:var(--safe-top) 22px 0; display:flex; align-items:center; justify-content:space-between; background:#f3f7f2; }
+.home-header { flex:0 0 auto; height:72px; padding:0 22px; display:flex; align-items:center; justify-content:space-between; background:#f3f7f2; }
 .home-logo { display:flex; align-items:center; gap:10px; }
 .home-logo-icon { width:39px; height:39px; border-radius:13px; display:grid; place-items:center; background:#176747; }
 .home-logo-icon .brand-mark { width:30px; height:30px; border:0; border-radius:8px; background:transparent; box-shadow:none; }
