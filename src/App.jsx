@@ -327,7 +327,7 @@ function QuestionsScreen({ userId }) {
       answer: data.correctAnswer || data.answer || "",
       explanation: data.explanation || "",
       optionsText: Array.isArray(data.options) ? data.options.map(option => typeof option === "string" ? option : option.text || option.label || option.value || "").join("\n") : "",
-      correctAnswersText: Array.isArray(data.correctAnswers) ? data.correctAnswers.map(String).join("\n") : "",
+      correctAnswersText: Array.isArray(data.correctAnswers) ? data.correctAnswers.map(String).join("\n") : (data.correctAnswer || data.answer ? String(data.correctAnswer || data.answer) : ""),
       keywordsText: Array.isArray(data.requiredKeywords) ? data.requiredKeywords.join("\n") : "",
       image: data.image || ""
     });
