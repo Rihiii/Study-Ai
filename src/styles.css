@@ -640,3 +640,16 @@ html, body { background:#f3f7f2; color:#243b30; }
 .app-frame.host-theme:not(.chat-open) .count-grid button.selected,
 .app-frame.host-theme:not(.chat-open) .theme-choice button.selected { border-color:#8657bd; color:#60339a; background:#f3ebff; }
 .app-frame.host-theme:not(.chat-open) .primary-button { color:#fff; background:#7042a8; }
+
+.auth-screen { background:radial-gradient(ellipse at 50% 0%,rgba(38,155,104,.09),transparent 58%),#f3f7f2; color:#243b30; }
+.auth-panel { border-color:#e5eee7; color:#243b30; background:#fff; box-shadow:0 20px 60px rgba(35,77,50,.09); }
+.auth-panel .eyebrow { color:#82a08e; }
+.auth-lead,.auth-footnote { color:#82958a; }
+.auth-tabs { background:#edf6ef; }
+.auth-tabs button { color:#82958a; }
+.auth-tabs button.selected { color:#176747; background:#fff; box-shadow:0 2px 8px rgba(35,77,50,.08); }
+.auth-form label { color:#365444; }
+.auth-form input { border-color:#dcebe0; color:#243b30; background:#f7fbf8; }
+.auth-submit { color:#fff; background:#269b68; }
+.auth-message { color:#397c59; }
+.config-notice { border-color:#e5eee7; background:#f7fbf8; color:#365444; }
