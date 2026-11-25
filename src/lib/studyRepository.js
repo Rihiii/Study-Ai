@@ -142,7 +142,7 @@ export async function loadStudyPool(userId, { weakOnly = false } = {}) {
   }));
 
   if (weakOnly) {
-    pool = pool.filter(row => row.progress && (
+    pool = pool.filter(row => row.progress && !row.progress.mastered && (
       row.progress.manual_review ||
       Number(row.progress.weakness_score) > 0 ||
       Number(row.progress.wrong_count) > 0
@@ -153,10 +153,9 @@ export async function loadStudyPool(userId, { weakOnly = false } = {}) {
   return pool
     .map(row => {
       const p = row.progress || {};
-      const weight = 1 + Math.max(0, Number(p.weakness_score) || 0) +
+      const weight = p.mastered ? 0.5 : 1 + Math.max(0, Number(p.weakness_score) || 0) +
         2 * Math.max(0, Number(p.wrong_count) || 0) +
-        (p.manual_review ? 6 : 0) -
-        (p.mastered ? 0.5 : 0);
+        (p.manual_review ? 6 : 0);
       return { row, key: Math.pow(Math.random(), 1 / Math.max(0.5, weight)) };
     })
     .sort((a, b) => b.key - a.key)
