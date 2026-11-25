@@ -1,4 +1,4 @@
-import { checkAppUsageLimit, checkProviderUsageLimit, getAuthenticatedUserId, recordProviderUsage } from "../_shared/usageLogger.ts";
+import { checkAppUsageLimit, checkProviderUsageLimit, estimateTokens, getAuthenticatedUserId, recordProviderUsage } from "../_shared/usageLogger.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const corsHeaders = {
@@ -103,7 +103,7 @@ async function requestCloudflare(prompt: string, accountId: string, apiToken: st
   const data = await response.json();
   const text = data?.result?.response || data?.result?.output || "";
   if (!text) throw new Error("Cloudflare AIから採点結果が返りませんでした。");
-  return { grade: parseGrade(text), model, promptTokens: data?.result?.usage?.prompt_tokens || 0, outputTokens: data?.result?.usage?.completion_tokens || 0, neurons: data?.result?.usage?.neurons ?? (model === "@cf/google/gemma-4-26b-a4b-it" ? Math.ceil(((Number(data?.result?.usage?.prompt_tokens) || 0) * 9091 + (Number(data?.result?.usage?.completion_tokens) || 0) * 27273) / 1000000) : 0), providerStatus: response.status };
+  return { grade: parseGrade(text), model, promptTokens: Number(data?.result?.usage?.prompt_tokens) > 0 ? Number(data.result.usage.prompt_tokens) : estimateTokens(prompt), outputTokens: Number(data?.result?.usage?.completion_tokens) > 0 ? Number(data.result.usage.completion_tokens) : estimateTokens(text), neurons: data?.result?.usage?.neurons ?? (model === "@cf/google/gemma-4-26b-a4b-it" ? Math.ceil(((Number(data?.result?.usage?.prompt_tokens) || 0) * 9091 + (Number(data?.result?.usage?.completion_tokens) || 0) * 27273) / 1000000) : 0), providerStatus: response.status };
 }
 
 Deno.serve(async (request: Request) => {
