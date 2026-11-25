@@ -27,9 +27,10 @@ Use only the Supabase publishable/anon key in the browser. Never add a service-r
 - Read-only dashboard statistics and daily-goal display
 - Question library search/filter, pagination, manual registration, and deletion
 - Study session selection up to 300 questions, weighted weak-question priority, single/multiple-choice and ordering interactions, answer recording, and session results
-- AI chat using the existing authenticated assistant Edge Function, persisted messages, recent history, and `@` shortcuts
+- Fresh authenticated AI chat and AI explanation-grading Edge Function source, with Gemini → Groq → Cloudflare AI fallback; persisted messages, recent history, and `@` shortcuts
+- JSON bulk import (up to 300 questions), optional question images, and chapter/difficulty filters
 
 ## Not yet complete
-Image question support, bulk import, full editing, templates, AI explanation grading, advanced study analytics, AI reports/admin tools, detailed host permissions, and final iPhone/PWA visual verification remain in progress.
+Full question editing, templates, advanced study analytics, AI reports/admin tools, detailed host permissions, Edge Function deployment, and final iPhone/PWA visual verification remain in progress.
 
 See [docs/REBUILD_SPEC.md](docs/REBUILD_SPEC.md) for architecture constraints and the validation plan.
