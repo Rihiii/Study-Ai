@@ -1,0 +1,43 @@
+name: StudyAI V2 validation
+
+on:
+  push:
+    branches:
+      - rebuild/studyai-v2-feature-parity
+  pull_request:
+    branches:
+      - rebuild/studyai-v2-feature-parity
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studyai-v2-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Test V2 viewport calculations
+        run: npm run test:v2:viewport
+
+      - name: Lint project
+        run: npm run lint
+
+      - name: Build PWA
+        run: npm run build
