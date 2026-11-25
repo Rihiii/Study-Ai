@@ -1,5 +1,5 @@
 import { supabase } from '../supabase'
-import { aiGateway } from './v2/ai/aiGatewayClient.js'
+import { aiGateway } from '../v2/ai/aiGatewayClient.js'
 import { createMentorRepository } from '../v2/data/domainRepositories'
 
 const mentorRepository = createMentorRepository(supabase)
