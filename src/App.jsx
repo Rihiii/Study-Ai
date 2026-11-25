@@ -646,31 +646,65 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
     setSaving(true);
     setSaveWarning("");
     if (!manual && !["single", "multiple", "ordering"].includes(type) && answer.trim()) {
+      const gradeBody = {
+        question: data.question || "",
+        studentAnswer: answer,
+        referenceAnswer: data.correctAnswer || data.answer || "",
+        explanation: data.explanation || "",
+        requiredKeywords: data.requiredKeywords || data.required_keywords || []
+      };
       try {
-        const { data: gradeData, error: gradeError } = await supabase.functions.invoke("studyai-gemini-assistant", {
-          body: {
-            mode: type === "explain" ? "explanation_grade" : "written_grade",
-            question: data.question || "",
-            referenceAnswer: data.correctAnswer || data.answer || "",
-            explanation: data.explanation || "",
-            userAnswer: answer,
-            requiredKeywords: data.requiredKeywords || data.required_keywords || []
+        let gradeData = null;
+        const primary = await supabase.functions.invoke("studyai-grade-answer", { body: gradeBody });
+        if (!primary.error && primary.data?.success && typeof primary.data.correct === "boolean") {
+          gradeData = {
+            correct: primary.data.correct,
+            score: primary.data.score,
+            feedback: primary.data.feedback,
+            missingPoints: primary.data.missingPoints || [],
+            provider: primary.data.provider,
+            fallbackUsed: false
+          };
+        } else {
+          const legacy = await supabase.functions.invoke("studyai-gemini-assistant", {
+            body: {
+              mode: type === "explain" ? "explanation_grade" : "written_grade",
+              question: gradeBody.question,
+              referenceAnswer: gradeBody.referenceAnswer,
+              explanation: gradeBody.explanation,
+              userAnswer: gradeBody.studentAnswer,
+              requiredKeywords: gradeBody.requiredKeywords
+            }
+          });
+          if (legacy.error) throw legacy.error;
+          if (!legacy.data?.success || typeof legacy.data.isCorrect !== "boolean") {
+            throw new Error(legacy.data?.error || primary.data?.error || "AI採点結果を取得できませんでした。");
           }
-        });
-        if (gradeError) throw gradeError;
-        if (!gradeData?.success || typeof gradeData.isCorrect !== "boolean") {
-          throw new Error(gradeData?.error || "AI採点結果を取得できませんでした。");
+          gradeData = {
+            correct: legacy.data.isCorrect,
+            score: legacy.data.score ?? (legacy.data.isCorrect ? 100 : 0),
+            feedback: legacy.data.feedback || "",
+            missingPoints: legacy.data.missingPoints || legacy.data.missingKeywords || [],
+            provider: legacy.data.reviewedBy || "gemini",
+            fallbackUsed: legacy.data.fallbackUsed === true,
+            reason: legacy.data.reason || "",
+            understoodPoints: legacy.data.understoodPoints || "",
+            explanation: legacy.data.explanation || "",
+            improvedAnswer: legacy.data.improvedAnswer || "",
+            confidence: legacy.data.confidence || "medium"
+          };
         }
-        correct = gradeData.isCorrect;
+        correct = gradeData.correct;
         aiGrade = {
+          score: gradeData.score,
           feedback: gradeData.feedback || "",
+          missingPoints: gradeData.missingPoints || [],
+          provider: gradeData.provider || "gemini",
+          fallbackUsed: gradeData.fallbackUsed === true,
           reason: gradeData.reason || "",
           understoodPoints: gradeData.understoodPoints || "",
-          missingKeywords: gradeData.missingKeywords || [],
           explanation: gradeData.explanation || "",
           improvedAnswer: gradeData.improvedAnswer || "",
-          provider: gradeData.reviewedBy || "gemini",
-          fallbackUsed: gradeData.fallbackUsed === true,
           confidence: gradeData.confidence || "medium"
         };
       } catch (err) {
