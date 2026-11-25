@@ -77,6 +77,10 @@ export function parseJavaScript(source, options = {}) {
   return parse(text, parserOptions(options))
 }
 
+function isAstNode(value) {
+  return Boolean(value && typeof value === 'object' && typeof value.type === 'string')
+}
+
 function patternNames(pattern, result = []) {
   if (!pattern) return result
   if (pattern.type === 'Identifier') result.push(pattern.name)
