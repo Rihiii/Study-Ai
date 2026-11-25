@@ -1,4 +1,4 @@
-import React, { Component, useEffect, useState } from 'react'
+import { Component, useEffect, useState } from 'react'
 import { supabase } from '../../../supabase'
 import { aiGateway } from '../../ai/aiGatewayClient.js'
 import { createUsageRepository } from '../../data/domainRepositories'
