@@ -36,7 +36,15 @@ body {
   min-height: 100dvh;
   margin-inline: auto;
   padding-bottom: calc(var(--studyai-nav-height) + 22px + var(--studyai-safe-bottom));
+  --studyai-screen-min-height: max(0px, calc(100dvh - var(--studyai-nav-height) - 22px - var(--studyai-safe-bottom)));
   isolation: isolate;
+}
+
+.app.v2-app-shell > .page-transition > .study-page,
+.app.v2-app-shell > .page-transition > .list-page,
+.app.v2-app-shell > .page-transition > .register-page,
+.app.v2-app-shell > .page-transition > .bulk-page {
+  min-height: var(--studyai-screen-min-height);
 }
 
 .app.v2-app-shell > .page-transition {
