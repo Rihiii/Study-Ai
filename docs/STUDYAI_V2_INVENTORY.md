@@ -173,11 +173,15 @@ assistantの差分には、学習中の問題と直前に解いた問題の説�
 - [x] 実Supabaseのテーブル・RPC・RLS・migration・Edge Functionを読み取り調査
 - [x] V2のViewport/AppShellとBottomNavigationの初期切り出し
 - [x] Viteスターター由来のグローバルCSSをV2ベースCSSへ置き換え
+- [x] App.jsxの学習・問題・ホスト管理DBアクセスをRepositoryへ移動
+- [x] ChatAI / StudyModeのチャット・学習記録アクセスをRepositoryへ移動
+- [x] 個人知識・共有知識・AIメンター・スキル・API利用量のアクセスをRepositoryへ移動
+- [x] Supabase Repositoryの契約テストを追加し、CIにtest/lint/buildを登録
 - [ ] 既存全画面のV2コンポーネント分割
 - [ ] データアクセス層の分割と型契約適用
 - [ ] AIゲートウェイと稼働版Edge Function差分の統合テスト
 - [ ] 学習セッション・チャット・管理機能の回帰テスト
-- [ ] lint/build/CI
+- [ ] lint/build/CI（ワークフロー定義済み。実行結果は未確認）
 - [ ] iPhone PWA実機で全画面・キーボード・safe-area検証
 - [ ] 機能同等性を確認してから本番切替
 
