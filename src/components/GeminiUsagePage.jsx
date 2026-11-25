@@ -83,6 +83,10 @@ class GeminiUsageErrorBoundary extends Component {
 
 function GeminiUsagePageContent({ onBack }) {
   const [summary, setSummary] = useState(null)
+  const [apiHistory, setApiHistory] = useState([])
+  const [historyProviderFilter, setHistoryProviderFilter] = useState('all')
+  const [historyAccountFilter, setHistoryAccountFilter] = useState('all')
+  const [historyStatusFilter, setHistoryStatusFilter] = useState('all')
   const [neuronUsage, setNeuronUsage] = useState(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -100,7 +104,9 @@ function GeminiUsagePageContent({ onBack }) {
   useEffect(() => {
     let cancelled = false
     const load = async () => {
-      setLoading(true)
+      // 初回表示後の自動更新ではローディング画面に切り替えず、
+      // 既存の画面とスクロール位置をそのまま維持する。
+      if (!summary) setLoading(true)
       setError('')
       try {
         // Supabaseの戻り値はPromise風オブジェクトの場合があるため、
@@ -112,14 +118,22 @@ function GeminiUsagePageContent({ onBack }) {
             return { data: null, error: requestError }
           }
         }
-        const [summaryResult, statusResult, neuronResult] = await Promise.all([
+        const [summaryResult, statusResult, neuronResult, historyResult] = await Promise.all([
           safeRequest(() => supabase.rpc('get_gemini_usage_summary')),
           safeRequest(() => supabase.functions.invoke('studyai-gemini-assistant', {
             body: { mode: 'provider_status' },
           })),
           safeRequest(() => supabase.rpc('get_cloudflare_neuron_usage_summary')),
+          safeRequest(() => supabase.rpc('get_gemini_usage_history')),
         ])
         if (cancelled) return
+
+        // 取得に失敗した場合も、画面に表示中の履歴を消さずに残す。
+        if (!historyResult.error && Array.isArray(historyResult.data)) {
+          setApiHistory(historyResult.data)
+        } else if (historyResult.error) {
+          console.warn('StudyAI API履歴の取得エラー:', historyResult.error.message)
+        }
 
         setNeuronUsage(!neuronResult.error && neuronResult.data && typeof neuronResult.data === 'object'
           ? neuronResult.data
@@ -133,20 +147,21 @@ function GeminiUsagePageContent({ onBack }) {
         }
 
         if (summaryResult.error) {
-          setError(summaryResult.error.message || '使用量データを取得できませんでした。')
-          setSummary(null)
+          // バックグラウンド更新に失敗しても、直前に取得した表示内容は保持する。
+          if (!summary) setError(summaryResult.error.message || '使用量データを取得できませんでした。')
+          else console.warn('StudyAI API集計の更新エラー:', summaryResult.error.message)
         } else if (summaryResult.data && typeof summaryResult.data === 'object') {
           setSummary(summaryResult.data)
-        } else {
+          setError('')
+        } else if (!summary) {
           setError('使用量データの形式を確認できませんでした。')
-          setSummary(null)
         }
       } catch (loadError) {
         if (!cancelled) {
           setProviderStatusChecked(true)
           console.error('StudyAI API使用量の読み込みエラー:', loadError)
-          setError(loadError?.message || 'API管理データの読み込みに失敗しました。')
-          setSummary(null)
+          if (!summary) setError(loadError?.message || 'API管理データの読み込みに失敗しました。')
+          else console.warn('StudyAI API管理データのバックグラウンド更新に失敗しました:', loadError)
         }
       } finally {
         if (!cancelled) {
@@ -164,7 +179,8 @@ function GeminiUsagePageContent({ onBack }) {
     setRefreshKey((value) => value + 1)
   }
 
-  // 直近1分の値が画面を開いたままでも古くならないよう、30秒ごとに集計を再取得する。
+  // 30秒ごとの自動更新。既存画面をアンマウントしないため、
+  // 履歴の下までスクロールしていても位置が維持される。
   useEffect(() => {
     const timer = window.setInterval(() => {
       setRefreshKey((value) => value + 1)
@@ -300,7 +316,12 @@ function GeminiUsagePageContent({ onBack }) {
   const minute = summary?.minute && typeof summary.minute === 'object' ? summary.minute : {}
   const providers = Array.isArray(summary?.providers) ? summary.providers : []
   const features = Array.isArray(summary?.features) ? summary.features : []
-  const recent = Array.isArray(summary?.recent) ? summary.recent : []
+  const historyAccounts = [...new Set(apiHistory.map((event) => event.account_email).filter(Boolean))]
+  const filteredApiHistory = apiHistory.filter((event) =>
+    (historyProviderFilter === 'all' || event.provider === historyProviderFilter) &&
+    (historyAccountFilter === 'all' || event.account_email === historyAccountFilter) &&
+    (historyStatusFilter === 'all' || event.status === historyStatusFilter)
+  )
 
   return (
     <main className="main-content gemini-usage-page">
@@ -340,6 +361,12 @@ function GeminiUsagePageContent({ onBack }) {
         .gemini-usage-feature b { white-space:nowrap; color:#286746; }
         .gemini-usage-event { padding:11px 0; border-bottom:1px solid #edf1ee; font-size:12px; }
         .gemini-usage-event:last-child { border-bottom:0; }
+        .gemini-usage-history-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0; }
+        .gemini-usage-history-filters select { min-width:0; width:100%; padding:10px 8px; border-radius:10px; border:1px solid #444; background:#202020; color:#f2f2f2; font-size:12px; }
+        .gemini-usage-account { display:flex; flex-direction:column; gap:3px; margin:7px 0; overflow-wrap:anywhere; }
+        .gemini-usage-account strong { color:inherit; font-size:12px; }
+        .gemini-usage-account small { color:#999; font-size:11px; }
+        @media (max-width:420px) { .gemini-usage-history-filters { grid-template-columns:1fr; } }
         .gemini-usage-event-top { display:flex; justify-content:space-between; gap:8px; margin-bottom:5px; }
         .gemini-usage-event small { color:#78867e; }\n        .gemini-usage-event-provider { display:flex; align-items:center; gap:8px; margin:3px 0 5px; font-size:12px; color:#53645a; overflow-wrap:anywhere; }\n        .gemini-usage-provider { border-radius:99px; padding:3px 8px; font-size:10px; background:#eaf5ee; color:#237448; }\n        .gemini-usage-provider.groq { background:#f1edff; color:#6846a8; }\n        .gemini-usage-provider.gemini { background:#e8f3ff; color:#2868a7; }
         .gemini-usage-provider.cloudflare { background:#e8f7ef; color:#176b43; }
@@ -859,26 +886,35 @@ function GeminiUsagePageContent({ onBack }) {
           </section>
 
           <section className="gemini-usage-section">
-            <h3>直近のAPIリクエスト</h3>
-            {recent.length === 0 ? (
-              <p className="gemini-usage-note">まだ記録はありません。</p>
-            ) : recent.map((event, index) => {
-              // RPCの返却値にprovider列がない場合も、保存モデル名の接頭辞から実際の利用先を判定する。
-              // 例: groq:openai/gpt-oss-20b / cloudflare:@cf/zai-org/glm-4.7-flash
-              const rawModel = String(event.model || event.model_name || '').trim();
-              const modelPrefix = rawModel.match(/^(groq|cloudflare|gemini):/i)?.[1]?.toLowerCase();
-              const rawProvider = String(event.provider || event.provider_name || '').trim().toLowerCase();
-              const actualProvider = ['groq', 'cloudflare', 'gemini'].includes(rawProvider)
-                ? rawProvider
-                : (modelPrefix || 'gemini');
-              const providerLabel = actualProvider === 'groq'
-                ? 'Groq'
-                : actualProvider === 'cloudflare'
-                  ? 'Cloudflare Workers AI'
-                  : 'Gemini';
-              const displayModel = rawModel.replace(/^(groq|cloudflare|gemini):/i, '');
+            <h3>直近のAPI使用履歴（アカウント別）</h3>
+            <p className="gemini-usage-note">どのアカウントが、どのAIプロバイダーを、いつ利用したかを表示します。直近200件を取得します。</p>
+            <div className="gemini-usage-history-filters">
+              <select aria-label="プロバイダーで絞り込み" value={historyProviderFilter} onChange={(event) => setHistoryProviderFilter(event.target.value)}>
+                <option value="all">すべてのAI</option>
+                <option value="gemini">Gemini</option>
+                <option value="groq">Groq</option>
+                <option value="cloudflare">Cloudflare AI</option>
+              </select>
+              <select aria-label="アカウントで絞り込み" value={historyAccountFilter} onChange={(event) => setHistoryAccountFilter(event.target.value)}>
+                <option value="all">すべてのアカウント</option>
+                {historyAccounts.map((account) => <option key={account} value={account}>{account}</option>)}
+              </select>
+              <select aria-label="結果で絞り込み" value={historyStatusFilter} onChange={(event) => setHistoryStatusFilter(event.target.value)}>
+                <option value="all">すべての結果</option>
+                <option value="success">成功</option>
+                <option value="error">失敗</option>
+                <option value="blocked">上限で停止</option>
+                <option value="reserved">処理中</option>
+              </select>
+            </div>
+            {filteredApiHistory.length === 0 ? (
+              <p className="gemini-usage-note">{apiHistory.length === 0 ? '履歴がありません。新しいAPIリクエストから記録されます。' : '条件に一致する履歴はありません。'}</p>
+            ) : filteredApiHistory.map((event) => {
+              const actualProvider = event.provider || 'gemini';
+              const providerLabel = actualProvider === 'groq' ? 'Groq' : actualProvider === 'cloudflare' ? 'Cloudflare Workers AI' : 'Gemini';
+              const displayModel = String(event.model || '').replace(/^(groq|cloudflare|gemini):/i, '');
               return (
-                <article className="gemini-usage-event" key={event.created_at + '-' + index}>
+                <article className="gemini-usage-event" key={event.request_id}>
                   <div className="gemini-usage-event-top">
                     <strong>{FEATURE_LABELS[event.feature] || event.feature}</strong>
                     <span className={'gemini-usage-pill ' + (event.status === 'error' || event.status === 'blocked' ? event.status : '')}>
@@ -886,10 +922,12 @@ function GeminiUsagePageContent({ onBack }) {
                     </span>
                   </div>
                   <div className="gemini-usage-event-provider">
-                    <strong className={'gemini-usage-provider ' + actualProvider}>
-                      {providerLabel}
-                    </strong>
+                    <strong className={'gemini-usage-provider ' + actualProvider}>{providerLabel}</strong>
                     <span>{displayModel || 'モデル情報なし'}</span>
+                  </div>
+                  <div className="gemini-usage-account">
+                    <strong>{event.account_label || 'アカウント不明'}</strong>
+                    <small>{event.account_email || 'メール情報なし'}</small>
                   </div>
                   <small>{(Number.isFinite(Date.parse(event.created_at)) ? new Date(event.created_at).toLocaleString('ja-JP') : '日時不明')} · 入力 {number(event.prompt_tokens)} / 出力 {number(event.output_tokens)} tokens{event.provider_status ? ' · HTTP ' + event.provider_status : ''}{event.error_code ? ' · ' + event.error_code : ''}</small>
                 </article>
