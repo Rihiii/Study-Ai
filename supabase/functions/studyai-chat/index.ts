@@ -49,7 +49,7 @@ async function geminiChat(messages: ChatMessage[], key: string, memory: string) 
   const data = await response.json();
   const answer = data?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("").trim();
   if (!answer) throw new Error("Geminiから回答が返りませんでした。");
-  return { answer, model, promptTokens: data?.usageMetadata?.promptTokenCount || 0, outputTokens: data?.usageMetadata?.candidatesTokenCount || 0, providerStatus: response.status };
+  return { answer, model, promptTokens: Number(data?.usageMetadata?.promptTokenCount) > 0 ? Number(data.usageMetadata.promptTokenCount) : estimateTokens(JSON.stringify(prompt)), outputTokens: Number(data?.usageMetadata?.candidatesTokenCount) > 0 ? Number(data.usageMetadata.candidatesTokenCount) : estimateTokens(answer), providerStatus: response.status };
 }
 
 async function groqChat(messages: ChatMessage[], key: string, memory: string) {
@@ -72,7 +72,7 @@ async function groqChat(messages: ChatMessage[], key: string, memory: string) {
   const data = await response.json();
   const answer = data?.choices?.[0]?.message?.content?.trim();
   if (!answer) throw new Error("Groqから回答が返りませんでした。");
-  return { answer, model, promptTokens: data?.usage?.prompt_tokens || 0, outputTokens: data?.usage?.completion_tokens || 0, providerStatus: response.status };
+  return { answer, model, promptTokens: Number(data?.usage?.prompt_tokens) > 0 ? Number(data.usage.prompt_tokens) : estimateTokens(JSON.stringify(prompt)), outputTokens: Number(data?.usage?.completion_tokens) > 0 ? Number(data.usage.completion_tokens) : estimateTokens(answer), providerStatus: response.status };
 }
 
 async function cloudflareChat(messages: ChatMessage[], accountId: string, token: string, memory: string) {
