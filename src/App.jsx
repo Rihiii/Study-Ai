@@ -752,7 +752,7 @@ export default function App() {
     setActivePage(page);
   }
 
-  return <main className="app-shell">
+  return <main className={activePage === "chat" ? "app-shell chat-shell" : isHostAccount ? "app-shell host-shell" : theme === "dark" ? "app-shell dark-shell" : "app-shell"}>
     <div className={["app-frame", activePage === "chat" ? "chat-open" : "", isHostAccount ? "host-theme" : theme === "dark" ? "dark-theme" : ""].filter(Boolean).join(" ")}>
       {activePage === "chat" ? <ChatScreen userId={session.user.id} /> :
         activePage === "home" ? <HomeScreen onNavigate={navigate} userId={session.user.id} /> :
