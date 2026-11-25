@@ -45,3 +45,10 @@ test('host-only routes and Python Lab navigation remain protected', () => {
 test('the capability development center remains part of self-improvement', () => {
   assert.match(selfImprovement, /CapabilityDevelopmentCenter/)
 })
+
+test('route screens are lazy-loaded behind an in-shell loading fallback', () => {
+  assert.match(routes, /import \{ lazy, Suspense \} from ['"]react['"]/)
+  assert.match(routes, /lazy\(\(\) => import\(['"]\.\.\/features\/chat\/ChatAI['"]\)\)/)
+  assert.match(routes, /<Suspense fallback=\{<div className="v2-route-loading"/)
+  assert.match(readFileSync(new URL('../src/v2/layout/app-shell.css', import.meta.url), 'utf8'), /\.v2-route-loading/)
+})
