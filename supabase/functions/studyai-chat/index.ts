@@ -51,7 +51,7 @@ async function geminiChat(messages: ChatMessage[], key: string) {
 }
 
 async function groqChat(messages: ChatMessage[], key: string) {
-  const model = Deno.env.get("GROQ_MODEL") || "llama-3.3-70b-versatile";
+  const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
   const prompt = tutorPrompt(messages);
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
@@ -74,7 +74,7 @@ async function groqChat(messages: ChatMessage[], key: string) {
 }
 
 async function cloudflareChat(messages: ChatMessage[], accountId: string, token: string) {
-  const model = Deno.env.get("CLOUDFLARE_CHAT_MODEL") || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+  const model = Deno.env.get("CLOUDFLARE_CHAT_MODEL") || "@cf/google/gemma-4-26b-a4b-it";
   const prompt = tutorPrompt(messages);
   const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + accountId + "/ai/run/" + model, {
     method: "POST",
@@ -139,7 +139,7 @@ Deno.serve(async (request: Request) => {
     }
   }
   if (groqKey) {
-    const model = Deno.env.get("GROQ_MODEL") || "llama-3.3-70b-versatile";
+    const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
     try {
       const result = await groqChat(conversation, groqKey);
       await recordProviderUsage({ userId, provider: "groq", feature: "chat", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, providerStatus: result.providerStatus });
@@ -151,7 +151,7 @@ Deno.serve(async (request: Request) => {
     }
   }
   if (cfAccount && cfToken) {
-    const model = Deno.env.get("CLOUDFLARE_CHAT_MODEL") || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+    const model = Deno.env.get("CLOUDFLARE_CHAT_MODEL") || "@cf/google/gemma-4-26b-a4b-it";
     try {
       const result = await cloudflareChat(conversation, cfAccount, cfToken);
       await recordProviderUsage({ userId, provider: "cloudflare", feature: "chat", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, neurons: result.neurons, outputCharacters: result.answer.length, providerStatus: result.providerStatus });
