@@ -2,8 +2,6 @@
 import './App.css'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
-const studyRepository = createStudyRepository(supabase)
-const adminRepository = createAdminRepository(supabase)
 import AppShell from './v2/layout/AppShell'
 import { createStudyRepository, createAdminRepository } from './v2/data/repositories'
 
@@ -31,6 +29,9 @@ import {
 } from './ai/codeGeneration'
 import { analyzeSourceFile, analyzeProjectSources } from './ai/codeUnderstanding'
 import { buildDevelopmentReasoningReport, validateDevelopmentReasoningReport, runDevelopmentReasoningSelfTests } from './ai/developmentReasoning'
+
+const studyRepository = createStudyRepository(supabase)
+const adminRepository = createAdminRepository(supabase)
 
 const HOST_ACCOUNT_EMAIL = '23j116@kaetsuariake.ed.jp'
 
