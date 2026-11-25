@@ -190,7 +190,7 @@ function ChatScreen({ userId }) {
 
   return <section className="chat-screen" aria-label="AIチャット">
     <header className="chat-header">
-      <div className="chat-heading"><div className="chat-avatar"><Icon name="spark" size={20} /></div><div><strong>StudyAI</strong><span><i /> 学習アシスタント</span></div></div>
+      <div className="chat-heading"><div className="chat-avatar"><Icon name="spark" size={20} /></div><div><strong>StudyAI</strong><span><i /> {thinking ? "思考中..." : "学習アシスタント"}</span></div></div>
       <div className="chat-header-actions">
         <button className="icon-button" onClick={startNewChat} aria-label="新しいチャット"><Icon name="plus" size={18} /></button>
         <button className="icon-button" onClick={() => setHistoryOpen(open => !open)} aria-label="チャット履歴"><Icon name="menu" /></button>
@@ -211,9 +211,9 @@ function ChatScreen({ userId }) {
       <div className="chat-date">STUDYAI ASSISTANT</div>
       {messages.map((message, index) => <div className={`message-row ${message.role}`} key={message.id || index}>
         {message.role === "assistant" && <div className="message-avatar"><Icon name="spark" size={15} /></div>}
-        <div className="message-bubble">{message.text}</div>
+        <div><div className="message-bubble">{message.text}</div>{message.provider && <small className="message-provider">{message.provider === "cloudflare" ? "Cloudflare AI" : message.provider === "groq" ? "Groq" : "Gemini"}</small>}</div>
       </div>)}
-      {thinking && <div className="message-row assistant"><div className="message-avatar"><Icon name="spark" size={15} /></div><div className="message-bubble thinking"><i /><i /><i /></div></div>}
+      {thinking && <div className="message-row assistant"><div className="message-avatar"><Icon name="spark" size={15} /></div><div className="message-bubble thinking"><span>考えています</span><i /><i /><i /></div></div>}
     </div>
     <div className="chat-compose-wrap">
       {chatError && <p className="chat-error" role="status">{chatError}</p>}
