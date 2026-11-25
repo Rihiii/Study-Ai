@@ -615,6 +615,8 @@ export default function App() {
   if (authLoading) return <main className="auth-screen"><div className="auth-loading"><BrandMark /><span>StudyAI を準備しています</span></div></main>;
   if (!session) return <AuthScreen configured={isSupabaseConfigured} />;
 
+  const isHostAccount = session.user.app_metadata?.role === "host" || session.user.app_metadata?.is_host === true;
+
   function navigate(page) {
     setActivePage(page);
   }
@@ -626,6 +628,7 @@ export default function App() {
         activePage === "questions" ? <QuestionsScreen userId={session.user.id} /> :
         activePage === "study" ? <StudyScreen userId={session.user.id} /> :
         activePage === "weak" ? <StudyScreen userId={session.user.id} initialWeakOnly={true} /> :
+        activePage === "mypage" ? <MyPageScreen user={session.user} theme={theme} onThemeChange={setTheme} isHost={isHostAccount} onSignOut={signOut} /> :
         <PlaceholderScreen page={activePage} onNavigate={navigate} onSignOut={signOut} />}
       <nav className="bottom-nav" aria-label="メインナビゲーション">
         {NAV_ITEMS.map(item => <button key={item.id} className={`nav-item ${activePage === item.id ? "active" : ""}`} onClick={() => navigate(item.id)} aria-current={activePage === item.id ? "page" : undefined}>
