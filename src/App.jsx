@@ -254,7 +254,6 @@ function QuestionsScreen({ userId }) {
       setItems(rows);
       setHasMore(rows.length === 100);
       setOffset(rows.length);
-      setHasMore(rows.length === 100);
     } catch (err) {
       setError(err?.message || "問題を読み込めませんでした");
     } finally {
@@ -263,6 +262,67 @@ function QuestionsScreen({ userId }) {
   }
   useEffect(() => { refresh(); }, [userId]);
 
+  async function loadMoreQuestions() {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    setError("");
+    try {
+      const rows = await loadQuestionPage({ userId, limit: 100, offset });
+      setItems(current => [...current, ...rows]);
+      setOffset(current => current + rows.length);
+      setHasMore(rows.length === 100);
+    } catch (err) {
+      setError(err?.message || "続きの問題を読み込めませんでした");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  async function importBulkQuestions(event) {
+    event.preventDefault();
+    if (bulkSaving) return;
+    setError("");
+    let parsed;
+    try { parsed = JSON.parse(bulkText); }
+    catch { setError("JSONの形式を確認してください。"); return; }
+    if (!Array.isArray(parsed) || parsed.length === 0) { setError("JSON配列で1問以上を指定してください。"); return; }
+    if (parsed.length > 300) { setError("一度に登録できる問題は300問までです。"); return; }
+    const normalizedQuestions = [];
+    for (let index = 0; index < parsed.length; index += 1) {
+      const item = parsed[index];
+      if (!item || typeof item !== "object" || Array.isArray(item)) { setError((index + 1) + "問目の形式が正しくありません。"); return; }
+      const question = String(item.question ?? item.prompt ?? "").trim();
+      const answer = String(item.correctAnswer ?? item.answer ?? "").trim();
+      const options = Array.isArray(item.options) ? item.options : [];
+      const correctAnswers = Array.isArray(item.correctAnswers) ? item.correctAnswers : answer ? [answer] : [];
+      if (!question || (!answer && options.length === 0)) { setError((index + 1) + "問目に問題文または正解データがありません。"); return; }
+      normalizedQuestions.push({
+        id: crypto.randomUUID(),
+        category: String(item.category ?? item.subject ?? "未分類"),
+        chapter: String(item.chapter ?? ""),
+        difficulty: ["easy", "normal", "hard"].includes(item.difficulty) ? item.difficulty : "normal",
+        type: ["written", "single", "multiple", "ordering", "explain"].includes(item.type) ? item.type : "written",
+        question,
+        answer: answer || correctAnswers.join("、"),
+        correctAnswer: answer || String(correctAnswers[0] ?? ""),
+        ...(options.length ? { options, correctAnswers } : {}),
+        ...(Array.isArray(item.requiredKeywords) ? { requiredKeywords: item.requiredKeywords } : {}),
+        explanation: String(item.explanation ?? ""),
+        ...(typeof item.image === "string" ? { image: item.image } : {})
+      });
+    }
+    setBulkSaving(true);
+    try {
+      await saveQuestions({ userId, questionDataList: normalizedQuestions });
+      setBulkText("");
+      setBulkOpen(false);
+      await refresh();
+    } catch (err) {
+      setError(err?.message || "一括登録に失敗しました。");
+    } finally {
+      setBulkSaving(false);
+    }
+  }
 
   const normalized = items.map(row => ({ ...row, data: row.question_data || {} }));
   const categories = [...new Set(normalized.map(row => row.data.category || row.data.subject).filter(Boolean))].sort();
@@ -298,7 +358,7 @@ function QuestionsScreen({ userId }) {
         answer: choiceType ? correctAnswers.join("、") : draft.answer.trim(),
         correctAnswer: choiceType ? correctAnswers[0] : draft.answer.trim(),
         ...(choiceType ? { options, correctAnswers } : {}),
-        ...(draft.type === "explain" ? { requiredKeywords: draft.keywordsText.split("\\n").map(value => value.trim()).filter(Boolean) } : {}),
+        ...(draft.type === "explain" ? { requiredKeywords: draft.keywordsText.split("\n").map(value => value.trim()).filter(Boolean) } : {}),
         explanation: draft.explanation.trim(),
         ...(draft.image.trim() ? { image: draft.image.trim() } : {})
       };
