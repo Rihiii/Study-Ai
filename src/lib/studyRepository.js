@@ -58,6 +58,13 @@ export async function saveQuestions({ userId, questionDataList }) {
 
 export async function removeQuestion({ userId, questionId }) {
   const client = requireClient();
+  const { error: progressError } = await client
+    .from("question_progress")
+    .delete()
+    .eq("user_id", userId)
+    .eq("question_id", String(questionId));
+  if (progressError) throw progressError;
+
   const { error } = await client
     .from("questions")
     .delete()
