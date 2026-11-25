@@ -10,5 +10,5 @@ test("Cloudflare chat fallback receives the same per-user study memory as primar
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const implementation = source.slice(start, end);
-  assert.match(implementation, /tutorPrompt\(messages,\s*memory\)/);
+  assert.match(implementation, /tutorPrompt(messages, memory, studyContext)/);
 });
