@@ -103,7 +103,7 @@ async function requestCloudflare(prompt: string, accountId: string, apiToken: st
   const data = await response.json();
   const text = data?.result?.response || data?.result?.output || "";
   if (!text) throw new Error("Cloudflare AIから採点結果が返りませんでした。");
-  return { grade: parseGrade(text), model, promptTokens: data?.result?.usage?.prompt_tokens || 0, outputTokens: data?.result?.usage?.completion_tokens || 0, neurons: data?.result?.usage?.neurons || 0, providerStatus: response.status };
+  return { grade: parseGrade(text), model, promptTokens: data?.result?.usage?.prompt_tokens || 0, outputTokens: data?.result?.usage?.completion_tokens || 0, neurons: data?.result?.usage?.neurons ?? (model === "@cf/google/gemma-4-26b-a4b-it" ? Math.ceil(((Number(data?.result?.usage?.prompt_tokens) || 0) * 9091 + (Number(data?.result?.usage?.completion_tokens) || 0) * 27273) / 1000000) : 0), providerStatus: response.status };
 }
 
 Deno.serve(async (request: Request) => {
