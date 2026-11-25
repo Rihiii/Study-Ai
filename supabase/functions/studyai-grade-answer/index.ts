@@ -25,7 +25,7 @@ function parseGrade(text: string) {
   if (typeof value.correct !== "boolean") throw new Error("採点結果の形式が正しくありません。");
   return {
     correct: value.correct,
-    score: Math.max(0, Math.min(100, Number(value.score) || (value.correct ? 100 : 0))),
+    score: Math.max(0, Math.min(100, Number.isFinite(Number(value.score)) ? Number(value.score) : (value.correct ? 100 : 0))),
     feedback: String(value.feedback || ""),
     missingPoints: Array.isArray(value.missingPoints) ? value.missingPoints.map(String).slice(0, 8) : []
   };
@@ -53,9 +53,9 @@ function buildPrompt(input: GradeInput) {
 
 async function requestGemini(prompt: string, apiKey: string) {
   const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.1-flash-lite";
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(apiKey), {
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.1, maxOutputTokens: 512, responseMimeType: "application/json" }
