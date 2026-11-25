@@ -21,6 +21,7 @@ export function normalizeQuestion(input = {}) {
     : [];
 
   return {
+    ...input,
     id: input.id ?? null,
     cloudId: input.cloudId ?? null,
     templateId: text(input.templateId) || null,
