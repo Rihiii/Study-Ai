@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const chatCss = readFileSync(new URL('../src/v2/features/chat/ChatAI.css', import.meta.url), 'utf8')
+const studyCss = readFileSync(new URL('../src/v2/features/study/StudyMode.css', import.meta.url), 'utf8')
 const shellCss = readFileSync(new URL('../src/v2/layout/app-shell.css', import.meta.url), 'utf8')
 const shellJsx = readFileSync(new URL('../src/v2/layout/AppShell.jsx', import.meta.url), 'utf8')
 const appJsx = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
@@ -55,4 +56,17 @@ test('chat math typography stays scoped to the chat screen', () => {
     assert.ok(chatCss.includes(selector), `missing chat-scoped selector: ${selector}`)
   }
   assert.doesNotMatch(chatCss, /(^|\n)\s*\.study-math-(?:text|expression|variable)\s*[,:{]/)
+})
+
+
+test('study answer and difficulty styles stay scoped to the study screen', () => {
+  for (const selector of [
+    '.study-page .show-answer-button',
+    '.study-page .difficulty-easy',
+    '.study-page .difficulty-normal',
+    '.study-page .difficulty-hard',
+  ]) {
+    assert.ok(studyCss.includes(selector), \`missing study-scoped selector: \${selector}\`)
+  }
+  assert.doesNotMatch(studyCss, /(^|\n)\s*\.(?:show-answer-button|difficulty-(?:easy|normal|hard))\s*[,:{]/)
 })
