@@ -102,24 +102,12 @@ async function prepareChatAttachment(file) {
   if (file.type?.startsWith('text/') || /\.(txt|md|csv)$/i.test(lowerName)) {
     if (file.size > 1 * 1024 * 1024) throw new Error('テキストファイルは1MB以下にしてください。')
     const text = (await file.text()).slice(0, 12000)
-    if (!text.trim()erText = kanjiMatch[1]
-
-  let count
-
-  if (numberText.includes('十')) {
-    const [tens, ones] = numberText.split('十')
-
-    count =
-      (tens ? kanjiDigits[tens] : 1) * 10 +
-      (ones ? kanjiDigits[ones] : 0)
-  } else {
-    count = kanjiDigits[numberText]
+    if (!text.trim()) throw new Error('ファイルから文字を読み取れませんでした。')
+    if (/[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}/.test(text)) throw new Error('資料にメールアドレスが含まれています。個人情報を除いてください。')
+    return { kind: 'text', text, name }
   }
 
-  return Math.min(
-    50,
-    Math.max(1, count || defaultCount)
-  )
+  throw new Error('対応形式は写真、PDF、TXT、MD、CSVです。')
 }
 
 // ===================================
