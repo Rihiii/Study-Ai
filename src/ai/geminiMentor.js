@@ -1,4 +1,5 @@
 import { supabase } from '../supabase'
+import { aiGateway } from '../v2/ai/aiGateway.js'
 import { createMentorRepository } from '../v2/data/domainRepositories'
 
 const mentorRepository = createMentorRepository(supabase)
@@ -8,7 +9,7 @@ const STATUS = new Set(['needs_review', 'testing', 'provisionally_adopted', 'ver
 export async function askGeminiMentor({ domain = 'overall', diagnostics, existingLessons = [] } = {}) {
   const cleanDiagnostics = String(diagnostics || '').trim().slice(0, 7000)
   if (!cleanDiagnostics) throw new Error('StudyAIの診断情報がありません。')
-  const { data, error } = await supabase.functions.invoke('studyai-gemini-mentor', {
+  const { data, error } = await aiGateway.invoke('studyai-gemini-mentor', {
     body: {
       domain,
       diagnostics: cleanDiagnostics,
@@ -39,7 +40,7 @@ export async function askGeminiMentor({ domain = 'overall', diagnostics, existin
 
 export async function challengeGeminiMentorLesson(lessonRow) {
   if (!lessonRow?.id || !lessonRow?.lesson) throw new Error('反論対象の教えがありません。')
-  const { data, error } = await supabase.functions.invoke('studyai-gemini-mentor', {
+  const { data, error } = await aiGateway.invoke('studyai-gemini-mentor', {
     body: { mode: 'challenge', lesson: { title: lessonRow.title, domain: lessonRow.domain, lesson: lessonRow.lesson, critique: lessonRow.critique || '' } },
   })
   if (error) throw error
@@ -63,7 +64,7 @@ export async function generateGeminiMentorImprovementPlan(lessonRow) {
   if (!lessonRow?.id || !lessonRow?.lesson) throw new Error('改善計画の対象がありません。')
   const challenge = lessonRow.outcome?.automatedChallenge
   if (!challenge) throw new Error('先に自動反論を実行してください。')
-  const { data, error } = await supabase.functions.invoke('studyai-gemini-mentor', {
+  const { data, error } = await aiGateway.invoke('studyai-gemini-mentor', {
     body: { mode: 'improvement_plan', lesson: { title: lessonRow.title, domain: lessonRow.domain, lesson: lessonRow.lesson }, challenge },
   })
   if (error) throw error
@@ -109,7 +110,7 @@ export async function generateAndTestStudyAISkill({ domain = 'overall', diagnost
   const cleanDiagnostics = String(diagnostics || '').trim().slice(0, 6000)
   if (!cleanDiagnostics) throw new Error('スキル生成に必要な診断情報がありません。')
 
-  const { data, error } = await supabase.functions.invoke('studyai-skill-builder', {
+  const { data, error } = await aiGateway.invoke('studyai-skill-builder', {
     body: { domain, diagnostics: cleanDiagnostics },
   })
   if (error) throw error
