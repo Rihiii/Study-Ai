@@ -97,6 +97,24 @@ export async function checkProviderUsageLimit(provider: "gemini" | "groq" | "clo
   }
 }
 
+
+export async function loadUserStudyMemory(userId: string) {
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) return "";
+    const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data, error } = await admin.from("chat_memories")
+      .select("memory")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) return "";
+    return String(data?.memory || "").slice(0, 3000);
+  } catch {
+    return "";
+  }
+}
+
 type UsageEvent = {
   userId: string;
   provider: "gemini" | "groq" | "cloudflare";
