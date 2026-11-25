@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createQuestionToSave } from '../src/v2/data/questionFactory.js'
+import { createQuestionToSave, createQuestionUpdatePayload } from '../src/v2/data/questionFactory.js'
 
 test('existing cloud questions are returned unchanged', () => {
   const question = { id: 'local-1', cloudId: 'cloud-1', question: 'saved' }
@@ -26,4 +26,27 @@ test('personalized questions retain their distinct id prefix', () => {
 
 test('missing question data is rejected before persistence', () => {
   assert.throws(() => createQuestionToSave(null), /保存する問題がありません/)
+})
+
+test('question update payload excludes the client-only cloud id without mutating the source', () => {
+  const updatedQuestion = {
+    id: 'local-1',
+    cloudId: 'cloud-1',
+    question: 'edited',
+    answer: 'answer',
+  }
+
+  const payload = createQuestionUpdatePayload(updatedQuestion)
+
+  assert.deepEqual(payload, {
+    id: 'local-1',
+    question: 'edited',
+    answer: 'answer',
+  })
+  assert.equal(updatedQuestion.cloudId, 'cloud-1')
+})
+
+test('question update payload rejects invalid input', () => {
+  assert.throws(() => createQuestionUpdatePayload(null), /更新する問題データ/)
+  assert.throws(() => createQuestionUpdatePayload([]), /更新する問題データ/)
 })
