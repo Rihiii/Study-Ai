@@ -143,11 +143,13 @@ This is a verified partial inventory, not a claim that every repository file or 
 - [ ] Switch production only after parity and verification; retain rollback.
 
 
-## Verification status
+## Verification status (updated 2026-11-25)
 
-- [x] Isolated rebuild branch created from current main.
-- [x] Core screens, AI modules, PWA config, and primary stylesheet interactions inspected (partial inventory; see audit above).
-- [ ] Full repository, database/RPC, environment, and PWA inventory.
-- [ ] V2 shell implementation.
-- [ ] Feature migration and parity checks.
-- [ ] Build/lint and real-device verification.
+- [x] Isolated rebuild branch created from current main; production `main` remains unchanged.
+- [x] Repository source tree, major screens, AI modules, PWA config, CSS ownership, Supabase tables/RPC/RLS, migrations, and deployed Edge Function versions inventoried (secrets and all runtime environment values are intentionally not exposed).
+- [x] V2 AppShell, VisualViewport measurement, safe-area variables, and independent BottomNavigation implemented.
+- [x] Main application screens moved into V2 feature folders and AppRoutes/App entry imports switched to the V2 modules.
+- [ ] Complete feature parity and real interaction regression checks (including AI provider/fallback behavior and deployed assistant Edge Function version 64 contract).
+- [x] GitHub Actions verification on commit `7db87a221a31999616ec8da1170eb21951413860`: 24/24 Node tests passed, ESLint passed, Vite production build passed, and PWA precache generated 9 entries.
+- [ ] iPhone standalone PWA verification: all screens, safe areas, keyboard open/close, scrolling, and navigation on a physical device.
+- [ ] Production switch; keep `main` and current deployed app untouched until the above checks pass.
