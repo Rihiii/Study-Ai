@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import AuthScreen from "./auth/AuthScreen.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
-import { loadQuestionPage, saveQuestion, saveQuestions, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal } from "./lib/studyRepository.js";
+import { loadQuestionPage, saveQuestion, saveQuestions, updateQuestion, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal } from "./lib/studyRepository.js";
 import { loadChatSessions, saveChatMessage } from "./lib/chatRepository.js";
 import { loadDailySummary } from "./lib/studyRepository.js";
 
@@ -234,6 +234,7 @@ function QuestionsScreen({ userId }) {
   const [chapterFilter, setChapterFilter] = useState("all");
   const [difficultyFilter, setDifficultyFilter] = useState("all");
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [offset, setOffset] = useState(0);
@@ -287,24 +288,24 @@ function QuestionsScreen({ userId }) {
     setSaving(true);
     setError("");
     try {
-      await saveQuestion({
-        userId,
-        questionData: {
-          id: crypto.randomUUID(),
-          category: draft.category.trim(),
-          chapter: draft.chapter.trim(),
-          difficulty: draft.difficulty,
-          type: draft.type,
-          question: draft.question.trim(),
-          answer: choiceType ? correctAnswers.join("、") : draft.answer.trim(),
-          correctAnswer: choiceType ? correctAnswers[0] : draft.answer.trim(),
-          ...(choiceType ? { options, correctAnswers } : {}),
-          ...(draft.type === "explain" ? { requiredKeywords: draft.keywordsText.split("\n").map(value => value.trim()).filter(Boolean) } : {}),
-          explanation: draft.explanation.trim(),
-          ...(draft.image.trim() ? { image: draft.image.trim() } : {})
-        }
-      });
+      const questionData = {
+        id: editingId ? (items.find(row => row.id === editingId)?.question_data?.id || crypto.randomUUID()) : crypto.randomUUID(),
+        category: draft.category.trim(),
+        chapter: draft.chapter.trim(),
+        difficulty: draft.difficulty,
+        type: draft.type,
+        question: draft.question.trim(),
+        answer: choiceType ? correctAnswers.join("、") : draft.answer.trim(),
+        correctAnswer: choiceType ? correctAnswers[0] : draft.answer.trim(),
+        ...(choiceType ? { options, correctAnswers } : {}),
+        ...(draft.type === "explain" ? { requiredKeywords: draft.keywordsText.split("\\n").map(value => value.trim()).filter(Boolean) } : {}),
+        explanation: draft.explanation.trim(),
+        ...(draft.image.trim() ? { image: draft.image.trim() } : {})
+      };
+      if (editingId) await updateQuestion({ userId, questionId: editingId, questionData });
+      else await saveQuestion({ userId, questionData });
       setDraft(current => ({ ...current, question: "", answer: "", explanation: "", optionsText: "", correctAnswersText: "", keywordsText: "", image: "" }));
+      setEditingId(null);
       setShowForm(false);
       await refresh();
     } catch (err) {
@@ -312,6 +313,32 @@ function QuestionsScreen({ userId }) {
     } finally {
       setSaving(false);
     }
+  }
+
+  function beginEdit(row) {
+    const data = row.question_data || {};
+    setEditingId(row.id);
+    setDraft({
+      category: data.category || data.subject || "",
+      chapter: data.chapter || "",
+      difficulty: ["easy","normal","hard"].includes(data.difficulty) ? data.difficulty : "normal",
+      type: ["written","single","multiple","ordering","explain"].includes(data.type) ? data.type : "written",
+      question: data.question || "",
+      answer: data.correctAnswer || data.answer || "",
+      explanation: data.explanation || "",
+      optionsText: Array.isArray(data.options) ? data.options.map(option => typeof option === "string" ? option : option.text || option.label || option.value || "").join("\\n") : "",
+      correctAnswersText: Array.isArray(data.correctAnswers) ? data.correctAnswers.map(String).join("\\n") : "",
+      keywordsText: Array.isArray(data.requiredKeywords) ? data.requiredKeywords.join("\\n") : "",
+      image: data.image || ""
+    });
+    setShowForm(true);
+    setBulkOpen(false);
+    setError("");
+  }
+
+  function closeQuestionForm() {
+    setShowForm(false);
+    setEditingId(null);
   }
 
   async function deleteQuestion(id) {
@@ -334,7 +361,7 @@ function QuestionsScreen({ userId }) {
       <button className="primary-button form-submit" disabled={bulkSaving || !bulkText.trim()}>{bulkSaving ? "一括登録中..." : "JSONを読み込んで登録する"} <Icon name="arrow" size={16} /></button>
     </form>}
     {showForm && <form className="question-form" onSubmit={createQuestion}>
-      <div className="form-heading"><strong>新しい問題を登録</strong><button type="button" className="icon-button" onClick={() => setShowForm(false)} aria-label="閉じる"><Icon name="close" size={18} /></button></div>
+      <div className="form-heading"><strong>{editingId ? "問題を編集" : "新しい問題を登録"}</strong><button type="button" className="icon-button" onClick={closeQuestionForm} aria-label="閉じる"><Icon name="close" size={18} /></button></div>
       <label>科目<input value={draft.category} onChange={e => setDraft({...draft,category:e.target.value})} required /></label>
       <label>章・単元<input value={draft.chapter} onChange={e => setDraft({...draft,chapter:e.target.value})} placeholder="例：免疫" /></label>
       <div className="form-two-columns">
@@ -349,7 +376,7 @@ function QuestionsScreen({ userId }) {
       {draft.type === "explain" && <label>採点キーワード（1行に1つ）<textarea value={draft.keywordsText} onChange={e => setDraft({...draft,keywordsText:e.target.value})} rows={2} placeholder={"重要語句1\n重要語句2"} /></label>}
       <label>画像URL（任意）<input type="url" value={draft.image} onChange={e => setDraft({...draft,image:e.target.value})} placeholder="https://..." /></label>
       <label>解説<textarea value={draft.explanation} onChange={e => setDraft({...draft,explanation:e.target.value})} rows={2} /></label>
-      <button className="primary-button form-submit" disabled={saving}>{saving ? "保存中..." : "問題を保存する"} <Icon name="arrow" size={16} /></button>
+      <button className="primary-button form-submit" disabled={saving}>{saving ? "保存中..." : editingId ? "変更を保存する" : "問題を保存する"} <Icon name="arrow" size={16} /></button>
     </form>}
     <div className="question-filters"><input value={query} onChange={e => setQuery(e.target.value)} placeholder="問題文・答え・章を検索" aria-label="問題を検索" /><select value={category} onChange={e => setCategory(e.target.value)}><option value="all">すべての科目</option>{categories.map(item => <option key={item} value={item}>{item}</option>)}</select><select value={chapterFilter} onChange={e => setChapterFilter(e.target.value)}><option value="all">すべての章</option>{chapters.map(item => <option key={item} value={item}>{item}</option>)}</select><select value={difficultyFilter} onChange={e => setDifficultyFilter(e.target.value)}><option value="all">すべての難易度</option><option value="easy">易しい</option><option value="normal">普通</option><option value="hard">難しい</option></select></div>
     {error && <p className="inline-error" role="alert">{error}</p>}
@@ -358,7 +385,7 @@ function QuestionsScreen({ userId }) {
         <div className="question-item-meta"><span>{row.data.category || row.data.subject || "未分類"}</span><span>{row.data.chapter || "章未設定"}</span><span>{row.data.difficulty || "難易度未設定"}</span></div>
         <strong>{row.data.question || "問題文がありません"}</strong>
         <p>正解：{row.data.correctAnswer || row.data.answer || "未設定"}</p>
-        <button className="delete-question" onClick={() => deleteQuestion(row.id)}>削除</button>
+        <div className="question-item-actions"><button className="edit-question" onClick={() => beginEdit(row)}>編集</button><button className="delete-question" onClick={() => deleteQuestion(row.id)}>削除</button></div>
       </article>)}</div>}
     {!loading && hasMore && <button className="load-more-questions" onClick={loadMoreQuestions} disabled={loadingMore}>{loadingMore ? "読み込み中..." : "さらに100問読み込む"}</button>}
   </div>;
