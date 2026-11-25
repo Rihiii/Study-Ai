@@ -12,7 +12,7 @@ const NAV_ITEMS = [
   { id: "questions", label: "問題", icon: "layers" },
   { id: "study", label: "学習", icon: "book" },
   { id: "weak", label: "弱点", icon: "target" },
-  { id: "mypage", label: "マイページ", icon: "user" }
+  { id: "chat", label: "AIチャット", icon: "spark" }
 ];
 
 function Icon({ name, size = 21 }) {
