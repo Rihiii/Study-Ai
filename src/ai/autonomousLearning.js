@@ -1,5 +1,8 @@
 
 import { supabase } from '../supabase'
+import { createKnowledgeRepository } from '../v2/data/domainRepositories'
+
+const knowledgeRepository = createKnowledgeRepository(supabase)
 
 // ==========================================
 // StudyAI 自律学習エンジン STEP 1
@@ -180,14 +183,7 @@ export async function savePersonalKnowledge({
     const cleanKeywords = normalizeKeywords(keywords)
 
     // 同じユーザーの同じ知識が存在するか確認
-    const { data: existing, error: searchError } =
-      await supabase
-        .from('personal_knowledge')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('knowledge_type', knowledgeType)
-        .eq('content', cleanContent)
-        .maybeSingle()
+    const { data: existing, error: searchError } = await knowledgeRepository.findPersonalKnowledge(user.id, knowledgeType, cleanContent)
 
     if (searchError) {
       throw searchError
@@ -195,17 +191,12 @@ export async function savePersonalKnowledge({
 
     // 既にあれば更新
     if (existing) {
-      const { data, error } = await supabase
-        .from('personal_knowledge')
-        .update({
-          keywords: cleanKeywords,
-          source_type: sourceType,
-          source_url: sourceUrl,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', existing.id)
-        .select()
-        .single()
+      const { data, error } = await knowledgeRepository.updatePersonalKnowledge(existing.id, {
+        keywords: cleanKeywords,
+        source_type: sourceType,
+        source_url: sourceUrl,
+        updated_at: new Date().toISOString(),
+      })
 
       if (error) throw error
 
@@ -217,18 +208,14 @@ export async function savePersonalKnowledge({
     }
 
     // 新しい知識を登録
-    const { data, error } = await supabase
-      .from('personal_knowledge')
-      .insert({
-        user_id: user.id,
-        knowledge_type: knowledgeType,
-        content: cleanContent,
-        keywords: cleanKeywords,
-        source_type: sourceType,
-        source_url: sourceUrl,
-      })
-      .select()
-      .single()
+    const { data, error } = await knowledgeRepository.insertPersonalKnowledge({
+      user_id: user.id,
+      knowledge_type: knowledgeType,
+      content: cleanContent,
+      keywords: cleanKeywords,
+      source_type: sourceType,
+      source_url: sourceUrl,
+    })
 
     if (error) throw error
 
@@ -259,20 +246,10 @@ export async function searchPersonalKnowledge({
   try {
     await getCurrentUser()
 
-    let request = supabase
-      .from('personal_knowledge')
-      .select('*')
-      .order('updated_at', { ascending: false })
-      .limit(Math.min(Math.max(Number(limit) || 20, 1), 100))
-
-    if (
-      knowledgeType &&
-      KNOWLEDGE_TYPES.includes(knowledgeType)
-    ) {
-      request = request.eq('knowledge_type', knowledgeType)
-    }
-
-    const { data, error } = await request
+    const { data, error } = await knowledgeRepository.listPersonalKnowledge(
+      Math.min(Math.max(Number(limit) || 20, 1), 100),
+      knowledgeType && KNOWLEDGE_TYPES.includes(knowledgeType) ? knowledgeType : null
+    )
 
     if (error) throw error
 
@@ -381,21 +358,10 @@ export async function searchSharedKnowledge({
   try {
     await getCurrentUser()
 
-    let request = supabase
-      .from('shared_knowledge')
-      .select('*')
-      .eq('status', 'approved')
-      .order('created_at', { ascending: false })
-      .limit(Math.min(Math.max(Number(limit) || 20, 1), 100))
-
-    if (
-      knowledgeType &&
-      KNOWLEDGE_TYPES.includes(knowledgeType)
-    ) {
-      request = request.eq('knowledge_type', knowledgeType)
-    }
-
-    const { data, error } = await request
+    const { data, error } = await knowledgeRepository.listApprovedSharedKnowledge(
+      Math.min(Math.max(Number(limit) || 20, 1), 100),
+      knowledgeType && KNOWLEDGE_TYPES.includes(knowledgeType) ? knowledgeType : null
+    )
 
     if (error) throw error
 
@@ -473,19 +439,15 @@ export async function submitSharedKnowledge({
 
     const cleanKeywords = normalizeKeywords(keywords)
 
-    const { data, error } = await supabase
-      .from('shared_knowledge')
-      .insert({
-        submitted_by: user.id,
-        knowledge_type: knowledgeType,
-        content: cleanContent,
-        keywords: cleanKeywords,
-        source_type: sourceType,
-        source_url: sourceUrl,
-        status: 'pending',
-      })
-      .select()
-      .single()
+    const { data, error } = await knowledgeRepository.insertSharedKnowledge({
+      submitted_by: user.id,
+      knowledge_type: knowledgeType,
+      content: cleanContent,
+      keywords: cleanKeywords,
+      source_type: sourceType,
+      source_url: sourceUrl,
+      status: 'pending',
+    })
 
     if (error) throw error
 
