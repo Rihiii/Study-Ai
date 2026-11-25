@@ -39,7 +39,7 @@ export const formatChatSessionDate = (value) => {
 // 性教育・生物など、学習目的が明確な質問は通常どおり扱う。
 export const isInappropriateOffTopicMessage = (message) => {
   const text = normalizeText(message)
-  const compactText = text.replace(/[・.,，。!！?？…〜~_＊*\-]/g, '')
+  const compactText = text.replace(/[・.,，。!！?？…〜~_＊*-]/g, '')
 
   const educationalContext =
     /性教育|生殖|受精|妊娠|避妊|性感染症|性に関する学習|性的同意|保健の授業/.test(text)
