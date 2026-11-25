@@ -370,3 +370,45 @@ body { background:#f3f7f2; color:#243b30; }
 .study-result-card > p { margin:8px 0 16px; color:#82958a; font-size:11px; }
 .result-bar { width:100%; height:8px; margin-bottom:20px; border-radius:8px; overflow:hidden; background:#e9f0e9; }
 .result-bar span { display:block; height:100%; border-radius:inherit; background:#269b68; }
+
+.mypage-screen h1 { margin-bottom:8px; color:#243b30; }
+.mypage-card { margin-top:14px; padding:16px; border:1px solid #e5eee7; border-radius:17px; background:#fff; box-shadow:0 3px 12px rgba(35,77,50,.04); }
+.account-card { display:flex; align-items:center; gap:12px; }
+.mypage-card-icon { width:40px; height:40px; display:grid; place-items:center; border-radius:13px; color:#267b49; background:#edf6ef; }
+.account-card small,.mypage-section-title small { display:block; margin-bottom:4px; color:#82958a; font-size:9px; }
+.account-card strong { display:block; color:#315542; font-size:11px; overflow-wrap:anywhere; }
+.mypage-section-title { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.mypage-section-title strong,.account-actions > strong { color:#315542; font-size:12px; }
+.theme-choice { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:13px; }
+.theme-choice button { display:flex; align-items:center; gap:8px; padding:10px; border:1px solid #e5eee7; border-radius:12px; color:#607b6a; background:#f8fbf8; font-size:10px; }
+.theme-choice button.selected { border-color:#269b68; color:#176747; background:#effaf2; }
+.theme-preview { width:21px; height:21px; display:inline-block; border-radius:7px; border:1px solid rgba(0,0,0,.08); }
+.light-preview { background:linear-gradient(135deg,#f3f7f2 50%,#23865e 50%); }
+.dark-preview { background:linear-gradient(135deg,#101b15 50%,#8fe0ad 50%); }
+.purple-preview { background:linear-gradient(135deg,#f5f0ff 50%,#7745b5 50%); }
+.theme-locked { display:flex; align-items:center; gap:9px; margin-top:13px; color:#7750a5; font-size:10px; }
+.account-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.account-actions .signout-button { margin:0; }
+.app-frame.dark-theme:not(.chat-open) { background:#0b1410; color:#eaf2ec; }
+.app-frame.dark-theme:not(.chat-open) .home-header { background:#0b1410; }
+.app-frame.dark-theme:not(.chat-open) .home-logo h1,.app-frame.dark-theme:not(.chat-open) .section-heading h2,.app-frame.dark-theme:not(.chat-open) .placeholder-screen h1,.app-frame.dark-theme:not(.chat-open) .study-screen h1 { color:#eaf2ec; }
+.app-frame.dark-theme:not(.chat-open) .home-logo-icon { background:#1b5437; }
+.app-frame.dark-theme:not(.chat-open) .profile-button { color:#a8e7bb; background:#17251c; }
+.app-frame.dark-theme:not(.chat-open) .goal-card,.app-frame.dark-theme:not(.chat-open) .stat-card,.app-frame.dark-theme:not(.chat-open) .menu-tile,.app-frame.dark-theme:not(.chat-open) .empty-panel,.app-frame.dark-theme:not(.chat-open) .coming-card,.app-frame.dark-theme:not(.chat-open) .question-library-summary,.app-frame.dark-theme:not(.chat-open) .question-item,.app-frame.dark-theme:not(.chat-open) .question-form,.app-frame.dark-theme:not(.chat-open) .study-setup-card,.app-frame.dark-theme:not(.chat-open) .study-result-card,.app-frame.dark-theme:not(.chat-open) .study-question-card,.app-frame.dark-theme:not(.chat-open) .mypage-card { border-color:#26382d; color:#eaf2ec; background:#121f17; box-shadow:none; }
+.app-frame.dark-theme:not(.chat-open) .stat-card strong,.app-frame.dark-theme:not(.chat-open) .menu-tile > strong,.app-frame.dark-theme:not(.chat-open) .question-item > strong,.app-frame.dark-theme:not(.chat-open) .study-question-text,.app-frame.dark-theme:not(.chat-open) .study-result-card h2,.app-frame.dark-theme:not(.chat-open) .account-card strong,.app-frame.dark-theme:not(.chat-open) .mypage-section-title strong,.app-frame.dark-theme:not(.chat-open) .account-actions > strong { color:#d9eee0; }
+.app-frame.dark-theme:not(.chat-open) .stat-icon,.app-frame.dark-theme:not(.chat-open) .tile-icon,.app-frame.dark-theme:not(.chat-open) .mypage-card-icon { color:#a8e7bb; background:#1a3524; }
+.app-frame.dark-theme:not(.chat-open) .question-filters input,.app-frame.dark-theme:not(.chat-open) .question-filters select,.app-frame.dark-theme:not(.chat-open) .question-form input,.app-frame.dark-theme:not(.chat-open) .question-form select,.app-frame.dark-theme:not(.chat-open) .question-form textarea,.app-frame.dark-theme:not(.chat-open) .study-answer-field textarea { border-color:#2a4031; color:#eaf2ec; background:#0c1710; }
+.app-frame.dark-theme:not(.chat-open) .bottom-nav { border-color:rgba(255,255,255,.1); background:rgba(18,29,22,.96); box-shadow:0 8px 28px rgba(0,0,0,.4); }
+.app-frame.dark-theme:not(.chat-open) .nav-item { color:#87988d; }
+.app-frame.dark-theme:not(.chat-open) .nav-item.active { color:#a5e8b8; background:rgba(100,190,130,.12); }
+.app-frame.host-theme:not(.chat-open) .home-logo h1 { color:#60339a; }
+.app-frame.host-theme:not(.chat-open) .home-logo-icon { background:#7042a8; }
+.app-frame.host-theme:not(.chat-open) .welcome-card { background:linear-gradient(120deg,#57318e,#8657bd); }
+.app-frame.host-theme:not(.chat-open) .welcome-label { color:#e8d8ff; }
+.app-frame.host-theme:not(.chat-open) .progress-fill { background:linear-gradient(90deg,#a783d8,#7042a8); }
+.app-frame.host-theme:not(.chat-open) .progress-percent,.app-frame.host-theme:not(.chat-open) .progress-info strong { color:#7042a8; }
+.app-frame.host-theme:not(.chat-open) .stat-icon,.app-frame.host-theme:not(.chat-open) .tile-icon,.app-frame.host-theme:not(.chat-open) .mypage-card-icon { color:#7042a8; background:#f2eaff; }
+.app-frame.host-theme:not(.chat-open) .nav-item.active { color:#7042a8; background:rgba(112,66,168,.13); }
+.app-frame.host-theme:not(.chat-open) .count-grid button.selected,.app-frame.host-theme:not(.chat-open) .theme-choice button.selected { border-color:#8657bd; color:#60339a; background:#f3ebff; }
+.app-frame.host-theme:not(.chat-open) .primary-button { color:#fff; background:#7042a8; }
+.app-frame.host-theme.chat-open .chat-avatar,.app-frame.host-theme.chat-open .message-avatar { border-color:rgba(190,160,230,.2); color:#e7d5ff; background:linear-gradient(145deg,#633d91,#35204f); }
