@@ -78,3 +78,11 @@ test('AI safe-area background is controlled by AppShell classes, not :has select
   assert.doesNotMatch(legacyAppCss, /body:has\(#root \.app\.ai-page\)/)
   assert.match(shellCss, /body\.studyai-ai-screen #root/)
 })
+
+test('legacy App.css no longer competes with AppShell for viewport height or bottom spacing', () => {
+  assert.doesNotMatch(legacyAppCss, /body\s*\{[^}]*min-height:\s*100vh/s)
+  assert.doesNotMatch(legacyAppCss, /#root\s*\{[^}]*min-height:\s*100vh/s)
+  assert.doesNotMatch(legacyAppCss, /\.app\s*\{[^}]*min-height:\s*100vh/s)
+  assert.doesNotMatch(legacyAppCss, /\.app\s*\{[^}]*padding-bottom:\s*88px/s)
+  assert.match(shellCss, /\.app\.v2-app-shell\s*\{[^}]*min-height:\s*100dvh/s)
+})
