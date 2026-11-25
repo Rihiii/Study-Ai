@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { supabase } from './supabase'
+import { aiGateway } from './v2/ai/aiGateway.js'
 import { createAdminRepository } from './v2/data/repositories'
 import { createChatRepository } from './v2/data/chatRepository'
 
@@ -2586,7 +2587,7 @@ function ChatAI({
 
         try {
           const { data: routeResult, error: routeError } =
-            await supabase.functions.invoke('studyai-gemini-assistant', {
+            await aiGateway.invoke('studyai-gemini-assistant', {
               body: {
                 mode: 'classify_question_route',
                 message,
@@ -2859,7 +2860,7 @@ function ChatAI({
 
         try {
           const { data: hintResult, error: hintError } =
-            await supabase.functions.invoke('studyai-gemini-assistant', {
+            await aiGateway.invoke('studyai-gemini-assistant', {
               body: {
                 message: activeQuestionPrompt,
                 conversation: [],
@@ -3015,7 +3016,7 @@ function ChatAI({
               }
 
               try {
-                const { data: testResult, error: testError } = await supabase.functions.invoke(
+                const { data: testResult, error: testError } = await aiGateway.invoke(
                   'studyai-gemini-assistant',
                   {
                     body: {
@@ -3160,7 +3161,7 @@ function ChatAI({
             const targetCategory = detectCategories(message)?.[0] || ''
             const requestedCount = Math.min(getRequestedQuestionCount(message, 3), 5)
             const { data: generationResult, error: generationError } =
-              await supabase.functions.invoke('studyai-gemini-assistant', {
+              await aiGateway.invoke('studyai-gemini-assistant', {
                 body: {
                   mode: 'generate_questions',
                   message,
@@ -3220,7 +3221,7 @@ function ChatAI({
             })
           } else {
             const { data: generationResult, error: generationError } =
-              await supabase.functions.invoke('studyai-gemini-assistant', {
+              await aiGateway.invoke('studyai-gemini-assistant', {
                 body: {
                   message,
                   conversation: safeConversation,
@@ -3265,7 +3266,7 @@ function ChatAI({
           : imageToSend.kind === 'pdf'
             ? { files: [{ name: imageToSend.name, mimeType: imageToSend.mimeType, data: imageToSend.base64 }] }
             : { sourceText: '【' + imageToSend.name + '】\n' + imageToSend.text }
-        const { data: imageResult, error: imageError } = await supabase.functions.invoke('studyai-gemini-assistant', {
+        const { data: imageResult, error: imageError } = await aiGateway.invoke('studyai-gemini-assistant', {
           body: {
             message: message || (imageToSend.kind === 'image'
               ? '添付した写真の内容を読み取り、学習に役立つように説明してください。'
@@ -3295,7 +3296,7 @@ function ChatAI({
 
         try {
           const { data: usageResult, error: usageError } =
-            await supabase.functions.invoke('studyai-gemini-assistant', {
+            await aiGateway.invoke('studyai-gemini-assistant', {
               body: {
                 message,
                 conversation: safeUsageConversation,
@@ -3367,7 +3368,7 @@ function ChatAI({
 
         try {
           const { data: solveResult, error: solveError } =
-            await supabase.functions.invoke('studyai-gemini-assistant', {
+            await aiGateway.invoke('studyai-gemini-assistant', {
               body: {
                 message,
                 conversation: safeConversation,
@@ -3682,7 +3683,7 @@ function ChatAI({
 
             try {
               const { data: generatedResult, error: generatedError } =
-                await supabase.functions.invoke('studyai-gemini-assistant', {
+                await aiGateway.invoke('studyai-gemini-assistant', {
                   body: {
                     mode: 'generate_questions',
                     message,
@@ -4030,7 +4031,7 @@ function ChatAI({
             )
 
           const { data: geminiResult, error: geminiError } =
-            await supabase.functions.invoke(
+            await aiGateway.invoke(
               'studyai-gemini-assistant',
               {
                 body: {
@@ -4146,7 +4147,7 @@ function ChatAI({
             authenticatedUser.id === userId
           ) {
             const { data: reportResult, error: reportError } =
-              await supabase.functions.invoke(
+              await aiGateway.invoke(
                 'report-unknown-phrase',
                 {
                   body: {
