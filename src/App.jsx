@@ -934,7 +934,7 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
           <article><small>Cloudflare Neurons（直近100件）</small><strong>{Number(hostData?.totalNeurons || 0).toLocaleString(undefined,{maximumFractionDigits:2})}</strong></article>
           <article><small>AI入力トークン（直近100件）</small><strong>{Number(hostData?.providerPromptTokens || 0).toLocaleString()}</strong></article>
           <article><small>AI出力トークン（直近100件）</small><strong>{Number(hostData?.providerOutputTokens || 0).toLocaleString()}</strong></article>
-          <article><small>成功リクエスト（直近200件）</small><strong>{Number(hostData?.successfulRequests || 0).toLocaleString()}</strong></article>
+          <article><small>成功リクエスト（直近100件）</small><strong>{Number(hostData?.successfulRequests || 0).toLocaleString()}</strong></article>
           <article><small>レポート数（直近50件）</small><strong>{hostData?.reports?.length || 0}</strong></article>
         </div>
         <div className="host-data-block"><div className="host-data-title"><strong>Cloudflare AI利用履歴</strong><small>直近100件</small></div>
