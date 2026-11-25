@@ -816,8 +816,8 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
       {hostLoading ? <div className="host-loading">管理データを読み込んでいます...</div> : hostError ? <p className="host-error">{hostError}</p> : <>
         <div className="host-metric-grid">
           <article><small>Cloudflare Neurons（直近100件）</small><strong>{Number(hostData?.totalNeurons || 0).toLocaleString(undefined,{maximumFractionDigits:2})}</strong></article>
-          <article><small>Gemini 入力トークン（直近100件）</small><strong>{Number(hostData?.geminiPromptTokens || 0).toLocaleString()}</strong></article>
-          <article><small>Gemini 出力トークン（直近100件）</small><strong>{Number(hostData?.geminiOutputTokens || 0).toLocaleString()}</strong></article>
+          <article><small>AI入力トークン（直近100件）</small><strong>{Number(hostData?.providerPromptTokens || 0).toLocaleString()}</strong></article>
+          <article><small>AI出力トークン（直近100件）</small><strong>{Number(hostData?.providerOutputTokens || 0).toLocaleString()}</strong></article>
           <article><small>成功リクエスト（直近200件）</small><strong>{Number(hostData?.successfulRequests || 0).toLocaleString()}</strong></article>
           <article><small>レポート数（直近50件）</small><strong>{hostData?.reports?.length || 0}</strong></article>
         </div>
@@ -825,8 +825,8 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
           {hostData?.usage?.length ? hostData.usage.slice(0,12).map(row => <div className="host-log-row" key={row.event_id}><div><strong>{row.feature || "AI request"}</strong><small>{row.model || "モデル不明"} ・ {new Date(row.created_at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></div><span>{Number(row.neurons || 0).toLocaleString(undefined,{maximumFractionDigits:2})} N</span></div>) : <p className="host-empty">まだ利用履歴がありません。</p>}
           {hostData?.usageError && <p className="host-error">{hostData.usageError}</p>}
         </div>
-        <div className="host-data-block"><div className="host-data-title"><strong>Gemini API利用履歴</strong><small>直近100件</small></div>
-          {hostData?.geminiUsage?.length ? hostData.geminiUsage.slice(0,12).map(row => <div className="host-log-row" key={row.request_id}><div><strong>{row.feature || "AI request"}</strong><small>{row.model || "モデル不明"} ・ {new Date(row.created_at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></div><span>{Number(row.prompt_tokens || 0).toLocaleString()} / {Number(row.output_tokens || 0).toLocaleString()} tok</span></div>) : <p className="host-empty">Geminiの利用履歴はありません。</p>}
+        <div className="host-data-block"><div className="host-data-title"><strong>AIプロバイダー利用履歴</strong><small>直近100件</small></div>
+          {hostData?.providerUsage?.length ? hostData.providerUsage.slice(0,12).map(row => <div className="host-log-row" key={row.request_id}><div><strong>{row.feature || "AI request"}</strong><small>{row.model || "モデル不明"} ・ {new Date(row.created_at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></div><span>{Number(row.prompt_tokens || 0).toLocaleString()} / {Number(row.output_tokens || 0).toLocaleString()} tok</span></div>) : <p className="host-empty">Geminiの利用履歴はありません。</p>}
         </div>
         {hostData?.limits && <div className="host-data-block"><div className="host-data-title"><strong>API利用上限</strong><small>現在の設定</small></div>
           <div className="host-limit-grid"><span>Provider RPM <b>{hostData.limits.provider_rpm_limit ?? "—"}</b></span><span>Provider RPD <b>{hostData.limits.provider_rpd_limit ?? "—"}</b></span><span>App RPM <b>{hostData.limits.app_rpm_limit ?? "—"}</b></span><span>App RPD <b>{hostData.limits.app_rpd_limit ?? "—"}</b></span></div>
