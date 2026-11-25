@@ -1,4 +1,4 @@
-import { checkAppUsageLimit, checkProviderUsageLimit, getAuthenticatedUserId, recordProviderUsage } from "../_shared/usageLogger.ts";
+import { checkAppUsageLimit, checkProviderUsageLimit, getAuthenticatedUserId, loadUserStudyMemory, recordProviderUsage } from "../_shared/usageLogger.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const headers = {
@@ -14,14 +14,15 @@ function respond(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
-function tutorPrompt(messages: ChatMessage[]) {
+function tutorPrompt(messages: ChatMessage[], memory = "") {
   const system = [
     "あなたはStudyAIの学習アシスタントです。日本語で、親しみやすく正確に回答します。",
     "高校生にも理解できるよう、難しい内容は基礎から段階的に説明してください。",
     "数学・物理では式の意味、途中計算、単位、有効数字を省略しないでください。",
     "学習問題の解説では、答えだけでなく考え方と間違えやすい点も説明してください。",
-    "不明な情報を断定せず、必要なら確認してください。回答は読みやすく整理してください。"
-  ].join("\n");
+    "不明な情報を断定せず、必要なら確認してください。回答は読みやすく整理してください。",
+    memory ? "このユーザーの学習メモ（回答に自然に反映し、メモ自体を勝手に読み上げない）:\\n" + memory : ""
+  ].filter(Boolean).join("\n");
   return {
     system,
     conversation: messages.slice(-10).map(message => ({
@@ -31,9 +32,9 @@ function tutorPrompt(messages: ChatMessage[]) {
   };
 }
 
-async function geminiChat(messages: ChatMessage[], key: string) {
+async function geminiChat(messages: ChatMessage[], key: string, memory: string) {
   const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.1-flash-lite";
-  const prompt = tutorPrompt(messages);
+  const prompt = tutorPrompt(messages, memory);
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -50,7 +51,7 @@ async function geminiChat(messages: ChatMessage[], key: string) {
   return { answer, model, promptTokens: data?.usageMetadata?.promptTokenCount || 0, outputTokens: data?.usageMetadata?.candidatesTokenCount || 0, providerStatus: response.status };
 }
 
-async function groqChat(messages: ChatMessage[], key: string) {
+async function groqChat(messages: ChatMessage[], key: string, memory: string) {
   const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
   const prompt = tutorPrompt(messages);
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -73,7 +74,7 @@ async function groqChat(messages: ChatMessage[], key: string) {
   return { answer, model, promptTokens: data?.usage?.prompt_tokens || 0, outputTokens: data?.usage?.completion_tokens || 0, providerStatus: response.status };
 }
 
-async function cloudflareChat(messages: ChatMessage[], accountId: string, token: string) {
+async function cloudflareChat(messages: ChatMessage[], accountId: string, token: string, memory: string) {
   const model = Deno.env.get("CLOUDFLARE_CHAT_MODEL") || "@cf/google/gemma-4-26b-a4b-it";
   const prompt = tutorPrompt(messages);
   const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + accountId + "/ai/run/" + model, {
@@ -120,6 +121,8 @@ Deno.serve(async (request: Request) => {
     .map(item => ({ role: item.role as "user" | "assistant", text: item.text.slice(0, 5000) }));
   conversation.push({ role: "user", text: message });
 
+  const userMemory = await loadUserStudyMemory(userId);
+
   const appLimit = await checkAppUsageLimit();
   if (!appLimit.allowed) return respond({ success: false, error: appLimit.error }, 429);
 
@@ -135,7 +138,7 @@ Deno.serve(async (request: Request) => {
     if (!limit.allowed) failures.push("Gemini: " + limit.error);
     else {
     try {
-      const result = await geminiChat(conversation, geminiKey);
+      const result = await geminiChat(conversation, geminiKey, userMemory);
       await recordProviderUsage({ userId, provider: "gemini", feature: "chat", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, providerStatus: result.providerStatus });
       return respond({ success: true, answer: result.answer, generatedBy: "gemini" });
     } catch (error) {
@@ -151,7 +154,7 @@ Deno.serve(async (request: Request) => {
     if (!limit.allowed) failures.push("Groq: " + limit.error);
     else {
     try {
-      const result = await groqChat(conversation, groqKey);
+      const result = await groqChat(conversation, groqKey, userMemory);
       await recordProviderUsage({ userId, provider: "groq", feature: "chat", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, providerStatus: result.providerStatus });
       return respond({ success: true, answer: result.answer, generatedBy: "groq" });
     } catch (error) {
@@ -167,7 +170,7 @@ Deno.serve(async (request: Request) => {
     if (!limit.allowed) failures.push("Cloudflare: " + limit.error);
     else {
     try {
-      const result = await cloudflareChat(conversation, cfAccount, cfToken);
+      const result = await cloudflareChat(conversation, cfAccount, cfToken, userMemory);
       await recordProviderUsage({ userId, provider: "cloudflare", feature: "chat", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, neurons: result.neurons, outputCharacters: result.answer.length, providerStatus: result.providerStatus });
       return respond({ success: true, answer: result.answer, generatedBy: "cloudflare" });
     } catch (error) {
