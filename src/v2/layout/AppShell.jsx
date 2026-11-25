@@ -46,8 +46,12 @@ export default function AppShell({
 
   useEffect(() => {
     const isAIPage = page === 'ai'
+    document.documentElement.classList.toggle('studyai-ai-screen', isAIPage)
     document.body.classList.toggle('studyai-ai-screen', isAIPage)
-    return () => document.body.classList.remove('studyai-ai-screen')
+    return () => {
+      document.documentElement.classList.remove('studyai-ai-screen')
+      document.body.classList.remove('studyai-ai-screen')
+    }
   }, [page])
 
   const viewportStyle = {
