@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../supabase'
 import { createUsageRepository } from '../v2/data/domainRepositories'
 
-const usageRepository = createUsageRepository(supabase)
 import { askGeminiMentor, challengeGeminiMentorLesson, generateGeminiMentorImprovementPlan, listGeminiMentorLessons, reviewGeminiMentorLesson, generateAndTestStudyAISkill, listStudyAISkillProposals, adoptStudyAISkillProposal } from '../ai/geminiMentor'
 import { refreshActiveStudyAISkills } from '../ai/skillRuntime'
 import { runIntentRoutingBenchmark, DEFAULT_INTENT_BENCHMARK_DATA } from '../ai/mentorExperiment'
@@ -10,6 +9,8 @@ import {
   runCodeGenerationSelfTests,
   validateGeneratedCode,
 } from '../ai/codeGeneration'
+
+const usageRepository = createUsageRepository(supabase)
 
 function getStatusLabel(status) {
   if (status === 'approved') return '承認済み'
