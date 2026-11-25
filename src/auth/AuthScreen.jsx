@@ -7,6 +7,7 @@ export default function AuthScreen({ configured }) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
 
   async function submit(event) {
     event.preventDefault();
@@ -28,9 +29,25 @@ export default function AuthScreen({ configured }) {
     }
   }
 
+  async function sendPasswordReset() {
+    if (!supabase || resetBusy) return;
+    if (!email.trim()) { setMessage("先にメールアドレスを入力してください。"); return; }
+    setResetBusy(true);
+    setMessage("");
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin
+      });
+      if (error) throw error;
+      setMessage("パスワード再設定の案内をメールで送信しました。");
+    } catch (error) {
+      setMessage(error?.message || "再設定メールを送信できませんでした。");
+    } finally { setResetBusy(false); }
+  }
+
   return <main className="auth-screen">
     <div className="auth-panel">
-      <div className="brand-mark" aria-hidden="true"><span /><span /><span /></div>
+      <div className="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4v5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"/><circle cx="24" cy="3.5" r="2.2" fill="#8fe0ad"/><rect x="7" y="11" width="34" height="29" rx="10" fill="none" stroke="currentColor" strokeWidth="2.4"/><rect x="13" y="20" width="8" height="8" rx="3.5" fill="#8fe0ad"/><rect x="27" y="20" width="8" height="8" rx="3.5" fill="#8fe0ad"/><path d="M17 33c2 2.2 4.3 3.2 7 3.2s5-1 7-3.2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></div>
       <p className="eyebrow">YOUR LEARNING SPACE</p>
       <h1>StudyAI</h1>
       <p className="auth-lead">学びを、もっと自分らしく。</p>
@@ -47,6 +64,7 @@ export default function AuthScreen({ configured }) {
           <label>パスワード<input type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="6文字以上" /></label>
           <button className="primary-button auth-submit" type="submit" disabled={busy}>{busy ? "処理中..." : mode === "signin" ? "ログインする" : "アカウントを作成"} <span aria-hidden="true">→</span></button>
         </form>
+        {mode === "signin" && <button type="button" className="auth-forgot-button" onClick={sendPasswordReset} disabled={resetBusy}>{resetBusy ? "送信中..." : "パスワードを忘れた場合"}</button>}
         {message && <p className="auth-message" role="status">{message}</p>}
       </>}
       <p className="auth-footnote">あなたの学習データはアカウントごとに管理されます。</p>
