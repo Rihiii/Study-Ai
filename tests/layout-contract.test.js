@@ -6,6 +6,8 @@ const chatCss = readFileSync(new URL('../src/v2/features/chat/ChatAI.css', impor
 const legacyAppCss = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8')
 const studyCss = readFileSync(new URL('../src/v2/features/study/StudyMode.css', import.meta.url), 'utf8')
 const shellCss = readFileSync(new URL('../src/v2/layout/app-shell.css', import.meta.url), 'utf8')
+const baseCss = readFileSync(new URL('../src/v2/styles/base.css', import.meta.url), 'utf8')
+const authCss = readFileSync(new URL('../src/v2/features/auth/Auth.css', import.meta.url), 'utf8')
 const shellJsx = readFileSync(new URL('../src/v2/layout/AppShell.jsx', import.meta.url), 'utf8')
 const appJsx = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
 const bottomNavigation = readFileSync(new URL('../src/v2/layout/BottomNavigation.jsx', import.meta.url), 'utf8')
@@ -95,4 +97,11 @@ test('V2 shell explicitly wins over legacy app bottom-spacing rules', () => {
 test('V2 AI shell explicitly overrides the legacy fixed-height chat layout', () => {
   assert.match(legacyAppCss, /\.app\.ai-page\s*\{[^}]*height:\s*calc\(100dvh\s*-\s*70px/s)
   assert.match(shellCss, /\.app\.v2-app-shell\.ai-page\s*\{[^}]*height:\s*var\(--studyai-visual-viewport-height/s)
+})
+
+test('base and authentication styles do not create competing viewport-height owners', () => {
+  assert.doesNotMatch(baseCss, /(?:html|body|#root)\s*\{[^}]*min-height:\s*100dvh/s)
+  assert.doesNotMatch(authCss, /\.auth-page\s*\{[^}]*min-height:\s*100vh/s)
+  assert.match(shellCss, /#root\s*\{[^}]*min-height:\s*100dvh/s)
+  assert.match(shellCss, /\.app\.v2-app-shell\.v2-no-navigation\s*\{[^}]*height:\s*var\(--studyai-visual-viewport-height/s)
 })
