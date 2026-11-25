@@ -3,6 +3,7 @@ import AuthScreen from "./auth/AuthScreen.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { loadQuestionPage, saveQuestion, saveQuestions, updateQuestion, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal } from "./lib/studyRepository.js";
 import { loadChatSessions, saveChatMessage } from "./lib/chatRepository.js";
+import { loadHostDashboard } from "./lib/hostRepository.js";
 import { loadDailySummary } from "./lib/studyRepository.js";
 
 const NAV_ITEMS = [
@@ -713,6 +714,9 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
   const [goalLoading, setGoalLoading] = useState(true);
   const [goalSaving, setGoalSaving] = useState(false);
   const [goalMessage, setGoalMessage] = useState("");
+  const [hostData, setHostData] = useState(null);
+  const [hostLoading, setHostLoading] = useState(false);
+  const [hostError, setHostError] = useState("");
   useEffect(() => {
     let active = true;
     loadDailySummary(userId).then(summary => {
@@ -723,6 +727,18 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
       .finally(() => { if (active) setGoalLoading(false); });
     return () => { active = false; };
   }, [userId]);
+  useEffect(() => {
+    if (!isHost) return undefined;
+    let active = true;
+    setHostLoading(true);
+    loadHostDashboard().then(data => {
+      if (active) { setHostData(data); setHostError(""); }
+    }).catch(error => {
+      if (active) setHostError(error?.message || "ホスト情報を読み込めませんでした。");
+    }).finally(() => { if (active) setHostLoading(false); });
+    return () => { active = false; };
+  }, [isHost]);
+
   async function updateGoal(event) {
     event.preventDefault();
     if (goalSaving) return;
@@ -764,6 +780,28 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
           <button className={theme === "dark" ? "selected" : ""} onClick={() => onThemeChange("dark")}><span className="theme-preview dark-preview" />ダーク</button>
         </div>}
     </section>
+    {isHost && <section className="host-dashboard-section">
+      <div className="host-section-heading"><div><p className="eyebrow">HOST CONTROL</p><h2>StudyAI 管理</h2></div><span className="host-status-pill">HOST</span></div>
+      {hostLoading ? <div className="host-loading">管理データを読み込んでいます...</div> : hostError ? <p className="host-error">{hostError}</p> : <>
+        <div className="host-metric-grid">
+          <article><small>Cloudflare AI Neurons</small><strong>{Number(hostData?.totalNeurons || 0).toLocaleString(undefined,{maximumFractionDigits:2})}</strong></article>
+          <article><small>成功リクエスト</small><strong>{Number(hostData?.successfulRequests || 0).toLocaleString()}</strong></article>
+          <article><small>未確認レポート</small><strong>{hostData?.reports?.length || 0}</strong></article>
+        </div>
+        <div className="host-data-block"><div className="host-data-title"><strong>API利用履歴</strong><small>直近100件</small></div>
+          {hostData?.usage?.length ? hostData.usage.slice(0,12).map(row => <div className="host-log-row" key={row.event_id}><div><strong>{row.feature || "AI request"}</strong><small>{row.model || "モデル不明"} ・ {new Date(row.created_at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></div><span>{Number(row.neurons || 0).toLocaleString(undefined,{maximumFractionDigits:2})} N</span></div>) : <p className="host-empty">まだ利用履歴がありません。</p>}
+          {hostData?.usageError && <p className="host-error">{hostData.usageError}</p>}
+        </div>
+        <div className="host-data-block"><div className="host-data-title"><strong>わからない言葉のレポート</strong><small>直近50件</small></div>
+          {hostData?.reports?.length ? hostData.reports.slice(0,10).map(row => <div className="host-report-row" key={row.id}><strong>{row.phrase}</strong><small>{row.sender_email || "ユーザー"} ・ {row.source || "unknown"} ・ {new Date(row.created_at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></div>) : <p className="host-empty">レポートはありません。</p>}
+          {hostData?.reportsError && <p className="host-error">{hostData.reportsError}</p>}
+        </div>
+        <div className="host-data-block"><div className="host-data-title"><strong>AI改善の観測</strong><small>直近50件</small></div>
+          {hostData?.observations?.length ? hostData.observations.slice(0,8).map(row => <div className="host-report-row" key={row.id}><strong>{row.title}</strong><small>{row.priority || "通常"} ・ {row.status || "未設定"}</small><p>{row.summary}</p></div>) : <p className="host-empty">改善観測はありません。</p>}
+          {hostData?.observationsError && <p className="host-error">{hostData.observationsError}</p>}
+        </div>
+      </>}
+    </section>}
     <section className="mypage-card account-actions">
       <strong>アカウント</strong>
       <button className="signout-button" onClick={onSignOut}>ログアウト</button>
