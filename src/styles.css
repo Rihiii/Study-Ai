@@ -683,3 +683,7 @@ html, body { background:#f3f7f2; color:#243b30; }
 }
 .app-frame.host-theme:not(.chat-open) .recent-result-mark.correct { color:#7042a8; background:#f2eaff; }
 .app-frame.host-theme:not(.chat-open) .recent-result-label.correct { color:#7042a8; }
+
+.host-limit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.host-limit-grid span { display:flex; justify-content:space-between; gap:8px; padding:8px 9px; border:1px solid rgba(190,165,255,.1); border-radius:9px; color:#b9accd; background:rgba(10,12,25,.35); font-size:8px; }
+.host-limit-grid b { color:#eadfff; font-size:9px; font-variant-numeric:tabular-nums; }
