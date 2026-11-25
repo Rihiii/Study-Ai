@@ -19,7 +19,7 @@ function readFileAsBase64(file, timeoutMs = 30000) {
       callback(value)
     }
     const timer = setTimeout(() => {
-      try { reader.abort() } catch { /* ignore an already-finished FileReader abort */ }
+      try { reader.abort() } catch (abortError) { if (abortError?.name !== 'InvalidStateError') console.warn('FileReader abort failed:', abortError) }
       finish(reject, new Error('ファイルの読み込みに時間がかかりすぎています。iPhoneの「ファイル」アプリでPDFを端末内にダウンロードしてから、もう一度選択してください。'))
     }, timeoutMs)
     reader.onload = () => {
@@ -79,7 +79,7 @@ function readPdfHeader(file, timeoutMs = 10000) {
       resolve(value)
     }
     const timer = setTimeout(() => {
-      try { reader.abort() } catch { /* FileReader may already be settled. */ }
+      try { reader.abort() } catch (abortError) { if (abortError?.name !== 'InvalidStateError') console.warn('FileReader abort failed:', abortError) }
       finish(false)
     }, timeoutMs)
     reader.onload = () => {
