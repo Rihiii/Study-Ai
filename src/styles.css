@@ -424,3 +424,14 @@ body { background:#f3f7f2; color:#243b30; }
   .daily-goal-form { align-items:stretch; flex-direction:column; }
   .daily-goal-form .primary-button { width:100%; }
 }
+
+.daily-goal-form { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:10px; margin-top:13px; }
+.daily-goal-form label { display:grid; gap:6px; color:#82958a; font-size:9px; }
+.daily-goal-input-wrap { display:flex; align-items:center; gap:8px; }
+.daily-goal-input-wrap input { width:100%; min-width:0; height:42px; padding:0 11px; border:1px solid #dcebe0; border-radius:11px; color:#26352b; background:#f7fbf8; font-size:13px; }
+.daily-goal-input-wrap > span { flex:0 0 auto; color:#82958a; font-size:10px; }
+.daily-goal-form .primary-button { min-height:42px; white-space:nowrap; }
+.goal-settings-message { margin:9px 0 0; color:#82958a; font-size:9px; }
+.app-frame.dark-theme:not(.chat-open) .daily-goal-input-wrap input { border-color:#2a4031; color:#eaf2ec; background:#0c1710; }
+.app-frame.host-theme:not(.chat-open) .daily-goal-input-wrap input { border-color:#e5daf3; }
+.app-frame.host-theme:not(.chat-open) .mypage-card-icon { color:#7042a8; background:#f2eaff; }
