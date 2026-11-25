@@ -459,3 +459,7 @@ body { background:#f3f7f2; color:#243b30; }
 .app-shell.dark-shell { background:#0b1410; }
 .app-shell.host-shell { background:#f5f0ff; }
 .app-shell.chat-shell { background:#030405; }
+
+.question-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.question-filters input { grid-column:1 / -1; }
+.question-filters select { width:100%; min-width:0; }
