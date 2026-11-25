@@ -16,12 +16,12 @@ The existing repository and its `main` branch remain the canonical production so
 
 ## Layout invariants
 - One application frame owns the visible viewport.
-- The app shell reads the actual `window.visualViewport.height` and `offsetTop`, updating one shared CSS height/top pair for every scene. No keyboard correction constants or accumulated translate offsets are used.
+- The app shell reads `window.visualViewport.height` and updates one shared CSS height value for every scene. Its top edge remains fixed at zero; viewport scroll and `offsetTop` never reposition the app shell. No keyboard correction constants or accumulated translate offsets are used.
 - Header, scrollable content, chat composer, and navigation are separate flex regions.
 - Scrollable children use `min-height: 0`.
 - The bottom navigation stays in normal flex layout rather than being positioned with screen-height correction values.
 - Safe-area insets are applied once at the relevant shell edge.
-- In chat, only the message list scrolls; the composer and navigation do not become part of the scroll region.
+- In chat, only the message list scrolls. The composer stays in normal flex flow; the bottom navigation is hidden while the software keyboard is open and returns when it closes.
 - Screen-specific theme and component styles must not leak into other scenes.
 
 ## Backend and data safety
@@ -59,7 +59,7 @@ The existing repository and its `main` branch remain the canonical production so
 
 ## Separate verification and release phase
 
-- Build and static checks.
+- Automated layout-contract tests and Vite PWA build: passed in GitHub Actions for the latest viewport-layout commit.
 - Edge Function deployment to Supabase.
 - PWA deployment.
 - Physical iPhone/PWA visual and interaction checks, especially keyboard open/close, all scenes, Safe Area, and bottom navigation.
