@@ -1,4 +1,4 @@
-import { getAuthenticatedUserId, recordProviderUsage } from "../_shared/usageLogger.ts";
+import { checkAppUsageLimit, checkProviderUsageLimit, getAuthenticatedUserId, recordProviderUsage } from "../_shared/usageLogger.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const corsHeaders = {
@@ -135,6 +135,9 @@ Deno.serve(async (request: Request) => {
     return json({ success: false, error: "入力が長すぎます。" }, 413);
   }
 
+  const appLimit = await checkAppUsageLimit();
+  if (!appLimit.allowed) return json({ success: false, error: appLimit.error }, 429);
+
   const prompt = buildPrompt(input);
   const attempts: string[] = [];
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
@@ -144,6 +147,9 @@ Deno.serve(async (request: Request) => {
 
   if (geminiKey) {
     const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.1-flash-lite";
+    const limit = await checkProviderUsageLimit("gemini");
+    if (!limit.allowed) attempts.push("Gemini: " + limit.error);
+    else {
     try {
       const result = await requestGemini(prompt, geminiKey);
       await recordProviderUsage({ userId, provider: "gemini", feature: "explanation_grading", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, providerStatus: result.providerStatus });
@@ -153,9 +159,13 @@ Deno.serve(async (request: Request) => {
       await recordProviderUsage({ userId, provider: "gemini", feature: "explanation_grading", model, status: "failed", errorCode: message });
       attempts.push("Gemini: " + message);
     }
+    }
   }
   if (groqKey) {
     const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
+    const limit = await checkProviderUsageLimit("groq");
+    if (!limit.allowed) attempts.push("Groq: " + limit.error);
+    else {
     try {
       const result = await requestGroq(prompt, groqKey);
       await recordProviderUsage({ userId, provider: "groq", feature: "explanation_grading", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, providerStatus: result.providerStatus });
@@ -165,9 +175,13 @@ Deno.serve(async (request: Request) => {
       await recordProviderUsage({ userId, provider: "groq", feature: "explanation_grading", model, status: "failed", errorCode: message });
       attempts.push("Groq: " + message);
     }
+    }
   }
   if (cfAccount && cfToken) {
     const model = Deno.env.get("CLOUDFLARE_AI_MODEL") || "@cf/google/gemma-4-26b-a4b-it";
+    const limit = await checkProviderUsageLimit("cloudflare");
+    if (!limit.allowed) attempts.push("Cloudflare: " + limit.error);
+    else {
     try {
       const result = await requestCloudflare(prompt, cfAccount, cfToken);
       await recordProviderUsage({ userId, provider: "cloudflare", feature: "explanation_grading", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, neurons: result.neurons, outputCharacters: result.grade.feedback.length, providerStatus: result.providerStatus });
@@ -176,6 +190,7 @@ Deno.serve(async (request: Request) => {
       const message = error instanceof Error ? error.message : "failed";
       await recordProviderUsage({ userId, provider: "cloudflare", feature: "explanation_grading", model, status: "failed", errorCode: message });
       attempts.push("Cloudflare: " + message);
+    }
     }
   }
 
