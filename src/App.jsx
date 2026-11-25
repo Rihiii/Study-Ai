@@ -193,7 +193,18 @@ function ChatScreen({ userId }) {
     setChatError("");
     try {
       await saveChatMessage({ userId, role: "user", content: text, sessionId: sessionIdRef.current });
-      const data = await sendTutorMessage({ message: text, conversation });
+      const savedStudy = loadStudySession(userId);
+      const activeQuestion = savedStudy?.pool?.[savedStudy.index];
+      const studyContext = activeQuestion ? {
+        question: String(activeQuestion.data?.question || "").slice(0, 3000),
+        referenceAnswer: String(activeQuestion.data?.correctAnswer || activeQuestion.data?.answer || "").slice(0, 2000),
+        explanation: String(activeQuestion.data?.explanation || "").slice(0, 2000),
+        studentAnswer: String(savedStudy.answer || "").slice(0, 2000),
+        questionType: String(activeQuestion.data?.type || "written"),
+        questionNumber: Number(savedStudy.index) + 1,
+        totalQuestions: Number(savedStudy.pool?.length) || 0
+      } : null;
+      const data = await sendTutorMessage({ message: text, conversation, studyContext });
       const assistantMessage = { role: "assistant", text: data.answer, provider: data.provider };
       setMessages(current => [...current, assistantMessage]);
       await saveChatMessage({ userId, role: "assistant", content: assistantMessage.text, sessionId: sessionIdRef.current });
