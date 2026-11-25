@@ -2,7 +2,10 @@
 import './App.css'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
+const studyRepository = createStudyRepository(supabase)
+const adminRepository = createAdminRepository(supabase)
 import AppShell from './v2/layout/AppShell'
+import { createStudyRepository, createAdminRepository } from './v2/data/repositories'
 
 import Auth from './Auth'
 import QuestionRegister from './QuestionRegister'
@@ -1389,10 +1392,7 @@ function App() {
     const loadQuestions = async () => {
       setLoadingQuestions(true)
 
-      const { data, error } = await supabase
-        .from('questions')
-        .select('id, question_data')
-        .order('created_at', { ascending: true })
+      const { data, error } = await studyRepository.listQuestions()
 
       if (cancelled) return
 
@@ -1441,17 +1441,8 @@ function App() {
         { data: progressRows, error: progressError },
         { data: records, error: recordsError },
       ] = await Promise.all([
-        supabase
-          .from('question_progress')
-          .select('*')
-          .eq('user_id', userId),
-
-        supabase
-          .from('study_records')
-          .select('question_id, is_correct, created_at, question_snapshot')
-          .eq('user_id', userId)
-          .not('question_id', 'is', null)
-          .order('created_at', { ascending: true }),
+        studyRepository.listProgress(userId),
+        studyRepository.listStudyRecords(userId),
       ])
 
       if (cancelled) return
@@ -1530,12 +1521,7 @@ function App() {
         }))
 
       if (rowsToInsert.length > 0) {
-        const { error: seedError } = await supabase
-          .from('question_progress')
-          .upsert(rowsToInsert, {
-            onConflict: 'user_id,question_id',
-            ignoreDuplicates: true,
-          })
+        const { error: seedError } = await studyRepository.seedProgress(rowsToInsert)
 
         if (seedError) {
           console.error(
@@ -1597,12 +1583,7 @@ function App() {
       const {
         data: records,
         error: recordsError,
-      } = await supabase
-        .from('study_records')
-        .select('is_correct, created_at')
-        .eq('user_id', userId)
-        .gte('created_at', start.toISOString())
-        .lt('created_at', end.toISOString())
+      } = await studyRepository.listTodayRecords(userId, start.toISOString(), end.toISOString())
 
       if (cancelled) return
 
@@ -1625,11 +1606,7 @@ function App() {
       const {
         data: settings,
         error: settingsError,
-      } = await supabase
-        .from('study_settings')
-        .select('daily_goal')
-        .eq('user_id', userId)
-        .maybeSingle()
+      } = await studyRepository.getStudySettings(userId)
 
       if (cancelled) return
 
@@ -1644,12 +1621,7 @@ function App() {
       if (settings) {
         setDailyGoal(settings.daily_goal)
       } else {
-        const { error: insertError } = await supabase
-          .from('study_settings')
-          .upsert({
-            user_id: userId,
-            daily_goal: 20,
-          })
+        const { error: insertError } = await studyRepository.saveStudySettings(userId, 20)
 
         if (cancelled) return
 
@@ -1682,17 +1654,7 @@ function App() {
       return false
     }
 
-    const { error } = await supabase
-      .from('study_settings')
-      .upsert(
-        {
-          user_id: userId,
-          daily_goal: value,
-        },
-        {
-          onConflict: 'user_id',
-        }
-      )
+    const { error } = await studyRepository.saveStudySettings(userId, value)
 
     if (error) {
       console.error('目標の保存に失敗:', error.message)
@@ -1738,10 +1700,7 @@ function App() {
       question_data: question,
     }))
 
-    const { data, error } = await supabase
-      .from('questions')
-      .insert(rows)
-      .select('id, question_data')
+    const { data, error } = await studyRepository.insertQuestions(rows)
 
     if (error) throw error
 
@@ -1779,13 +1738,7 @@ function App() {
       ...questionData
     } = updatedQuestion
 
-    const { error } = await supabase
-      .from('questions')
-      .update({
-        question_data: questionData,
-      })
-      .eq('id', target.cloudId)
-      .eq('user_id', session.user.id)
+    const { error } = await studyRepository.updateQuestion(target.cloudId, session.user.id, questionData)
 
     if (error) throw error
 
@@ -1827,11 +1780,7 @@ function App() {
     const cloudId = String(target.cloudId)
 
     // 問題本体を先に削除
-    const { error: questionError } = await supabase
-      .from('questions')
-      .delete()
-      .eq('id', target.cloudId)
-      .eq('user_id', userId)
+    const { error: questionError } = await studyRepository.deleteQuestion(target.cloudId, userId)
 
     if (questionError) {
       console.error(
@@ -1844,11 +1793,7 @@ function App() {
     }
 
     // 問題本体の削除成功後に進捗を削除
-    const { error: progressError } = await supabase
-      .from('question_progress')
-      .delete()
-      .eq('user_id', userId)
-      .eq('question_id', cloudId)
+    const { error: progressError } = await studyRepository.deleteQuestionProgress(userId, cloudId)
 
     if (progressError) {
       console.error(
@@ -1901,16 +1846,7 @@ function App() {
     const manualReview = Boolean(checked)
 
     // manual_reviewだけを更新
-    const { data: existing, error: updateError } = await supabase
-      .from('question_progress')
-      .update({
-        manual_review: manualReview,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('user_id', userId)
-      .eq('question_id', id)
-      .select('question_id')
-      .maybeSingle()
+    const { data: existing, error: updateError } = await studyRepository.updateManualReview(userId, id, manualReview, new Date().toISOString())
 
     if (updateError) {
       console.error(
@@ -1929,17 +1865,7 @@ function App() {
         manual_review: manualReview,
       }
 
-      const { error: insertError } = await supabase
-        .from('question_progress')
-        .upsert(
-          {
-            user_id: userId,
-            ...newProgress,
-          },
-          {
-            onConflict: 'user_id,question_id',
-          }
-        )
+      const { error: insertError } = await studyRepository.upsertProgress(userId, newProgress)
 
       if (insertError) {
         console.error(
@@ -1993,16 +1919,7 @@ function App() {
     const askedAt = new Date().toISOString()
 
     // last_asked_atだけを更新
-    const { data: existing, error: updateError } = await supabase
-      .from('question_progress')
-      .update({
-        last_asked_at: askedAt,
-        updated_at: askedAt,
-      })
-      .eq('user_id', userId)
-      .eq('question_id', id)
-      .select('question_id')
-      .maybeSingle()
+    const { data: existing, error: updateError } = await studyRepository.updateLastAsked(userId, id, askedAt)
 
     if (updateError) {
       console.error(
@@ -2019,17 +1936,7 @@ function App() {
         last_asked_at: askedAt,
       }
 
-      const { error: insertError } = await supabase
-        .from('question_progress')
-        .upsert(
-          {
-            user_id: userId,
-            ...newProgress,
-          },
-          {
-            onConflict: 'user_id,question_id',
-          }
-        )
+      const { error: insertError } = await studyRepository.upsertProgress(userId, newProgress)
 
       if (insertError) {
         console.error(
@@ -2092,12 +1999,7 @@ function App() {
     const {
       data: latestProgress,
       error: latestError,
-    } = await supabase
-      .from('question_progress')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('question_id', id)
-      .maybeSingle()
+    } = await studyRepository.getProgress(userId, id)
 
     if (latestError) {
       console.error(
@@ -2173,18 +2075,7 @@ function App() {
       const {
         data: candidates,
         error: candidateError,
-      } = await supabase
-        .from('question_progress')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('mastered', true)
-        .eq('manual_review', false)
-        .neq('question_id', id)
-        .order('last_asked_at', {
-          ascending: true,
-          nullsFirst: true,
-        })
-        .limit(1)
+      } = await studyRepository.findMasteredReplacement(userId, id)
 
       if (candidateError) {
         console.error(
@@ -2230,11 +2121,7 @@ function App() {
       })
     }
 
-    const { error: saveError } = await supabase
-      .from('question_progress')
-      .upsert(rowsToSave, {
-        onConflict: 'user_id,question_id',
-      })
+    const { error: saveError } = await studyRepository.saveProgressRows(rowsToSave)
 
     if (saveError) {
       console.error(
