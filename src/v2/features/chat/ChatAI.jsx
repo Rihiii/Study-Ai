@@ -3145,6 +3145,8 @@ function ChatAI({
         let targetQuestion = null
         let targetKind = 'none'
         let classifierFailed = false
+        let classifierBlocked = false
+        let classifierBlockMessage = ''
 
         try {
           const { data: routeResult, error: routeError } =
@@ -3161,7 +3163,12 @@ function ChatAI({
 
           if (routeError) throw routeError
           if (routeResult?.success !== true) {
-            throw new Error(routeResult?.error || '学習問題の参照先を判定できませんでした。')
+            if (['STUDYAI_QUOTA_LIMIT', 'STUDYAI_USAGE_MANAGER_UNAVAILABLE'].includes(routeResult?.code)) {
+              classifierBlocked = true
+              classifierBlockMessage = routeResult.error || 'AIの利用枠を確認できなかったため、問題の解説を停止したよ。'
+            } else {
+              throw new Error(routeResult?.error || '学習問題の参照先を判定できませんでした。')
+            }
           }
 
           if (routeResult.isStudyQuestionRequest === true && routeResult.targetQuestion === 'current') {
@@ -3172,7 +3179,13 @@ function ChatAI({
             targetKind = 'last_answered'
           }
         } catch (routeError) {
-          classifierFailed = true
+          const providerStatus = Number(routeError?.context?.status || 0)
+          if (providerStatus === 429 || providerStatus === 503) {
+            classifierBlocked = true
+            classifierBlockMessage = 'AIの利用枠または使用量管理を確認できなかったため、問題の解説を停止したよ。時間をおいて再試行してね。'
+          } else {
+            classifierFailed = true
+          }
           console.warn('暗記モードの問題参照先判定に失敗:', routeError)
         }
 
@@ -3193,7 +3206,12 @@ function ChatAI({
           }
         }
 
-        if (!targetQuestion) {
+        if (classifierBlocked) {
+          responseMessage = {
+            role: 'ai',
+            text: classifierBlockMessage || 'AIの利用枠を確認できなかったため、問題の解説を停止したよ。時間をおいて再試行してね。',
+          }
+        } else if (!targetQuestion) {
           responseMessage = {
             role: 'ai',
             text: '解説したい問題を特定できなかったよ。暗記モードで問題を表示した状態で「今解いている問題を解説して」または「今解いた問題を解説して」と送ってね。',
