@@ -455,3 +455,7 @@ body { background:#f3f7f2; color:#243b30; }
 
 .ordering-hint { margin:0 0 4px; color:var(--muted); font-size:10px; line-height:1.6; }
 .reset-order-button { display:block; margin:10px 0 0 auto; padding:7px 10px; border:1px solid var(--line); border-radius:10px; color:var(--muted); background:var(--surface-soft); font-size:9px; }
+
+.app-shell.dark-shell { background:#0b1410; }
+.app-shell.host-shell { background:#f5f0ff; }
+.app-shell.chat-shell { background:#030405; }
