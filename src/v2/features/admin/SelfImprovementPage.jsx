@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../../supabase'
-import CapabilityDevelopmentCenter from '../../../components/CapabilityDevelopmentCenter'
+import CapabilityDevelopmentCenter from './CapabilityDevelopmentCenter'
 import { createAdminRepository } from '../../data/repositories'
 import { analyzeImprovementObservations, buildImprovementProposal } from '../../../ai/selfImprovement'
 import {
