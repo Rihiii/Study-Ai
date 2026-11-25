@@ -119,7 +119,7 @@ const KNOWLEDGE_DOMAINS = {
 }
 
 function detectKnowledgeDomain(value) {
-  const text = String(value ?? '').normalize('NFKC').toLowerCase().replace(/\s|　/g, '')
+  const text = String(value ?? '').normalize('NFKC').toLowerCase().replace(/\s|\u3000/g, '')
   const matches = Object.entries(KNOWLEDGE_DOMAINS)
     .map(([domain, words]) => ({
       domain,
@@ -141,7 +141,7 @@ function extractMeaningfulTerms(value) {
     .toLowerCase()
     .replace(/[、。！？!?,.「」『』（）()]/g, ' ')
 
-  let terms = []
+  let terms;
   if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
     const segmenter = new Intl.Segmenter('ja', { granularity: 'word' })
     terms = [...segmenter.segment(text)]
@@ -371,7 +371,7 @@ export async function searchSharedKnowledge({
     let results = data || []
 
     if (cleanQuery) {
-      const terms = cleanQuery.split(/[ 　]+/).filter(Boolean)
+      const terms = cleanQuery.split(/[ \u3000]+/).filter(Boolean)
 
       results = results
         .map((item) => {
