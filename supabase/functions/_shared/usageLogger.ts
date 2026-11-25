@@ -40,18 +40,28 @@ async function loadLimits(admin: ReturnType<typeof createClient>) {
 }
 
 async function readUsage(admin: ReturnType<typeof createClient>, since: string, provider?: string) {
-  let query = admin.from("gemini_api_usage_events")
+  let baseQuery = admin.from("gemini_api_usage_events")
     .select("model, prompt_tokens, output_tokens, created_at")
     .gte("created_at", since);
-  if (provider === "gemini") query = query.or("model.like.gemini:%,model.ilike.gemini-%");
-  else if (provider) query = query.like("model", provider + ":%");
-  const { data, error } = await query;
-  if (error) throw error;
-  const rows = data || [];
-  return {
-    requests: rows.length,
-    tokens: rows.reduce((sum, row) => sum + (Number(row.prompt_tokens) || 0) + (Number(row.output_tokens) || 0), 0)
-  };
+  if (provider === "gemini") baseQuery = baseQuery.or("model.like.gemini:%,model.ilike.gemini-%");
+  else if (provider) baseQuery = baseQuery.like("model", provider + ":%");
+
+  // PostgREST may cap a response at 1,000 rows. Read every page so limits
+  // cannot silently stop counting once the event table grows.
+  const pageSize = 1000;
+  let offset = 0;
+  let requests = 0;
+  let tokens = 0;
+  while (true) {
+    const { data, error } = await baseQuery.range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const rows = data || [];
+    requests += rows.length;
+    tokens += rows.reduce((sum, row) => sum + (Number(row.prompt_tokens) || 0) + (Number(row.output_tokens) || 0), 0);
+    if (rows.length < pageSize) break;
+    offset += pageSize;
+  }
+  return { requests, tokens };
 }
 
 export async function checkAppUsageLimit() {
@@ -61,7 +71,7 @@ export async function checkAppUsageLimit() {
     if (!url || !serviceKey) return { allowed: false, error: "利用上限を確認できないため、安全のためAIを一時停止しています。" };
     const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
     const limits = await loadLimits(admin);
-    if (!limits) return { allowed: true };
+    if (!limits) return { allowed: false, error: "AI利用上限の設定が見つからないため、安全のためAIを一時停止しています。" };
     const now = Date.now();
     const minute = new Date(now - 60_000).toISOString();
     const dayStart = japanDayStart(now);
@@ -85,7 +95,7 @@ export async function checkProviderUsageLimit(provider: "gemini" | "groq" | "clo
     if (!url || !serviceKey) return { allowed: false, error: "プロバイダー利用上限を確認できません。" };
     const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
     const limits = await loadLimits(admin);
-    if (!limits) return { allowed: true };
+    if (!limits) return { allowed: false, error: provider + "の利用上限設定が見つかりません。" };
     const now = Date.now();
     const minute = new Date(now - 60_000).toISOString();
     const dayStart = japanDayStart(now);
