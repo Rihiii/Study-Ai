@@ -331,7 +331,7 @@ function QuestionsScreen({ userId }) {
 
 
 function normalizeStudyAnswer(value) {
-  return String(value ?? "").normalize("NFKC").toLowerCase().replace(/[ \\u3000。、，．,.!?！？]/g, "");
+  return String(value ?? "").normalize("NFKC").toLowerCase().replace(/[。、，．,.!?！？]/g, "").replaceAll(" ", "").replaceAll("　", "");
 }
 
 function StudyScreen({ userId }) {
@@ -489,13 +489,13 @@ function StudyScreen({ userId }) {
       </div> : <label className="study-answer-field"><span>あなたの解答</span><textarea value={answer} onChange={e => setAnswer(e.target.value)} disabled={Boolean(result)} rows={3} placeholder="答えを入力してください..." /></label>}
       {!result ? <div className="study-answer-actions">
         <button className="unknown-answer-button" onClick={() => submitAnswer(true)} disabled={saving}>わからない</button>
-        <button className="primary-button" onClick={() => submitAnswer(false)} disabled={saving || (!(type === "single" || type === "multiple") && !answer.trim()) || ((type === "single" || type === "multiple") && selectedOptions.length === 0)}>{saving ? "採点中..." : "答え合わせ"} <Icon name="arrow" size={16} /></button>
+        <button className="primary-button" onClick={() => submitAnswer(false)} disabled={saving}>{saving ? "採点中..." : "答え合わせ"} <Icon name="arrow" size={16} /></button>
       </div> : <div className={result.correct ? "study-feedback correct" : "study-feedback incorrect"}>
         <strong>{result.correct ? "正解です！" : result.manual ? "今回はパスしました" : "もう一度復習しましょう"}</strong>
         <p>正解：{Array.isArray(data.correctAnswers) ? data.correctAnswers.join("、") : answerText || "登録された正解がありません"}</p>
         {data.explanation && <div className="study-explanation"><b>解説</b><p>{data.explanation}</p></div>}
         {saveWarning && <p className="save-warning">{saveWarning}</p>}
-        <button className="primary-button" onClick={nextQuestion}>{index + 1 >= pool.length ? "結果を見る" : "次の問題へ"} <Icon name="arrow" size={16} /></button>
+        <button className="primary-button" onClick={nextQuestion} disabled={saving}>{index + 1 >= pool.length ? "結果を見る" : "次の問題へ"} <Icon name="arrow" size={16} /></button>
       </div>}
     </article>
   </div>;
