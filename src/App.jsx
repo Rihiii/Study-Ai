@@ -780,8 +780,11 @@ export default function App() {
     const root = document.documentElement;
     const viewport = window.visualViewport;
     const updateViewportHeight = () => {
-      const height = viewport?.height || window.innerHeight;
-      root.style.setProperty("--studyai-viewport-height", `${Math.round(height)}px`);
+      const visualHeight = viewport?.height ?? window.innerHeight;
+      const visualTop = viewport?.offsetTop ?? 0;
+      const rawKeyboardInset = window.innerHeight - visualHeight - visualTop;
+      const keyboardInset = rawKeyboardInset > 120 ? rawKeyboardInset : 0;
+      root.style.setProperty("--studyai-keyboard-inset", `${Math.round(keyboardInset)}px`);
     };
     updateViewportHeight();
     viewport?.addEventListener("resize", updateViewportHeight);
@@ -791,7 +794,7 @@ export default function App() {
       viewport?.removeEventListener("resize", updateViewportHeight);
       window.removeEventListener("resize", updateViewportHeight);
       window.removeEventListener("orientationchange", updateViewportHeight);
-      root.style.removeProperty("--studyai-viewport-height");
+      root.style.removeProperty("--studyai-keyboard-inset");
     };
   }, []);
   const [session, setSession] = useState(null);
