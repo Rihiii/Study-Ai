@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test",
-    "lint:v2": "eslint src/v2 src/App.jsx src/ChatAI.jsx src/StudyMode.jsx src/AIQuestionGenerator.jsx src/components/GeminiUsagePage.jsx src/ai/geminiMentor.js tests",
+    "lint:v2": "eslint src/v2 src/App.jsx src/ChatAI.jsx src/AIQuestionGenerator.jsx src/components/GeminiUsagePage.jsx src/ai/geminiMentor.js tests",
     "test:v2:viewport": "node --test src/v2/shell/viewportMetrics.test.js"
   },
   "dependencies": {
