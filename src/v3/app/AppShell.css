@@ -55,7 +55,7 @@ body {
   overflow-y: auto;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 18px 18px calc(18px + var(--v3-nav-height));
+  padding: 18px;
 }
 
 .v3-bottom-nav {
