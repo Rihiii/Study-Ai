@@ -46,7 +46,7 @@ export default function AppRoutes({
   accuracy,
   goalPercentage,
 }) {
-  let pageContent = null
+  let pageContent
 
   // ---------------------------------
   // AI報告（ホストアカウント専用）
