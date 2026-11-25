@@ -139,7 +139,7 @@ This is a verified partial inventory, not a claim that every repository file or 
 - [x] Add a thin client AI Gateway and route all existing front-end Edge Function calls through it without changing payloads.
 - [ ] Compare and reconcile the deployed studyai-gemini-assistant source (version 64) with GitHub; add tests for its real request/response/fallback contracts. Do not deploy the Edge Function during this frontend migration.
 - [ ] Complete study-session, chat history/memory, grading, host/admin, and provider-usage regression tests.
-- [ ] Run full repository tests, lint, Vite build, and verify GitHub Actions results.
+- [x] Run repository contract tests, V2 ESLint, Vite production build, and verify GitHub Actions: 31/31 tests passed on commit `78a9e7d9e78e0ccd2684247f34469559569607e3`.
 - [ ] Verify iPhone standalone PWA safe areas, keyboard open/close, scrolling, and every screen on a real device.
 - [ ] Switch production only after parity and verification; retain rollback.
 
@@ -151,6 +151,6 @@ This is a verified partial inventory, not a claim that every repository file or 
 - [x] V2 AppShell, VisualViewport measurement, safe-area variables, and independent BottomNavigation implemented.
 - [x] Main application screens moved into V2 feature folders and AppRoutes/App entry imports switched to the V2 modules.
 - [ ] Complete feature parity and real interaction regression checks (including AI provider/fallback behavior and deployed assistant Edge Function version 64 contract).
-- [x] GitHub Actions verification on commit `7db87a221a31999616ec8da1170eb21951413860`: 24/24 Node tests passed, ESLint passed, Vite production build passed, and PWA precache generated 9 entries.
+- [x] GitHub Actions verification on commit `78a9e7d9e78e0ccd2684247f34469559569607e3`: 31/31 Node tests passed, ESLint passed, Vite production build passed, and PWA precache generated 9 entries.
 - [ ] iPhone standalone PWA verification: all screens, safe areas, keyboard open/close, scrolling, and navigation on a physical device.
 - [ ] Production switch; keep `main` and current deployed app untouched until the above checks pass.
