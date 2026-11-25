@@ -24,9 +24,9 @@ At least one provider must be configured. The runtime order is Gemini, then Groq
 Optional model overrides:
 
 - `GEMINI_MODEL` (default: `gemini-3.1-flash-lite`)
-- `GROQ_MODEL` (default: `llama-3.3-70b-versatile`)
-- `CLOUDFLARE_AI_MODEL` (grading default: `@cf/meta/llama-3.3-70b-instruct-fp8-fast`)
-- `CLOUDFLARE_CHAT_MODEL` (chat default: `@cf/meta/llama-3.3-70b-instruct-fp8-fast`)
+- `GROQ_MODEL` (default: `openai/gpt-oss-20b`)
+- `CLOUDFLARE_AI_MODEL` (grading default: `@cf/google/gemma-4-26b-a4b-it`)
+- `CLOUDFLARE_CHAT_MODEL` (chat default: `@cf/google/gemma-4-26b-a4b-it`)
 
 ## Deployment boundary
 
