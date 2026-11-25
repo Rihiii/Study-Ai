@@ -1,30 +1,17 @@
-# Study AI
+# StudyAI
 
-毎日の勉強をサポートする学習アプリです。
+A fresh implementation of StudyAI, built independently of the previous V1/V2 application code.
 
-## 主な機能
+## Development
+- Node.js 20.19+ (or a compatible current LTS)
+- `npm install`
+- `npm run dev`
+- `npm run build`
 
-- 問題の手動登録
-- 問題の一括登録
-- 登録した問題の一覧表示
-- 学習モード
-- Supabaseによるデータ管理
+## Environment
+Create a local `.env.local` file when the backend integration phase begins. Never commit credentials.
 
-## 使用技術
+## Current status
+The first foundation milestone provides a newly authored React/Vite shell, visual tokens, responsive screen frame, navigation, and a standalone chat layout. Data, authentication, AI providers, and the full learning workflows are subsequent milestones.
 
-- React
-- JavaScript
-- Vite
-- Supabase
-- PWA
-
-## 開発環境
-
-- Visual Studio Code
-- Node.js
-- Git / GitHub
-
-## 起動方法
-
-npm install
-npm run dev
+See [the rebuild specification](docs/REBUILD_SPEC.md) for constraints and implementation phases.
