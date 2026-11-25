@@ -26,9 +26,9 @@
 - Per-user interrupted-session recovery with saved answer state and a subtle Study navigation indicator.
 - AI chat with persisted sessions, recent history drawer, contextual `@` shortcuts, thinking/aurora state, and per-user learning memory.
 - Explicit unknown-term report shortcut that writes to the host report inbox without sending a separate “report sent” message.
-- Host dashboard for provider usage, token counts, Cloudflare Neurons estimates, editable server-enforced provider/app RPM/TPM/RPD limits, unknown-term reports, observations, and proposals.
+- Host dashboard for provider usage, token counts, Cloudflare Neurons estimates, editable server-enforced provider/app RPM/TPM/RPD limits, per-request user identity, 60-second automatic refresh, unknown-term reports, observations, and proposals.
 - Dedicated frontend AI repository layer with response validation; the UI no longer calls retired V1/V2 assistant endpoints.
-- New independent Supabase Edge Function source for AI chat, AI explanation grading, and host dashboard. Gemini → Groq → Cloudflare fallback, server-side usage logging, configured request limits, and Japan-midnight daily reset.
+- New independent Supabase Edge Function source for AI chat, AI explanation grading, and host dashboard. Gemini → Groq → Cloudflare fallback, server-side usage logging, estimated token accounting when provider metadata is absent, configured request limits, and Japan-midnight daily reset.
 - New provider setup/deployment documentation.
 
 ## Deliberately outside the current completion scope
