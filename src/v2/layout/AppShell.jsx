@@ -73,6 +73,7 @@ export default function AppShell({
 
       {createPortal(
         <BottomNavigation
+          key={page}
           page={page}
           navigateTo={navigateTo}
           showStudyReminder={showStudyReminder}
