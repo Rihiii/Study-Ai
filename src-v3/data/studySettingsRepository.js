@@ -9,13 +9,21 @@ export function createStudySettingsRepository(client = defaultClient) {
   return {
     async getDailyGoal(userId) {
       if (!userId) throw new Error('ユーザーIDが必要です。')
-      const { data, error } = await requireClient(client)
+      const db = requireClient(client)
+      const { data, error } = await db
         .from('study_settings')
         .select('daily_goal')
         .eq('user_id', userId)
         .maybeSingle()
       if (error) throw error
-      return Number(data?.daily_goal || 20)
+      if (data) return Number(data.daily_goal || 20)
+
+      const { data: created, error: insertError } = await db
+        .upsert({ user_id: userId, daily_goal: 20 }, { onConflict: 'user_id' })
+        .select('user_id, daily_goal')
+        .single()
+      if (insertError) throw insertError
+      return Number(created?.daily_goal || 20)
     },
 
     async saveDailyGoal(userId, dailyGoal) {

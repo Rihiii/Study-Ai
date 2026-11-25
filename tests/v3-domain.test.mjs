@@ -231,3 +231,18 @@ test('legacy single-answer session is upgraded and incomplete reminder persists'
   updateIncompleteReminder(storage, 'user-2', false)
   assert.equal(storage.getItem('study-incomplete-user-2'), null)
 })
+
+import { fetchAllPages } from '../src-v3/data/pagination.js'
+
+test('Supabase repositories can page beyond the default 1000-row response cap', async () => {
+  const calls = []
+  const result = await fetchAllPages(async (from, to) => {
+    calls.push([from, to])
+    const rows = from === 0
+      ? Array.from({ length: 1000 }, (_, index) => index)
+      : [1000, 1001]
+    return { data: rows, error: null }
+  })
+  assert.equal(result.length, 1002)
+  assert.deepEqual(calls, [[0, 999], [1000, 1999]])
+})

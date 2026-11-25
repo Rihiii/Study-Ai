@@ -1,3 +1,4 @@
+import { fetchAllPages } from './pagination.js'
 import { supabase as defaultClient } from './supabaseClient.js'
 
 function requireClient(client) {
@@ -9,12 +10,13 @@ export function createProgressRepository(client = defaultClient) {
   return {
     async listForUser(userId) {
       if (!userId) throw new Error('ユーザーIDが必要です。')
-      const { data, error } = await requireClient(client)
+      const db = requireClient(client)
+      return fetchAllPages((from, to) => db
         .from('question_progress')
         .select('*')
         .eq('user_id', userId)
-      if (error) throw error
-      return data || []
+        .order('question_id', { ascending: true })
+        .range(from, to))
     },
 
     async saveManyForUser(userId, progressRows) {

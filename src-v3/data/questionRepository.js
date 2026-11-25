@@ -1,4 +1,5 @@
 import { normalizeQuestionRow, serializeQuestion } from '../domain/question.js'
+import { fetchAllPages } from './pagination.js'
 import { supabase as defaultClient } from './supabaseClient.js'
 
 function requireClient(client) {
@@ -11,14 +12,14 @@ export function createQuestionRepository(client = defaultClient) {
     async listForUser(userId) {
       if (!userId) throw new Error('ユーザーIDが必要です。')
       const db = requireClient(client)
-      const { data, error } = await db
+      const rows = await fetchAllPages((from, to) => db
         .from('questions')
-        .select('id, question_data')
+        .select('id, question_data, created_at')
         .eq('user_id', userId)
         .order('created_at', { ascending: true })
-
-      if (error) throw error
-      return (data || []).map(normalizeQuestionRow)
+        .order('id', { ascending: true })
+        .range(from, to))
+      return rows.map(normalizeQuestionRow)
     },
 
     async createForUser(userId, question) {
