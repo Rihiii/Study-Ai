@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import AuthScreen from "./auth/AuthScreen.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
+import { loadDailySummary } from "./lib/studyRepository.js";
 
 const NAV_ITEMS = [
   { id: "home", label: "ホーム", icon: "home" },
@@ -41,7 +42,16 @@ function SectionHeading({ eyebrow, title, action }) {
   </div>;
 }
 
-function HomeScreen({ onNavigate }) {
+function HomeScreen({ onNavigate, userId }) {
+  const [summary, setSummary] = useState({ totalQuestions: 0, todayAnswered: 0, todayCorrect: 0, dailyGoal: 20 });
+  const [summaryError, setSummaryError] = useState("");
+  useEffect(() => {
+    let active = true;
+    loadDailySummary(userId).then(data => { if (active) { setSummary(data); setSummaryError(""); } })
+      .catch(error => { if (active) setSummaryError(error?.message || "学習データを読み込めませんでした"); });
+    return () => { active = false; };
+  }, [userId]);
+  const progress = summary.dailyGoal > 0 ? Math.min(100, Math.round(summary.todayAnswered / summary.dailyGoal * 100)) : 0;
   return <div className="screen-content home-screen">
     <div className="welcome-row">
       <div><p className="eyebrow">YOUR LEARNING SPACE</p><h1>今日も、少しずつ。</h1><p className="muted">積み重ねが、理解につながります。</p></div>
@@ -49,9 +59,9 @@ function HomeScreen({ onNavigate }) {
     </div>
     <section className="daily-card">
       <div className="daily-card-top"><span>今日の学習</span><span className="live-dot">TODAY</span></div>
-      <div className="daily-progress-row"><strong>0<span> / 20問</span></strong><span className="progress-caption">今日の目標</span></div>
-      <div className="progress-track"><span style={{ width: "0%" }} /></div>
-      <div className="daily-card-bottom"><span>ここから始めましょう</span><button className="text-action" onClick={() => onNavigate("study")}>学習を始める <Icon name="arrow" size={16} /></button></div>
+      <div className="daily-progress-row"><strong>{summary.todayAnswered}<span> / {summary.dailyGoal}問</span></strong><span className="progress-caption">今日の目標</span></div>
+      <div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
+      <div className="daily-card-bottom"><span>{summaryError ? "学習データを取得できません" : `登録問題 ${summary.totalQuestions.toLocaleString()}問`}</span><button className="text-action" onClick={() => onNavigate("study")}>学習を始める <Icon name="arrow" size={16} /></button></div>
     </section>
     <SectionHeading eyebrow="OVERVIEW" title="学習メニュー" />
     <div className="menu-grid">
@@ -171,7 +181,7 @@ export default function App() {
   return <main className="app-shell">
     <div className="app-frame">
       {activePage === "chat" ? <ChatScreen /> :
-        activePage === "home" ? <HomeScreen onNavigate={navigate} /> :
+        activePage === "home" ? <HomeScreen onNavigate={navigate} userId={session.user.id} /> :
         <PlaceholderScreen page={activePage} onNavigate={navigate} onSignOut={signOut} />}
       {activePage !== "chat" && <button className="floating-ai" onClick={() => navigate("chat")} aria-label="AIチャットを開く"><Icon name="spark" size={22} /></button>}
       <nav className="bottom-nav" aria-label="メインナビゲーション">
