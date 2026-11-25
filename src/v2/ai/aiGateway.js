@@ -1,5 +1,3 @@
-import { supabase } from '../../supabase.js'
-
 export const SUPPORTED_STUDYAI_EDGE_FUNCTIONS = Object.freeze([
   'studyai-gemini-assistant',
   'report-unknown-phrase',
@@ -31,5 +29,3 @@ export function createAIGateway(client) {
     },
   }
 }
-
-export const aiGateway = createAIGateway(supabase)
