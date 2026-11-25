@@ -147,6 +147,26 @@ export async function updateUserStudyMemory(userId: string, currentMemory: strin
   }
 }
 
+
+export async function recordUnknownPhrase(userId: string, phrase: string) {
+  const cleanPhrase = phrase.trim().slice(0, 120);
+  if (!cleanPhrase) return false;
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) return false;
+    const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { error } = await admin.from("ai_reports").insert({
+      phrase: cleanPhrase,
+      sender_user_id: userId,
+      source: "studyai-chat-report"
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 type UsageEvent = {
   userId: string;
   provider: "gemini" | "groq" | "cloudflare";
