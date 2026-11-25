@@ -1,7 +1,7 @@
 import './App.css'
 import AppShell from './v2/layout/AppShell'
 import AppRoutes from './v2/routing/AppRoutes'
-import Auth from './Auth'
+import Auth from './v2/features/auth/Auth'
 import { supabase } from './supabase'
 import useStudyAIController from './v2/state/useStudyAIController'
 
