@@ -34,7 +34,6 @@ export default function AppShell({
     }
 
     const visualViewport = window.visualViewport
-    updateViewport()
     visualViewport?.addEventListener('resize', updateViewport)
     visualViewport?.addEventListener('scroll', updateViewport)
     window.addEventListener('resize', updateViewport)
