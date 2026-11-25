@@ -287,3 +287,15 @@ body { background:#f3f7f2; color:#243b30; }
 @keyframes cardFade { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
 @keyframes iconFloat { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
 @media (hover:hover) { .menu-tile:hover { transform:translateY(-3px); box-shadow:0 8px 20px rgba(35,77,50,.08); border-color:#d5e8d9; } }
+
+.auth-screen { background:radial-gradient(ellipse at 50% 0%,rgba(35,134,94,.09),transparent 55%),#f3f7f2; }
+.auth-panel { border-color:#e5eee7; color:#243b30; background:#fff; box-shadow:0 18px 50px rgba(35,77,50,.1); }
+.auth-panel h1 { color:#155b40; }
+.auth-lead { color:#82958a; }
+.auth-tabs { background:#edf6ef; }
+.auth-tabs button { color:#6d8878; }
+.auth-tabs button.selected { color:#fff; background:#176747; }
+.auth-form label { color:#496b56; }
+.auth-form input { border-color:#dcebe0; color:#26352b; background:#f7fbf8; }
+.auth-footnote { color:#82958a; }
+.auth-loading { color:#6d8878; }
