@@ -462,7 +462,7 @@ function QuestionsScreen({ userId }) {
       {["single","multiple","ordering"].includes(draft.type) ? <>
         <label>選択肢（1行に1つ）<textarea value={draft.optionsText} onChange={e => setDraft({...draft,optionsText:e.target.value})} rows={4} placeholder={"選択肢A\n選択肢B\n選択肢C"} required /></label>
         <label>正解（選択肢と同じ文字を1行に1つ）<textarea value={draft.correctAnswersText} onChange={e => setDraft({...draft,correctAnswersText:e.target.value})} rows={2} placeholder="正解の選択肢" required /></label>
-      </> : <label>正解<input value={draft.answer} onChange={e => setDraft({...draft,answer:e.target.value})} required /></label>}
+      </> : <label>正解<input value={draft.answer} onChange={e => setDraft({...draft,answer:e.target.value})} required={draft.type !== "explain" || !(draft.keywordsText.trim() || draft.explanation.trim())} /></label>}
       {draft.type === "explain" && <label>採点キーワード（1行に1つ）<textarea value={draft.keywordsText} onChange={e => setDraft({...draft,keywordsText:e.target.value})} rows={2} placeholder={"重要語句1\n重要語句2"} /></label>}
       <label>画像URL（任意）<input type="url" value={draft.image} onChange={e => setDraft({...draft,image:e.target.value})} placeholder="https://..." /></label>
       <label>解説<textarea value={draft.explanation} onChange={e => setDraft({...draft,explanation:e.target.value})} rows={2} /></label>
