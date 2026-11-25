@@ -10,18 +10,8 @@ export function normalizeViewportMetrics(visualViewport, fallbackHeight) {
   const measuredOffsetTop = Number(visualViewport?.offsetTop)
   const offsetTop = Number.isFinite(measuredOffsetTop) ? measuredOffsetTop : 0
 
-  return { height, offsetTop }
-}
-
-export function applyViewportMetrics(element, metrics) {
-  if (!element?.style?.setProperty) return
-
-  element.style.setProperty(
-    '--studyai-v2-visual-viewport-height',
-    `${metrics.height}px`,
-  )
-  element.style.setProperty(
-    '--studyai-v2-visual-viewport-offset-top',
-    `${metrics.offsetTop}px`,
-  )
+  return {
+    height: Math.round(height),
+    offsetTop: Math.round(offsetTop),
+  }
 }
