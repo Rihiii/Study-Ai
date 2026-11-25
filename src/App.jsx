@@ -546,6 +546,7 @@ function StudyScreen({ userId, initialWeakOnly = false, initialSubjectFilter = "
   const [saveWarning, setSaveWarning] = useState("");
   const [restoreChecked, setRestoreChecked] = useState(false);
   const [sessionRestored, setSessionRestored] = useState(false);
+  const lastQuestionIdRef = useRef(null);
 
   useEffect(() => {
     const saved = loadStudySession(userId);
@@ -639,6 +640,7 @@ function StudyScreen({ userId, initialWeakOnly = false, initialSubjectFilter = "
       setResult(null);
       setResults([]);
       setSaveWarning("");
+      setSessionRestored(false);
       setPhase("study");
     } catch (err) {
       setError(err?.message || "問題を読み込めませんでした。");
@@ -656,8 +658,17 @@ function StudyScreen({ userId, initialWeakOnly = false, initialSubjectFilter = "
     return { value: String(option?.value ?? option?.id ?? label), label };
   }) : [];
   useEffect(() => {
-    setOrderingOptions([...options].sort(() => Math.random() - 0.5));
-    setSelectedOptions([]);
+    if (!current) return;
+    const restoringCurrentQuestion = sessionRestored && lastQuestionIdRef.current === null;
+    if (restoringCurrentQuestion) {
+      if (type === "ordering" && orderingOptions.length === 0) {
+        setOrderingOptions([...options].sort(() => Math.random() - 0.5));
+      }
+    } else {
+      setOrderingOptions([...options].sort(() => Math.random() - 0.5));
+      setSelectedOptions([]);
+    }
+    lastQuestionIdRef.current = current.id;
   }, [current?.id]);
 
   function expectedOptionValues() {
