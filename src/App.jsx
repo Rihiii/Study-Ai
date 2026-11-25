@@ -336,7 +336,6 @@ export default function App() {
         activePage === "home" ? <HomeScreen onNavigate={navigate} userId={session.user.id} /> :
         activePage === "questions" ? <QuestionsScreen userId={session.user.id} /> :
         <PlaceholderScreen page={activePage} onNavigate={navigate} onSignOut={signOut} />}
-      {activePage !== "chat" && <button className="floating-ai" onClick={() => navigate("chat")} aria-label="AIチャットを開く"><Icon name="spark" size={22} /></button>}
       <nav className="bottom-nav" aria-label="メインナビゲーション">
         {NAV_ITEMS.map(item => <button key={item.id} className={`nav-item ${activePage === item.id ? "active" : ""}`} onClick={() => navigate(item.id)} aria-current={activePage === item.id ? "page" : undefined}>
           <span className="nav-icon"><Icon name={item.icon} size={20} /></span><span>{item.label}</span>
