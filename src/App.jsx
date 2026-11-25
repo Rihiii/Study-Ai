@@ -334,10 +334,10 @@ function normalizeStudyAnswer(value) {
   return String(value ?? "").normalize("NFKC").toLowerCase().replace(/[。、，．,.!?！？]/g, "").replaceAll(" ", "").replaceAll("　", "");
 }
 
-function StudyScreen({ userId }) {
+function StudyScreen({ userId, initialWeakOnly = false }) {
   const [phase, setPhase] = useState("setup");
   const [count, setCount] = useState(20);
-  const [weakOnly, setWeakOnly] = useState(false);
+  const [weakOnly, setWeakOnly] = useState(initialWeakOnly);
   const [pool, setPool] = useState([]);
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState("");
@@ -447,7 +447,7 @@ function StudyScreen({ userId }) {
   const accuracy = results.length ? Math.round(correctCount / results.length * 100) : 0;
 
   if (phase === "setup") return <div className="screen-content study-screen">
-    <p className="eyebrow">FOCUS ON LEARNING</p><h1>学習モード</h1><p className="muted">登録した問題から、今の理解度に合わせて出題します。</p>
+    <p className="eyebrow">{weakOnly ? "REVIEW YOUR WEAK POINTS" : "FOCUS ON LEARNING"}</p><h1>{weakOnly ? "弱点問題" : "学習モード"}</h1><p className="muted">{weakOnly ? "間違えた問題や復習指定した問題を集中的に復習します。" : "登録した問題から、今の理解度に合わせて出題します。"}</p>
     <section className="study-setup-card">
       <strong>何問解きますか？</strong>
       <div className="count-grid">{[5,10,20,30,50,100,300].map(value => <button key={value} className={count === value ? "selected" : ""} onClick={() => setCount(value)}>{value}問</button>)}</div>
@@ -583,6 +583,7 @@ export default function App() {
         activePage === "home" ? <HomeScreen onNavigate={navigate} userId={session.user.id} /> :
         activePage === "questions" ? <QuestionsScreen userId={session.user.id} /> :
         activePage === "study" ? <StudyScreen userId={session.user.id} /> :
+        activePage === "weak" ? <StudyScreen userId={session.user.id} initialWeakOnly={true} /> :
         <PlaceholderScreen page={activePage} onNavigate={navigate} onSignOut={signOut} />}
       <nav className="bottom-nav" aria-label="メインナビゲーション">
         {NAV_ITEMS.map(item => <button key={item.id} className={`nav-item ${activePage === item.id ? "active" : ""}`} onClick={() => navigate(item.id)} aria-current={activePage === item.id ? "page" : undefined}>
