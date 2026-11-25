@@ -20,7 +20,7 @@ export function createStudySettingsRepository(client = defaultClient) {
 
     async saveDailyGoal(userId, dailyGoal) {
       if (!userId) throw new Error('ユーザーIDが必要です。')
-      const goal = Math.max(1, Math.min(500, Math.floor(Number(dailyGoal) || 20)))
+      const goal = Math.max(1, Math.min(10000, Math.floor(Number(dailyGoal) || 20)))
       const { data, error } = await requireClient(client)
         .from('study_settings')
         .upsert({ user_id: userId, daily_goal: goal }, { onConflict: 'user_id' })
