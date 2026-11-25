@@ -134,6 +134,7 @@ function ChatAI({
   questions = [],
   studyRecords = [],
   activeStudyQuestion = null,
+  lastAnsweredStudyQuestion = null,
   userId,
   onStudyRecordSaved,
   onEnsureQuestionSaved,
@@ -2369,6 +2370,12 @@ function ChatAI({
         lowerMessage.includes(normalizeText(word))
       )
 
+      // 暗記モードの現在の問題と、直前に答え合わせした問題は
+      // 専用のEdge Functionルーターで参照先を確定してから解説する。
+      const isStudyQuestionExplanationRequest =
+        isExplanationRequest &&
+        /暗記モード.{0,24}解いて(?:いる|る)|今解いている問題|今解いてる問題|現在解いている問題|現在の暗記問題|今解いた問題|さっき解いた問題|直近に解いた問題|直近で解いた問題|最後に解いた問題|答え合わせした問題/.test(message)
+
       // 数値・条件を含む具体的な計算問題は、直前のAI出題カードではなく
       // 今回ユーザーが送った問題文そのものをGeminiに解かせる。
       const isDirectProblemSolveRequest =
@@ -3127,6 +3134,146 @@ function ChatAI({
       // 3. 問題の解説（登録済み・直近の学習問題）
       // ===================================
 
+      else if (isStudyQuestionExplanationRequest) {
+        await showThinking(
+          '暗記モードの問題と、直前に解いた問題を照合しています…',
+          'ChatAI.jsx → studyai-gemini-assistant → Cloudflare Workers AI'
+        )
+
+        const classifierConversation = messages
+          .slice(-4)
+          .filter((item) => item?.role === 'user' || item?.role === 'ai' || item?.role === 'assistant')
+          .map((item) => ({
+            role: item.role,
+            text: String(item.text || '').slice(0, 350),
+          }))
+          .filter((item) =>
+            item.text &&
+            !/[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}/.test(item.text) &&
+            !/(?:password|パスワード|暗証番号)\\s*[:：=]?\\s*\\S+/i.test(item.text) &&
+            !/\\b\\d{10,}\\b/.test(item.text)
+          )
+
+        let targetQuestion = null
+        let targetKind = 'none'
+        let classifierFailed = false
+
+        try {
+          const { data: routeResult, error: routeError } =
+            await aiGateway.invoke('studyai-gemini-assistant', {
+              body: {
+                mode: 'classify_study_explanation_route',
+                message,
+                conversation: classifierConversation,
+                activeStudyQuestion,
+                lastAnsweredStudyQuestion,
+                allowLearning: false,
+              },
+            })
+
+          if (routeError) throw routeError
+          if (routeResult?.success !== true) {
+            throw new Error(routeResult?.error || '学習問題の参照先を判定できませんでした。')
+          }
+
+          if (routeResult.isStudyQuestionRequest === true && routeResult.targetQuestion === 'current') {
+            targetQuestion = activeStudyQuestion?.question ? activeStudyQuestion : null
+            targetKind = 'current'
+          } else if (routeResult.isStudyQuestionRequest === true && routeResult.targetQuestion === 'last_answered') {
+            targetQuestion = lastAnsweredStudyQuestion?.question ? lastAnsweredStudyQuestion : null
+            targetKind = 'last_answered'
+          }
+        } catch (routeError) {
+          classifierFailed = true
+          console.warn('暗記モードの問題参照先判定に失敗:', routeError)
+        }
+
+        // Cloudflareの分類が利用できない場合に限り、明示的な言い回しと
+        // 保存済みデータだけで安全に補完する。現在と直前を入れ替えない。
+        if (!targetQuestion && classifierFailed) {
+          const explicitlyLastAnswered =
+            /今解いた問題|さっき解いた問題|直近に解いた問題|直近で解いた問題|最後に解いた問題|答え合わせした問題/.test(message)
+          const explicitlyCurrent =
+            /暗記モード.{0,24}解いて(?:いる|る)|今解いている問題|今解いてる問題|現在解いている問題|現在の暗記問題/.test(message)
+
+          if (explicitlyLastAnswered && lastAnsweredStudyQuestion?.question) {
+            targetQuestion = lastAnsweredStudyQuestion
+            targetKind = 'last_answered'
+          } else if (explicitlyCurrent && activeStudyQuestion?.question) {
+            targetQuestion = activeStudyQuestion
+            targetKind = 'current'
+          }
+        }
+
+        if (!targetQuestion) {
+          responseMessage = {
+            role: 'ai',
+            text: '解説したい問題を特定できなかったよ。暗記モードで問題を表示した状態で「今解いている問題を解説して」または「今解いた問題を解説して」と送ってね。',
+          }
+        } else {
+          const targetLabel = targetKind === 'current'
+            ? '現在、暗記モードで解いている問題'
+            : '直前に答え合わせした問題'
+          const explanationPrompt = [
+            'あなたはStudyAIの学習解説担当です。',
+            '必ず指定された1問だけを対象に、問題文・模範解答・登録済み解説を根拠として説明してください。',
+            '問題や答えを勝手に変更せず、中高生にも分かる順序で、なぜその答えになるのかを説明してください。',
+            '計算問題では式・単位・途中計算を確認し、説明と結論を一致させてください。',
+            '登録済み解説が不足している場合は、不足していると伝え、推測で事実を作らないでください。',
+            '',
+            '【参照先】',
+            targetLabel,
+            '【問題文】',
+            String(targetQuestion.question || '').slice(0, 1800),
+            '【カテゴリー・章】',
+            String(targetQuestion.category || '未分類') + ' / ' + String(targetQuestion.chapter || '未設定'),
+            '【問題形式】',
+            String(targetQuestion.type || 'written'),
+            '【選択肢】',
+            Array.isArray(targetQuestion.options) ? targetQuestion.options.join(' / ') : '',
+            '【模範解答】',
+            String(targetQuestion.answer || '').slice(0, 1200),
+            '【登録済み解説】',
+            String(targetQuestion.explanation || '').slice(0, 1600),
+            '',
+            '【ユーザーの依頼】',
+            message,
+          ].join('\\n')
+
+          try {
+            const { data: explanationResult, error: explanationError } =
+              await aiGateway.invoke('studyai-gemini-assistant', {
+                body: {
+                  message: explanationPrompt,
+                  conversation: classifierConversation,
+                  allowLearning: false,
+                },
+              })
+
+            if (explanationError) throw explanationError
+            if (
+              !explanationResult?.success ||
+              typeof explanationResult.answer !== 'string' ||
+              !explanationResult.answer.trim()
+            ) {
+              throw new Error(explanationResult?.error || '問題の解説を取得できませんでした。')
+            }
+
+            responseMessage = {
+              role: 'ai',
+              text: (targetKind === 'current' ? '📘 【今解いている問題の解説】\\n' : '📘 【今解いた問題の解説】\\n') + explanationResult.answer.trim(),
+            }
+          } catch (explanationError) {
+            console.warn('AIによる問題解説に失敗。保存済みの解説を表示します:', explanationError)
+            responseMessage = {
+              role: 'ai',
+              text: createQuestionExplanation(targetQuestion),
+            }
+          }
+        }
+      }
+
+      // AIチャット内の出題カードなど、暗記モード以外の問題は従来ルートを維持する。
       else if (
         isLatestAnsweredRequest ||
         (
