@@ -708,3 +708,5 @@ html, body { background:#f3f7f2; color:#243b30; }
 .app-frame.host-theme:not(.chat-open) .weak-summary-card strong { color:#60339a; }
 .app-frame.host-theme:not(.chat-open) .weak-filters select { border-color:#e3d5f4; }
 .app-frame.host-theme:not(.chat-open) .manual-review-tag { color:#7042a8; }
+
+.host-limit-caption { margin:7px 1px 0; color:#a99bc5; font-size:8px; line-height:1.5; }
