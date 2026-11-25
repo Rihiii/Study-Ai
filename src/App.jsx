@@ -353,6 +353,7 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState("");
   const [selectedOptions, setSelectedOptions] = useState([]);
+  const [orderingOptions, setOrderingOptions] = useState([]);
   const [result, setResult] = useState(null);
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -392,6 +393,10 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
     const label = String(option?.text ?? option?.label ?? option?.value ?? option?.name ?? ("選択肢 " + (optionIndex + 1)));
     return { value: String(option?.value ?? option?.id ?? label), label };
   }) : [];
+  useEffect(() => {
+    setOrderingOptions([...options].sort(() => Math.random() - 0.5));
+    setSelectedOptions([]);
+  }, [current?.id]);
 
   function expectedOptionValues() {
     const raw = data.correctAnswers ?? data.correctAnswer ?? data.answer ?? [];
@@ -407,9 +412,10 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
 
   function gradeCurrent(manual = false) {
     if (manual) return false;
-    if (type === "single" || type === "multiple") {
-      const expected = expectedOptionValues().map(normalizeStudyAnswer).sort();
-      const actual = selectedOptions.map(normalizeStudyAnswer).sort();
+    if (type === "single" || type === "multiple" || type === "ordering") {
+      const expected = expectedOptionValues().map(normalizeStudyAnswer);
+      const actual = selectedOptions.map(normalizeStudyAnswer);
+      if (type !== "ordering") { expected.sort(); actual.sort(); }
       return expected.length > 0 && expected.length === actual.length && expected.every((item, i) => item === actual[i]);
     }
     const accepted = [data.correctAnswer, data.answer, ...(Array.isArray(data.correctAnswers) ? data.correctAnswers : [])]
@@ -495,7 +501,7 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
           return <button type="button" key={option.value} disabled={Boolean(result)} className={selected ? "selected" : ""} onClick={() => {
             if (type === "single") setSelectedOptions([option.value]);
             else setSelectedOptions(current => selected ? current.filter(value => value !== option.value) : [...current, option.value]);
-          }}><span className="option-indicator">{selected ? "✓" : ""}</span>{option.label}</button>;
+          }}><span className="option-indicator">{type === "ordering" ? (selected ? selectedOptions.indexOf(option.value) + 1 : "") : (selected ? "✓" : "")}</span>{option.label}</button>;
         })}
       </div> : <label className="study-answer-field"><span>あなたの解答</span><textarea value={answer} onChange={e => setAnswer(e.target.value)} disabled={Boolean(result)} rows={3} placeholder="答えを入力してください..." /></label>}
       {!result ? <div className="study-answer-actions">
