@@ -1,17 +1,34 @@
-import QuestionRegister from '../features/questions/QuestionRegister'
-import QuestionList from '../features/questions/QuestionList'
-import StudyMode from '../features/study/StudyMode'
-import BulkQuestionRegister from '../features/questions/BulkQuestionRegister'
-import AIQuestionGenerator from '../features/questions/AIQuestionGenerator'
-import WeakQuestions from '../features/questions/WeakQuestions'
-import ChatAI from '../features/chat/ChatAI'
-import TemplateQuestions from '../features/questions/TemplateQuestions'
-import PythonLab from '../features/tools/PythonLab'
-import GeminiUsagePage from '../features/admin/GeminiUsagePage'
-import MyPage from '../features/profile/MyPage'
-import AiReportsPage from '../features/admin/AiReportsPage'
-import SelfImprovementPage from '../features/admin/SelfImprovementPage'
-import HomePage from '../features/home/HomePage'
+import { lazy, Suspense } from 'react'
+
+const QuestionRegister = lazy(() => import('../features/questions/QuestionRegister'))
+const QuestionList = lazy(() => import('../features/questions/QuestionList'))
+const StudyMode = lazy(() => import('../features/study/StudyMode'))
+const BulkQuestionRegister = lazy(() => import('../features/questions/BulkQuestionRegister'))
+const AIQuestionGenerator = lazy(() => import('../features/questions/AIQuestionGenerator'))
+const WeakQuestions = lazy(() => import('../features/questions/WeakQuestions'))
+const ChatAI = lazy(() => import('../features/chat/ChatAI'))
+const TemplateQuestions = lazy(() => import('../features/questions/TemplateQuestions'))
+const PythonLab = lazy(() => import('../features/tools/PythonLab'))
+const GeminiUsagePage = lazy(() => import('../features/admin/GeminiUsagePage'))
+const MyPage = lazy(() => import('../features/profile/MyPage'))
+const AiReportsPage = lazy(() => import('../features/admin/AiReportsPage'))
+const SelfImprovementPage = lazy(() => import('../features/admin/SelfImprovementPage'))
+const HomePage = lazy(() => import('../features/home/HomePage'))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 export default function AppRoutes({
   page,
@@ -277,5 +294,9 @@ export default function AppRoutes({
     )
   }
 
-  return pageContent
+  return (
+    <Suspense fallback={<div className="v2-route-loading" role="status" aria-live="polite">読み込み中...</div>}>
+      {pageContent}
+    </Suspense>
+  )
 }
