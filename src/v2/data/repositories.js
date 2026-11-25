@@ -6,6 +6,9 @@
  * The client is injected so this boundary can be tested with a fake client.
  */
 
+/**
+ * @param {import('@supabase/supabase-js').SupabaseClient<import('../../types/database.types').Database>} client
+ */
 export function createStudyRepository(client) {
   if (!client) throw new Error('Supabase client is required.')
 
@@ -164,6 +167,9 @@ export function createStudyRepository(client) {
   }
 }
 
+/**
+ * @param {import('@supabase/supabase-js').SupabaseClient<import('../../types/database.types').Database>} client
+ */
 export function createAdminRepository(client) {
   if (!client) throw new Error('Supabase client is required.')
 
