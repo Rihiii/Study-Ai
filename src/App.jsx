@@ -2,6 +2,7 @@ import './App.css'
 import AppShell from './v2/layout/AppShell'
 import AppRoutes from './v2/routing/AppRoutes'
 import Auth from './Auth'
+import { supabase } from './supabase'
 import useStudyAIController from './v2/state/useStudyAIController'
 
 function App() {
@@ -9,17 +10,38 @@ function App() {
   const {
     page,
     slideDirection,
+    navigateTo,
     session,
     setSession,
     authChecked,
     studyTheme,
+    handleToggleStudyTheme,
     questions,
     loadingQuestions,
+    questionProgress,
+    weakQuestions,
+    activeStudyQuestion,
+    setActiveStudyQuestion,
+    hasIncompleteStudy,
+    setHasIncompleteStudy,
+    studyRecords,
+    setStudyRecordsVersion,
     todayStats,
     dailyGoal,
     isHostAccount,
-    hasIncompleteStudy,
-    navigateTo,
+    aiReports,
+    loadingAiReports,
+    aiReportsError,
+    setAiReportsRefreshKey,
+    handleSaveGoal,
+    handleEnsureStudyQuestionSaved,
+    handleSave,
+    handleEdit,
+    handleDelete,
+    handleToggleManualReview,
+    handleQuestionAsked,
+    handleAnswerSaved,
+    handleLogout,
   } = controller
 
 // ===================================
@@ -133,7 +155,6 @@ function App() {
       {pageContent}
     </AppShell>
   )
-}
 }
 
 export default App
