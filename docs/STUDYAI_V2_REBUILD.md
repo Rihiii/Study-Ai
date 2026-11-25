@@ -215,3 +215,9 @@ This is a verified partial inventory, not a claim that every repository file or 
 - [x] Added regression coverage proving base CSS and Auth.css do not compete with AppShell viewport height.
 - [x] GitHub Actions run `45559663690` on commit `dcf688c0` passed **84/84 tests**, full V2+AI ESLint, Vite production build, and PWA generation.
 - [ ] Physical iPhone testing is still required; removing competing CSS viewport owners is source-level verification, not proof of real-device keyboard/safe-area behavior.
+### Preview deployment and safe device testing (2026-11-25)
+
+- Cloudflare Pages preview alias: `https://rebuild-studyai-v2-feature-p.pages.dev` (deployment `fadf9515-339f-4a75-8db3-84502d6aaddd`, source commit `b3014787b865af0f4630d6b9aec82c064aa7df0d`, deploy stage success).
+- The Pages preview environment currently uses the same Supabase project URL and publishable key as production. Do not use the preview for write-capable account testing until a separate Supabase development branch/project is connected.
+- Supabase quoted a development branch cost of USD 0.01344/hour. No branch was created and no additional Supabase cost was incurred. Wait for explicit user approval before creating one.
+- The preview may be used to inspect the unauthenticated/auth screen layout only; full signed-in feature and CRUD testing is blocked until the preview has isolated backend data.
