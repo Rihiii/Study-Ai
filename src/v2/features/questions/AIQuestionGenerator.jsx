@@ -79,7 +79,7 @@ function readPdfHeader(file, timeoutMs = 10000) {
       resolve(value)
     }
     const timer = setTimeout(() => {
-      try { reader.abort() } catch {}
+      try { reader.abort() } catch { /* FileReader may already be settled. */ }
       finish(false)
     }, timeoutMs)
     reader.onload = () => {
