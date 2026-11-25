@@ -1,4 +1,4 @@
-import { checkAppUsageLimit, checkProviderUsageLimit, estimateTokens, getAuthenticatedUserId, loadUserStudyMemory, recordProviderUsage, recordUnknownPhrase, updateUserStudyMemory } from "../_shared/usageLogger.ts";
+import { checkAppUsageLimit, checkProviderUsageLimit, estimateTokens, getAuthenticatedUserId, loadUserStudyMemory, recordProviderUsage, recordUnknownPhrase, updateUserStudyMemory, recordImprovementObservation } from "../_shared/usageLogger.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const headers = {
@@ -18,6 +18,26 @@ type StudyContext = {
   questionNumber?: number;
   totalQuestions?: number;
 };
+
+function isGenericFallbackAnswer(answer: string) {
+  const text = String(answer || "");
+  return [
+    "説明したい単元や用語をもう少し具体的に教えてね。",
+    "質問の内容に合わせて、できるだけわかりやすく答えるよ！"
+  ].some(marker => text.includes(marker));
+}
+
+async function recordFallbackIfNeeded(userId: string, answer: string) {
+  if (!isGenericFallbackAnswer(answer)) return;
+  await recordImprovementObservation({
+    userId,
+    signalType: "unknown_request_fallback",
+    priority: "medium",
+    title: "質問への具体的な回答ルートが不足した可能性",
+    summary: "AIが具体的な説明ではなく、汎用的な案内を返した可能性がある。",
+    metrics: { responseLength: String(answer || "").length }
+  });
+}
 
 function respond(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers });
@@ -185,6 +205,7 @@ Deno.serve(async (request: Request) => {
     try {
       const result = await geminiChat(conversation, geminiKey, userMemory, studyContext);
       await recordProviderUsage({ userId, provider: "gemini", feature: "chat", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, providerStatus: result.providerStatus });
+      await recordFallbackIfNeeded(userId, result.answer);
       return respond({ success: true, answer: result.answer, generatedBy: "gemini" });
     } catch (error) {
       const message = error instanceof Error ? error.message : "failed";
@@ -203,6 +224,7 @@ Deno.serve(async (request: Request) => {
     try {
       const result = await groqChat(conversation, groqKey, userMemory, studyContext);
       await recordProviderUsage({ userId, provider: "groq", feature: "chat", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, providerStatus: result.providerStatus });
+      await recordFallbackIfNeeded(userId, result.answer);
       return respond({ success: true, answer: result.answer, generatedBy: "groq" });
     } catch (error) {
       const message = error instanceof Error ? error.message : "failed";
@@ -221,6 +243,7 @@ Deno.serve(async (request: Request) => {
     try {
       const result = await cloudflareChat(conversation, cfAccount, cfToken, userMemory, studyContext);
       await recordProviderUsage({ userId, provider: "cloudflare", feature: "chat", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, neurons: result.neurons, outputCharacters: result.answer.length, providerStatus: result.providerStatus });
+      await recordFallbackIfNeeded(userId, result.answer);
       return respond({ success: true, answer: result.answer, generatedBy: "cloudflare" });
     } catch (error) {
       const message = error instanceof Error ? error.message : "failed";
@@ -228,6 +251,17 @@ Deno.serve(async (request: Request) => {
       failures.push("Cloudflare: " + message);
     }
     }
+  }
+
+  if (failures.length) {
+    await recordImprovementObservation({
+      userId,
+      signalType: "empty_answer",
+      priority: "high",
+      title: "AI回答の生成に失敗",
+      summary: "利用可能なAIプロバイダーから回答を取得できなかった。",
+      metrics: { providersTried: failures.length }
+    });
   }
 
   return respond({
