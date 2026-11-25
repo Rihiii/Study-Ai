@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../supabase'
 import { createStudyRepository, createAdminRepository } from '../data/repositories'
 import { createStudyQuestionSnapshot } from '../features/study/studyQuestionSnapshot.js'
+import { createQuestionToSave } from '../data/questionFactory.js'
 
 const HOST_ACCOUNT_EMAIL = '23j116@kaetsuariake.ed.jp'
 const studyRepository = createStudyRepository(supabase)
@@ -98,6 +99,7 @@ export default function useStudyAIController() {
   useEffect(() => {
     const userId = session?.user?.id
     if (!userId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear the prior account's theme after logout.
       setStudyTheme('light')
       return
     }
@@ -142,6 +144,7 @@ export default function useStudyAIController() {
   useEffect(() => {
     const userId = session?.user?.id
     if (!userId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear the prior account's interrupted-session marker.
       setHasIncompleteStudy(false)
       return
     }
@@ -252,6 +255,7 @@ export default function useStudyAIController() {
     const userId = session?.user?.id
 
     if (!userId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- remove prior-user questions immediately when the session ends.
       setQuestions([])
       setQuestionProgress({})
       setLoadingQuestions(false)
@@ -298,6 +302,7 @@ export default function useStudyAIController() {
 
     if (!userId || questions.length === 0) {
       if (!userId) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- prevent one user's progress from remaining visible after logout.
         setQuestionProgress({})
         setStudyRecords([])
         setWeakQuestions([])
@@ -437,6 +442,7 @@ export default function useStudyAIController() {
     const userId = session?.user?.id
 
     if (!userId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset account-specific dashboard data synchronously on logout.
       setTodayStats({ total: 0, correct: 0 })
       setDailyGoal(20)
       return
@@ -541,14 +547,8 @@ export default function useStudyAIController() {
   // 問題をクラウドに保存
   // ===================================
   const handleEnsureStudyQuestionSaved = async (question) => {
-    if (!question) throw new Error('保存する問題がありません。')
-    if (question.cloudId && !question.isPersonalizedTestQuestion) return question
-    const suffix = Math.random().toString(36).slice(2, 8)
-    const questionToSave = {
-      ...question,
-      cloudId: undefined,
-      id: (question.isPersonalizedTestQuestion ? 'personalized-' : 'ai-generated-') + Date.now() + '-' + suffix,
-    }
+    const questionToSave = createQuestionToSave(question)
+    if (questionToSave === question) return question
     const savedQuestions = await handleSave(questionToSave)
     const savedQuestion = savedQuestions?.[0]
     if (!savedQuestion?.cloudId) throw new Error('問題IDを取得できませんでした。')
@@ -647,8 +647,6 @@ export default function useStudyAIController() {
       alert('削除する問題を確認できませんでした。')
       return false
     }
-
-    const cloudId = String(target.cloudId)
 
     // 問題本体を先に削除
     const { error: questionError } = await studyRepository.deleteQuestion(target.cloudId, userId)
