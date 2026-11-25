@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 const chatCss = readFileSync(new URL('../src/v2/features/chat/ChatAI.css', import.meta.url), 'utf8')
 const shellCss = readFileSync(new URL('../src/v2/layout/app-shell.css', import.meta.url), 'utf8')
 const shellJsx = readFileSync(new URL('../src/v2/layout/AppShell.jsx', import.meta.url), 'utf8')
+const appJsx = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
 
 test('ChatAI styles do not take ownership of html, body, or #root', () => {
   assert.doesNotMatch(chatCss, /html:has\(\.chat-page\)/)
@@ -25,4 +26,13 @@ test('AI system chrome is toggled by the AppShell rather than a CSS :has selecto
   assert.match(shellJsx, /document\.body\.classList\.toggle\('studyai-ai-screen'/)
   assert.match(shellCss, /html\.studyai-ai-screen/)
   assert.match(shellCss, /body\.studyai-ai-screen/)
+})
+
+test('authentication and loading screens use the same viewport shell without bottom navigation', () => {
+  assert.match(shellJsx, /showNavigation = true/)
+  assert.match(shellJsx, /showNavigation \? createPortal/)
+  assert.match(shellCss, /\.app\.v2-app-shell\.v2-no-navigation/)
+  assert.match(shellCss, /v2-no-navigation \.auth-page/)
+  assert.match(appJsx, /page="auth"[\s\S]*?showNavigation=\{false\}/)
+  assert.match(appJsx, /page="loading"[\s\S]*?showNavigation=\{false\}/)
 })
