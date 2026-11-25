@@ -66,7 +66,7 @@ async function requestGemini(prompt: string, apiKey: string) {
   const data = await response.json();
   const text = data?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("");
   if (!text) throw new Error("Geminiから採点結果が返りませんでした。");
-  return { grade: parseGrade(text), model, promptTokens: data?.usageMetadata?.promptTokenCount || 0, outputTokens: data?.usageMetadata?.candidatesTokenCount || 0, providerStatus: response.status };
+  return { grade: parseGrade(text), model, promptTokens: Number(data?.usageMetadata?.promptTokenCount) > 0 ? Number(data.usageMetadata.promptTokenCount) : estimateTokens(prompt), outputTokens: Number(data?.usageMetadata?.candidatesTokenCount) > 0 ? Number(data.usageMetadata.candidatesTokenCount) : estimateTokens(text), providerStatus: response.status };
 }
 
 async function requestGroq(prompt: string, apiKey: string) {
@@ -86,7 +86,7 @@ async function requestGroq(prompt: string, apiKey: string) {
   const data = await response.json();
   const text = data?.choices?.[0]?.message?.content;
   if (!text) throw new Error("Groqから採点結果が返りませんでした。");
-  return { grade: parseGrade(text), model, promptTokens: data?.usage?.prompt_tokens || 0, outputTokens: data?.usage?.completion_tokens || 0, providerStatus: response.status };
+  return { grade: parseGrade(text), model, promptTokens: Number(data?.usage?.prompt_tokens) > 0 ? Number(data.usage.prompt_tokens) : estimateTokens(prompt), outputTokens: Number(data?.usage?.completion_tokens) > 0 ? Number(data.usage.completion_tokens) : estimateTokens(text), providerStatus: response.status };
 }
 
 async function requestCloudflare(prompt: string, accountId: string, apiToken: string) {
