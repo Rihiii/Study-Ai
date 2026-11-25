@@ -238,3 +238,39 @@ export async function recordProviderUsage(event: UsageEvent) {
     // Usage telemetry must never turn a successful AI response into a failed request.
   }
 }
+
+
+type ImprovementSignal = "unknown_request_fallback" | "low_topic_coverage" | "empty_answer";
+
+export async function recordImprovementObservation(input: {
+  userId: string;
+  signalType: ImprovementSignal;
+  priority: "low" | "medium" | "high";
+  title: string;
+  summary: string;
+  metrics?: Record<string, unknown>;
+}) {
+  const allowedSignals = new Set<ImprovementSignal>([
+    "unknown_request_fallback", "low_topic_coverage", "empty_answer"
+  ]);
+  if (!input.userId || !allowedSignals.has(input.signalType)) return false;
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) return false;
+    const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const metrics = input.metrics && typeof input.metrics === "object" ? input.metrics : {};
+    const { error } = await admin.from("ai_improvement_observations").insert({
+      user_id: input.userId,
+      signal_type: input.signalType,
+      priority: input.priority,
+      title: String(input.title || "").slice(0, 140),
+      summary: String(input.summary || "").slice(0, 700),
+      metrics,
+      status: "detected"
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}
