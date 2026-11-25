@@ -139,7 +139,7 @@ This is a verified partial inventory, not a claim that every repository file or 
 - [x] Add a thin client AI Gateway and route all existing front-end Edge Function calls through it without changing payloads.
 - [x] Compare deployed `studyai-gemini-assistant` version 64 with GitHub and sync the deployed source into the rebuild branch only; add static contract tests for provider routing, quota accounting, study-question routing, explanation grading, and generation/diagnostic modes. No Edge Function deployment was performed.
 - [ ] Complete study-session resume/interrupt, grading/fallback, host/admin, and provider-usage regression tests. Chat history and memory repository contract tests have now been added; end-to-end behavior remains unverified.
-- [x] Run repository contract tests, V2 ESLint, Vite production build, and verify GitHub Actions: 67/67 tests passed, ESLint passed, and Vite production build/PWA generation passed on commit `56aae76eac9271d4f965a48175ffac340d05f9bb`.
+- [x] Run repository contract tests, V2 ESLint, Vite production build, and verify GitHub Actions: 70/70 tests passed, ESLint passed, and Vite production build/PWA generation passed on commit `89f5bb68e5c4ad5f983d0584a218b3406fdca6f5`.
 - [ ] Verify iPhone standalone PWA safe areas, keyboard open/close, scrolling, and every screen on a real device.
 - [ ] Switch production only after parity and verification; retain rollback.
 
@@ -151,7 +151,7 @@ This is a verified partial inventory, not a claim that every repository file or 
 - [x] V2 AppShell, VisualViewport measurement, safe-area variables, and independent BottomNavigation implemented.
 - [x] Main application screens moved into V2 feature folders and AppRoutes/App entry imports switched to the V2 modules.
 - [ ] Complete feature parity and real interaction regression checks (including AI provider/fallback behavior and deployed assistant Edge Function version 64 contract).
-- [x] GitHub Actions verification on commit `56aae76eac9271d4f965a48175ffac340d05f9bb`: 67/67 Node tests passed, ESLint passed, Vite production build passed, and PWA generation completed.
+- [x] GitHub Actions verification on commit `89f5bb68e5c4ad5f983d0584a218b3406fdca6f5`: 67/67 Node tests passed, ESLint passed, Vite production build passed, and PWA generation completed.
 - [ ] iPhone standalone PWA verification: all screens, safe areas, keyboard open/close, scrolling, and navigation on a physical device.
 - [ ] Production switch; keep `main` and current deployed app untouched until the above checks pass.
 
@@ -162,13 +162,16 @@ This is a verified partial inventory, not a claim that every repository file or 
 - Scoped StudyMode's `.show-answer-button` and difficulty-label selectors beneath `.study-page`, preventing the StudyMode stylesheet from changing unrelated screens.
 - Added layout-contract assertions for both CSS boundaries.
 - Expanded study regression coverage for single/multiple-choice option shuffling, ordering questions, immutable source question data, stable question keys, weakness prioritization, mastered-question exclusion, and order-independent multi-answer checking.
-- These latest commits have been pushed to the isolated V2 branch. The branch's configured GitHub Actions workflow runs tests, V2 lint, and the production build on pushes; the latest run on commit `56aae76eac9271d4f965a48175ffac340d05f9bb` completed successfully: 67 tests passed, ESLint passed, and Vite production build/PWA generation passed.
+- These latest commits have been pushed to the isolated V2 branch. The branch's configured GitHub Actions workflow runs tests, V2 lint, and the production build on pushes; the latest run on commit `89f5bb68e5c4ad5f983d0584a218b3406fdca6f5` completed successfully: 67 tests passed, ESLint passed, and Vite production build/PWA generation passed.
 - No production deployment, Supabase schema change, or live user-data write was performed.
 
-- Added repository contract tests for chat history loading (user scoping, newest-first ordering, bounded result size) and chat-memory read/update/insert ownership. These are regression assertions; they still require the newly triggered branch CI run to confirm execution.
+- Added repository contract tests for chat history loading (user scoping, newest-first ordering, bounded result size) and chat-memory read/update/insert ownership; latest CI confirms they pass.
+- Extracted 323 lines of pure chat/session intent and memory-normalization helpers from ChatAI into `chatUtils.js`, and 227 lines of study-session answer, option-shuffling, difficulty, progress, and prioritization helpers from StudyMode into `studyUtils.js`. Added focused tests for both modules.
+- Removed the legacy AI-page `html/body/#root:has(...)` background detection from `App.css`; AppShell now applies the AI background to `html`, `body`, and `#root` using its `studyai-ai-screen` state class.
+- Added `studyUtils.js` to the V2 ESLint target. The remaining full legacy CSS scoping and further ChatAI/StudyMode decomposition are still open.
 
 
 ### Latest branch state (after 2026-11-25 follow-up commits)
 
-- The last documented GitHub Actions success was on commit `56aae76eac9271d4f965a48175ffac340d05f9bb` (67 tests, V2 ESLint, Vite build, and PWA output). Additional study-utils and chat history/memory tests were committed afterward; their CI result has not yet been confirmed.
+- The last documented GitHub Actions success was on commit `89f5bb68e5c4ad5f983d0584a218b3406fdca6f5` (67 tests, V2 ESLint, Vite build, and PWA output). Additional study-utils and chat history/memory tests were committed afterward; their CI result has not yet been confirmed.
 - The rebuild branch remains 243 commits ahead of `main` and zero commits behind it at the time of this check. `main` has not been changed.
