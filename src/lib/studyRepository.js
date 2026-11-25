@@ -5,6 +5,17 @@ function requireClient() {
   return supabase;
 }
 
+function getJapanDayStartIso(now = new Date()) {
+  const japanOffsetMs = 9 * 60 * 60 * 1000;
+  const japanNow = new Date(now.getTime() + japanOffsetMs);
+  const japanMidnightUtc = Date.UTC(
+    japanNow.getUTCFullYear(),
+    japanNow.getUTCMonth(),
+    japanNow.getUTCDate()
+  );
+  return new Date(japanMidnightUtc - japanOffsetMs).toISOString();
+}
+
 export async function loadQuestionPage({ userId, limit = 50, offset = 0 }) {
   const client = requireClient();
   const { data, error } = await client
@@ -27,8 +38,6 @@ export async function saveQuestion({ userId, questionData }) {
   if (error) throw error;
   return data;
 }
-
-
 
 export async function updateQuestion({ userId, questionId, questionData }) {
   const client = requireClient();
@@ -75,9 +84,7 @@ export async function removeQuestion({ userId, questionId }) {
 
 export async function loadDailySummary(userId, now = new Date()) {
   const client = requireClient();
-  const startOfDay = new Date(now);
-  startOfDay.setHours(0, 0, 0, 0);
-  const since = startOfDay.toISOString();
+  const since = getJapanDayStartIso(now);
 
   const [questionCount, answeredCount, correctCount, settings] = await Promise.all([
     client.from("questions").select("id", { count: "exact", head: true }).eq("user_id", userId),
@@ -98,8 +105,6 @@ export async function loadDailySummary(userId, now = new Date()) {
   };
 }
 
-
-
 export async function loadRecentStudyRecords(userId, limit = 8) {
   const client = requireClient();
   const { data, error } = await client
@@ -114,8 +119,10 @@ export async function loadRecentStudyRecords(userId, limit = 8) {
 
 export async function loadStudyPool(userId, { weakOnly = false } = {}) {
   const client = requireClient();
-  const questions = [];
   const pageSize = 1000;
+  const questions = [];
+  const progressRows = [];
+
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await client
       .from("questions")
@@ -128,13 +135,19 @@ export async function loadStudyPool(userId, { weakOnly = false } = {}) {
     if (!data || data.length < pageSize) break;
   }
 
-  const { data: progressRows, error: progressError } = await client
-    .from("question_progress")
-    .select("question_id, wrong_count, weakness_score, consecutive_correct, mastered, manual_review, last_answered_at, last_asked_at")
-    .eq("user_id", userId);
-  if (progressError) throw progressError;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await client
+      .from("question_progress")
+      .select("question_id, wrong_count, weakness_score, consecutive_correct, mastered, manual_review, last_answered_at, last_asked_at")
+      .eq("user_id", userId)
+      .order("question_id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    progressRows.push(...(data ?? []));
+    if (!data || data.length < pageSize) break;
+  }
 
-  const progressByQuestion = new Map((progressRows ?? []).map(row => [String(row.question_id), row]));
+  const progressByQuestion = new Map(progressRows.map(row => [String(row.question_id), row]));
   let pool = questions.map(row => ({
     ...row,
     data: row.question_data || {},
@@ -228,5 +241,3 @@ export async function saveDailyGoal(userId, dailyGoal) {
   if (error) throw error;
   return safeGoal;
 }
-
-
