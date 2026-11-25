@@ -1,5 +1,8 @@
 import React, { Component, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
+import { createUsageRepository } from '../v2/data/domainRepositories'
+
+const usageRepository = createUsageRepository(supabase)
 
 const FEATURE_LABELS = {
   explanation_grade: '説明せよ問題の採点',
@@ -119,12 +122,12 @@ function GeminiUsagePageContent({ onBack }) {
           }
         }
         const [summaryResult, statusResult, neuronResult, historyResult] = await Promise.all([
-          safeRequest(() => supabase.rpc('get_gemini_usage_summary')),
+          safeRequest(() => usageRepository.getGeminiUsageSummary()),
           safeRequest(() => supabase.functions.invoke('studyai-gemini-assistant', {
             body: { mode: 'provider_status' },
           })),
-          safeRequest(() => supabase.rpc('get_cloudflare_neuron_usage_summary')),
-          safeRequest(() => supabase.rpc('get_gemini_usage_history')),
+          safeRequest(() => usageRepository.getNeuronUsageSummary()),
+          safeRequest(() => usageRepository.getGeminiUsageHistory()),
         ])
         if (cancelled) return
 
