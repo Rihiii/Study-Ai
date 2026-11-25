@@ -137,9 +137,9 @@ This is a verified partial inventory, not a claim that every repository file or 
 - [ ] Complete ChatAI / StudyMode internal component decomposition and fully scope legacy CSS.
 - [ ] Finish the data-access layer split and apply verified database type contracts.
 - [x] Add a thin client AI Gateway and route all existing front-end Edge Function calls through it without changing payloads.
-- [ ] Compare and reconcile the deployed studyai-gemini-assistant source (version 64) with GitHub; add tests for its real request/response/fallback contracts. Do not deploy the Edge Function during this frontend migration.
+- [x] Compare deployed `studyai-gemini-assistant` version 64 with GitHub and sync the deployed source into the rebuild branch only; add static contract tests for provider routing, quota accounting, study-question routing, explanation grading, and generation/diagnostic modes. No Edge Function deployment was performed.
 - [ ] Complete study-session, chat history/memory, grading, host/admin, and provider-usage regression tests.
-- [x] Run repository contract tests, V2 ESLint, Vite production build, and verify GitHub Actions: 33/33 tests passed on commit `c4f678e3f7bf8f600a539f5381c1bc38755f4397`.
+- [x] Run repository contract tests, V2 ESLint, Vite production build, and verify GitHub Actions: 38/38 tests passed, ESLint passed, and Vite production build/PWA generation passed on commit `1614c4e6db95cf1c64a30fe2268b13dc613940af`.
 - [ ] Verify iPhone standalone PWA safe areas, keyboard open/close, scrolling, and every screen on a real device.
 - [ ] Switch production only after parity and verification; retain rollback.
 
@@ -151,6 +151,6 @@ This is a verified partial inventory, not a claim that every repository file or 
 - [x] V2 AppShell, VisualViewport measurement, safe-area variables, and independent BottomNavigation implemented.
 - [x] Main application screens moved into V2 feature folders and AppRoutes/App entry imports switched to the V2 modules.
 - [ ] Complete feature parity and real interaction regression checks (including AI provider/fallback behavior and deployed assistant Edge Function version 64 contract).
-- [x] GitHub Actions verification on commit `c4f678e3f7bf8f600a539f5381c1bc38755f4397`: 33/33 Node tests passed, ESLint passed, Vite production build passed, and PWA precache generated 9 entries.
+- [x] GitHub Actions verification on commit `1614c4e6db95cf1c64a30fe2268b13dc613940af`: 38/38 Node tests passed, ESLint passed, Vite production build passed, and PWA generation completed.
 - [ ] iPhone standalone PWA verification: all screens, safe areas, keyboard open/close, scrolling, and navigation on a physical device.
 - [ ] Production switch; keep `main` and current deployed app untouched until the above checks pass.
