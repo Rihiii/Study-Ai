@@ -15,7 +15,7 @@
 
 ## Freshly implemented application areas
 
-- New app shell, responsive screen structure, Safe Area handling, and a keyboard-inset strategy that moves only the chat composer while keeping the navigation layout stable.
+- New app shell, responsive screen structure, Safe Area handling, and a shared `visualViewport` measurement that sizes and anchors the whole app shell. The chat composer stays in normal flex flow; no composer translate offsets or duplicate keyboard-inset compensation are used.
 - Original soft green/white main-app theme, separate dark AI chat, optional user dark theme, and purple host theme.
 - Original StudyAI robot emblem and PWA SVG icon.
 - New Supabase authentication screen with password recovery.
