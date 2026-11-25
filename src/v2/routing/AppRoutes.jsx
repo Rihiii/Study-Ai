@@ -247,6 +247,7 @@ export default function AppRoutes({
   else if (page === 'mypage') {
     pageContent = (
       <MyPage
+        key={dailyGoal}
         questions={questions}
         user={session.user}
         onBack={() => navigateTo('home')}
