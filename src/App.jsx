@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import AuthScreen from "./auth/AuthScreen.jsx";
+import TemplateLibrary from "./TemplateLibrary.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { loadQuestionPage, saveQuestion, saveQuestions, updateQuestion, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal, loadDailySummary, loadRecentStudyRecords } from "./lib/studyRepository.js";
 import { loadChatSessions, saveChatMessage, loadStudyMemory, saveStudyMemory } from "./lib/chatRepository.js";
@@ -120,6 +121,7 @@ function HomeScreen({ onNavigate, userId }) {
         <div className="menu-grid">
           <button className="menu-tile menu-register" onClick={() => onNavigate("questions")}><span className="tile-icon"><Icon name="plus" size={20} /></span><strong>問題を登録</strong><small>新しい問題を追加する</small><Icon name="arrow" size={17} /></button>
           <button className="menu-tile menu-study" onClick={() => onNavigate("study")}><span className="tile-icon"><Icon name="book" size={20} /></span><strong>学習モード</strong><small>問題を解いて理解を深める</small><Icon name="arrow" size={17} /></button>
+          <button className="menu-tile" onClick={() => onNavigate("templates")}><span className="tile-icon"><Icon name="layers" size={20} /></span><strong>テンプレ問題</strong><small>分野別の問題を選んで追加</small><Icon name="arrow" size={17} /></button>
           <button className="menu-tile" onClick={() => onNavigate("weak")}><span className="tile-icon"><Icon name="target" size={20} /></span><strong>弱点問題</strong><small>苦手な問題を重点的に</small><Icon name="arrow" size={17} /></button>
           <button className="menu-tile" onClick={() => onNavigate("chat")}><span className="tile-icon"><Icon name="spark" size={20} /></span><strong>AI チャット</strong><small>わからないことを質問する</small><Icon name="arrow" size={17} /></button>
         </div>
@@ -1154,6 +1156,7 @@ export default function App() {
     <div className={["app-frame", activePage === "chat" ? "chat-open" : "", isHostAccount ? "host-theme" : theme === "dark" ? "dark-theme" : ""].filter(Boolean).join(" ")}>
       {activePage === "chat" ? <ChatScreen userId={session.user.id} /> :
         activePage === "home" ? <HomeScreen onNavigate={navigate} userId={session.user.id} /> :
+        activePage === "templates" ? <TemplateLibrary userId={session.user.id} onBack={() => navigate("home")} /> :
         activePage === "questions" ? <QuestionsScreen userId={session.user.id} /> :
         activePage === "study" ? <StudyScreen userId={session.user.id} onSessionStatusChange={setHasUnfinishedStudy} /> :
         activePage === "weak" ? (weakStudyActive ? <StudyScreen userId={session.user.id} initialWeakOnly={true} initialSubjectFilter={weakStudyFilters.subject} initialChapterFilter={weakStudyFilters.chapter} initialDifficultyFilter={weakStudyFilters.difficulty} onSessionStatusChange={setHasUnfinishedStudy} /> : <WeakQuestionsScreen userId={session.user.id} onStartReview={filters => { setWeakStudyFilters(filters); setWeakStudyActive(true); }} />) :
