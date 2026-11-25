@@ -77,11 +77,52 @@
 6. Run feature-parity, database-safety, build/lint, and iPhone/PWA verification.
 7. Only after explicit parity confirmation, switch the production entry point. Keep rollback to the prior main commit available.
 
+
+
+## Preliminary source audit (2026-11-25)
+
+This is a verified partial inventory, not a claim that every repository file or database policy has been audited.
+
+### Viewport and layout findings
+
+- `src/main.jsx` imports `src/index.css` before `src/App.css`. The first stylesheet sets `#root` to `display:flex`, `flex-direction:column`, `text-align:center`, a 1126px width cap, and inline borders. `App.css` later resets only some of those properties (width and min-height), so the remaining root-level rules still participate in the app layout.
+- `src/App.css` is 7,386 lines / 222,171 characters. A source scan found 14 `position:fixed` declarations, 76 `transform:` declarations, 1,721 `!important` occurrences, 42 safe-area references, and repeated `100vh`/`100dvh` layout rules. This is a strong CSS-cascade/ownership risk; it does not by itself prove one single cause of the reported offset.
+- `src/ChatAI.css` is 2,221 lines / 72,261 characters. It contains global `#root:has(.chat-page)` rules as well as a fixed-position chat shell, several repeated chat-shell overrides, and many `!important` declarations. Chat-specific CSS therefore reaches outside the chat component and can change the root layout.
+- `src/StudyMode.css`, `src/QuestionList.css`, `src/QuestionRegister.css`, `src/BulkQuestionRegister.css`, and `src/Auth.css` each also declare viewport-height minimums. The current shell and individual screens both claim responsibility for viewport height.
+- `BottomNav` is rendered through a portal into `document.body`, while screen content remains under `.app`. The bottom navigation and screen layout are therefore owned by different layout roots.
+- `src/main.jsx` installs document-wide gesture/zoom handlers. These are separate from the viewport layout and must be retained or intentionally replaced only after interaction tests.
+
+### Verified application/data surface
+
+- Main screens/components: Auth, home/dashboard, question registration, bulk registration, question list, StudyMode, weak questions, templates, AI question generation, ChatAI, Python Lab, Capability Development Center, Gemini usage/admin, and self-improvement/code-analysis tools.
+- Directly referenced Supabase tables found so far: `questions`, `question_progress`, `study_records`, `study_settings`, `chat_messages`, `chat_memories`, `ai_reports`, `ai_improvement_observations`, `ai_improvement_proposals`, `ai_improvement_code_drafts`, `personal_knowledge`, `shared_knowledge`, `studyai_mentor_lessons`, and `studyai_skill_proposals`.
+- Directly referenced RPCs found so far: `get_gemini_usage_summary`, `get_cloudflare_neuron_usage_summary`, `get_gemini_usage_history`, `list_active_studyai_skills`, `create_studyai_skill_proposal`, `test_studyai_skill_proposal`, and `adopt_studyai_skill_proposal`.
+- Edge Functions found so far: `studyai-gemini-assistant`, `report-unknown-phrase`, `studyai-gemini-mentor`, and `studyai-skill-builder`.
+- These are source-code references only. Supabase columns, indexes, RLS policies, triggers, storage buckets, deployed function implementations, and secrets/environment values still require a separate read-only audit before data-layer migration.
+
+### Current baseline files inspected
+
+- `src/main.jsx`, `src/index.css`, `src/App.jsx`, `src/App.css`
+- `src/ChatAI.jsx`, `src/ChatAI.css`, `src/StudyMode.jsx`, `src/StudyMode.css`
+- `src/Auth.jsx`, `src/QuestionRegister.jsx`, `src/QuestionList.jsx`, `src/BulkQuestionRegister.jsx`, `src/WeakQuestions.jsx`, `src/TemplateQuestions.jsx`
+- `src/AIQuestionGenerator.jsx`, `src/PythonLab.jsx`, `src/InstallPage.jsx`
+- `src/components/CapabilityDevelopmentCenter.jsx`, `src/components/GeminiUsagePage.jsx`
+- Core AI modules: aiEngine, explanationGrader, selfImprovement, codeGeneration, codeUnderstanding, developmentReasoning, knowledgeBase, learningService, geminiMentor, mentorExperiment, autonomousIntelligence, autonomousLearning, studyIntelligence, reasoningEngine, skillRuntime, successSound.
+
+### Work still outstanding
+
+- [ ] Enumerate every repository file and inspect all remaining feature modules/styles.
+- [ ] Audit complete Supabase schema, RLS policies, triggers, storage, and Edge Function contracts without changing production data.
+- [ ] Trace all question schemas, answer grading paths, session persistence, chat history/memory, provider fallback and usage logging.
+- [ ] Implement the new shell and migrate features only after contracts are recorded.
+- [ ] Run build/lint and automated behavior checks; verify iPhone standalone PWA and keyboard behavior on a real device.
+
+
 ## Verification status
 
 - [x] Isolated rebuild branch created from current main.
-- [x] Current app core files fetched for baseline review.
-- [ ] Full source, CSS, database/RPC, environment, and PWA inventory.
+- [x] Core screens, AI modules, PWA config, and primary stylesheet interactions inspected (partial inventory; see audit above).
+- [ ] Full repository, database/RPC, environment, and PWA inventory.
 - [ ] V2 shell implementation.
 - [ ] Feature migration and parity checks.
 - [ ] Build/lint and real-device verification.
