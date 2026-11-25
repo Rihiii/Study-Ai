@@ -151,6 +151,8 @@ Deno.serve(async (request: Request) => {
     }
   }
   if (groqKey) {
+    const fallbackAppLimit = await checkAppUsageLimit();
+    if (!fallbackAppLimit.allowed) return respond({ success: false, error: fallbackAppLimit.error }, 429);
     const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
     const limit = await checkProviderUsageLimit("groq");
     if (!limit.allowed) failures.push("Groq: " + limit.error);
@@ -167,6 +169,8 @@ Deno.serve(async (request: Request) => {
     }
   }
   if (cfAccount && cfToken) {
+    const fallbackAppLimit = await checkAppUsageLimit();
+    if (!fallbackAppLimit.allowed) return respond({ success: false, error: fallbackAppLimit.error }, 429);
     const model = Deno.env.get("CLOUDFLARE_CHAT_MODEL") || "@cf/google/gemma-4-26b-a4b-it";
     const limit = await checkProviderUsageLimit("cloudflare");
     if (!limit.allowed) failures.push("Cloudflare: " + limit.error);
