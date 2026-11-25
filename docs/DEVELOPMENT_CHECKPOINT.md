@@ -37,8 +37,12 @@
 
 ## Deliberately outside the current completion scope
 
-- Template-question additions.
-- AI self-development / automatic code modification.
+- Python Lab is excluded from V3 by explicit user direction.
+
+## Partially implemented; not yet feature-parity complete
+
+- Template library: a new independent screen, search, category filters, answer/explanation preview, multi-select, bulk add, and duplicate detection are implemented. It currently contains 25 newly authored starter questions. The complete 785-question V1 catalogue has not been recreated.
+- AI self-development: host-only AI-assisted improvement proposal drafting is implemented in source. It sends aggregated observation summaries (not raw chat messages) to the AI, validates the returned structure, fixes target files server-side, and stores proposals as drafts. It does not edit or deploy code automatically. Observation collection, proposal review/approval lifecycle, and live Edge Function deployment remain pending.
 
 ## Still separate from development
 
