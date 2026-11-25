@@ -344,6 +344,7 @@ function QuestionsScreen({ userId }) {
       setBulkText("");
       setBulkOpen(false);
       await refresh();
+      setError(normalizedQuestions.length + "問を一括登録しました。");
     } catch (err) {
       setError(err?.message || "一括登録に失敗しました。");
     } finally {
