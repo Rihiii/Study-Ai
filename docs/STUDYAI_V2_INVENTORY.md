@@ -177,12 +177,12 @@ assistantの差分には、学習中の問題と直前に解いた問題の説�
 - [x] ChatAI / StudyModeのチャット・学習記録アクセスをRepositoryへ移動
 - [x] 個人知識・共有知識・AIメンター・スキル・API利用量のアクセスをRepositoryへ移動
 - [x] Supabase Repositoryの契約テストを追加し、CIにtest/lint/buildを登録
-- [ ] 既存全画面のV2コンポーネント分割（StudyModeの結果表示は分離済み。登録・一覧・テンプレ・Python Lab等は旧画面）
+- [x] 主要画面（Auth / Home / 問題登録・一括登録・一覧 / StudyMode / 苦手 / テンプレ / AI問題生成 / ChatAI / Python Lab / Gemini使用量 / 自己改善）をV2 featureへ移動し、AppRoutesとAppの参照をV2へ切替。共通アイコン・数式表示・能力開発センターは共有コンポーネントとして維持
 - [ ] データアクセス層の分割と型契約適用（Repositoryは導入済み。全画面の完全移行とDB型の適用は未完了）
 - [x] クライアント側AI Edge Function Gatewayを追加し、全呼び出し箇所をGateway経由に統一
 - [ ] 稼働版 studyai-gemini-assistant とGitHubソース差分の統合テスト（稼働版を勝手にデプロイしない）
 - [ ] 学習セッション・チャット・管理機能の回帰テスト
-- [ ] lint/build/CI（ワークフロー定義済み。実行結果は未確認）
+- [x] GitHub Actionsで `npm test` 24/24成功、V2 ESLint成功、Vite production build成功（commit `7db87a221a31999616ec8da1170eb21951413860`）。PWA precache 9 entriesを確認
 - [ ] iPhone PWA実機で全画面・キーボード・safe-area検証
 - [ ] 機能同等性を確認してから本番切替
 
@@ -193,5 +193,8 @@ assistantの差分には、学習中の問題と直前に解いた問題の説�
 - [x] StudyModeの結果グラフ・結果リスト表示と結果集計ロジックを分離。
 - [x] 結果集計、300問設定、AI Gateway、viewport測定の単体テストを追加。
 - [x] 追加した未使用Shell/重複CI workflowを削除し、既存AppShell/既存CIに統合。
+- [x] AI GatewayのNodeテスト時にSupabaseのimport.meta.envを評価しないよう、factoryとブラウザ用clientを分離。
+- [x] 学習結果DonutChartの累積計算をimmutableなreduceへ変更。
+- [x] BottomNavigationのeffect内同期setStateを削除し、AppShellでページキーを付けて画面遷移時の状態をリセット。
 
-**重要:** 再構築は未完了。14件の新規ロジック単体テストは一時的なNodeテスト環境で確認したが、リポジトリ全体の npm test、npm run lint:v2、Vite build、GitHub Actions実行結果、iPhone実機検証は未確認。Production/mainとSupabaseデータは変更していない。
+**重要:** 再構築は未完了。最新確認コミット `7db87a221a31999616ec8da1170eb21951413860` では、GitHub Actionsの24テスト・ESLint・Vite production buildがすべて成功。iPhone実機でのPWA表示・キーボード・safe-area検証、AI Edge Function稼働版との回帰テスト、データ型の全適用、全機能の実操作パリティ検証は未完了。Production/mainとSupabaseデータは変更していない。
