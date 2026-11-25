@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test",
-    "lint:v2": "eslint src/v2/ai src/v2/data src/v2/shell tests src/v2/features/study/studyConfig.js src/v2/features/study/StudyResultVisuals.jsx src/v2/features/study/studyResults.js src/v2/features/study/studyUtils.js src/v2/features/chat/ChatPanels.jsx src/v2/features/chat/ChatMessageList.jsx src/v2/features/chat/ChatShortcuts.jsx src/v2/features/chat/ChatComposer.jsx src/v2/features/chat/QuestionCard.jsx src/v2/features/chat/chatUtils.js src/v2/layout/AppShell.jsx src/v2/layout/BottomNavigation.jsx src/v2/routing/AppRoutes.jsx src/v2/features/home/HomePage.jsx src/v2/features/admin/AiReportsPage.jsx src/ai/geminiMentor.js",
+    "lint:v2": "eslint src/v2/ai src/v2/data src/v2/shell tests src/v2/features/study/studyConfig.js src/v2/features/study/StudyResultVisuals.jsx src/v2/features/study/studyResults.js src/v2/features/study/studyUtils.js src/v2/features/study/StudyMode.jsx src/v2/features/chat/ChatAI.jsx src/v2/features/chat/ChatPanels.jsx src/v2/features/chat/ChatMessageList.jsx src/v2/features/chat/ChatShortcuts.jsx src/v2/features/chat/ChatComposer.jsx src/v2/features/chat/QuestionCard.jsx src/v2/features/chat/chatUtils.js src/v2/layout/AppShell.jsx src/v2/layout/BottomNavigation.jsx src/v2/routing/AppRoutes.jsx src/v2/features/home/HomePage.jsx src/v2/features/admin/AiReportsPage.jsx src/ai/geminiMentor.js",
     "test:v2:viewport": "node --test src/v2/shell/viewportMetrics.test.js"
   },
   "dependencies": {
