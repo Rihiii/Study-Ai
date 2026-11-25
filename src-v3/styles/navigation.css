@@ -1,5 +1,5 @@
 .v3-bottom-nav {
-  --v3-active-index: 0;
+  --v3-active-offset: 0%;
   position: relative;
   isolation: isolate;
   width: min(100%, 456px);
@@ -37,7 +37,7 @@
   border-radius: 19px;
   background: rgba(255, 255, 255, 0.78);
   box-shadow: 0 3px 12px rgba(24, 67, 43, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  transform: translate3d(calc(var(--v3-active-index) * 100%), 0, 0);
+  transform: translate3d(var(--v3-active-offset), 0, 0);
   transition: transform 380ms cubic-bezier(0.2, 1.25, 0.35, 1), border-radius 240ms ease;
   pointer-events: none;
 }
