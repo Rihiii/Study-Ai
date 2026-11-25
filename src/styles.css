@@ -476,3 +476,7 @@ body { background:#f3f7f2; color:#243b30; }
 .ai-grade-feedback > p,.ai-grade-feedback li { color:var(--text); font-size:10px; line-height:1.7; }
 .ai-grade-feedback > p { margin:6px 0 0; }
 .ai-grade-feedback ul { margin:7px 0 0; padding-left:17px; }
+
+.question-item-actions { display:flex; justify-content:flex-end; gap:7px; margin-top:9px; }
+.edit-question { min-height:30px; padding:0 11px; border:1px solid var(--line); border-radius:9px; color:var(--green); background:var(--surface-soft); font-size:9px; font-weight:700; }
+.question-item-actions .delete-question { margin:0; }
