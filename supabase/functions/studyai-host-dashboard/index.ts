@@ -22,14 +22,17 @@ function parseLimit(value: unknown, maximum: number) {
 async function attachUserEmails(admin: ReturnType<typeof createClient>, rows: Record<string, unknown>[]) {
   const userIds = [...new Set(rows.map(row => String(row.user_id || "")).filter(Boolean))];
   const emailById = new Map<string, string>();
-  await Promise.all(userIds.map(async userId => {
-    try {
-      const { data, error } = await admin.auth.admin.getUserById(userId);
-      if (!error && data.user?.email) emailById.set(userId, data.user.email);
-    } catch {
-      // Keep the user id visible if an email lookup is unavailable.
-    }
-  }));
+  for (let offset = 0; offset < userIds.length; offset += 10) {
+    const batch = userIds.slice(offset, offset + 10);
+    await Promise.all(batch.map(async userId => {
+      try {
+        const { data, error } = await admin.auth.admin.getUserById(userId);
+        if (!error && data.user?.email) emailById.set(userId, data.user.email);
+      } catch {
+        // Keep the user id visible if an email lookup is unavailable.
+      }
+    }));
+  }
   return rows.map(row => ({ ...row, user_email: emailById.get(String(row.user_id || "")) || "" }));
 }
 
