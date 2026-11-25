@@ -1,3 +1,4 @@
+import { getAuthenticatedUserId, recordProviderUsage } from "../_shared/usageLogger.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const corsHeaders = {
@@ -65,7 +66,7 @@ async function requestGemini(prompt: string, apiKey: string) {
   const data = await response.json();
   const text = data?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("");
   if (!text) throw new Error("Geminiから採点結果が返りませんでした。");
-  return parseGrade(text);
+  return { grade: parseGrade(text), model, promptTokens: data?.usageMetadata?.promptTokenCount || 0, outputTokens: data?.usageMetadata?.candidatesTokenCount || 0, providerStatus: response.status };
 }
 
 async function requestGroq(prompt: string, apiKey: string) {
@@ -85,7 +86,7 @@ async function requestGroq(prompt: string, apiKey: string) {
   const data = await response.json();
   const text = data?.choices?.[0]?.message?.content;
   if (!text) throw new Error("Groqから採点結果が返りませんでした。");
-  return parseGrade(text);
+  return { grade: parseGrade(text), model, promptTokens: data?.usage?.prompt_tokens || 0, outputTokens: data?.usage?.completion_tokens || 0, providerStatus: response.status };
 }
 
 async function requestCloudflare(prompt: string, accountId: string, apiToken: string) {
@@ -102,7 +103,7 @@ async function requestCloudflare(prompt: string, accountId: string, apiToken: st
   const data = await response.json();
   const text = data?.result?.response || data?.result?.output || "";
   if (!text) throw new Error("Cloudflare AIから採点結果が返りませんでした。");
-  return parseGrade(text);
+  return { grade: parseGrade(text), model, promptTokens: data?.result?.usage?.prompt_tokens || 0, outputTokens: data?.result?.usage?.completion_tokens || 0, neurons: data?.result?.usage?.neurons || 0, providerStatus: response.status };
 }
 
 Deno.serve(async (request: Request) => {
@@ -111,6 +112,9 @@ Deno.serve(async (request: Request) => {
 
   const authorization = request.headers.get("Authorization");
   if (!authorization?.startsWith("Bearer ")) return json({ success: false, error: "ログインが必要です。" }, 401);
+  let userId: string;
+  try { userId = await getAuthenticatedUserId(authorization); }
+  catch { return json({ success: false, error: "ログイン状態を確認できませんでした。" }, 401); }
 
   let input: GradeInput;
   try {
@@ -139,16 +143,40 @@ Deno.serve(async (request: Request) => {
   const cfToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
 
   if (geminiKey) {
-    try { return json({ success: true, provider: "gemini", ...(await requestGemini(prompt, geminiKey)) }); }
-    catch (error) { attempts.push("Gemini: " + (error instanceof Error ? error.message : "failed")); }
+    const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.1-flash-lite";
+    try {
+      const result = await requestGemini(prompt, geminiKey);
+      await recordProviderUsage({ userId, provider: "gemini", feature: "explanation_grading", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, providerStatus: result.providerStatus });
+      return json({ success: true, provider: "gemini", ...result.grade });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "failed";
+      await recordProviderUsage({ userId, provider: "gemini", feature: "explanation_grading", model, status: "failed", errorCode: message });
+      attempts.push("Gemini: " + message);
+    }
   }
   if (groqKey) {
-    try { return json({ success: true, provider: "groq", ...(await requestGroq(prompt, groqKey)) }); }
-    catch (error) { attempts.push("Groq: " + (error instanceof Error ? error.message : "failed")); }
+    const model = Deno.env.get("GROQ_MODEL") || "llama-3.3-70b-versatile";
+    try {
+      const result = await requestGroq(prompt, groqKey);
+      await recordProviderUsage({ userId, provider: "groq", feature: "explanation_grading", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, providerStatus: result.providerStatus });
+      return json({ success: true, provider: "groq", ...result.grade });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "failed";
+      await recordProviderUsage({ userId, provider: "groq", feature: "explanation_grading", model, status: "failed", errorCode: message });
+      attempts.push("Groq: " + message);
+    }
   }
   if (cfAccount && cfToken) {
-    try { return json({ success: true, provider: "cloudflare", ...(await requestCloudflare(prompt, cfAccount, cfToken)) }); }
-    catch (error) { attempts.push("Cloudflare: " + (error instanceof Error ? error.message : "failed")); }
+    const model = Deno.env.get("CLOUDFLARE_AI_MODEL") || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+    try {
+      const result = await requestCloudflare(prompt, cfAccount, cfToken);
+      await recordProviderUsage({ userId, provider: "cloudflare", feature: "explanation_grading", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, neurons: result.neurons, outputCharacters: result.grade.feedback.length, providerStatus: result.providerStatus });
+      return json({ success: true, provider: "cloudflare", ...result.grade });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "failed";
+      await recordProviderUsage({ userId, provider: "cloudflare", feature: "explanation_grading", model, status: "failed", errorCode: message });
+      attempts.push("Cloudflare: " + message);
+    }
   }
 
   return json({
