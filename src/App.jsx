@@ -910,6 +910,7 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
         </div>
         {hostData?.limits && <div className="host-data-block"><div className="host-data-title"><strong>API利用上限</strong><small>現在の設定</small></div>
           <div className="host-limit-grid"><span>Provider RPM <b>{hostData.limits.provider_rpm_limit ?? "—"}</b></span><span>Provider RPD <b>{hostData.limits.provider_rpd_limit ?? "—"}</b></span><span>App RPM <b>{hostData.limits.app_rpm_limit ?? "—"}</b></span><span>App RPD <b>{hostData.limits.app_rpd_limit ?? "—"}</b></span></div>
+          <p className="host-limit-caption">日次上限は日本時間の毎日0:00に自動更新されます。</p>
         </div>}
         <div className="host-data-block"><div className="host-data-title"><strong>わからない言葉のレポート</strong><small>直近50件</small></div>
           {hostData?.reports?.length ? hostData.reports.slice(0,10).map(row => <div className="host-report-row" key={row.id}><strong>{row.phrase}</strong><small>{row.sender_email || "ユーザー"} ・ {row.source || "unknown"} ・ {new Date(row.created_at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></div>) : <p className="host-empty">レポートはありません。</p>}
