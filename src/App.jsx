@@ -1066,29 +1066,7 @@ export default function App() {
   const [hasUnfinishedStudy, setHasUnfinishedStudy] = useState(false);
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem("studyai-theme") === "dark" ? "dark" : "light"; } catch { return "light"; } });
   useEffect(() => { try { localStorage.setItem("studyai-theme", theme); } catch { /* storage may be unavailable in private browsing */ } }, [theme]);
-  useEffect(() => {
-    const root = document.documentElement;
-    const viewport = window.visualViewport;
-    const updateViewportHeight = () => {
-      const visualHeight = viewport?.height ?? window.innerHeight;
-      const visualTop = viewport?.offsetTop ?? 0;
-      const rawKeyboardInset = window.innerHeight - visualHeight - visualTop;
-      const keyboardInset = rawKeyboardInset > 120 ? rawKeyboardInset : 0;
-      root.style.setProperty("--studyai-keyboard-inset", `${Math.round(keyboardInset)}px`);
-    };
-    updateViewportHeight();
-    viewport?.addEventListener("resize", updateViewportHeight);
-    viewport?.addEventListener("scroll", updateViewportHeight);
-    window.addEventListener("resize", updateViewportHeight);
-    window.addEventListener("orientationchange", updateViewportHeight);
-    return () => {
-      viewport?.removeEventListener("resize", updateViewportHeight);
-      viewport?.removeEventListener("scroll", updateViewportHeight);
-      window.removeEventListener("resize", updateViewportHeight);
-      window.removeEventListener("orientationchange", updateViewportHeight);
-      root.style.removeProperty("--studyai-keyboard-inset");
-    };
-  }, []);
+
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
 
