@@ -435,3 +435,13 @@ body { background:#f3f7f2; color:#243b30; }
 .app-frame.dark-theme:not(.chat-open) .daily-goal-input-wrap input { border-color:#2a4031; color:#eaf2ec; background:#0c1710; }
 .app-frame.host-theme:not(.chat-open) .daily-goal-input-wrap input { border-color:#e5daf3; }
 .app-frame.host-theme:not(.chat-open) .mypage-card-icon { color:#7042a8; background:#f2eaff; }
+
+.question-header-actions { display:flex; align-items:center; gap:7px; flex:0 0 auto; }
+.bulk-question-button { min-height:38px; padding:0 11px; border:1px solid var(--line); border-radius:12px; color:var(--green); background:var(--surface-soft); font-size:10px; font-weight:700; }
+.bulk-help { margin:0 0 10px; color:var(--muted); font-size:10px; line-height:1.7; }
+.bulk-question-form > textarea { width:100%; min-height:160px; padding:12px; border:1px solid var(--line); border-radius:12px; outline:none; color:var(--text); background:var(--surface-soft); font:11px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace; resize:vertical; }
+.bulk-question-form > textarea:focus { border-color:var(--green); }
+@media (max-width:360px) {
+  .question-header-actions { gap:5px; }
+  .bulk-question-button { padding:0 8px; font-size:9px; }
+}
