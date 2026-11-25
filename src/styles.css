@@ -299,3 +299,7 @@ body { background:#f3f7f2; color:#243b30; }
 .auth-form input { border-color:#dcebe0; color:#26352b; background:#f7fbf8; }
 .auth-footnote { color:#82958a; }
 .auth-loading { color:#6d8878; }
+
+/* The viewport height comes from the browser's live visual viewport, not guessed keyboard offsets. */
+.app-shell { height:var(--studyai-viewport-height,100dvh); }
+.auth-screen { height:var(--studyai-viewport-height,100dvh); }
