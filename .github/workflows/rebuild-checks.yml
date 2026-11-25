@@ -1,0 +1,27 @@
+name: StudyAI rebuild checks
+
+on:
+  push:
+    branches:
+      - studyai-rebuild-from-zero
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Build PWA
+        run: npm run build
