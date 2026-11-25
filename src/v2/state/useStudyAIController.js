@@ -604,10 +604,8 @@ export default function useStudyAIController() {
       throw new Error('編集する問題を確認できませんでした。')
     }
 
-    const {
-      cloudId,
-      ...questionData
-    } = updatedQuestion
+    const questionData = { ...updatedQuestion }
+    delete questionData.cloudId
 
     const { error } = await studyRepository.updateQuestion(target.cloudId, session.user.id, questionData)
 
@@ -647,6 +645,8 @@ export default function useStudyAIController() {
       alert('削除する問題を確認できませんでした。')
       return false
     }
+
+    const cloudId = String(target.cloudId)
 
     // 問題本体を先に削除
     const { error: questionError } = await studyRepository.deleteQuestion(target.cloudId, userId)
