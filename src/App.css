@@ -33,7 +33,6 @@ html {
 body {
   width: 100%;
   min-width: 320px;
-  min-height: 100vh;
   margin: 0;
   overflow-x: hidden;
   background: #f3f7f2;
@@ -45,21 +44,12 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
-#root {
-  width: 100%;
-  min-height: 100vh;
-}
-
 /* ==============================
    アプリ全体
 ============================== */
 
+/* Viewport size, width, and bottom spacing are owned by the V2 AppShell. */
 .app {
-  width: 100%;
-  max-width: 480px;
-  min-height: 100vh;
-  margin: 0 auto;
-  padding-bottom: 88px;
   background: #f3f7f2;
 }
 
