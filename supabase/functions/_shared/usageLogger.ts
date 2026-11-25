@@ -259,6 +259,11 @@ export async function recordImprovementObservation(input: {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !serviceKey) return false;
     const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const since = new Date(Date.now() - 15 * 60_000).toISOString();
+    const { data: recent, error: recentError } = await admin.from("ai_improvement_observations")
+      .select("id").eq("user_id", input.userId).eq("signal_type", input.signalType)
+      .gte("created_at", since).limit(1);
+    if (recentError || recent?.length) return false;
     const metrics = input.metrics && typeof input.metrics === "object" ? input.metrics : {};
     const { error } = await admin.from("ai_improvement_observations").insert({
       user_id: input.userId,
