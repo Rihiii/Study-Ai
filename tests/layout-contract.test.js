@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const chatCss = readFileSync(new URL('../src/ChatAI.css', import.meta.url), 'utf8')
+const chatCss = readFileSync(new URL('../src/v2/features/chat/ChatAI.css', import.meta.url), 'utf8')
 const shellCss = readFileSync(new URL('../src/v2/layout/app-shell.css', import.meta.url), 'utf8')
 const shellJsx = readFileSync(new URL('../src/v2/layout/AppShell.jsx', import.meta.url), 'utf8')
 
