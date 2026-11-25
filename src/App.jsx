@@ -192,14 +192,20 @@ function ChatScreen({ userId }) {
     setChatError("");
     try {
       await saveChatMessage({ userId, role: "user", content: text, sessionId: sessionIdRef.current });
-      const { data, error } = await supabase.functions.invoke("studyai-chat", {
-        body: { message: text, conversation, allowLearning: true }
+      let response = await supabase.functions.invoke("studyai-chat", {
+        body: { message: text, conversation }
       });
-      if (error) throw error;
+      if (response.error) {
+        response = await supabase.functions.invoke("studyai-gemini-assistant", {
+          body: { message: text, conversation, allowLearning: true }
+        });
+      }
+      const data = response.data;
+      if (response.error) throw response.error;
       if (!data?.success || typeof data.answer !== "string" || !data.answer.trim()) {
         throw new Error(data?.error || "AIから有効な回答を受け取れませんでした。");
       }
-      const assistantMessage = { role: "assistant", text: data.answer.trim(), provider: data.generatedBy || "AI" };
+      const assistantMessage = { role: "assistant", text: data.answer.trim(), provider: data.generatedBy || data.provider || "AI" };
       setMessages(current => [...current, assistantMessage]);
       await saveChatMessage({ userId, role: "assistant", content: assistantMessage.text, sessionId: sessionIdRef.current });
       const updated = await loadChatSessions(userId);
