@@ -6,6 +6,7 @@ const chatCss = readFileSync(new URL('../src/v2/features/chat/ChatAI.css', impor
 const shellCss = readFileSync(new URL('../src/v2/layout/app-shell.css', import.meta.url), 'utf8')
 const shellJsx = readFileSync(new URL('../src/v2/layout/AppShell.jsx', import.meta.url), 'utf8')
 const appJsx = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
+const bottomNavigation = readFileSync(new URL('../src/v2/layout/BottomNavigation.jsx', import.meta.url), 'utf8')
 
 test('ChatAI styles do not take ownership of html, body, or #root', () => {
   assert.doesNotMatch(chatCss, /html:has\(\.chat-page\)/)
@@ -35,4 +36,10 @@ test('authentication and loading screens use the same viewport shell without bot
   assert.match(shellCss, /v2-no-navigation \.auth-page/)
   assert.match(appJsx, /page="auth"[\s\S]*?showNavigation=\{false\}/)
   assert.match(appJsx, /page="loading"[\s\S]*?showNavigation=\{false\}/)
+})
+
+
+test('AI navigation resets on page entry without synchronous effect state updates', () => {
+  assert.match(shellJsx, /<BottomNavigation[\\s\\S]*key=\\{page\\}/)
+  assert.doesNotMatch(bottomNavigation, /page !== ['"]ai['"][\\s\\S]{0,100}setIsAutoHidden\\(false\\)/)
 })
