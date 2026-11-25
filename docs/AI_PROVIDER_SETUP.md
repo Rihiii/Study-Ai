@@ -49,3 +49,7 @@ Do not disable JWT verification. Do not expose the Supabase service-role key to 
 - No model uses search grounding, paid tools, or image generation from the chat endpoints.
 
 The Cloudflare usage logger records returned token usage and estimates Gemma 4 Neurons using the published per-model input/output rates when the API response omits a Neuron total.
+
+## Request limits
+
+The new chat and grading endpoints read the existing `gemini_api_usage_limits` singleton before calling any provider. They enforce the configured app-wide and provider-level RPM, TPM, and RPD values. Limits are not hard-coded in the frontend. If the limit configuration cannot be read, the endpoints fail closed rather than sending an unmetered provider request. Daily request counters use UTC midnight.
