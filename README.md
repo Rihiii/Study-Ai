@@ -24,7 +24,7 @@ Use only the Supabase publishable/anon key in the browser. Never add a service-r
 - Independent light-green home design, glass navigation, dark AI chat scene, user dark theme, and role-claim-based host purple theme
 - Live visual-viewport measurement and structural layout regression tests
 - Supabase authentication
-- Dashboard statistics and editable per-user daily learning goals
+- Dashboard statistics, editable per-user daily learning goals, and an RLS-scoped host panel for Cloudflare usage, AI reports, and improvement observations
 - Question library search/filter, pagination, manual registration, editing, deletion, and bulk import
 - Study session selection up to 300 questions, weighted weak-question priority, single/multiple-choice and ordering interactions, answer recording, and session results
 - Fresh authenticated AI chat and AI explanation-grading Edge Function source, with Gemini → Groq → Cloudflare AI fallback; persisted messages, recent history, and `@` shortcuts (the new functions are source-only until the separate deployment step)
