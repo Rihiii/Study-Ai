@@ -175,3 +175,10 @@ This is a verified partial inventory, not a claim that every repository file or 
 
 - The latest confirmed GitHub Actions success is commit `8fece3273ca95c4cb61e3d7fcf9aa8a2e1fadf73` (70 tests, V2 ESLint, Vite build, and PWA output). The current classifier quota-protection changes are included in this successful run.
 - The rebuild branch remains 243 commits ahead of `main` and zero commits behind it at the time of this check. `main` has not been changed.
+
+### Edge Function source verification (2026-11-25)
+
+- The deployed studyai-gemini-assistant v64 is ACTIVE with JWT verification enabled. Its 89,747-character index.ts matches the rebuild branch source byte-for-byte.
+- studyai-gemini-mentor v18, studyai-skill-builder v6, and analyze-unknown-phrase v7 also match the branch source byte-for-byte. report-unknown-phrase v8 differs only by one leading newline.
+- The deployed assistant's classify_study_explanation_route is now called by ChatAI with both the active StudyMode question and the last successfully answered question. Explicit current/last targets are not swapped; a quota/usage-manager block does not trigger a local route fallback.
+- These checks were read-only. No Edge Function deployment or Supabase data/schema write occurred.
