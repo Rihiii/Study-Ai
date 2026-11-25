@@ -48,6 +48,7 @@ const STOP_WORDS = new Set([
 function normalize(value) {
   return String(value ?? '')
     .normalize('NFKC')
+    // eslint-disable-next-line no-control-regex -- strip control characters from untrusted learning text.
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -65,7 +66,7 @@ function containsSensitivePattern(value) {
 
 function extractKeywords(...values) {
   const combined = values.map(normalize).join(' ')
-  let tokens = []
+  let tokens;
 
   if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
     const segmenter = new Intl.Segmenter('ja', { granularity: 'word' })
