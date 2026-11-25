@@ -49,12 +49,20 @@ function App() {
   // ===================================
   if (!authChecked) {
     return (
-      <div className={`auth-page ${studyTheme === 'dark' ? 'study-dark-mode' : ''}`}>
-        <div className="auth-card">
-          <h1>StudyAI</h1>
-          <p>読み込み中...</p>
+      <AppShell
+        page="auth"
+        slideDirection="none"
+        studyTheme={studyTheme}
+        isHostAccount={false}
+        showNavigation={false}
+      >
+        <div className={`auth-page ${studyTheme === 'dark' ? 'study-dark-mode' : ''}`}>
+          <div className="auth-card">
+            <h1>StudyAI</h1>
+            <p>読み込み中...</p>
+          </div>
         </div>
-      </div>
+      </AppShell>
     )
   }
 
@@ -63,12 +71,20 @@ function App() {
   // ===================================
   if (!session) {
     return (
-      <Auth
-        onLogin={async () => {
-          const { data } = await supabase.auth.getSession()
-          setSession(data.session)
-        }}
-      />
+      <AppShell
+        page="auth"
+        slideDirection="none"
+        studyTheme={studyTheme}
+        isHostAccount={false}
+        showNavigation={false}
+      >
+        <Auth
+          onLogin={async () => {
+            const { data } = await supabase.auth.getSession()
+            setSession(data.session)
+          }}
+        />
+      </AppShell>
     )
   }
 
@@ -77,12 +93,20 @@ function App() {
   // ===================================
   if (loadingQuestions) {
     return (
-      <div className={`auth-page ${studyTheme === 'dark' ? 'study-dark-mode' : ''}`}>
-        <div className="auth-card">
-          <h1>StudyAI</h1>
-          <p>☁️ 問題を読み込んでいます...</p>
+      <AppShell
+        page="loading"
+        slideDirection="none"
+        studyTheme={studyTheme}
+        isHostAccount={isHostAccount}
+        showNavigation={false}
+      >
+        <div className={`auth-page ${studyTheme === 'dark' ? 'study-dark-mode' : ''}`}>
+          <div className="auth-card">
+            <h1>StudyAI</h1>
+            <p>☁️ 問題を読み込んでいます...</p>
+          </div>
         </div>
-      </div>
+      </AppShell>
     )
   }
 
