@@ -19,6 +19,20 @@ function parseLimit(value: unknown, maximum: number) {
   return parsed;
 }
 
+async function attachUserEmails(admin: ReturnType<typeof createClient>, rows: Record<string, unknown>[]) {
+  const userIds = [...new Set(rows.map(row => String(row.user_id || "")).filter(Boolean))];
+  const emailById = new Map<string, string>();
+  await Promise.all(userIds.map(async userId => {
+    try {
+      const { data, error } = await admin.auth.admin.getUserById(userId);
+      if (!error && data.user?.email) emailById.set(userId, data.user.email);
+    } catch {
+      // Keep the user id visible if an email lookup is unavailable.
+    }
+  }));
+  return rows.map(row => ({ ...row, user_email: emailById.get(String(row.user_id || "")) || "" }));
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return json({ success: false, error: "POST only" }, 405);
@@ -105,8 +119,10 @@ Deno.serve(async (request: Request) => {
   const firstError = [providerEvents.error, limits.error, cloudflare.error, reports.error, observations.error, proposals.error].find(Boolean);
   if (firstError) return json({ success: false, error: "管理データの取得に失敗しました。" }, 500);
 
-  const providerRows = providerEvents.data || [];
-  const cloudflareRows = cloudflare.data || [];
+  const [providerRows, cloudflareRows] = await Promise.all([
+    attachUserEmails(admin, providerEvents.data || []),
+    attachUserEmails(admin, cloudflare.data || [])
+  ]);
   return json({
     success: true,
     generatedAt: new Date().toISOString(),
