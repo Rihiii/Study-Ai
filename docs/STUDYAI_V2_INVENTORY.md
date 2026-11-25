@@ -213,3 +213,10 @@
 - React lazy routes split screen code into separate chunks. Initial JS entry: 481.01 kB (138.82 kB gzip); ChatAI: 120.62 kB (39.76 kB gzip); self-improvement admin: 785.64 kB (193.30 kB gzip), loaded only when its host route is opened. PWA precache currently contains 37 entries (~2.12 MB), so lazy loading reduces initial JS evaluation/download but does not reduce total offline-install precache size.
 - Additional regressions now cover cloud ID removal on question edits, weak-only incomplete-session navigation, lazy route fallback sizing, and legacy CSS geometry override protection.
 - Remaining verification is not automated by CI: physical iPhone PWA safe-area/keyboard/navigation behavior, real Supabase account-level CRUD and history flows, and live AI provider/fallback behavior. No production deployment or database mutation was performed.
+### Viewport ownership follow-up (2026-11-25)
+
+- [x] Removed `100dvh` min-height ownership from the V2 base stylesheet's `html`, `body`, and `#root`; the V2 AppShell is now the only global viewport-height owner.
+- [x] Removed the standalone `100vh` min-height from the authentication screen; authentication/loading routes use the AppShell's no-navigation viewport container.
+- [x] Added regression coverage proving base CSS and Auth.css do not compete with AppShell viewport height.
+- [x] GitHub Actions run `45559663690` on commit `dcf688c0` passed **84/84 tests**, full V2+AI ESLint, Vite production build, and PWA generation.
+- [ ] Physical iPhone testing is still required; removing competing CSS viewport owners is source-level verification, not proof of real-device keyboard/safe-area behavior.
