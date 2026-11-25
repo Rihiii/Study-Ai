@@ -313,7 +313,7 @@ export default function App() {
   }
 
   return <main className="app-shell">
-    <div className="app-frame">
+    <div className={activePage === "chat" ? "app-frame chat-open" : "app-frame"}>
       {activePage === "chat" ? <ChatScreen /> :
         activePage === "home" ? <HomeScreen onNavigate={navigate} userId={session.user.id} /> :
         activePage === "questions" ? <QuestionsScreen userId={session.user.id} /> :
