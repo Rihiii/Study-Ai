@@ -580,15 +580,19 @@ function StudyScreen({ userId, initialWeakOnly = false }) {
     <article className="study-question-card">
       <div className="question-item-meta"><span>{data.category || data.subject || "未分類"}</span>{data.chapter && <span>{data.chapter}</span>}<span>{data.difficulty || "標準"}</span></div>
       <p className="study-question-text">{data.question || "問題文がありません"}</p>
-      {(type === "single" || type === "multiple") && options.length > 0 ? <div className="study-options">
+      {(type === "single" || type === "multiple" || type === "ordering") && options.length > 0 ? <div className="study-options">
+        {type === "ordering" && <p className="ordering-hint">正しい順番で選択してください。選択順がそのまま解答になります。</p>}
         {options.map(option => {
           const selected = selectedOptions.includes(option.value);
-          return <button type="button" key={option.value} disabled={Boolean(result)} className={selected ? "selected" : ""} onClick={() => {
+          const orderNumber = selectedOptions.indexOf(option.value) + 1;
+          return <button type="button" key={option.value} disabled={Boolean(result) || (type === "ordering" && selected)} className={selected ? "selected" : ""} onClick={() => {
             if (type === "single") setSelectedOptions([option.value]);
+            else if (type === "ordering") setSelectedOptions(current => [...current, option.value]);
             else setSelectedOptions(current => selected ? current.filter(value => value !== option.value) : [...current, option.value]);
-          }}><span className="option-indicator">{type === "ordering" ? (selected ? selectedOptions.indexOf(option.value) + 1 : "") : (selected ? "✓" : "")}</span>{option.label}</button>;
+          }}><span className="option-indicator">{type === "ordering" ? (selected ? orderNumber : "＋") : selected ? "✓" : ""}</span>{option.label}</button>;
         })}
       </div> : <label className="study-answer-field"><span>あなたの解答</span><textarea value={answer} onChange={e => setAnswer(e.target.value)} disabled={Boolean(result)} rows={3} placeholder="答えを入力してください..." /></label>}
+      {type === "ordering" && selectedOptions.length > 0 && !result && <button className="reset-order-button" onClick={() => setSelectedOptions([])}>順番をやり直す</button>}
       {!result ? <div className="study-answer-actions">
         <button className="unknown-answer-button" onClick={() => submitAnswer(true)} disabled={saving}>わからない</button>
         <button className="primary-button" onClick={() => submitAnswer(false)} disabled={saving}>{saving ? "採点中..." : "答え合わせ"} <Icon name="arrow" size={16} /></button>
