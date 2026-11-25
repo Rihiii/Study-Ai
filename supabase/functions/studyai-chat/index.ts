@@ -90,7 +90,7 @@ async function cloudflareChat(messages: ChatMessage[], accountId: string, token:
   const data = await response.json();
   const answer = (data?.result?.response || data?.result?.output || "").trim();
   if (!answer) throw new Error("Cloudflare AIから回答が返りませんでした。");
-  return { answer, model, promptTokens: data?.result?.usage?.prompt_tokens || 0, outputTokens: data?.result?.usage?.completion_tokens || 0, neurons: data?.result?.usage?.neurons || 0, providerStatus: response.status };
+  return { answer, model, promptTokens: data?.result?.usage?.prompt_tokens || 0, outputTokens: data?.result?.usage?.completion_tokens || 0, neurons: data?.result?.usage?.neurons ?? (model === "@cf/google/gemma-4-26b-a4b-it" ? Math.ceil(((Number(data?.result?.usage?.prompt_tokens) || 0) * 9091 + (Number(data?.result?.usage?.completion_tokens) || 0) * 27273) / 1000000) : 0), providerStatus: response.status };
 }
 
 Deno.serve(async (request: Request) => {
