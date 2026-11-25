@@ -26,7 +26,6 @@ export default function BottomNavigation({ page, navigateTo, showStudyReminder =
   // CSS側では#rootを前提にせずbody直下を対象にする。
   useEffect(() => {
     if (page !== 'ai') {
-      setIsAutoHidden(false)
       return undefined
     }
 
