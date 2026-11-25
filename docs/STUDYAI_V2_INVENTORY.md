@@ -204,4 +204,4 @@
 - [x] 学習結果DonutChartの累積計算をimmutableなreduceへ変更。
 - [x] BottomNavigationのeffect内同期setStateを削除し、AppShellでページキーを付けて画面遷移時の状態をリセット。
 
-**重要:** 再構築は未完了。最新確認コミット `8fece3273ca95c4cb61e3d7fcf9aa8a2e1fadf73` では、GitHub Actionsの70テスト・ESLint・Vite production buildがすべて成功。iPhone実機でのPWA表示・キーボード・safe-area検証、AI Edge Function稼働版との回帰テスト、データ型の全適用、全機能の実操作パリティ検証は未完了。Production/mainとSupabaseデータは変更していない。
+**重要:** 再構築は未完了。最新確認コミット `23c82f1630417f33ddd3b760d248ee050da4fdc5` では、GitHub Actionsの70テスト・ESLint・Vite production buildがすべて成功。iPhone実機でのPWA表示・キーボード・safe-area検証、AI Edge Function稼働版との回帰テスト、データ型の全適用、全機能の実操作パリティ検証は未完了。Production/mainとSupabaseデータは変更していない。
