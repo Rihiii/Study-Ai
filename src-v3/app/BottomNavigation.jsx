@@ -115,7 +115,7 @@ export default function BottomNavigation({
         (isDragging ? ' is-dragging' : '')
       }
       aria-label="メインナビゲーション"
-      style={{ '--v3-active-index': Math.max(0, selectedIndex) }}
+      style={{ '--v3-active-offset': (Math.max(0, selectedIndex) * 100) + '%' }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={finishPointer}
