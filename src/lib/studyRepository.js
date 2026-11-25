@@ -78,18 +78,6 @@ export async function loadDailySummary(userId, now = new Date()) {
 }
 
 
-export async function saveDailyGoal(userId, dailyGoal) {
-  const client = requireClient();
-  const goal = Math.max(1, Math.min(500, Math.round(Number(dailyGoal) || 20)));
-  const { data, error } = await client
-    .from("study_settings")
-    .upsert({ user_id: userId, daily_goal: goal }, { onConflict: "user_id" })
-    .select("daily_goal")
-    .single();
-  if (error) throw error;
-  return data.daily_goal;
-}
-
 export async function loadStudyPool(userId, { weakOnly = false } = {}) {
   const client = requireClient();
   const questions = [];
