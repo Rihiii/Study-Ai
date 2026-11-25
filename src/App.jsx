@@ -233,6 +233,9 @@ function QuestionsScreen({ userId }) {
   const [category, setCategory] = useState("all");
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
   const [bulkSaving, setBulkSaving] = useState(false);
@@ -246,6 +249,8 @@ function QuestionsScreen({ userId }) {
     try {
       const rows = await loadQuestionPage({ userId, limit: 100, offset: 0 });
       setItems(rows);
+      setOffset(rows.length);
+      setHasMore(rows.length === 100);
     } catch (err) {
       setError(err?.message || "問題を読み込めませんでした");
     } finally {
@@ -254,6 +259,19 @@ function QuestionsScreen({ userId }) {
   }
   useEffect(() => { refresh(); }, [userId]);
 
+
+  async function loadMoreQuestions() {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    setError("");
+    try {
+      const rows = await loadQuestionPage({ userId, limit: 100, offset });
+      setItems(current => [...current, ...rows]);
+      setOffset(current => current + rows.length);
+      setHasMore(rows.length === 100);
+    } catch (err) { setError(err?.message || "続きの問題を読み込めませんでした"); }
+    finally { setLoadingMore(false); }
+  }
 
   async function importBulkQuestions(event) {
     event.preventDefault();
@@ -390,6 +408,7 @@ function QuestionsScreen({ userId }) {
         <p>正解：{row.data.correctAnswer || row.data.answer || "未設定"}</p>
         <button className="delete-question" onClick={() => deleteQuestion(row.id)}>削除</button>
       </article>)}</div>}
+    {!loading && hasMore && <button className="load-more-questions" onClick={loadMoreQuestions} disabled={loadingMore}>{loadingMore ? "読み込み中..." : "さらに100問読み込む"}</button>}
   </div>;
 }
 
