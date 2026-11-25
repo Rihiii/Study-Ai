@@ -53,26 +53,52 @@ function HomeScreen({ onNavigate, userId }) {
     return () => { active = false; };
   }, [userId]);
   const progress = summary.dailyGoal > 0 ? Math.min(100, Math.round(summary.todayAnswered / summary.dailyGoal * 100)) : 0;
-  return <div className="screen-content home-screen">
-    <div className="welcome-row">
-      <div><p className="eyebrow">YOUR LEARNING SPACE</p><h1>今日も、少しずつ。</h1><p className="muted">積み重ねが、理解につながります。</p></div>
-      <BrandMark />
+  const accuracy = summary.todayAnswered ? Math.round(summary.todayCorrect / summary.todayAnswered * 100) : 0;
+
+  return <div className="home-page">
+    <header className="home-header">
+      <div className="home-logo">
+        <div className="home-logo-icon"><BrandMark /></div>
+        <div><h1>Study AI</h1><p>LEVEL UP!!</p></div>
+      </div>
+      <button className="profile-button" onClick={() => onNavigate("mypage")} aria-label="マイページ"><Icon name="user" size={19} /></button>
+    </header>
+    <div className="screen-content home-screen">
+      <section className="welcome-card">
+        <div className="welcome-text">
+          <span className="welcome-label">WELCOME STUDENT!!</span>
+          <h2>今日も一歩ずつ、<br />学習を進めよう。</h2>
+          <p>自分のペースで大丈夫。今日の一歩を積み重ねよう。</p>
+        </div>
+        <div className="welcome-graphic"><BrandMark /></div>
+      </section>
+      <section className="goal-card">
+        <div className="section-heading">
+          <div><span className="eyebrow">YOUR PROGRESS</span><h2>今日の学習目標</h2></div>
+          <span className="goal-tag">目標 {summary.dailyGoal}問</span>
+        </div>
+        <div className="progress-info">
+          <strong>{summary.todayAnswered}<span> / {summary.dailyGoal} 問</span></strong>
+          <span className="progress-percent">{progress}%</span>
+        </div>
+        <div className="progress-track"><div className="progress-fill" style={{ width: progress + "%" }} /></div>
+        <p className="goal-message">{summaryError ? "学習データを取得できません" : progress >= 100 ? "今日の目標達成！すばらしい！" : summary.todayAnswered === 0 ? "今日の学習を始めてみよう！" : "いい調子！このまま続けよう。"}</p>
+      </section>
+      <section className="stats">
+        <div className="stat-card"><span className="stat-icon"><Icon name="layers" size={19} /></span><div><p>登録した問題</p><strong>{summary.totalQuestions.toLocaleString()}<span>問</span></strong></div></div>
+        <div className="stat-card"><span className="stat-icon"><Icon name="target" size={19} /></span><div><p>今日の正答率</p><strong>{accuracy}<span>%</span></strong></div></div>
+      </section>
+      <section className="menu-section">
+        <div className="section-heading menu-heading"><div><span className="eyebrow">LEARNING MENU</span><h2>学習メニュー</h2></div><span className="menu-note">何から始める？</span></div>
+        <div className="menu-grid">
+          <button className="menu-tile menu-register" onClick={() => onNavigate("questions")}><span className="tile-icon"><Icon name="plus" size={20} /></span><strong>問題を登録</strong><small>新しい問題を追加する</small><Icon name="arrow" size={17} /></button>
+          <button className="menu-tile menu-study" onClick={() => onNavigate("study")}><span className="tile-icon"><Icon name="book" size={20} /></span><strong>学習モード</strong><small>問題を解いて理解を深める</small><Icon name="arrow" size={17} /></button>
+          <button className="menu-tile" onClick={() => onNavigate("weak")}><span className="tile-icon"><Icon name="target" size={20} /></span><strong>弱点問題</strong><small>苦手な問題を重点的に</small><Icon name="arrow" size={17} /></button>
+          <button className="menu-tile" onClick={() => onNavigate("chat")}><span className="tile-icon"><Icon name="spark" size={20} /></span><strong>AI チャット</strong><small>わからないことを質問する</small><Icon name="arrow" size={17} /></button>
+        </div>
+      </section>
+      <div className="home-footer-note">{summaryError ? summaryError : "毎日の小さな積み重ねが、大きな力になります。"}</div>
     </div>
-    <section className="daily-card">
-      <div className="daily-card-top"><span>今日の学習</span><span className="live-dot">TODAY</span></div>
-      <div className="daily-progress-row"><strong>{summary.todayAnswered}<span> / {summary.dailyGoal}問</span></strong><span className="progress-caption">今日の目標</span></div>
-      <div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
-      <div className="daily-card-bottom"><span>{summaryError ? "学習データを取得できません" : `登録問題 ${summary.totalQuestions.toLocaleString()}問`}</span><button className="text-action" onClick={() => onNavigate("study")}>学習を始める <Icon name="arrow" size={16} /></button></div>
-    </section>
-    <SectionHeading eyebrow="OVERVIEW" title="学習メニュー" />
-    <div className="menu-grid">
-      <button className="menu-tile tile-primary" onClick={() => onNavigate("study")}><span className="tile-icon"><Icon name="book" size={22} /></span><strong>学習モード</strong><small>問題を解いて理解を深める</small><Icon name="arrow" size={17} /></button>
-      <button className="menu-tile" onClick={() => onNavigate("questions")}><span className="tile-icon"><Icon name="layers" size={22} /></span><strong>問題一覧</strong><small>登録した問題を確認する</small><Icon name="arrow" size={17} /></button>
-      <button className="menu-tile" onClick={() => onNavigate("weak")}><span className="tile-icon"><Icon name="target" size={22} /></span><strong>弱点問題</strong><small>苦手な問題を重点的に</small><Icon name="arrow" size={17} /></button>
-      <button className="menu-tile" onClick={() => onNavigate("chat")}><span className="tile-icon"><Icon name="spark" size={22} /></span><strong>AI チャット</strong><small>わからないことを質問する</small><Icon name="arrow" size={17} /></button>
-    </div>
-    <div className="section-heading history-heading"><div><p className="eyebrow">RECENT ACTIVITY</p><h2>最近の学習</h2></div></div>
-    <div className="empty-panel"><span className="empty-icon"><Icon name="clock" size={20} /></span><strong>学習履歴はまだありません</strong><p>最初の問題に挑戦してみましょう。</p></div>
   </div>;
 }
 
