@@ -52,4 +52,4 @@ The Cloudflare usage logger records returned token usage and estimates Gemma 4 N
 
 ## Request limits
 
-The new chat and grading endpoints read the existing `gemini_api_usage_limits` singleton before calling any provider. They enforce the configured app-wide and provider-level RPM, TPM, and RPD values. Limits are not hard-coded in the frontend. If the limit configuration cannot be read, the endpoints fail closed rather than sending an unmetered provider request. Daily request counters use UTC midnight.
+The new chat and grading endpoints read the existing `gemini_api_usage_limits` singleton before calling any provider. They enforce the configured app-wide and provider-level RPM, TPM, and RPD values. Limits are not hard-coded in the frontend. If the limit configuration cannot be read, the endpoints fail closed rather than sending an unmetered provider request. Daily request counters reset at 00:00 Japan Standard Time (Asia/Tokyo).
