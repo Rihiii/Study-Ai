@@ -23,6 +23,7 @@ export async function loadQuestionPage({ userId, limit = 50, offset = 0 }) {
     .select("id, question_data, created_at")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
     .range(offset, offset + limit - 1);
   if (error) throw error;
   return data ?? [];
@@ -129,6 +130,7 @@ export async function loadStudyPool(userId, { weakOnly = false } = {}) {
       .select("id, question_data, created_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
       .range(offset, offset + pageSize - 1);
     if (error) throw error;
     questions.push(...(data ?? []));
