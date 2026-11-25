@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase as defaultSupabase } from "../lib/supabase.js";
+import { supabase as defaultSupabase } from "../../lib/supabase.js";
 
 export function useAuthSession(client = defaultSupabase) {
   const [session, setSession] = useState(null);
