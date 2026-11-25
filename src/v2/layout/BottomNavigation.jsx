@@ -286,7 +286,7 @@ export default function BottomNavigation({ page, navigateTo, showStudyReminder =
           onClick={() => navigateTo(tab.id)}
           aria-current={page === tab.id ? 'page' : undefined}
         >
-          <span className="v2-v2-nav-item-icon">
+          <span className="v2-nav-item-icon">
             <StudyIcon name={tab.icon} variant="nav" />
             {tab.id === 'study' && showStudyReminder && (
               <span className="v2-study-reminder-dot" aria-label="暗記の続きがあります" />
