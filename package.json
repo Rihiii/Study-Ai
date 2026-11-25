@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test",
+    "lint:v2": "eslint src/v2 src/ai tests",
+    "test:v2:viewport": "node --test src/v2/shell/viewportMetrics.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

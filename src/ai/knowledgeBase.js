@@ -11,7 +11,7 @@ function normalize(value) {
   return String(value ?? '')
     .normalize('NFKC')
     .toLowerCase()
-    .replace(/[！!？?。、,.「」『』（）()\[\]{}「」・：:；;]/g, ' ')
+    .replace(/[！!？?。、,.「」『』（）()\u005B\u005D{}「」・：:；;]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }

@@ -81,8 +81,8 @@ export function isWrittenAnswerCorrect(userAnswer, correctAnswer) {
     String(value ?? '')
       .normalize('NFKC')
       .toLowerCase()
-      .replace(/[\s　]/g, '')
-      .replace(/[！!？?。、,.「」『』（）()【】［］\[\]・:：]/g, '')
+      .replace(/[\s\u3000]/g, '')
+      .replace(/[！!？?。、,.「」『』（）()【】［］\u005B\u005D・:：]/g, '')
 
   const getVariants = (value) => {
     const raw = String(value ?? '').normalize('NFKC').trim()

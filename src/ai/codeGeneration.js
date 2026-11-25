@@ -81,20 +81,6 @@ function isAstNode(value) {
   return Boolean(value && typeof value === 'object' && typeof value.type === 'string')
 }
 
-function visitAst(node, visitor, parent = null, key = null) {
-  if (!isAstNode(node)) return
-  visitor(node, parent, key)
-  for (const childKey of Object.keys(node)) {
-    if (IGNORED_AST_KEYS.has(childKey)) continue
-    const value = node[childKey]
-    if (Array.isArray(value)) {
-      for (const item of value) visitAst(item, visitor, node, childKey)
-    } else if (isAstNode(value)) {
-      visitAst(value, visitor, node, childKey)
-    }
-  }
-}
-
 function patternNames(pattern, result = []) {
   if (!pattern) return result
   if (pattern.type === 'Identifier') result.push(pattern.name)
@@ -576,7 +562,7 @@ export function validateGeneratedCode({ filePath, proposedCode, allowedPaths = [
   if (/\b(TODO|FIXME)\b/.test(code)) warnings.push('TODO / FIXME が含まれています。未完成の処理がないか確認してください。')
 
   let analysis = null
-  let baselineAnalysis = null
+  let baselineAnalysis
   let structuralChanges = null
 
   if (code.trim() && code.length <= MAX_SOURCE_LENGTH) {

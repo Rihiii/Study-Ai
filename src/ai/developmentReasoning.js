@@ -13,7 +13,6 @@
 
 const PRIORITY_WEIGHT = { high: 3, medium: 2, low: 1 }
 
-const safeString = (value) => String(value ?? '').trim()
 const unique = (values) => [...new Set(values.filter(Boolean))]
 
 function makeFinding({
@@ -148,7 +147,7 @@ function analyzeFileSize(file) {
   return findings
 }
 
-export function buildDevelopmentReasoningReport(projectReport, options = {}) {
+export function buildDevelopmentReasoningReport(projectReport) {
   if (!projectReport || !Array.isArray(projectReport.files)) {
     throw new Error('コード理解レポートがありません。先に複数ファイルのコード理解を実行してください。')
   }

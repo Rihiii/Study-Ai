@@ -1,4 +1,7 @@
 import { supabase } from '../supabase'
+import { createUsageRepository } from '../v2/data/domainRepositories'
+
+const usageRepository = createUsageRepository(supabase)
 
 let activeSkillsCache = []
 let lastLoadedAt = 0
@@ -49,7 +52,7 @@ export async function refreshActiveStudyAISkills({ force = false } = {}) {
   if (activeSkillsRequest) return activeSkillsRequest
 
   activeSkillsRequest = (async () => {
-    const { data, error } = await supabase.rpc('list_active_studyai_skills')
+    const { data, error } = await usageRepository.listActiveSkills()
     if (error) throw error
     activeSkillsCache = (Array.isArray(data) ? data : [])
       .map(validateRuntimeSkill)

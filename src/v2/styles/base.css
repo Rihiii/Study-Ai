@@ -1,0 +1,49 @@
+/* Remove the unused Vite starter layout. App.css supplies the product visuals. */
+:root {
+  font-family: "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 320px;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  overflow-x: hidden;
+}
+#root {
+  display: block;
+  border: 0;
+  text-align: start;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+.ai-question-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 14px;
+}

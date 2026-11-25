@@ -1,9 +1,9 @@
 import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
 import App from './App.jsx'
 import InstallPage from './InstallPage.jsx'
-import './App.css'
+import './v2/styles/base.css'
+import './v2/layout/app-shell.css'
 
 // StudyAI全体でピンチズーム・ブラウザ拡大操作を抑止する。
 // capture段階で複数指操作を検知し、通常の1本指スクロールは維持する。

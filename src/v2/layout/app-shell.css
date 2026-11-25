@@ -1,0 +1,292 @@
+/* StudyAI V2: one owner for viewport geometry and the global navigation. */
+:root {
+  --studyai-safe-top: env(safe-area-inset-top, 0px);
+  --studyai-safe-right: env(safe-area-inset-right, 0px);
+  --studyai-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --studyai-safe-left: env(safe-area-inset-left, 0px);
+  --studyai-nav-height: 66px;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 320px;
+  margin: 0;
+  padding: 0;
+}
+
+#root {
+  min-height: 100dvh;
+  display: block;
+  text-align: start;
+  border: 0;
+}
+
+body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+.app.v2-app-shell {
+  position: relative;
+  width: min(100%, 480px);
+  max-width: 480px;
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding-bottom: calc(var(--studyai-nav-height) + 22px + var(--studyai-safe-bottom));
+  --studyai-screen-min-height: max(0px, calc(100dvh - var(--studyai-nav-height) - 22px - var(--studyai-safe-bottom)));
+  isolation: isolate;
+}
+
+/* Higher specificity than legacy .app:not(.ai-page) spacing rules. */
+.app.v2-app-shell:not(.ai-page) {
+  padding-bottom: calc(var(--studyai-nav-height) + 22px + var(--studyai-safe-bottom));
+}
+
+.app.v2-app-shell.v2-no-navigation {
+  height: var(--studyai-visual-viewport-height, 100dvh);
+  min-height: 0;
+  padding-bottom: 0;
+  overflow-y: auto;
+}
+
+.app.v2-app-shell.v2-no-navigation > .page-transition {
+  height: 100%;
+  min-height: 0;
+}
+
+.app.v2-app-shell.v2-no-navigation .auth-page {
+  min-height: 100%;
+}
+
+.app.v2-app-shell > .page-transition > .study-page,
+.app.v2-app-shell > .page-transition > .list-page,
+.app.v2-app-shell > .page-transition > .register-page,
+.app.v2-app-shell > .page-transition > .bulk-page {
+  min-height: var(--studyai-screen-min-height);
+}
+
+.app.v2-app-shell > .page-transition {
+  min-width: 0;
+  width: 100%;
+}
+
+/* AI chat is sized from the live visual viewport, not a guessed keyboard offset. */
+.app.v2-app-shell.ai-page {
+  background: #030405 !important;
+  color: #f4f5f8 !important;
+  position: fixed !important;
+  top: var(--studyai-visual-viewport-offset-top, 0px) !important;
+  left: 50% !important;
+  right: auto !important;
+  width: min(100%, 480px) !important;
+  height: var(--studyai-visual-viewport-height, 100dvh) !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  transform: translate3d(-50%, 0, 0) !important;
+  z-index: 1 !important;
+}
+
+.app.v2-app-shell.ai-page > .page-transition {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app.v2-app-shell.ai-page .chat-page {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  transform: none !important;
+}
+
+
+
+html.studyai-ai-screen,
+body.studyai-ai-screen,
+body.studyai-ai-screen #root {
+  background: #030405 !important;
+  background-color: #030405 !important;
+  color-scheme: dark !important;
+}
+
+.v2-bottom-nav {
+  position: fixed;
+  z-index: 1200;
+  left: 50%;
+  right: auto;
+  bottom: calc(8px + var(--studyai-safe-bottom));
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  width: min(calc(100% - 24px), 456px);
+  max-width: 456px;
+  height: var(--studyai-nav-height);
+  min-height: var(--studyai-nav-height);
+  margin: 0;
+  padding: 6px 8px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255,255,255,.38);
+  border-radius: 24px;
+  background: rgba(246, 249, 247, .92);
+  box-shadow: 0 8px 28px rgba(13, 40, 27, .18), inset 0 1px 0 rgba(255,255,255,.8);
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+  backdrop-filter: blur(22px) saturate(1.35);
+  transform: translate3d(-50%, 0, 0);
+  transition: transform 180ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease;
+  touch-action: pan-y;
+}
+
+.v2-bottom-nav.v2-is-pressed {
+  transform: translate3d(-50%, 0, 0) scale(.985);
+}
+
+.v2-bottom-nav .v2-nav-selection-glass {
+  position: absolute;
+  inset-block: 4px;
+  left: 0;
+  z-index: 0;
+  border-radius: 19px;
+  background: rgba(14, 133, 82, .13);
+  border: 1px solid rgba(14, 133, 82, .16);
+  pointer-events: none;
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), width 220ms cubic-bezier(.2,.8,.2,1);
+}
+
+.v2-bottom-nav .v2-nav-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 1px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: #62746a;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.v2-bottom-nav .v2-nav-item.active {
+  color: #08764d;
+  font-weight: 750;
+}
+
+.v2-bottom-nav .v2-nav-item-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+}
+
+.v2-bottom-nav .v2-nav-item small {
+  font-size: 10px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.v2-bottom-nav .v2-study-reminder-dot {
+  position: absolute;
+  top: -1px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f4b400;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.9);
+  animation: v2-study-reminder-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes v2-study-reminder-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.28); }
+}
+
+.v2-bottom-nav.v2-host-nav {
+  background: rgba(252, 250, 255, .94);
+  border-color: rgba(226, 214, 246, .9);
+}
+.v2-bottom-nav.v2-host-nav .v2-nav-selection-glass {
+  background: rgba(124, 58, 237, .12);
+  border-color: rgba(124, 58, 237, .18);
+}
+.v2-bottom-nav.v2-host-nav .v2-nav-item.active { color: #7c3aed; }
+
+.v2-bottom-nav.v2-dark-nav {
+  background: rgba(20, 22, 25, .94);
+  border-color: rgba(255,255,255,.08);
+}
+.v2-bottom-nav.v2-dark-nav .v2-nav-item { color: #a6adb7; }
+.v2-bottom-nav.v2-dark-nav .v2-nav-item.active { color: #8de0b5; }
+.v2-bottom-nav.v2-dark-nav .v2-nav-selection-glass {
+  background: rgba(43, 177, 111, .16);
+  border-color: rgba(91, 218, 151, .2);
+}
+
+.v2-bottom-nav.v2-ai-dark-nav {
+  bottom: 0;
+  width: min(100%, 480px);
+  max-width: 480px;
+  height: calc(70px + var(--studyai-safe-bottom));
+  min-height: calc(70px + var(--studyai-safe-bottom));
+  padding: 7px 12px calc(7px + var(--studyai-safe-bottom));
+  border: 0;
+  border-radius: 0;
+  background: #030405;
+  box-shadow: 0 -8px 24px rgba(0,0,0,.32);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.v2-bottom-nav.v2-ai-dark-nav .v2-nav-item { color: #8f969f; }
+.v2-bottom-nav.v2-ai-dark-nav .v2-nav-item.active { color: #f4f5f8; }
+.v2-bottom-nav.v2-ai-dark-nav .v2-nav-selection-glass {
+  background: rgba(120, 132, 148, .18);
+  border-color: rgba(180, 190, 205, .12);
+}
+.v2-bottom-nav.v2-ai-nav-auto-hidden {
+  transform: translate3d(-50%, calc(100% + 2px), 0);
+  opacity: 0;
+  pointer-events: none;
+}
+.v2-bottom-nav.v2-ai-dark-nav.v2-is-pressed {
+  transform: translate3d(-50%, 0, 0) scale(.99);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-bottom-nav,
+  .v2-bottom-nav .v2-nav-selection-glass {
+    transition-duration: .01ms;
+  }
+  .v2-bottom-nav .v2-study-reminder-dot { animation: none; }
+}
+
+/* Lazy-loaded routes reserve the screen area while their first chunk is fetched. */
+.v2-route-loading {
+  display: grid;
+  min-height: var(--studyai-screen-min-height, 60vh);
+  place-items: center;
+  padding: 24px;
+  color: inherit;
+  text-align: center;
+}
+
+.app.v2-app-shell.ai-page .v2-route-loading {
+  min-height: 100%;
+  height: 100%;
+}
