@@ -138,7 +138,7 @@ function ChatScreen({ userId }) {
   const [historyLoading, setHistoryLoading] = useState(true);
   const [chatError, setChatError] = useState("");
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const shortcuts = ["学習状況を教えて", "苦手分野を分析して", "復習問題を出して", "今解いている問題を解説して", "数学の問題を出して", "勉強方法を教えて", "StudyAIの使い方を教えて"];
+  const shortcuts = ["学習状況を教えて", "苦手分野を分析して", "復習問題を出して", "今解いている問題を解説して", "数学の問題を出して", "勉強方法を教えて", "StudyAIの使い方を教えて", "わからない言葉を報告"];
   const mention = value.match(/@([^\s@]*)$/);
   const matchingShortcuts = mention ? shortcuts.filter(item => item.includes(mention[1])) : [];
   const sessionIdRef = useRef(crypto.randomUUID());
@@ -242,7 +242,7 @@ function ChatScreen({ userId }) {
       <div className="chat-date">STUDYAI ASSISTANT</div>
       {messages.map((message, index) => <div className={`message-row ${message.role}`} key={message.id || index}>
         {message.role === "assistant" && <div className="message-avatar"><Icon name="spark" size={15} /></div>}
-        <div><div className="message-bubble">{message.text}</div>{message.provider && <small className="message-provider">{message.provider === "cloudflare" ? "Cloudflare AI" : message.provider === "groq" ? "Groq" : "Gemini"}</small>}</div>
+        <div><div className="message-bubble">{message.text}</div>{message.provider && <small className="message-provider">{message.provider === "cloudflare" ? "Cloudflare AI" : message.provider === "groq" ? "Groq" : message.provider === "studyai" ? "StudyAI" : "Gemini"}</small>}</div>
       </div>)}
       {thinking && <div className="message-row assistant"><div className="message-avatar"><Icon name="spark" size={15} /></div><div className="message-bubble thinking"><span>考えています</span><i /><i /><i /></div></div>}
     </div>
