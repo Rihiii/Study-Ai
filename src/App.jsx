@@ -314,7 +314,8 @@ function QuestionsScreen({ userId }) {
       const question = String(item.question ?? item.prompt ?? "").trim();
       const answer = String(item.correctAnswer ?? item.answer ?? "").trim();
       const options = Array.isArray(item.options) ? item.options : [];
-      const correctAnswers = Array.isArray(item.correctAnswers) ? item.correctAnswers : answer ? [answer] : [];
+      const rawCorrectAnswers = item.correctAnswers;
+      const correctAnswers = Array.isArray(rawCorrectAnswers) ? rawCorrectAnswers : rawCorrectAnswers != null ? [rawCorrectAnswers] : answer ? [answer] : [];
       const type = item.type === "explanation" ? "explain" : ["written", "single", "multiple", "ordering", "explain"].includes(item.type) ? item.type : "written";
       if (!question || (!answer && options.length === 0)) { setError((index + 1) + "問目に問題文または正解データがありません。"); return; }
       if (["single", "multiple", "ordering"].includes(type) && (options.length < 2 || correctAnswers.length === 0)) { setError((index + 1) + "問目の選択肢または正解が不足しています。"); return; }
@@ -328,9 +329,9 @@ function QuestionsScreen({ userId }) {
         answer: answer || correctAnswers.join("、"),
         correctAnswer: answer || String(correctAnswers[0] ?? ""),
         ...(options.length ? { options, correctAnswers } : {}),
-        ...(Array.isArray(item.requiredKeywords) ? { requiredKeywords: item.requiredKeywords } : {}),
+        ...(Array.isArray(item.requiredKeywords) ? { requiredKeywords: item.requiredKeywords.map(String) } : Array.isArray(item.required_keywords) ? { requiredKeywords: item.required_keywords.map(String) } : {}),
         explanation: String(item.explanation ?? ""),
-        ...(typeof item.image === "string" ? { image: item.image } : {})
+        ...(typeof item.image === "string" ? { image: item.image } : typeof item.imageUrl === "string" ? { image: item.imageUrl } : {})
       });
     }
     setBulkSaving(true);
@@ -411,8 +412,8 @@ function QuestionsScreen({ userId }) {
       explanation: data.explanation || "",
       optionsText: Array.isArray(data.options) ? data.options.map(option => typeof option === "string" ? option : option.text || option.label || option.value || "").join("\n") : "",
       correctAnswersText: Array.isArray(data.correctAnswers) ? data.correctAnswers.map(String).join("\n") : (data.correctAnswer || data.answer ? String(data.correctAnswer || data.answer) : ""),
-      keywordsText: Array.isArray(data.requiredKeywords) ? data.requiredKeywords.join("\n") : "",
-      image: data.image || ""
+      keywordsText: Array.isArray(data.requiredKeywords) ? data.requiredKeywords.join("\n") : Array.isArray(data.required_keywords) ? data.required_keywords.join("\n") : "",
+      image: data.image || data.imageUrl || ""
     });
     setShowForm(true);
     setBulkOpen(false);
