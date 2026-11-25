@@ -703,3 +703,8 @@ html, body { background:#f3f7f2; color:#243b30; }
 .app-frame.dark-theme:not(.chat-open) .weak-summary-card,.app-frame.dark-theme:not(.chat-open) .weak-question-card { border-color:#26382d; color:#eaf2ec; background:#121f17; box-shadow:none; }
 .app-frame.dark-theme:not(.chat-open) .weak-summary-card strong,.app-frame.dark-theme:not(.chat-open) .weak-question-card > strong { color:#d9eee0; }
 .app-frame.dark-theme:not(.chat-open) .weak-filters select { border-color:#2a4031; color:#eaf2ec; background:#0c1710; }
+
+.app-frame.host-theme:not(.chat-open) .weak-summary-card { border-color:#e3d5f4; background:linear-gradient(120deg,#f3ebff,#fff); }
+.app-frame.host-theme:not(.chat-open) .weak-summary-card strong { color:#60339a; }
+.app-frame.host-theme:not(.chat-open) .weak-filters select { border-color:#e3d5f4; }
+.app-frame.host-theme:not(.chat-open) .manual-review-tag { color:#7042a8; }
