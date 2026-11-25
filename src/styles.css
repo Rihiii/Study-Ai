@@ -629,6 +629,7 @@ html, body { background:#f3f7f2; color:#243b30; }
   --green:#8fe0ad;
   --green-strong:#53c982;
   background:#07110e;
+  color:var(--text);
 }
 .app-frame.chat-open .bottom-nav { border-color:rgba(220,244,227,.08); background:#09130f; }
 
