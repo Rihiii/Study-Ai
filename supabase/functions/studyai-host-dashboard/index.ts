@@ -75,6 +75,25 @@ Deno.serve(async (request: Request) => {
     return json({ success: false, error: "リクエストの形式が正しくありません。" }, 400);
   }
 
+  if (body.action === "update_improvement_proposal_status") {
+    const proposalId = typeof body.proposalId === "string" ? body.proposalId.trim() : "";
+    const status = typeof body.status === "string" ? body.status.trim() : "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(proposalId)) {
+      return json({ success: false, error: "改善案のIDが正しくありません。" }, 400);
+    }
+    if (!["draft", "approved", "rejected"].includes(status)) {
+      return json({ success: false, error: "指定された状態には変更できません。" }, 400);
+    }
+    const { data, error } = await admin.from("ai_improvement_proposals")
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq("id", proposalId)
+      .select("id, signal_type, title, priority, impact_score, confidence, risk_level, risk_reason, target_files, summary, implementation_plan, test_plan, status, created_at, updated_at")
+      .maybeSingle();
+    if (error) return json({ success: false, error: "改善案を更新できませんでした。" }, 500);
+    if (!data) return json({ success: false, error: "対象の改善案が見つかりません。" }, 404);
+    return json({ success: true, proposal: data });
+  }
+
   if (body.action === "save_improvement_proposals") {
     const input = Array.isArray(body.proposals) ? body.proposals.slice(0, 5) : [];
     if (!input.length) return json({ success: false, error: "保存する改善案がありません。" }, 400);
