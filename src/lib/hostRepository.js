@@ -45,3 +45,15 @@ export async function saveImprovementProposals(proposals) {
   if (!data?.success) throw new Error(data?.error || "改善案を保存できませんでした。");
   return data.proposals || [];
 }
+
+export async function updateImprovementProposalStatus({ proposalId, status }) {
+  if (!supabase) throw new Error("Supabase is not configured.");
+  const { data, error } = await supabase.functions.invoke("studyai-host-dashboard", {
+    body: { action: "update_improvement_proposal_status", proposalId, status }
+  });
+  if (error) throw error;
+  if (!data?.success || !data.proposal) {
+    throw new Error(data?.error || "改善案の状態を更新できませんでした。");
+  }
+  return data.proposal;
+}
