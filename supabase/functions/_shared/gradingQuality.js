@@ -1,6 +1,6 @@
 export function normalizeGradingText(value) {
   return String(value ?? "").normalize("NFKC").toLowerCase()
-    .replace(/[\\s、。，．・「」『』（）()［］\\[\\]{}:：;；!！?？]/g, "");
+    .replace(/\s|[、。，．・「」『』（）()［］\[\]{}:：;；!！?？]/g, "");
 }
 
 export function inspectGradeQuality(grade, input) {
