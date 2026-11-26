@@ -4,7 +4,7 @@ import TemplateLibrary from "./TemplateLibrary.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { loadQuestionPage, saveQuestion, saveQuestions, updateQuestion, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal, loadDailySummary, loadRecentStudyRecords } from "./lib/studyRepository.js";
 import { loadChatSessions, saveChatMessage, loadStudyMemory, saveStudyMemory } from "./lib/chatRepository.js";
-import { loadHostDashboard, saveHostLimits, saveImprovementProposals } from "./lib/hostRepository.js";
+import { loadHostDashboard, saveHostLimits, saveImprovementProposals, updateImprovementProposalStatus } from "./lib/hostRepository.js";
 import { buildImprovementPrompt, normalizeImprovementDrafts } from "./lib/improvementEngine.js";
 import { sendTutorMessage, gradeWrittenAnswer } from "./lib/aiRepository.js";
 import { clearStudySession, loadStudySession, saveStudySession } from "./lib/studySessionStorage.js";
@@ -874,6 +874,7 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
   const [limitMessage, setLimitMessage] = useState("");
   const [proposalSaving, setProposalSaving] = useState(false);
   const [proposalMessage, setProposalMessage] = useState("");
+  const [proposalActionId, setProposalActionId] = useState("");
   useEffect(() => {
     let active = true;
     loadDailySummary(userId).then(summary => {
@@ -968,6 +969,25 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
       setProposalMessage(error?.message || "改善案を生成できませんでした。");
     } finally {
       setProposalSaving(false);
+    }
+  }
+
+  async function reviewImprovementProposal(proposalId, status) {
+    if (!isHost || proposalActionId) return;
+    setProposalActionId(proposalId);
+    setProposalMessage("");
+    try {
+      const proposal = await updateImprovementProposalStatus({ proposalId, status });
+      setHostData(current => current ? {
+        ...current,
+        proposals: (current.proposals || []).map(row => row.id === proposal.id ? proposal : row)
+      } : current);
+      const label = status === "approved" ? "承認" : status === "rejected" ? "却下" : "保留";
+      setProposalMessage("改善案を" + label + "しました。コードは変更されていません。");
+    } catch (error) {
+      setProposalMessage(error?.message || "改善案の状態を更新できませんでした。");
+    } finally {
+      setProposalActionId("");
     }
   }
 
@@ -1075,7 +1095,7 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
           {hostData?.observationsError && <p className="host-error">{hostData.observationsError}</p>}
         </div>
         <div className="host-data-block"><div className="host-data-title"><strong>AI改善提案</strong><button className="host-refresh-button" onClick={generateImprovementDrafts} disabled={proposalSaving || hostLoading}>{proposalSaving ? "分析中..." : "改善案を生成"}</button></div><p className="host-limit-message" role="status">{proposalMessage}</p>
-          {hostData?.proposals?.length ? hostData.proposals.slice(0,8).map(row => <div className="host-report-row" key={row.id}><strong>{row.title}</strong><small>{row.priority || "通常"} ・ リスク {row.risk_level || "未評価"} ・ {row.status || "未設定"}</small><p>{row.summary}</p>{Array.isArray(row.implementation_plan) && row.implementation_plan.length > 0 && <details><summary>実装計画</summary><ul>{row.implementation_plan.map((step,index) => <li key={index}>{step}</li>)}</ul></details>}{Array.isArray(row.test_plan) && row.test_plan.length > 0 && <details><summary>検証計画</summary><ul>{row.test_plan.map((step,index) => <li key={index}>{step}</li>)}</ul></details>}</div>) : <p className="host-empty">改善提案はありません。</p>}
+          {hostData?.proposals?.length ? hostData.proposals.slice(0,8).map(row => <div className="host-report-row" key={row.id}><strong>{row.title}</strong><small>{row.priority || "通常"} ・ リスク {row.risk_level || "未評価"} ・ {row.status === "approved" ? "承認済み" : row.status === "rejected" ? "却下" : row.status === "applied" ? "適用済み" : "下書き"}</small><p>{row.summary}</p>{Array.isArray(row.implementation_plan) && row.implementation_plan.length > 0 && <details><summary>実装計画</summary><ul>{row.implementation_plan.map((step,index) => <li key={index}>{step}</li>)}</ul></details>}{Array.isArray(row.test_plan) && row.test_plan.length > 0 && <details><summary>検証計画</summary><ul>{row.test_plan.map((step,index) => <li key={index}>{step}</li>)}</ul></details>}{row.status !== "applied" && <div className="proposal-review-actions">{row.status !== "approved" && <button type="button" disabled={Boolean(proposalActionId)} onClick={() => reviewImprovementProposal(row.id, "approved")}>{proposalActionId === row.id ? "更新中..." : "承認"}</button>}{row.status !== "rejected" && <button type="button" className="proposal-reject" disabled={Boolean(proposalActionId)} onClick={() => reviewImprovementProposal(row.id, "rejected")}>却下</button>}{row.status !== "draft" && <button type="button" className="proposal-reset" disabled={Boolean(proposalActionId)} onClick={() => reviewImprovementProposal(row.id, "draft")}>保留に戻す</button>}</div>}</div>) : <p className="host-empty">改善提案はありません。</p>}
         </div>
       </>}
     </section>}
