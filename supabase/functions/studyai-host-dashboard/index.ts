@@ -120,7 +120,7 @@ Deno.serve(async (request: Request) => {
   if (body.action === "save_improvement_proposals") {
     const input = Array.isArray(body.proposals) ? body.proposals.slice(0, 5) : [];
     if (!input.length) return json({ success: false, error: "保存する改善案がありません。" }, 400);
-    const allowedSignals = new Set(["unknown_request_fallback", "low_topic_coverage", "empty_answer"]);
+    const allowedSignals = new Set(["unknown_request_fallback", "low_topic_coverage", "empty_answer", "grading_quality_anomaly"]);
     const allowedLevels = new Set(["low", "medium", "high"]);
     const clean = (value: unknown, max: number) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
     const rows = [];
