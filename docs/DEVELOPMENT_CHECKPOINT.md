@@ -11,7 +11,7 @@
 
 ## Current development branch
 
-`studyai-rebuild-from-zero`
+`studyai-v3-v1-reference-rebuild`
 
 ## Freshly implemented application areas
 
@@ -42,7 +42,7 @@
 ## Partially implemented; not yet feature-parity complete
 
 - Template library: a new independent screen, search, category filters, answer/explanation preview, multi-select, bulk add, and duplicate detection are implemented. It currently contains 25 newly authored starter questions. The complete 785-question V1 catalogue has not been recreated.
-- AI self-development: host-only AI-assisted improvement proposal drafting is implemented in source. It sends aggregated observation summaries (not raw chat messages) to the AI, validates the returned structure, fixes target files server-side, and stores proposals as drafts. The chat Edge Function now records generic fallback and total-provider-failure observations, with a 15-minute per-user/per-signal throttle. Low-topic-coverage observation detection, proposal review/approval lifecycle, and live Edge Function deployment remain pending. No code is edited or deployed automatically.
+- AI self-development: host-only AI-assisted improvement proposal drafting is implemented in source. It sends aggregated observation summaries (not raw chat messages) to the AI, validates the returned structure, fixes target files server-side, and stores proposals as drafts. The chat Edge Function records generic fallback and total-provider-failure observations, with a 15-minute per-user/per-signal throttle. The host can approve, reject, or return a proposal to draft; these actions update only the proposal status. V3 now includes a new migration for observation/proposal tables with RLS. Low-topic-coverage observation detection, live migration application, and Edge Function deployment remain pending. No code is edited or deployed automatically.
 
 ## Still separate from development
 
@@ -59,4 +59,4 @@
 - Host administration is authorized by `app_metadata.role === "host"` or `app_metadata.is_host === true`.
 - The service-role key is used only inside Edge Functions.
 - Usage limits are read from `gemini_api_usage_limits`; daily limits reset at 00:00 Asia/Tokyo.
-- Existing Supabase data is preserved; no schema migration or live Edge Function deployment has been performed by this rebuild work.
+- Existing Supabase data is preserved. A new V3 migration file now defines the AI improvement workflow tables and access policies, but it has not been applied to the live Supabase project. No live Edge Function deployment has been performed.
