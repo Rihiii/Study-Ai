@@ -57,3 +57,15 @@ export async function updateImprovementProposalStatus({ proposalId, status }) {
   }
   return data.proposal;
 }
+
+export async function updateImprovementObservationStatus({ observationId, status }) {
+  if (!supabase) throw new Error("Supabase is not configured.");
+  const { data, error } = await supabase.functions.invoke("studyai-host-dashboard", {
+    body: { action: "update_improvement_observation_status", observationId, status }
+  });
+  if (error) throw error;
+  if (!data?.success || !data.observation) {
+    throw new Error(data?.error || "改善観測の状態を更新できませんでした。");
+  }
+  return data.observation;
+}
