@@ -72,3 +72,19 @@ test("chat failures create privacy-limited improvement signals with throttling",
   assert.match(chat, /signalType: "empty_answer"/);
   assert.doesNotMatch(chat, /metrics:\s*\{[^}]*userMessage/);
 });
+
+test("proposal review is host-only, validates state, and never applies source code", async () => {
+  const edge = await readFile(new URL("../supabase/functions/studyai-host-dashboard/index.ts", import.meta.url), "utf8");
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const repository = await readFile(new URL("../src/lib/hostRepository.js", import.meta.url), "utf8");
+  assert.match(edge, /if \(!isHost\) return json/);
+  assert.match(edge, /update_improvement_proposal_status/);
+  assert.match(edge, /!\["draft", "approved", "rejected"\]\.includes\(status\)/);
+  assert.match(edge, /\.update\(\{ status, updated_at: new Date\(\)\.toISOString\(\) \}\)/);
+  assert.match(edge, /\.eq\("id", proposalId\)/);
+  assert.match(app, /reviewImprovementProposal\(row\.id, "approved"\)/);
+  assert.match(app, /reviewImprovementProposal\(row\.id, "rejected"\)/);
+  assert.match(app, /reviewImprovementProposal\(row\.id, "draft"\)/);
+  assert.match(repository, /updateImprovementProposalStatus/);
+  assert.doesNotMatch(edge, /git\.push|createCommit|applySourceCode/);
+});
