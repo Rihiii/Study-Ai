@@ -88,3 +88,12 @@ test("proposal review is host-only, validates state, and never applies source co
   assert.match(repository, /updateImprovementProposalStatus/);
   assert.doesNotMatch(edge, /git\.push|createCommit|applySourceCode/);
 });
+
+test("V3 improvement workflow migration creates protected tables and valid review states", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/202611260001_create_ai_improvement_workflow.sql", import.meta.url), "utf8");
+  assert.match(migration, /create table if not exists public\.ai_improvement_observations/);
+  assert.match(migration, /create table if not exists public\.ai_improvement_proposals/);
+  assert.match(migration, /enable row level security/);
+  assert.match(migration, /status in \('draft', 'approved', 'rejected', 'applied'\)/);
+  assert.match(migration, /revoke all on public\.ai_improvement_proposals from anon/);
+});
