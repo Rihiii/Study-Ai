@@ -82,7 +82,7 @@ export default function AIQuestionGenerator({ userId, onBack }) {
       }
       binaryFiles.push({ name: file.name, mimeType: file.type, data: base64 });
     }
-    totalText = textParts.join("\n").slice(0, 12000);
+    totalText = textParts.join("\n");
     if (totalText.length > 12000) throw new Error("資料テキストは合計12,000文字以内にしてください。");
     const totalEncoded = binaryFiles.reduce((sum, file) => sum + file.data.length, 0);
     if (totalEncoded > 7500000) throw new Error("画像・PDFの合計サイズが大きすぎます。ファイルを減らしてください。");
