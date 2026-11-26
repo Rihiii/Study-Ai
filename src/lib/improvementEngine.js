@@ -1,19 +1,22 @@
 const ALLOWED_SIGNALS = new Set([
   "unknown_request_fallback",
   "low_topic_coverage",
-  "empty_answer"
+  "empty_answer",
+  "grading_quality_anomaly"
 ]);
 
 const TARGETS = {
   unknown_request_fallback: ["src/lib/aiRepository.js", "supabase/functions/studyai-chat/index.ts"],
   low_topic_coverage: ["src/lib/aiRepository.js", "supabase/functions/studyai-grade-answer/index.ts"],
-  empty_answer: ["src/lib/aiRepository.js", "supabase/functions/studyai-chat/index.ts"]
+  empty_answer: ["src/lib/aiRepository.js", "supabase/functions/studyai-chat/index.ts"],
+  grading_quality_anomaly: ["src/lib/aiRepository.js", "supabase/functions/studyai-grade-answer/index.ts"]
 };
 
 const RISK = {
   unknown_request_fallback: "medium",
   low_topic_coverage: "medium",
-  empty_answer: "high"
+  empty_answer: "high",
+  grading_quality_anomaly: "high"
 };
 
 function cleanText(value, limit = 500) {
@@ -69,7 +72,7 @@ export function buildImprovementPrompt(observations = []) {
     "根拠が弱い場合は改善案を作らず、空配列を返してください。",
     "必ずJSON配列のみを返し、Markdownや前置きは付けないでください。",
     "各要素の形式: {signalType,title,summary,priority,confidence,riskLevel,riskReason,implementationPlan,testPlan}",
-    "signalTypeはunknown_request_fallback, low_topic_coverage, empty_answerのいずれか。",
+    "signalTypeはunknown_request_fallback, low_topic_coverage, empty_answer, grading_quality_anomalyのいずれか。",
     "priority/confidence/riskLevelはlow, medium, highのいずれか。",
     "implementationPlanとtestPlanは具体的な日本語の文字列配列にしてください。",
     "対象ファイルはサーバー側で固定するため、targetFilesやコード本文は出力しないでください。",
