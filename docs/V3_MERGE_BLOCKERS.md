@@ -21,6 +21,8 @@ The PR is currently open and Draft. GitHub reports `mergeable: false`. Its own d
 
 The separate `v3.html` entry point loads `src-v3/main.jsx`; it is a preview shell and is not the default entry point.
 
+The isolated `src-v3` architecture preview is still only a shell: `src-v3/App.jsx` renders `HomePage` for the home route and sends every other declared route (list, study, weak, AI chat, registration, bulk import, templates, AI generation, and MyPage) to `PlaceholderPage`. Therefore, the dedicated V3 architecture itself is **not feature-complete**. The richer screens in `src/App.jsx` are a separate implementation and should not be confused with completed `src-v3` feature work. The PR currently changes the default app entry point to `src/App.jsx`, not to `src-v3`.
+
 ### 2. Question registration exists; AI question generation is missing
 
 A more detailed inspection of `src/App.jsx` confirms that question registration and JSON bulk import are implemented inside `QuestionsScreen`:
@@ -58,11 +60,12 @@ The initial PR diff removed 14 migration files that exist on `main`. In a follow
 
 ### 5. CI evidence is insufficient for merge approval
 
-A successful local or preview build does not prove feature parity, live backend compatibility, or iPhone PWA behavior. At the time of this audit, the PR head did not have a successful GitHub Actions PR workflow run available in the inspected status data. The Netlify deploy-preview status alone is not a substitute for the required checks.
+A successful local or preview build does not prove feature parity, live backend compatibility, or iPhone PWA behavior. The `StudyAI V3 checks` workflow has run on recent branch pushes, but the latest inspected run for the audit head concluded `failure`; its job metadata exposed no executed steps, and the failure reason was not available from the inspected job data. The automated build/test result is therefore unresolved and must not be described as passing. A deploy preview is not a substitute for the required checks.
 
 ## Required work before merge
 
-1. Build and test the newly added AI-question-generation screen/adapter, then run an authenticated end-to-end generation and save test against the existing deployed function. Do not deploy or modify the function as part of this frontend work. Manual and JSON bulk registration already exist but need end-to-end parity tests.
+1. Decide whether the production target is the `src/App.jsx` rebuilt app or the isolated `src-v3` architecture. If `src-v3` is the target, implement its placeholder routes rather than treating the separate `src/App.jsx` screens as V3 completion.
+2. Build and test the newly added AI-question-generation screen/adapter in the actual production entry point, then run an authenticated end-to-end generation and save test against the existing deployed function. Do not deploy or modify the function as part of this frontend work. Manual and JSON bulk registration already exist but need end-to-end parity tests.
 2. Recreate and validate all 785 V1 template questions (including category counts, unique IDs, answer/explanation data, and duplicate-add prevention).
 3. Compare each implemented V3 feature against `docs/STUDYAI_V1_REFERENCE_SPEC.md`; record pass/fail evidence rather than relying on a feature list.
 4. Confirm the 14 restored historical migration files remain unchanged; separately review the new migration for additive, non-destructive compatibility with the existing database. Audit the removed workflow and asset files.
