@@ -3,7 +3,7 @@
 Audit date: 2026-11-26  
 Repository: `Rihiii/Study-Ai`  
 Pull request: #38  
-Audited head: `18e8314dd0c846421ee12ba3a17cce3c3063c272`
+Audited PR head after preservation commit: `e0885091b780ba42ea7757368ec044bea9376685`
 
 ## Decision
 
@@ -48,7 +48,7 @@ Python Lab is intentionally excluded from V3 by the user's instruction and is no
 - The deployment notes explicitly state that the new functions and migration have not been applied to the live Supabase project.
 - Existing live Supabase data must be preserved. No production migration or function deployment should be attempted as part of this source-only audit.
 
-The PR diff also removes multiple migration files that exist on `main`. Before merge, the migration history and all still-required schema definitions must be retained or deliberately replaced with a documented, non-destructive migration strategy. Removing SQL files from Git does not itself delete live database tables, but it does remove those migration definitions from the repository.
+The initial PR diff removed 14 migration files that exist on `main`. In a follow-up commit on the PR branch, all 14 historical migration SQL files were restored from `main` without changing their contents. This protects the repository's migration history in the current PR head. The new migration is still source-only and must be checked for additive compatibility before any production rollout. Removing SQL files from Git does not itself delete live database tables.
 
 ### 5. CI evidence is insufficient for merge approval
 
@@ -59,7 +59,7 @@ A successful local or preview build does not prove feature parity, live backend 
 1. Complete the missing registration, bulk-registration, and AI-question-generation screens and their end-to-end flows.
 2. Recreate and validate all 785 V1 template questions (including category counts, unique IDs, answer/explanation data, and duplicate-add prevention).
 3. Compare each implemented V3 feature against `docs/STUDYAI_V1_REFERENCE_SPEC.md`; record pass/fail evidence rather than relying on a feature list.
-4. Audit every removed migration and workflow file. Preserve historical migration definitions and ensure any new migration is additive and safe for the existing database.
+4. Confirm the 14 restored historical migration files remain unchanged; separately review the new migration for additive, non-destructive compatibility with the existing database. Audit the removed workflow and asset files.
 5. Verify the new frontend's exact request/response contracts against the currently deployed Supabase Edge Functions before deploying or switching traffic.
 6. Run automated tests and a production build on the final PR head.
 7. Test the deployed PWA on a real iPhone: every screen, safe areas, keyboard open/close, chat composer, navigation, orientation, and return from background.
