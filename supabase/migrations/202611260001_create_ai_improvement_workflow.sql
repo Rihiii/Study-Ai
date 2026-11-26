@@ -7,7 +7,8 @@ create table if not exists public.ai_improvement_observations (
   signal_type text not null check (signal_type in (
     'unknown_request_fallback',
     'low_topic_coverage',
-    'empty_answer'
+    'empty_answer',
+    'grading_quality_anomaly'
   )),
   priority text not null check (priority in ('low', 'medium', 'high')),
   title text not null check (char_length(title) between 1 and 140),
@@ -28,7 +29,8 @@ create table if not exists public.ai_improvement_proposals (
   signal_type text not null check (signal_type in (
     'unknown_request_fallback',
     'low_topic_coverage',
-    'empty_answer'
+    'empty_answer',
+    'grading_quality_anomaly'
   )),
   title text not null check (char_length(title) between 1 and 140),
   priority text not null check (priority in ('low', 'medium', 'high')),
