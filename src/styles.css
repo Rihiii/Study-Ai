@@ -774,3 +774,10 @@ html, body { background:#f3f7f2; color:#243b30; }
 .template-add-bar span { color: var(--muted); font-size: 11px; }
 .template-add-bar button { min-height: 42px; padding: 0 15px; border: 0; border-radius: 12px; background: var(--green-strong); color: #07110e; font-size: 11px; font-weight: 800; }
 .template-add-bar button:disabled { opacity: .4; }
+
+
+.proposal-review-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.proposal-review-actions button { min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-soft); color: var(--text); font-size: 11px; font-weight: 700; }
+.proposal-review-actions button:first-child { border-color: rgba(143,224,173,.35); background: rgba(143,224,173,.12); color: var(--green); }
+.proposal-review-actions button.proposal-reject { color: #d77c7c; }
+.proposal-review-actions button:disabled { opacity: .45; }
