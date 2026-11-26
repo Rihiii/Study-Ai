@@ -75,6 +75,29 @@ Deno.serve(async (request: Request) => {
     return json({ success: false, error: "リクエストの形式が正しくありません。" }, 400);
   }
 
+  if (body.action === "update_improvement_observation_status") {
+    const observationId = typeof body.observationId === "string" ? body.observationId.trim() : "";
+    const status = typeof body.status === "string" ? body.status.trim() : "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(observationId)) {
+      return json({ success: false, error: "観測IDが正しくありません。" }, 400);
+    }
+    if (!["detected", "reviewed", "resolved", "ignored"].includes(status)) {
+      return json({ success: false, error: "指定された観測状態には変更できません。" }, 400);
+    }
+    const { data, error } = await admin.from("ai_improvement_observations")
+      .update({
+        status,
+        reviewed_at: status === "detected" ? null : new Date().toISOString(),
+        reviewed_by: status === "detected" ? null : user.id
+      })
+      .eq("id", observationId)
+      .select("id, signal_type, priority, title, summary, metrics, status, reviewed_at, reviewed_by, created_at")
+      .maybeSingle();
+    if (error) return json({ success: false, error: "改善観測を更新できませんでした。" }, 500);
+    if (!data) return json({ success: false, error: "対象の改善観測が見つかりません。" }, 404);
+    return json({ success: true, observation: data });
+  }
+
   if (body.action === "update_improvement_proposal_status") {
     const proposalId = typeof body.proposalId === "string" ? body.proposalId.trim() : "";
     const status = typeof body.status === "string" ? body.status.trim() : "";
