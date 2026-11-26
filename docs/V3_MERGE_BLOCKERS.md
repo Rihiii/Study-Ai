@@ -21,17 +21,19 @@ The PR is currently open and Draft. GitHub reports `mergeable: false`. Its own d
 
 The separate `v3.html` entry point loads `src-v3/main.jsx`; it is a preview shell and is not the default entry point.
 
-### 2. Some routes are still placeholders
+### 2. Question registration exists; AI question generation is missing
 
-In `src/App.jsx`, the current default route renderer uses `PlaceholderScreen` for routes not handled by the implemented screen branches. The placeholder component explicitly says the screen is still being built. The route metadata includes at least:
+A more detailed inspection of `src/App.jsx` confirms that question registration and JSON bulk import are implemented inside `QuestionsScreen`:
 
-- `register` — question registration
-- `bulk` — bulk question registration
-- `aiGenerate` — AI question generation
+- Manual registration supports category, chapter, difficulty, question type, question text, answer, options, explanation keywords, image URL, and explanation.
+- Bulk registration accepts a JSON array and caps one import at 300 questions.
+- The question list supports search/filter, edit, delete, and pagination.
 
-These routes are not feature-complete and must not be counted as implemented merely because their route labels exist.
+Therefore, manual registration and JSON bulk import are **not** missing placeholder routes. They still need end-to-end parity tests, including all legacy data shapes and import validation.
 
-The V3 app does have implemented screen components for the home, question list, study, weak-question, AI chat, and MyPage paths; each still needs functional parity testing against the V1 reference.
+The missing feature confirmed by this source inspection is the V1 AI question-generation screen/flow. The current home menu has no AI-generation entry, `App.jsx` has no dedicated generation screen, and `src/lib/aiRepository.js` exposes chat and written-answer grading only. The V1 reference specification describes a generation flow (3–5 questions, up to three supported attachments), and the live Edge Function contract must be verified before wiring it into V3.
+
+The implemented home, question list, study, weak-question, AI chat, and MyPage paths still need functional parity testing against the V1 reference.
 
 ### 3. The template catalogue is incomplete
 
@@ -56,7 +58,7 @@ A successful local or preview build does not prove feature parity, live backend 
 
 ## Required work before merge
 
-1. Complete the missing registration, bulk-registration, and AI-question-generation screens and their end-to-end flows.
+1. Implement the missing AI-question-generation screen and end-to-end flow after verifying the currently deployed Edge Function request/response contract. Manual and JSON bulk registration already exist but need end-to-end parity tests.
 2. Recreate and validate all 785 V1 template questions (including category counts, unique IDs, answer/explanation data, and duplicate-add prevention).
 3. Compare each implemented V3 feature against `docs/STUDYAI_V1_REFERENCE_SPEC.md`; record pass/fail evidence rather than relying on a feature list.
 4. Confirm the 14 restored historical migration files remain unchanged; separately review the new migration for additive, non-destructive compatibility with the existing database. Audit the removed workflow and asset files.
