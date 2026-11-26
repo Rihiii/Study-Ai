@@ -14,6 +14,8 @@ create table if not exists public.ai_improvement_observations (
   summary text not null check (char_length(summary) between 1 and 700),
   metrics jsonb not null default '{}'::jsonb,
   status text not null default 'detected' check (status in ('detected', 'reviewed', 'resolved', 'ignored')),
+  reviewed_at timestamptz,
+  reviewed_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
 
