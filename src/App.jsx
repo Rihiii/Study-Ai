@@ -4,7 +4,7 @@ import TemplateLibrary from "./TemplateLibrary.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { loadQuestionPage, saveQuestion, saveQuestions, updateQuestion, removeQuestion, loadStudyPool, recordStudyAnswer, saveDailyGoal, loadDailySummary, loadRecentStudyRecords } from "./lib/studyRepository.js";
 import { loadChatSessions, saveChatMessage, loadStudyMemory, saveStudyMemory } from "./lib/chatRepository.js";
-import { loadHostDashboard, saveHostLimits, saveImprovementProposals, updateImprovementProposalStatus } from "./lib/hostRepository.js";
+import { loadHostDashboard, saveHostLimits, saveImprovementProposals, updateImprovementProposalStatus, updateImprovementObservationStatus } from "./lib/hostRepository.js";
 import { buildImprovementPrompt, normalizeImprovementDrafts } from "./lib/improvementEngine.js";
 import { sendTutorMessage, gradeWrittenAnswer } from "./lib/aiRepository.js";
 import { clearStudySession, loadStudySession, saveStudySession } from "./lib/studySessionStorage.js";
@@ -875,6 +875,7 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
   const [proposalSaving, setProposalSaving] = useState(false);
   const [proposalMessage, setProposalMessage] = useState("");
   const [proposalActionId, setProposalActionId] = useState("");
+  const [observationActionId, setObservationActionId] = useState("");
   useEffect(() => {
     let active = true;
     loadDailySummary(userId).then(summary => {
@@ -969,6 +970,25 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
       setProposalMessage(error?.message || "改善案を生成できませんでした。");
     } finally {
       setProposalSaving(false);
+    }
+  }
+
+  async function reviewImprovementObservation(observationId, status) {
+    if (!isHost || observationActionId) return;
+    setObservationActionId(observationId);
+    setProposalMessage("");
+    try {
+      const observation = await updateImprovementObservationStatus({ observationId, status });
+      setHostData(current => current ? {
+        ...current,
+        observations: (current.observations || []).map(row => row.id === observation.id ? observation : row)
+      } : current);
+      const label = status === "reviewed" ? "確認済み" : status === "resolved" ? "解決済み" : status === "ignored" ? "対象外" : "未確認";
+      setProposalMessage("改善観測を「" + label + "」に更新しました。");
+    } catch (error) {
+      setProposalMessage(error?.message || "改善観測の状態を更新できませんでした。");
+    } finally {
+      setObservationActionId("");
     }
   }
 
@@ -1091,7 +1111,7 @@ function MyPageScreen({ user, userId, theme, onThemeChange, isHost, onSignOut })
           {hostData?.reportsError && <p className="host-error">{hostData.reportsError}</p>}
         </div>
         <div className="host-data-block"><div className="host-data-title"><strong>AI改善の観測</strong><small>直近50件</small></div>
-          {hostData?.observations?.length ? hostData.observations.slice(0,8).map(row => <div className="host-report-row" key={row.id}><strong>{row.title}</strong><small>{row.priority || "通常"} ・ {row.status || "未設定"}</small><p>{row.summary}</p></div>) : <p className="host-empty">改善観測はありません。</p>}
+          {hostData?.observations?.length ? hostData.observations.slice(0,8).map(row => <div className="host-report-row" key={row.id}><strong>{row.title}</strong><small>{row.priority || "通常"} ・ {row.status === "reviewed" ? "確認済み" : row.status === "resolved" ? "解決済み" : row.status === "ignored" ? "対象外" : "未確認"}</small><p>{row.summary}</p><div className="proposal-review-actions observation-review-actions">{row.status !== "reviewed" && <button type="button" disabled={Boolean(observationActionId)} onClick={() => reviewImprovementObservation(row.id, "reviewed")}>{observationActionId === row.id ? "更新中..." : "確認済み"}</button>}{row.status !== "resolved" && <button type="button" disabled={Boolean(observationActionId)} onClick={() => reviewImprovementObservation(row.id, "resolved")}>解決</button>}{row.status !== "ignored" && <button type="button" className="proposal-reject" disabled={Boolean(observationActionId)} onClick={() => reviewImprovementObservation(row.id, "ignored")}>対象外</button>}{row.status !== "detected" && <button type="button" className="proposal-reset" disabled={Boolean(observationActionId)} onClick={() => reviewImprovementObservation(row.id, "detected")}>未確認に戻す</button>}</div></div>) : <p className="host-empty">改善観測はありません。</p>}
           {hostData?.observationsError && <p className="host-error">{hostData.observationsError}</p>}
         </div>
         <div className="host-data-block"><div className="host-data-title"><strong>AI改善提案</strong><button className="host-refresh-button" onClick={generateImprovementDrafts} disabled={proposalSaving || hostLoading}>{proposalSaving ? "分析中..." : "改善案を生成"}</button></div><p className="host-limit-message" role="status">{proposalMessage}</p>
