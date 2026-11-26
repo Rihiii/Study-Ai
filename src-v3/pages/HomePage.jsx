@@ -9,7 +9,6 @@ const ACTIONS = [
   { id: 'templates', label: 'テンプレ問題', detail: '収録問題を追加', icon: 'sparkles' },
   { id: 'aiGenerate', label: 'AI問題生成', detail: '資料から問題を作成', icon: 'sparkles' },
   { id: 'ai', label: 'AIチャット', detail: '学習の質問・解説', icon: 'brain' },
-  { id: 'pythonLab', label: 'Python Lab', detail: 'コードを実行して学ぶ', icon: 'book' },
   { id: 'mypage', label: 'マイページ', detail: '目標・テーマ・設定', icon: 'chart' },
 ]
 
