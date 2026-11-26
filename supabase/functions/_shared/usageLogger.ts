@@ -240,7 +240,7 @@ export async function recordProviderUsage(event: UsageEvent) {
 }
 
 
-type ImprovementSignal = "unknown_request_fallback" | "low_topic_coverage" | "empty_answer";
+type ImprovementSignal = "unknown_request_fallback" | "low_topic_coverage" | "empty_answer" | "grading_quality_anomaly";
 
 export async function recordImprovementObservation(input: {
   userId: string;
@@ -251,7 +251,7 @@ export async function recordImprovementObservation(input: {
   metrics?: Record<string, unknown>;
 }) {
   const allowedSignals = new Set<ImprovementSignal>([
-    "unknown_request_fallback", "low_topic_coverage", "empty_answer"
+    "unknown_request_fallback", "low_topic_coverage", "empty_answer", "grading_quality_anomaly"
   ]);
   if (!input.userId || !allowedSignals.has(input.signalType)) return false;
   try {
