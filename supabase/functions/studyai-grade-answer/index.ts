@@ -1,4 +1,5 @@
-import { checkAppUsageLimit, checkProviderUsageLimit, estimateTokens, getAuthenticatedUserId, recordProviderUsage } from "../_shared/usageLogger.ts";
+import { checkAppUsageLimit, checkProviderUsageLimit, estimateTokens, getAuthenticatedUserId, recordImprovementObservation, recordProviderUsage } from "../_shared/usageLogger.ts";
+import { inspectGradeQuality } from "../_shared/gradingQuality.js";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const corsHeaders = {
@@ -30,6 +31,20 @@ function parseGrade(text: string) {
     feedback: String(value.feedback || ""),
     missingPoints: Array.isArray(value.missingPoints) ? value.missingPoints.map(String).slice(0, 8) : []
   };
+}
+
+async function recordGradeQualityIfNeeded(userId: string, provider: string, grade: ReturnType<typeof parseGrade>, input: GradeInput) {
+  const quality = inspectGradeQuality(grade, input);
+  if (!quality.suspicious) return;
+  await recordImprovementObservation({
+    userId,
+    signalType: "grading_quality_anomaly",
+    priority: "high",
+    title: "AI採点結果に整合性の疑い",
+    summary: "採点スコア・正誤判定・模範解答との一致などに確認が必要な兆候を検出しました。",
+    metrics: { provider, score: grade.score, correct: grade.correct, reasons: quality.reasons,
+      missingPointCount: grade.missingPoints.length, requiredKeywordCount: input.requiredKeywords?.length || 0 }
+  });
 }
 
 function buildPrompt(input: GradeInput) {
@@ -152,6 +167,7 @@ Deno.serve(async (request: Request) => {
     else {
     try {
       const result = await requestGemini(prompt, geminiKey);
+      await recordGradeQualityIfNeeded(userId, "gemini", result.grade, input);
       await recordProviderUsage({ userId, provider: "gemini", feature: "explanation_grading", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, providerStatus: result.providerStatus });
       return json({ success: true, provider: "gemini", ...result.grade });
     } catch (error) {
@@ -170,6 +186,7 @@ Deno.serve(async (request: Request) => {
     else {
     try {
       const result = await requestGroq(prompt, groqKey);
+      await recordGradeQualityIfNeeded(userId, "groq", result.grade, input);
       await recordProviderUsage({ userId, provider: "groq", feature: "explanation_grading", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, providerStatus: result.providerStatus });
       return json({ success: true, provider: "groq", ...result.grade });
     } catch (error) {
@@ -188,6 +205,7 @@ Deno.serve(async (request: Request) => {
     else {
     try {
       const result = await requestCloudflare(prompt, cfAccount, cfToken);
+      await recordGradeQualityIfNeeded(userId, "cloudflare", result.grade, input);
       await recordProviderUsage({ userId, provider: "cloudflare", feature: "explanation_grading", model: result.model, status: "success", promptTokens: result.promptTokens, outputTokens: result.outputTokens, neurons: result.neurons, outputCharacters: result.grade.feedback.length, providerStatus: result.providerStatus });
       return json({ success: true, provider: "cloudflare", ...result.grade });
     } catch (error) {
