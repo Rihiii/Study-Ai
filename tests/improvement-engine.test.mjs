@@ -97,3 +97,23 @@ test("V3 improvement workflow migration creates protected tables and valid revie
   assert.match(migration, /status in \('draft', 'approved', 'rejected', 'applied'\)/);
   assert.match(migration, /revoke all on public\.ai_improvement_proposals from anon/);
 });
+
+
+test("improvement observations can be reviewed by hosts with an auditable status", async () => {
+  const edge = await readFile(new URL("../supabase/functions/studyai-host-dashboard/index.ts", import.meta.url), "utf8");
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const repository = await readFile(new URL("../src/lib/hostRepository.js", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/202611260001_create_ai_improvement_workflow.sql", import.meta.url), "utf8");
+  assert.match(edge, /update_improvement_observation_status/);
+  assert.match(edge, /!\["detected", "reviewed", "resolved", "ignored"\]\.includes\(status\)/);
+  assert.match(edge, /reviewed_at: status === "detected" \? null/);
+  assert.match(edge, /reviewed_by: status === "detected" \? null : user\.id/);
+  assert.match(edge, /admin\.from\("ai_improvement_observations"\)[\s\S]*?\.update\(/);
+  assert.match(app, /reviewImprovementObservation\(row\.id, "reviewed"\)/);
+  assert.match(app, /reviewImprovementObservation\(row\.id, "resolved"\)/);
+  assert.match(app, /reviewImprovementObservation\(row\.id, "ignored"\)/);
+  assert.match(repository, /updateImprovementObservationStatus/);
+  assert.match(migration, /reviewed_at timestamptz/);
+  assert.match(migration, /reviewed_by uuid references auth\.users/);
+  assert.doesNotMatch(edge, /git\.push|createCommit|applySourceCode/);
+});
