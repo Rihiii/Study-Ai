@@ -15,7 +15,7 @@ function normalizeAnswer(value) {
   return String(value || '').normalize('NFKC').toLocaleLowerCase().replace(/[\s　。、，．,.!?！？]/g, '').trim()
 }
 
-export default function StudyPage({ userId, weakOnly = false, onBack }) {
+export default function StudyPage({ userId, weakOnly = false, onBack, onIncompleteChange }) {
   const [questions, setQuestions] = useState([])
   const [progressById, setProgressById] = useState({})
   const [loading, setLoading] = useState(true)
@@ -67,7 +67,8 @@ export default function StudyPage({ userId, weakOnly = false, onBack }) {
     if (!session) return
     saveStudySession(window.localStorage, userId, session, { weakOnly })
     updateIncompleteReminder(window.localStorage, userId, !session.finished)
-  }, [session, userId, weakOnly])
+    onIncompleteChange?.(!session.finished)
+  }, [session, userId, weakOnly, onIncompleteChange])
 
   useEffect(() => {
     setAnswerText(currentAnswer.userAnswer || '')
@@ -148,6 +149,7 @@ export default function StudyPage({ userId, weakOnly = false, onBack }) {
 
   const leaveSession = () => {
     if (session && !session.finished) updateIncompleteReminder(window.localStorage, userId, true)
+    onIncompleteChange?.(Boolean(session && !session.finished))
     setSession(null)
     onBack?.()
   }
@@ -155,6 +157,7 @@ export default function StudyPage({ userId, weakOnly = false, onBack }) {
   const finishAndClose = () => {
     saveStudySession(window.localStorage, userId, { ...session, finished: true }, { weakOnly })
     updateIncompleteReminder(window.localStorage, userId, false)
+    onIncompleteChange?.(false)
     setSession(null)
     onBack?.()
   }
