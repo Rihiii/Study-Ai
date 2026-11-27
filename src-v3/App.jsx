@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import AppShell from './app/AppShell.jsx'
 import HomePage from './pages/HomePage.jsx'
 import PlaceholderPage from './pages/PlaceholderPage.jsx'
+import QuestionLibraryPage from './pages/QuestionLibraryPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import { authRepository } from './data/authRepository.js'
 import { isSupabaseConfigured } from './data/supabaseClient.js'
@@ -102,6 +103,14 @@ export default function App() {
     >
       {page === 'home' ? (
         <HomePage onNavigate={navigateTo} />
+      ) : ['list', 'register', 'bulk'].includes(page) ? (
+        <QuestionLibraryPage
+          key="question-library"
+          userId={authState.session.user.id}
+          mode={page}
+          onBack={() => setPage('home')}
+          onNavigate={navigateTo}
+        />
       ) : (
         <PlaceholderPage
           title={route.title}
