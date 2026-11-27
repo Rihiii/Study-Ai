@@ -38,6 +38,22 @@ export function createQuestionRepository(client = defaultClient) {
       return normalizeQuestionRow(data)
     },
 
+    async createManyForUser(userId, questions) {
+      if (!userId) throw new Error('ユーザーIDが必要です。')
+      if (!Array.isArray(questions) || questions.length === 0) return []
+      if (questions.length > 300) throw new Error('一度に登録できるのは300問までです。')
+      const rows = questions.map((question) => ({
+        user_id: userId,
+        question_data: serializeQuestion(question),
+      }))
+      const { data, error } = await requireClient(client)
+        .from('questions')
+        .insert(rows)
+        .select('id, question_data')
+      if (error) throw error
+      return (data || []).map(normalizeQuestionRow)
+    },
+
     async updateForUser(userId, cloudId, question) {
       if (!userId || !cloudId) throw new Error('ユーザーIDと問題IDが必要です。')
       const db = requireClient(client)
