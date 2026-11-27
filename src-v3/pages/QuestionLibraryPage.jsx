@@ -69,6 +69,7 @@ function buildQuestion(form, existing) {
         throw new Error('正しい順序には、すべての項目を重複なく入力してください。')
       }
       question.correctOrder = ordered.map(item => options.indexOf(item))
+      if (!question.answer) question.answer = ordered.join(' → ')
     } else {
       const indexes = String(form.correctText).split(/[,、\s]+/).filter(Boolean).map(value => Number(value) - 1)
       if (!indexes.length || indexes.some(index => !Number.isInteger(index) || index < 0 || index >= options.length)) {
@@ -76,6 +77,7 @@ function buildQuestion(form, existing) {
       }
       if (form.type === 'single' && indexes.length !== 1) throw new Error('単一選択の正解は1つだけです。')
       question.correctAnswers = [...new Set(indexes)]
+      if (!question.answer) question.answer = question.correctAnswers.map(index => options[index]).join('、')
     }
   }
   return question
@@ -268,7 +270,7 @@ export default function QuestionLibraryPage({ userId, mode = 'list', onBack, onN
             <label>選択肢・並べ替え項目（1行に1つ）<textarea rows={4} value={form.optionsText} onChange={e => updateForm('optionsText', e.target.value)} placeholder={'選択肢A\n選択肢B\n選択肢C'} /></label>
             <label>{form.type === 'ordering' ? '正しい順序（項目名を1行ずつ）' : '正解の番号（例：1 または 1,3）'}<input value={form.correctText} onChange={e => updateForm('correctText', e.target.value)} /></label>
           </>}
-          <label>模範解答<textarea required rows={2} value={form.answer} onChange={e => updateForm('answer', e.target.value)} /></label>
+          <label>模範解答<textarea required={form.type === 'written' || form.type === 'explain'} rows={2} value={form.answer} onChange={e => updateForm('answer', e.target.value)} /></label>
           <label>解説<textarea rows={3} value={form.explanation} onChange={e => updateForm('explanation', e.target.value)} /></label>
           <label>採点キーワード（1行に1つ）<textarea rows={2} value={form.requiredKeywordsText} onChange={e => updateForm('requiredKeywordsText', e.target.value)} /></label>
           <label>画像URL（任意）<input type="url" value={form.imageUrl} onChange={e => updateForm('imageUrl', e.target.value)} placeholder="https://" /></label>
