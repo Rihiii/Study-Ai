@@ -119,11 +119,14 @@ export default function StudyPage({ userId, weakOnly = false, onBack }) {
     const id = getQuestionId(current)
     const nextProgress = applyAnswerToProgress(progressById[id], id, isCorrect)
     try {
-      await studyRecordRepository.createForUser(userId, {
-        questionId: id,
-        isCorrect,
-        questionSnapshot: { ...current, userAnswer, isCorrect },
-      })
+      if (!currentAnswer.recordSaved) {
+        await studyRecordRepository.createForUser(userId, {
+          questionId: id,
+          isCorrect,
+          questionSnapshot: { ...current, userAnswer, isCorrect },
+        })
+        updateCurrentAnswer({ userAnswer, selectedOptions, orderedItems: ordering, recordSaved: true })
+      }
       await progressRepository.saveManyForUser(userId, [nextProgress])
       setProgressById(existing => ({ ...existing, [id]: nextProgress }))
       updateCurrentAnswer({ userAnswer, selectedOptions, orderedItems: ordering, checked: true, isCorrect, recordSaved: true })
