@@ -103,7 +103,7 @@ export default function App() {
       onSignOut={handleSignOut}
     >
       {page === 'home' ? (
-        <HomePage onNavigate={navigateTo} />
+        <HomePage onNavigate={navigateTo} userId={authState.session.user.id} />
       ) : ['list', 'register', 'bulk'].includes(page) ? (
         <QuestionLibraryPage
           key="question-library"
