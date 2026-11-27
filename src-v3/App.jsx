@@ -3,6 +3,7 @@ import AppShell from './app/AppShell.jsx'
 import HomePage from './pages/HomePage.jsx'
 import PlaceholderPage from './pages/PlaceholderPage.jsx'
 import QuestionLibraryPage from './pages/QuestionLibraryPage.jsx'
+import StudyPage from './pages/StudyPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import { authRepository } from './data/authRepository.js'
 import { isSupabaseConfigured } from './data/supabaseClient.js'
@@ -110,6 +111,13 @@ export default function App() {
           mode={page}
           onBack={() => setPage('home')}
           onNavigate={navigateTo}
+        />
+      ) : page === 'study' || page === 'weak' ? (
+        <StudyPage
+          key={page}
+          userId={authState.session.user.id}
+          weakOnly={page === 'weak'}
+          onBack={() => setPage('home')}
         />
       ) : (
         <PlaceholderPage
