@@ -58,7 +58,6 @@ function buildQuestion(form, existing) {
   delete question.options
   delete question.correctAnswers
   delete question.correctOrder
-  delete question.keywordAliases
 
   if (form.type === 'single' || form.type === 'multiple' || form.type === 'ordering') {
     const options = splitLines(form.optionsText)
