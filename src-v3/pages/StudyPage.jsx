@@ -50,10 +50,16 @@ export default function StudyPage({ userId, weakOnly = false, onBack }) {
 
   const categories = useMemo(() => ['すべて', ...new Set(questions.map(item => item.category).filter(Boolean))], [questions])
   const chapters = useMemo(() => ['すべて', ...new Set(questions.filter(item => category === 'すべて' || item.category === category).map(item => item.chapter).filter(Boolean))], [questions, category])
-  const eligible = useMemo(() => filterQuestions(questions, {
+  const filteredBySettings = useMemo(() => filterQuestions(questions, {
     category, chapter, difficulty,
     type: format === 'all' ? 'all' : format,
   }), [questions, category, chapter, difficulty, format])
+  const eligible = useMemo(() => weakOnly
+    ? filteredBySettings.filter(item => {
+        const progress = progressById[getQuestionId(item)] || {}
+        return Number(progress.weakness_score || 0) > 0 || Boolean(progress.manual_review)
+      })
+    : filteredBySettings, [filteredBySettings, progressById, weakOnly])
   const current = session?.studyQuestions?.[session.currentIndex] || null
   const currentAnswer = session?.answersByQuestion?.[session.currentIndex] || {}
 
@@ -71,7 +77,7 @@ export default function StudyPage({ userId, weakOnly = false, onBack }) {
   }, [session?.currentIndex, session?.studyQuestions])
 
   const startSession = () => {
-    const chosen = selectStudyQuestions(eligible, progressById, count, { weakOnly })
+    const chosen = selectStudyQuestions(eligible, progressById, count, { weakOnly: false })
       .map(item => shuffleQuestionOptions(item))
     if (!chosen.length) {
       setError(weakOnly ? '苦手問題がありません。' : '条件に合う問題がありません。')
