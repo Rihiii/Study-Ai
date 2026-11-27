@@ -7,6 +7,7 @@ import StudyPage from './pages/StudyPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import { authRepository } from './data/authRepository.js'
 import { isSupabaseConfigured } from './data/supabaseClient.js'
+import { hasIncompleteReminder } from './platform/studySessionStorage.js'
 
 const ROUTES = {
   home: { title: 'ホーム', description: '今日の学習を始めよう。' },
@@ -30,6 +31,7 @@ export default function App() {
     error: '',
   }))
   const [page, setPage] = useState('home')
+  const [hasIncompleteStudy, setHasIncompleteStudy] = useState(false)
 
   useEffect(() => {
     if (!isSupabaseConfigured) return undefined
@@ -52,6 +54,14 @@ export default function App() {
       unsubscribe?.()
     }
   }, [])
+
+  useEffect(() => {
+    if (!authState.session?.user?.id) {
+      setHasIncompleteStudy(false)
+      return
+    }
+    setHasIncompleteStudy(hasIncompleteReminder(window.localStorage, authState.session.user.id))
+  }, [authState.session?.user?.id])
 
   const navigateTo = (nextPage) => {
     if (ROUTES[nextPage]) setPage(nextPage)
@@ -97,7 +107,7 @@ export default function App() {
       activePage={isMainTab ? page : null}
       onNavigate={navigateTo}
       isDark={page === 'ai'}
-      hasIncompleteStudy={false}
+      hasIncompleteStudy={hasIncompleteStudy}
       userId={authState.session.user.id}
       userEmail={authState.session.user.email || ''}
       onSignOut={handleSignOut}
