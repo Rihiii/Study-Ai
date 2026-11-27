@@ -1,0 +1,38 @@
+.v3-library-page{width:100%;max-width:480px;margin-inline:auto;padding:20px 18px 30px;display:grid;gap:14px;color:var(--v3-ink)}
+.v3-subpage-header{display:flex;align-items:center;gap:12px;margin:0 2px 8px;min-width:0}
+.v3-subpage-header>div{min-width:0;flex:1}
+.v3-subpage-header h1{margin:3px 0 0;font-size:21px;letter-spacing:-.5px;color:var(--v3-green-950)}
+.v3-back-button{width:38px;height:38px;flex:0 0 38px;border:1px solid var(--v3-border);border-radius:13px;background:var(--v3-surface);color:var(--v3-green-800);transform:rotate(180deg)}
+.v3-library-count{padding:6px 9px;border-radius:999px;background:var(--v3-green-100);color:var(--v3-green-800);font-size:10px;font-weight:800;white-space:nowrap}
+.v3-surface-card{border:1px solid var(--v3-border);border-radius:18px;background:var(--v3-surface);box-shadow:0 3px 12px rgba(24,67,43,.035)}
+.v3-question-form,.v3-library-toolbar{padding:16px;display:grid;gap:13px}
+.v3-question-form label,.v3-library-toolbar label{display:grid;gap:7px;color:var(--v3-ink);font-size:11px;font-weight:750}
+.v3-question-form input,.v3-question-form select,.v3-question-form textarea,.v3-library-toolbar input,.v3-library-toolbar select{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--v3-border);border-radius:11px;background:#fbfdfb;color:var(--v3-ink);font:inherit;font-size:12px;line-height:1.6;outline:none}
+.v3-question-form textarea{resize:vertical}
+.v3-question-form input:focus,.v3-question-form select:focus,.v3-question-form textarea:focus,.v3-library-toolbar input:focus,.v3-library-toolbar select:focus{border-color:var(--v3-green-500);box-shadow:0 0 0 3px rgba(67,168,117,.1)}
+.v3-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.v3-form-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.v3-primary-button,.v3-secondary-button{min-height:42px;padding:0 14px;border:0;border-radius:12px;font-size:11px;font-weight:800;cursor:pointer}
+.v3-primary-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;color:white;background:linear-gradient(135deg,#23865e,#176747);box-shadow:0 5px 14px rgba(23,103,71,.14)}
+.v3-secondary-button{border:1px solid var(--v3-border);color:var(--v3-green-800);background:var(--v3-surface)}
+.v3-primary-button:disabled,.v3-question-actions button:disabled{opacity:.55;cursor:wait}
+.v3-json-editor{font-family:ui-monospace,SFMono-Regular,Menlo,monospace!important;font-size:11px!important;white-space:pre}
+.v3-library-help,.v3-library-state{margin:0;color:var(--v3-muted);font-size:11px;line-height:1.7}
+.v3-library-toolbar-footer{display:flex;align-items:center;justify-content:space-between;color:var(--v3-muted);font-size:10px}
+.v3-question-list{display:grid;gap:10px}
+.v3-question-card{padding:14px;min-width:0}
+.v3-question-meta{display:flex;flex-wrap:wrap;gap:5px}
+.v3-question-meta span{padding:4px 7px;border-radius:7px;background:var(--v3-green-050);color:var(--v3-green-800);font-size:9px;font-weight:750}
+.v3-question-card h2{margin:11px 0;color:var(--v3-ink);font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.v3-question-card details{padding:10px;border-radius:10px;background:var(--v3-green-050);font-size:11px;line-height:1.7}
+.v3-question-card summary{color:var(--v3-green-800);font-weight:750;cursor:pointer}
+.v3-question-card details p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.v3-question-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.v3-question-actions button{padding:7px 12px;border:1px solid var(--v3-border);border-radius:9px;background:white;color:var(--v3-green-800);font-size:10px;font-weight:750}
+.v3-question-actions button.is-danger{color:#b54747}
+.v3-library-empty{padding:26px 16px;text-align:center;border:1px dashed var(--v3-border);border-radius:18px}
+.v3-library-empty h2{margin:0 0 7px;font-size:15px}
+.v3-library-empty p{color:var(--v3-muted);font-size:11px}
+.v3-library-message{padding:10px 12px;border-radius:10px;background:var(--v3-green-100);color:var(--v3-green-800);font-size:11px;line-height:1.6}
+.v3-library-message.is-error{background:#fff0ef;color:#b42318}
+@media(max-width:360px){.v3-library-page{padding-inline:14px}.v3-question-form,.v3-library-toolbar{padding:13px}}
