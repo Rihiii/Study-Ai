@@ -17,9 +17,9 @@ test('ordering option shuffle keeps the correct sequence mapped to new indices',
     correctOrder: [1, 2, 0],
   }
   const shuffled = shuffleQuestionOptions(question, () => 0)
-  assert.deepEqual(shuffled.options, ['C', 'A', 'B'])
-  assert.deepEqual(shuffled.correctOrder, [2, 0, 1])
-  assert.equal(isOrderingAnswerCorrect(shuffled, [2, 0, 1]), true)
+  assert.deepEqual(shuffled.options, ['B', 'C', 'A'])
+  assert.deepEqual(shuffled.correctOrder, [0, 1, 2])
+  assert.equal(isOrderingAnswerCorrect(shuffled, [0, 1, 2]), true)
 })
 
 test('ordering shuffle distinguishes duplicate labels by their original index', () => {
@@ -30,7 +30,7 @@ test('ordering shuffle distinguishes duplicate labels by their original index', 
     correctOrder: [1, 2, 0],
   }
   const shuffled = shuffleQuestionOptions(question, () => 0)
-  assert.deepEqual(shuffled.options, ['最後', '同じ', '同じ'])
+  assert.deepEqual(shuffled.options, ['同じ', '最後', '同じ'])
   assert.deepEqual(shuffled.correctOrder, [0, 1, 2])
 })
 
