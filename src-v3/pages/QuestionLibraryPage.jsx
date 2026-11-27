@@ -82,24 +82,75 @@ function buildQuestion(form, existing) {
 }
 
 function validateBulkItem(item, index) {
-  if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error((index + 1) + '件目が問題オブジェクトではありません。')
-  const type = QUESTION_TYPES.includes(item.type) ? item.type : 'written'
-  const question = String(item.question || '').trim()
-  if (!question) throw new Error((index + 1) + '件目の問題文がありません。')
-  if (type === 'single' || type === 'multiple' || type === 'ordering') {
-    if (!Array.isArray(item.options) || item.options.length < 2) throw new Error((index + 1) + '件目の選択肢が不足しています。')
+  const label = (index + 1) + '件目'
+  if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error(label + 'が問題オブジェクトではありません。')
+  const rawType = item.type === 'explanation' ? 'explain' : item.type
+  const type = QUESTION_TYPES.includes(rawType) ? rawType : 'written'
+  const question = String(item.question ?? item.prompt ?? '').trim()
+  const options = Array.isArray(item.options) ? item.options.map(String) : []
+  const rawAnswer = item.answer ?? item.correctAnswer ?? ''
+  const answer = String(rawAnswer || '').trim()
+  const rawCorrect = item.correctAnswers
+  let correctAnswers = Array.isArray(rawCorrect) ? rawCorrect : rawCorrect == null ? [] : [rawCorrect]
+  correctAnswers = correctAnswers.map(value => {
+    if (typeof value === 'number') return value
+    const optionIndex = options.indexOf(String(value))
+    return optionIndex >= 0 ? optionIndex : Number(value) - 1
+  })
+  let correctOrder = Array.isArray(item.correctOrder) ? [...item.correctOrder] : []
+  if (type === 'ordering') {
+    correctOrder = correctOrder.map(value => {
+      if (typeof value === 'number') return value
+      return options.indexOf(String(value))
+    })
   }
-  return {
+  const requiredKeywords = Array.isArray(item.requiredKeywords)
+    ? item.requiredKeywords.map(String)
+    : Array.isArray(item.required_keywords) ? item.required_keywords.map(String) : []
+  const explanation = String(item.explanation || '').trim()
+  if (!question) throw new Error(label + 'の問題文がありません。')
+  if (!answer && type !== 'explain' && !['single', 'multiple', 'ordering'].includes(type)) {
+    throw new Error(label + 'の模範解答がありません。')
+  }
+  if (type === 'explain' && !answer && requiredKeywords.length === 0 && !explanation) {
+    throw new Error(label + 'の模範解答・採点キーワード・解説のいずれかが必要です。')
+  }
+  if (['single', 'multiple', 'ordering'].includes(type) && options.length < 2) {
+    throw new Error(label + 'の選択肢が2つ未満です。')
+  }
+  if ((type === 'single' || type === 'multiple') && !correctAnswers.length && answer) {
+    const answerIndex = options.indexOf(answer)
+    if (answerIndex >= 0) correctAnswers = [answerIndex]
+  }
+  if ((type === 'single' || type === 'multiple') && (
+    !correctAnswers.length || correctAnswers.some(value => !Number.isInteger(value) || value < 0 || value >= options.length)
+  )) throw new Error(label + 'の正解選択肢が正しくありません。')
+  if (type === 'single' && correctAnswers.length !== 1) throw new Error(label + 'の単一選択の正解は1つ必要です。')
+  if (type === 'ordering' && (
+    correctOrder.length !== options.length ||
+    new Set(correctOrder).size !== options.length ||
+    correctOrder.some(value => !Number.isInteger(value) || value < 0 || value >= options.length)
+  )) throw new Error(label + 'の正しい並べ替え順が不正です。')
+
+  const normalized = {
     ...item,
     id: String(item.id || makeId()),
-    category: String(item.category || '未分類'),
-    chapter: String(item.chapter || item.unit || ''),
+    category: String(item.category ?? item.subject ?? '未分類'),
+    chapter: String(item.chapter ?? item.unit ?? ''),
     type,
     difficulty: ['easy', 'normal', 'hard'].includes(item.difficulty) ? item.difficulty : 'normal',
     question,
-    answer: String(item.answer || ''),
-    explanation: String(item.explanation || ''),
+    answer: answer || (type === 'ordering'
+      ? correctOrder.map(optionIndex => options[optionIndex]).join(' → ')
+      : correctAnswers.map(optionIndex => options[optionIndex]).join('、')),
+    explanation,
+    requiredKeywords,
+    options,
   }
+  if (type === 'ordering') normalized.correctOrder = correctOrder
+  if (type === 'single' || type === 'multiple') normalized.correctAnswers = [...new Set(correctAnswers)]
+  if (typeof item.imageUrl === 'string' || typeof item.image === 'string') normalized.imageUrl = item.imageUrl || item.image
+  return normalized
 }
 
 export default function QuestionLibraryPage({ userId, mode = 'list', onBack, onNavigate }) {
