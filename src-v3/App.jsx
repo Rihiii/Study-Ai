@@ -128,6 +128,7 @@ export default function App() {
           userId={authState.session.user.id}
           weakOnly={page === 'weak'}
           onBack={() => setPage('home')}
+          onIncompleteChange={setHasIncompleteStudy}
         />
       ) : (
         <PlaceholderPage
