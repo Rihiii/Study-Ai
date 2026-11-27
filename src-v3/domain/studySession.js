@@ -23,14 +23,18 @@ export function shuffleQuestionOptions(question, random = Math.random) {
   }
 
   if (question.type === 'ordering') {
-    const originalOptions = [...question.options]
     const originalCorrectOrder = Array.isArray(question.correctOrder) ? question.correctOrder : []
-    const shuffled = shuffleItems(originalOptions, random)
-    const correctOrder = originalCorrectOrder.map((originalIndex) => {
-      const correctValue = originalOptions[originalIndex]
-      return shuffled.indexOf(correctValue)
-    })
-    return { ...question, options: shuffled, correctOrder }
+    const shuffled = shuffleItems(
+      question.options.map((option, originalIndex) => ({ option, originalIndex })),
+      random,
+    )
+    const newIndexByOriginal = new Map(
+      shuffled.map((item, newIndex) => [item.originalIndex, newIndex]),
+    )
+    const correctOrder = originalCorrectOrder
+      .map((originalIndex) => newIndexByOriginal.get(originalIndex))
+      .filter((newIndex) => Number.isInteger(newIndex))
+    return { ...question, options: shuffled.map((item) => item.option), correctOrder }
   }
 
   if (question.type !== 'single' && question.type !== 'multiple') {
