@@ -73,6 +73,14 @@ The production entry point must remain unchanged until the independent V3 app is
 9. Test the deployed PWA on a real iPhone, including every scene, safe areas, keyboard transitions, scroll behavior, navigation, orientation, and background/foreground return.
 10. Only after all checks pass, consider a reviewed merge and separate production deployment.
 
+
+
+## AI question-generation usage policy (updated 2026-11-27)
+
+- The user has explicitly removed the proposed per-user daily limit (including the previously discussed five-generations-per-day limit). Do not implement or display an individual daily generation counter or block generation based on a per-user daily count.
+- Keep the existing server-side aggregate/provider safety controls and usage logging. These protect the shared service and cost envelope; they are not an individual daily quota.
+- Continue to keep provider API keys in server-side Supabase Edge Function secrets. Do not expose provider secrets in V3 browser code.
+
 ## Safety rule
 
 Keep PR #38 Draft and keep `main` unchanged until the independent V3 implementation and verification above are complete. Do not force-merge or deploy new Supabase migrations/functions to production as part of this source-only work.
