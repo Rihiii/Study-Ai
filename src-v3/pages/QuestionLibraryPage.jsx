@@ -103,7 +103,7 @@ function validateBulkItem(item, index) {
   }
 }
 
-export default function QuestionLibraryPage({ userId, mode = 'list', onBack }) {
+export default function QuestionLibraryPage({ userId, mode = 'list', onBack, onNavigate }) {
   const [questions, setQuestions] = useState([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -177,7 +177,7 @@ export default function QuestionLibraryPage({ userId, mode = 'list', onBack }) {
       if (!Array.isArray(parsed) || !parsed.length) throw new Error('JSONは1件以上の問題を含む配列にしてください。')
       if (parsed.length > 300) throw new Error('一度に登録できるのは300問までです。')
       const normalized = parsed.map(validateBulkItem)
-      for (const item of normalized) await questionRepository.createForUser(userId, item)
+      await questionRepository.createManyForUser(userId, normalized)
       await load()
       setNotice(normalized.length + '問を登録しました。')
     } catch (err) { setError(err instanceof SyntaxError ? 'JSONの形式が正しくありません。' : (err?.message || '一括登録に失敗しました。')) }
@@ -247,13 +247,13 @@ export default function QuestionLibraryPage({ userId, mode = 'list', onBack }) {
           <label>形式<select value={type} onChange={e => setType(e.target.value)}><option value="all">すべて</option>{QUESTION_TYPES.map(item => <option key={item} value={item}>{TYPE_LABELS[item]}</option>)}</select></label>
           <div className="v3-library-toolbar-footer"><span>{filtered.length} / {questions.length}問</span><button type="button" className="v3-secondary-button" onClick={() => onBack?.()}>ホームへ</button></div>
         </div>
-        {loading ? <p className="v3-library-state">問題を読み込んでいます…</p> : filtered.length === 0 ? <div className="v3-library-empty"><h2>問題がありません</h2><p>検索条件を変更するか、問題を登録してください。</p><button className="v3-primary-button" onClick={() => onBack?.('register')}>ホームから問題を登録</button></div> : (
+        {loading ? <p className="v3-library-state">問題を読み込んでいます…</p> : filtered.length === 0 ? <div className="v3-library-empty"><h2>問題がありません</h2><p>検索条件を変更するか、問題を登録してください。</p><button className="v3-primary-button" onClick={() => onNavigate?.('register')}>ホームから問題を登録</button></div> : (
           <div className="v3-question-list">{filtered.map(item => (
             <article className="v3-question-card v3-surface-card" key={item.cloudId || item.id}>
               <div className="v3-question-meta"><span>{item.category}</span>{item.chapter && <span>{item.chapter}</span>}<span>{TYPE_LABELS[item.type] || item.type}</span><span>{DIFFICULTIES.find(d => d.value === item.difficulty)?.label || '標準'}</span></div>
               <h2>{item.question}</h2>
               <details><summary>解答・解説を見る</summary><p><strong>解答：</strong>{item.answer}</p>{item.explanation && <p>{item.explanation}</p>}</details>
-              <div className="v3-question-actions"><button type="button" onClick={() => { setEditing(item); setForm(questionToForm(item)); onBack?.('register') }}>編集</button><button type="button" className="is-danger" onClick={() => deleteOne(item)} disabled={saving}>削除</button></div>
+              <div className="v3-question-actions"><button type="button" onClick={() => { setEditing(item); setForm(questionToForm(item)); onNavigate?.('register') }}>編集</button><button type="button" className="is-danger" onClick={() => deleteOne(item)} disabled={saving}>削除</button></div>
             </article>
           ))}</div>
         )}
