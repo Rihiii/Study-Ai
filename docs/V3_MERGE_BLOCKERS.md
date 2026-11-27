@@ -1,79 +1,78 @@
-# V3 merge-blocker audit
+# StudyAI V3 implementation and release audit
 
-Audit date: 2026-11-26  
+Audit date: 2026-11-27  
 Repository: `Rihiii/Study-Ai`  
 Pull request: #38  
-Audited PR head after preservation commit: `e0885091b780ba42ea7757368ec044bea9376685`
+Target architecture: independent `src-v3/` implementation  
+Visual target: unified StudyAI green design, dark AI chat, host purple theme
 
 ## Decision
 
-**Do not merge PR #38 into `main` yet.** This is based on source inspection, not on assumptions about the deployment.
+**Do not merge PR #38 into `main` yet.** The user has confirmed that the final app must use the independent `src-v3/` code architecture while keeping the StudyAI design language consistent. The `src/` implementation is a behavior/reference source only; its JSX, CSS, components, and hooks must not be copied into `src-v3/`.
 
-The PR is currently open and Draft. GitHub reports `mergeable: false`. Its own description also says not to merge until feature parity, live Supabase/Edge Function compatibility, and iPhone PWA verification are complete.
+The production entry point must remain unchanged until the independent V3 app is complete and verified. `index.html` still loads `src/main.jsx`; `v3.html` loads `src-v3/main.jsx` for preview only.
 
-## Verified findings
+## Implementation completed in `src-v3/` on 2026-11-27
 
-### 1. The production entry point in this branch points at the rebuilt app
+- Home dashboard now reads the authenticated user's question count, study records, daily goal, today's study count (Japan time), and cumulative accuracy from the V3 repositories.
+- Question library routes now render an independently authored V3 screen:
+  - question search and filters by category, difficulty, and type
+  - manual registration and editing for written, explanation, single-choice, multiple-choice, and ordering questions
+  - answer, explanation, required keywords, image URL, chapter, and difficulty fields
+  - JSON bulk import with validation and a 300-question limit
+  - bulk inserts use one repository insert request rather than a loop of individual writes
+  - question deletion retains historical study records
+- Study and weak-review routes now have a V3-authored session screen:
+  - question counts up to 300
+  - category, chapter, difficulty, and format filters
+  - weak questions are prioritized in normal sessions; weak-only sessions filter the pool
+  - single/multiple choice and ordering grading
+  - unknown-answer action records an incorrect response
+  - study records and per-question progress are saved
+  - interrupted sessions are persisted locally and the navigation reminder is restored
+  - ordering option shuffling now remaps correct indices, including duplicate option labels
+- Added Node tests for session selection, filters, answer checks, progress updates, and ordering shuffle behavior.
+- Python Lab is not included in the V3 home menu or route set.
 
-- `index.html` loads `/src/main.jsx`.
-- `src/main.jsx` loads `src/App.jsx` and `src/styles.css`.
-- Therefore, merging this branch would make the rebuilt `src/App.jsx` the default application entry point, not merely add an isolated preview.
+## Important limitations still present
 
-The separate `v3.html` entry point loads `src-v3/main.jsx`; it is a preview shell and is not the default entry point.
+- The written/explanation grading currently uses normalized exact-answer comparison. AI-assisted equivalent-answer grading, calculation/unit equivalence, and robust keyword grading are not yet implemented in the V3 study screen.
+- The question list currently has basic search/filter and CRUD, but still needs parity checks for legacy question JSON variants, pagination behavior, manual review flags, and full keyword-alias editing.
+- The new independent V3 routes for AI chat, AI question generation, templates, and MyPage are still placeholders. The AI generation screen added under `src/` is **not** the final V3 implementation and must not be treated as completed V3 work.
+- `src-v3/domain/templateQuestions.js` contains helper functions only; the independent V3 catalogue does not yet contain the 785 template questions.
+- Host-only dashboard, purple host theme, account theme persistence, and user daily-goal editing are not yet implemented in the V3 pages.
+- The V3 app is still preview-only through `v3.html`; the default production entry point has not been switched.
 
-The isolated `src-v3` architecture preview is still only a shell: `src-v3/App.jsx` renders `HomePage` for the home route and sends every other declared route (list, study, weak, AI chat, registration, bulk import, templates, AI generation, and MyPage) to `PlaceholderPage`. Therefore, the dedicated V3 architecture itself is **not feature-complete**. The richer screens in `src/App.jsx` are a separate implementation and should not be confused with completed `src-v3` feature work. The PR currently changes the default app entry point to `src/App.jsx`, not to `src-v3`.
+## Backend and data safety
 
-### 2. Question registration exists; AI question generation is missing
+- V3 uses its own repository layer under `src-v3/data/` and domain layer under `src-v3/domain/`.
+- Existing Supabase user data is read/written through authenticated repositories with explicit `user_id` filters.
+- No production migration or Edge Function deployment was performed during this work.
+- All 14 historical Supabase migration SQL files deleted in the original PR diff were restored from `main` unchanged.
+- The new AI-improvement migration and new Edge Function source still require independent compatibility review before deployment.
+- A live Supabase Edge Function was inspected read-only to verify the existing AI generation contract, but the new V3 frontend has not yet been integrated with it.
 
-A more detailed inspection of `src/App.jsx` confirms that question registration and JSON bulk import are implemented inside `QuestionsScreen`:
+## Verification status
 
-- Manual registration supports category, chapter, difficulty, question type, question text, answer, options, explanation keywords, image URL, and explanation.
-- Bulk registration accepts a JSON array and caps one import at 300 questions.
-- The question list supports search/filter, edit, delete, and pagination.
+- Source files and route wiring were inspected after the edits.
+- Node tests were added, but they have **not** been executed in a local checkout.
+- GitHub Actions runs on the branch are failing before any job steps are exposed; the job metadata has no step list and the available job-log endpoint returned no log. Therefore the reason is unresolved, and neither `npm test` nor `npm run build` can be claimed to pass.
+- No authenticated end-to-end Supabase test has been completed for the new V3 screens.
+- No physical iPhone/PWA test has been completed. Safe-area, keyboard open/close, scroll, bottom navigation, and all-screen layout behavior still require device verification.
 
-Therefore, manual registration and JSON bulk import are **not** missing placeholder routes. They still need end-to-end parity tests, including all legacy data shapes and import validation.
+## Required work before release
 
-The missing feature confirmed by the initial source inspection was the V1 AI question-generation screen/flow. On 2026-11-27, a new `src/AIQuestionGenerator.jsx` screen and isolated stylesheet were added, a `generateQuestionDrafts` adapter was added to `src/lib/aiRepository.js`, and the home menu now links to it. The adapter calls the existing deployed `studyai-gemini-assistant` function with `mode: "generate_questions"`.
-
-The deployed Supabase project was inspected read-only: project `uoylsalfafjomrtgkzav` is healthy and `studyai-gemini-assistant` is ACTIVE at version 64. Its live code confirms the request fields `subject`, `topic`, `count` (1–5), `sourceText` (up to 12,000 characters), and `files` (up to three image/PDF payloads), and the response fields `success`, `questions`, and `generatedBy`. The new screen prepares TXT/MD/CSV files as text and images/PDFs as base64 attachments, validates the documented size limits, previews the generated questions, and saves selected questions through the existing question repository.
-
-This is source-level integration only. A successful frontend build, automated test, and real authenticated end-to-end generation/save test have **not** yet been run. The AI generation feature therefore remains an unverified merge blocker; no Edge Function was deployed or changed.
-
-The implemented home, question list, study, weak-question, AI chat, and MyPage paths still need functional parity testing against the V1 reference.
-
-### 3. The template catalogue is incomplete
-
-- `src/lib/templateCatalog.js` currently defines 25 starter questions.
-- The V1 reference specification records a 785-question catalogue.
-- Therefore, 760 catalogue questions remain to be recreated and validated before claiming template parity.
-
-Python Lab is intentionally excluded from V3 by the user's instruction and is not a merge blocker.
-
-### 4. Database and Edge Function rollout is not verified
-
-- The branch adds new Edge Function source under `supabase/functions/studyai-*`.
-- The branch adds `supabase/migrations/202611260001_create_ai_improvement_workflow.sql`.
-- The deployment notes explicitly state that the new functions and migration have not been applied to the live Supabase project.
-- Existing live Supabase data must be preserved. No production migration or function deployment should be attempted as part of this source-only audit.
-
-The initial PR diff removed 14 migration files that exist on `main`. In a follow-up commit on the PR branch, all 14 historical migration SQL files were restored from `main` without changing their contents. This protects the repository's migration history in the current PR head. The new migration is still source-only and must be checked for additive compatibility before any production rollout. Removing SQL files from Git does not itself delete live database tables.
-
-### 5. CI evidence is insufficient for merge approval
-
-A successful local or preview build does not prove feature parity, live backend compatibility, or iPhone PWA behavior. The `StudyAI V3 checks` workflow has run on recent branch pushes, but the latest inspected run for the audit head concluded `failure`; its job metadata exposed no executed steps, and the failure reason was not available from the inspected job data. The automated build/test result is therefore unresolved and must not be described as passing. A deploy preview is not a substitute for the required checks.
-
-## Required work before merge
-
-1. Decide whether the production target is the `src/App.jsx` rebuilt app or the isolated `src-v3` architecture. If `src-v3` is the target, implement its placeholder routes rather than treating the separate `src/App.jsx` screens as V3 completion.
-2. Build and test the newly added AI-question-generation screen/adapter in the actual production entry point, then run an authenticated end-to-end generation and save test against the existing deployed function. Do not deploy or modify the function as part of this frontend work. Manual and JSON bulk registration already exist but need end-to-end parity tests.
-2. Recreate and validate all 785 V1 template questions (including category counts, unique IDs, answer/explanation data, and duplicate-add prevention).
-3. Compare each implemented V3 feature against `docs/STUDYAI_V1_REFERENCE_SPEC.md`; record pass/fail evidence rather than relying on a feature list.
-4. Confirm the 14 restored historical migration files remain unchanged; separately review the new migration for additive, non-destructive compatibility with the existing database. Audit the removed workflow and asset files.
-5. Verify the new frontend's exact request/response contracts against the currently deployed Supabase Edge Functions before deploying or switching traffic.
-6. Run automated tests and a production build on the final PR head.
-7. Test the deployed PWA on a real iPhone: every screen, safe areas, keyboard open/close, chat composer, navigation, orientation, and return from background.
-8. Only then mark the PR ready and merge.
+1. Complete the independent V3 AI chat, AI question generation, template library, and MyPage screens.
+2. Integrate authenticated AI explanation grading and equivalent-answer fallback into the V3 study flow.
+3. Add full 785-question template data and verify category counts, unique IDs, answer/explanation content, and duplicate-add prevention.
+4. Complete V1 data-shape parity tests for manual registration, JSON bulk import, question editing/deletion, and all question types.
+5. Review all V3 repository contracts and the new migration/Edge Function contracts against the live Supabase project without deploying unreviewed changes.
+6. Repair the GitHub Actions workflow execution so its steps run; pass `npm test` and `npm run build` on the final V3 head.
+7. Reconcile the PR branch with current `main`; the branch is substantially diverged and GitHub has reported `mergeable: false`. Resolve conflicts without force-pushing.
+8. Switch the production entry point to `src-v3/main.jsx` only after feature parity and automated verification are complete.
+9. Test the deployed PWA on a real iPhone, including every scene, safe areas, keyboard transitions, scroll behavior, navigation, orientation, and background/foreground return.
+10. Only after all checks pass, consider a reviewed merge and separate production deployment.
 
 ## Safety rule
 
-Until all required work above has evidence, keep PR #38 Draft and keep `main` unchanged. Do not force-merge or deploy the new Edge Functions/migrations to production.
+Keep PR #38 Draft and keep `main` unchanged until the independent V3 implementation and verification above are complete. Do not force-merge or deploy new Supabase migrations/functions to production as part of this source-only work.
