@@ -7,6 +7,7 @@ import './styles/shell.css'
 import './styles/navigation.css'
 import './styles/home.css'
 import './styles/question-library.css'
+import './styles/study.css'
 import './styles/placeholder.css'
 import './styles/auth.css'
 
