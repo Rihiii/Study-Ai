@@ -3,6 +3,7 @@ import AppShell from './app/AppShell.jsx'
 import HomePage from './pages/HomePage.jsx'
 import PlaceholderPage from './pages/PlaceholderPage.jsx'
 import AIQuestionGeneratorPage from './pages/AIQuestionGeneratorPage.jsx'
+import AIChatPage from './pages/AIChatPage.jsx'
 import QuestionLibraryPage from './pages/QuestionLibraryPage.jsx'
 import StudyPage from './pages/StudyPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
@@ -131,6 +132,8 @@ export default function App() {
           onBack={() => setPage('home')}
           onIncompleteChange={setHasIncompleteStudy}
         />
+      ) : page === 'ai' ? (
+        <AIChatPage userId={authState.session.user.id} onBack={() => setPage('home')} />
       ) : page === 'aiGenerate' ? (
         <AIQuestionGeneratorPage
           userId={authState.session.user.id}
