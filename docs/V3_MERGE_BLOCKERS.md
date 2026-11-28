@@ -1,6 +1,6 @@
 # StudyAI V3 implementation and release audit
 
-Audit date: 2026-11-27  
+Audit date: 2026-11-28  
 Repository: `Rihiii/Study-Ai`  
 Pull request: #38  
 Target architecture: independent `src-v3/` implementation  
@@ -38,7 +38,8 @@ The production entry point must remain unchanged until the independent V3 app is
 
 - The written/explanation grading currently uses normalized exact-answer comparison. AI-assisted equivalent-answer grading, calculation/unit equivalence, and robust keyword grading are not yet implemented in the V3 study screen.
 - The question list currently has basic search/filter and CRUD, but still needs parity checks for legacy question JSON variants, pagination behavior, manual review flags, and full keyword-alias editing.
-- The new independent V3 routes for AI chat, AI question generation, templates, and MyPage are still placeholders. The AI generation screen added under `src/` is **not** the final V3 implementation and must not be treated as completed V3 work.
+- The independent V3 AI question-generation screen is now implemented in `src-v3/`: it invokes the existing authenticated `studyai-gemini-assistant` Edge Function, accepts text plus up to three image/PDF/text attachments, previews generated drafts, and saves only selected questions through the V3 question repository. It has not yet passed an authenticated end-to-end test.
+- V3 AI chat, template library, and MyPage remain placeholders.
 - `src-v3/domain/templateQuestions.js` contains helper functions only; the independent V3 catalogue does not yet contain the 785 template questions.
 - Host-only dashboard, purple host theme, account theme persistence, and user daily-goal editing are not yet implemented in the V3 pages.
 - The V3 app is still preview-only through `v3.html`; the default production entry point has not been switched.
@@ -50,7 +51,7 @@ The production entry point must remain unchanged until the independent V3 app is
 - No production migration or Edge Function deployment was performed during this work.
 - All 14 historical Supabase migration SQL files deleted in the original PR diff were restored from `main` unchanged.
 - The new AI-improvement migration and new Edge Function source still require independent compatibility review before deployment.
-- A live Supabase Edge Function was inspected read-only to verify the existing AI generation contract, but the new V3 frontend has not yet been integrated with it.
+- A live Supabase Edge Function was inspected read-only to verify the existing AI generation contract. The V3 generator now invokes that existing function through the authenticated Supabase client; no production function or migration was deployed.
 
 ## Verification status
 
@@ -62,7 +63,7 @@ The production entry point must remain unchanged until the independent V3 app is
 
 ## Required work before release
 
-1. Complete the independent V3 AI chat, AI question generation, template library, and MyPage screens.
+1. Complete the independent V3 AI chat, template library, and MyPage screens; perform authenticated end-to-end verification of the new AI question-generation screen.
 2. Integrate authenticated AI explanation grading and equivalent-answer fallback into the V3 study flow.
 3. Add full 785-question template data and verify category counts, unique IDs, answer/explanation content, and duplicate-add prevention.
 4. Complete V1 data-shape parity tests for manual registration, JSON bulk import, question editing/deletion, and all question types.
@@ -75,7 +76,7 @@ The production entry point must remain unchanged until the independent V3 app is
 
 
 
-## AI question-generation usage policy (updated 2026-11-27)
+## AI question-generation usage policy (updated 2026-11-28)
 
 - The user has explicitly removed the proposed per-user daily limit (including the previously discussed five-generations-per-day limit). Do not implement or display an individual daily generation counter or block generation based on a per-user daily count.
 - Keep the existing server-side aggregate/provider safety controls and usage logging. These protect the shared service and cost envelope; they are not an individual daily quota.
