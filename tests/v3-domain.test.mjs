@@ -246,3 +246,19 @@ test('Supabase repositories can page beyond the default 1000-row response cap', 
   assert.equal(result.length, 1002)
   assert.deepEqual(calls, [[0, 999], [1000, 1999]])
 })
+
+
+test('question normalization preserves generated keyword alias maps', () => {
+  const aliases = { '抗体': ['免疫グロブリン'], '抗原': ['異物'] }
+  const question = normalizeQuestionRow({
+    id: 'cloud-alias',
+    question_data: {
+      id: 'generated-question',
+      question: '抗体とは何か。',
+      answer: '抗原に特異的に結合するタンパク質。',
+      requiredKeywords: ['抗原'],
+      keywordAliases: aliases,
+    },
+  })
+  assert.deepEqual(question.keywordAliases, aliases)
+})
