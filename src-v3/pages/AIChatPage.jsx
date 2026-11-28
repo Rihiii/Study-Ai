@@ -14,6 +14,7 @@ function formatTime(value) {
 export default function AIChatPage({ userId, onBack }) {
   const [sessions, setSessions] = useState([])
   const [activeId, setActiveId] = useState(() => makeSessionId())
+  const activeIdRef = useRef(activeId)
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [loading, setLoading] = useState(false)
@@ -39,7 +40,9 @@ export default function AIChatPage({ userId, onBack }) {
   }, [messages, loading])
 
   const startNewChat = () => {
-    setActiveId(makeSessionId())
+    const nextId = makeSessionId()
+    activeIdRef.current = nextId
+    setActiveId(nextId)
     setMessages([])
     setDraft('')
     setProvider('')
@@ -49,6 +52,7 @@ export default function AIChatPage({ userId, onBack }) {
   }
 
   const openSession = (session) => {
+    activeIdRef.current = session.id
     setActiveId(session.id)
     setMessages(session.messages || [])
     setProvider('')
@@ -75,7 +79,7 @@ export default function AIChatPage({ userId, onBack }) {
         text: result.answer,
         createdAt: new Date().toISOString(),
       }
-      if (activeId === sessionId) {
+      if (activeIdRef.current === sessionId) {
         setMessages((current) => [...current, assistantMessage])
         setProvider(result.provider)
       }
