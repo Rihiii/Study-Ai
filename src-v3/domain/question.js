@@ -42,7 +42,7 @@ export function normalizeQuestionRow(row) {
     correctOrder: Array.isArray(data.correctOrder) ? [...data.correctOrder] : [],
     answerParts: Array.isArray(data.answerParts) ? [...data.answerParts] : [],
     requiredKeywords: Array.isArray(data.requiredKeywords) ? [...data.requiredKeywords] : [],
-    keywordAliases: Array.isArray(data.keywordAliases) ? [...data.keywordAliases] : [],
+    keywordAliases: data.keywordAliases && typeof data.keywordAliases === 'object' ? (Array.isArray(data.keywordAliases) ? [...data.keywordAliases] : { ...data.keywordAliases }) : [],
   }
 }
 
