@@ -10,6 +10,7 @@ import './styles/question-library.css'
 import './styles/study.css'
 import './styles/placeholder.css'
 import './styles/ai-generator.css'
+import './styles/ai-chat.css'
 import './styles/auth.css'
 
 const root = document.getElementById('studyai-v3-root')
