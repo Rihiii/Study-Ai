@@ -60,6 +60,7 @@ export default function AIChatPage({ userId, onBack }) {
     event?.preventDefault?.()
     const text = draft.trim()
     if (!text || loading) return
+    const sessionId = activeId
     const userMessage = { id: `local-${Date.now()}`, role: 'user', text, createdAt: new Date().toISOString() }
     const previous = messages.map(({ role, text: content }) => ({ role, text: content }))
     setMessages((current) => [...current, userMessage])
@@ -74,19 +75,23 @@ export default function AIChatPage({ userId, onBack }) {
         text: result.answer,
         createdAt: new Date().toISOString(),
       }
-      setMessages((current) => [...current, assistantMessage])
-      setProvider(result.provider)
+      if (activeId === sessionId) {
+        setMessages((current) => [...current, assistantMessage])
+        setProvider(result.provider)
+      }
       try {
-        await saveChatMessage({ userId, role: 'user', content: text, sessionId: activeId })
-        await saveChatMessage({ userId, role: 'assistant', content: result.answer, sessionId: activeId })
+        await saveChatMessage({ userId, role: 'user', content: text, sessionId })
+        await saveChatMessage({ userId, role: 'assistant', content: result.answer, sessionId })
         setSessions(await loadChatSessions(userId))
       } catch (saveError) {
         setError('回答は届きましたが、履歴の保存に失敗しました。次回はこの会話が表示されない場合があります。')
       }
     } catch (reason) {
-      setError(reason?.message || 'AIに接続できませんでした。時間をおいて再度お試しください。')
-      setMessages((current) => current.filter((item) => item.id !== userMessage.id))
-      setDraft(text)
+      if (activeId === sessionId) {
+        setError(reason?.message || 'AIに接続できませんでした。時間をおいて再度お試しください。')
+        setMessages((current) => current.filter((item) => item.id !== userMessage.id))
+        setDraft(text)
+      }
     } finally {
       setLoading(false)
     }
