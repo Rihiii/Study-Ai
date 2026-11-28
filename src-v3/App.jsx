@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import AppShell from './app/AppShell.jsx'
 import HomePage from './pages/HomePage.jsx'
 import PlaceholderPage from './pages/PlaceholderPage.jsx'
+import AIQuestionGeneratorPage from './pages/AIQuestionGeneratorPage.jsx'
 import QuestionLibraryPage from './pages/QuestionLibraryPage.jsx'
 import StudyPage from './pages/StudyPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
@@ -129,6 +130,11 @@ export default function App() {
           weakOnly={page === 'weak'}
           onBack={() => setPage('home')}
           onIncompleteChange={setHasIncompleteStudy}
+        />
+      ) : page === 'aiGenerate' ? (
+        <AIQuestionGeneratorPage
+          userId={authState.session.user.id}
+          onBack={() => setPage('home')}
         />
       ) : (
         <PlaceholderPage
