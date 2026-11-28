@@ -27,6 +27,19 @@ const ICON_PATHS = {
   plus: [
     'M12 5v14M5 12h14',
   ],
+  clock: [
+    'M12 8v4l2.5 2.5',
+    'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+  ],
+  close: [
+    'm18 6-12 12M6 6l12 12',
+  ],
+  'arrow-up': [
+    'M12 19V5M5 12l7-7 7 7',
+  ],
+  'arrow-up-right': [
+    'M7 17 17 7M7 7h10v10',
+  ],
   arrow: [
     'M5 12h14M13 6l6 6-6 6',
   ],
