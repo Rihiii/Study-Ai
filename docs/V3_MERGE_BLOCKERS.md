@@ -39,7 +39,8 @@ The production entry point must remain unchanged until the independent V3 app is
 - The written/explanation grading currently uses normalized exact-answer comparison. AI-assisted equivalent-answer grading, calculation/unit equivalence, and robust keyword grading are not yet implemented in the V3 study screen.
 - The question list currently has basic search/filter and CRUD, but still needs parity checks for legacy question JSON variants, pagination behavior, manual review flags, and full keyword-alias editing.
 - The independent V3 AI question-generation screen is now implemented in `src-v3/`: it invokes the existing authenticated `studyai-gemini-assistant` Edge Function, accepts text plus up to three image/PDF/text attachments, previews generated drafts, and saves only selected questions through the V3 question repository. It has not yet passed an authenticated end-to-end test.
-- V3 AI chat, template library, and MyPage remain placeholders.
+- V3 AI chat is now implemented as an independent screen with authenticated `studyai-chat` invocation, per-user message persistence in `chat_messages`, and session history. It has not yet passed an authenticated end-to-end test.
+- Template library and MyPage remain placeholders.
 - `src-v3/domain/templateQuestions.js` contains helper functions only; the independent V3 catalogue does not yet contain the 785 template questions.
 - Host-only dashboard, purple host theme, account theme persistence, and user daily-goal editing are not yet implemented in the V3 pages.
 - The V3 app is still preview-only through `v3.html`; the default production entry point has not been switched.
@@ -55,7 +56,8 @@ The production entry point must remain unchanged until the independent V3 app is
 
 ## Verification status
 
-- Source files and route wiring were inspected after the edits.
+- Source files and route wiring were inspected after the edits, including the existing `studyai-chat` Edge Function contract (`message`, `conversation`, optional `studyContext`; returns `success`, `answer`, `generatedBy`).
+- V3 chat history uses the existing `chat_messages` table shape (`user_id`, `role`, `content`, `metadata.session_id`) and retains explicit user scoping.
 - Node tests were added, but they have **not** been executed in a local checkout.
 - GitHub Actions runs on the branch are failing before any job steps are exposed; the job metadata has no step list and the available job-log endpoint returned no log. Therefore the reason is unresolved, and neither `npm test` nor `npm run build` can be claimed to pass.
 - No authenticated end-to-end Supabase test has been completed for the new V3 screens.
@@ -63,7 +65,7 @@ The production entry point must remain unchanged until the independent V3 app is
 
 ## Required work before release
 
-1. Complete the independent V3 AI chat, template library, and MyPage screens; perform authenticated end-to-end verification of the new AI question-generation screen.
+1. Complete the independent V3 template library and MyPage screens; perform authenticated end-to-end verification of both V3 AI chat and AI question generation.
 2. Integrate authenticated AI explanation grading and equivalent-answer fallback into the V3 study flow.
 3. Add full 785-question template data and verify category counts, unique IDs, answer/explanation content, and duplicate-add prevention.
 4. Complete V1 data-shape parity tests for manual registration, JSON bulk import, question editing/deletion, and all question types.
