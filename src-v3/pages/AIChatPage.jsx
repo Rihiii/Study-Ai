@@ -91,7 +91,7 @@ export default function AIChatPage({ userId, onBack }) {
         setError('回答は届きましたが、履歴の保存に失敗しました。次回はこの会話が表示されない場合があります。')
       }
     } catch (reason) {
-      if (activeId === sessionId) {
+      if (activeIdRef.current === sessionId) {
         setError(reason?.message || 'AIに接続できませんでした。時間をおいて再度お試しください。')
         setMessages((current) => current.filter((item) => item.id !== userMessage.id))
         setDraft(text)
