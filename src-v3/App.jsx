@@ -6,6 +6,7 @@ import AIQuestionGeneratorPage from './pages/AIQuestionGeneratorPage.jsx'
 import AIChatPage from './pages/AIChatPage.jsx'
 import QuestionLibraryPage from './pages/QuestionLibraryPage.jsx'
 import StudyPage from './pages/StudyPage.jsx'
+import MyPage from './pages/MyPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import { authRepository } from './data/authRepository.js'
 import { isSupabaseConfigured } from './data/supabaseClient.js'
@@ -134,6 +135,13 @@ export default function App() {
         />
       ) : page === 'ai' ? (
         <AIChatPage userId={authState.session.user.id} onBack={() => setPage('home')} />
+      ) : page === 'mypage' ? (
+        <MyPage
+          userId={authState.session.user.id}
+          userEmail={authState.session.user.email || ''}
+          onBack={() => setPage('home')}
+          onSignOut={handleSignOut}
+        />
       ) : page === 'aiGenerate' ? (
         <AIQuestionGeneratorPage
           userId={authState.session.user.id}
