@@ -7,6 +7,7 @@ import AIChatPage from './pages/AIChatPage.jsx'
 import QuestionLibraryPage from './pages/QuestionLibraryPage.jsx'
 import StudyPage from './pages/StudyPage.jsx'
 import MyPage from './pages/MyPage.jsx'
+import TemplateLibraryPage from './pages/TemplateLibraryPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import { authRepository } from './data/authRepository.js'
 import { isSupabaseConfigured } from './data/supabaseClient.js'
@@ -135,6 +136,8 @@ export default function App() {
         />
       ) : page === 'ai' ? (
         <AIChatPage userId={authState.session.user.id} onBack={() => setPage('home')} />
+      ) : page === 'templates' ? (
+        <TemplateLibraryPage userId={authState.session.user.id} onBack={() => setPage('home')} />
       ) : page === 'mypage' ? (
         <MyPage
           userId={authState.session.user.id}
