@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - studyai-v3-v1-reference-rebuild
+      - studyai-v3-completion
   pull_request:
     branches:
       - main
