@@ -1,4 +1,4 @@
-import historyTemplateQuestions from './historyTemplateQuestions'
+import historyTemplateQuestions from './historyTemplateQuestions.js'
 
 export const templateQuestions = [
   // ==========================================
