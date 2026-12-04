@@ -1190,8 +1190,12 @@ private struct StudyScreen: View {
             correct = (item.correctAnswers ?? []).sorted() == selectedOptions.sorted()
         } else if item.type == "ordering" {
             input = orderOptions.joined(separator: "、")
-            correct = (item.correctOrder ?? []).count == orderOptions.count &&
-                (item.correctOrder ?? []).enumerated().allSatisfy { $0.element == orderOptions[$0.offset] }
+            let expectedOrder = item.correctOrder ??
+                (item.answer ?? "").components(separatedBy: CharacterSet(charactersIn: "、/|／"))
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+            correct = expectedOrder.count == orderOptions.count &&
+                expectedOrder.enumerated().allSatisfy { $0.element == orderOptions[$0.offset] }
         } else {
             input = answer.trimmingCharacters(in: .whitespacesAndNewlines)
             let normalized = normalize(input)
