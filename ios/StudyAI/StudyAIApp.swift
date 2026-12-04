@@ -492,6 +492,12 @@ private struct QuestionsScreen: View {
                     }
                     .font(.caption).foregroundStyle(.secondary)
                 }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 6, leading: 18, bottom: 6, trailing: 18))
                 .swipeActions {
                     if item.cloudID != nil {
                         Button(role: .destructive) {
@@ -504,6 +510,9 @@ private struct QuestionsScreen: View {
                 EmptyStateView(title: "問題がありません", symbol: "books.vertical", detail: "右上の＋から問題を登録できます。")
             }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color(red: 0.95, green: 0.97, blue: 0.95))
         .searchable(text: $searchText, prompt: "問題・教科・章を検索")
         .navigationTitle("問題一覧")
         .toolbar {
@@ -564,6 +573,8 @@ private struct RegisterQuestionScreen: View {
             .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
                       answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || saving)
         }
+        .scrollContentBackground(.hidden)
+        .background(Color(red: 0.95, green: 0.97, blue: 0.95))
         .navigationTitle("問題登録")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarLeading) { Button("閉じる") { dismiss() } } }
@@ -610,6 +621,8 @@ private struct GenerateQuestionsScreen: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Color(red: 0.95, green: 0.97, blue: 0.95))
         .navigationTitle("AI問題生成")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarLeading) { Button("閉じる") { dismiss() } } }
@@ -727,6 +740,8 @@ private struct StudyScreen: View {
                                detail: "ランダムに出題を押すと問題が表示されます。")
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Color(red: 0.95, green: 0.97, blue: 0.95))
         .navigationTitle("学習モード")
     }
 
@@ -819,9 +834,18 @@ private struct WeakScreen: View {
                         }
                         .font(.caption).foregroundStyle(.secondary)
                     }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 18, bottom: 6, trailing: 18))
                 }
             }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color(red: 0.95, green: 0.97, blue: 0.95))
         .navigationTitle("苦手問題")
         .refreshable { await session.refresh() }
     }
@@ -849,15 +873,16 @@ private struct NativeChatScreen: View {
                             HStack {
                                 if item.role == "assistant" {
                                     Text(item.content)
+                                        .foregroundStyle(.white)
                                         .padding(12)
-                                        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                                        .background(Color(red: 0.10, green: 0.10, blue: 0.11), in: RoundedRectangle(cornerRadius: 16))
                                     Spacer(minLength: 36)
                                 } else {
                                     Spacer(minLength: 36)
                                     Text(item.content)
                                         .foregroundStyle(.white)
                                         .padding(12)
-                                        .background(Color.green, in: RoundedRectangle(cornerRadius: 16))
+                                        .background(Color(red: 0.10, green: 0.43, blue: 0.29), in: RoundedRectangle(cornerRadius: 16))
                                 }
                             }
                             .id(item.id)
@@ -875,11 +900,12 @@ private struct NativeChatScreen: View {
                     if let last = messages.last { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(last.id, anchor: .bottom) } }
                 }
             }
-            Divider()
+            Divider().overlay(Color.white.opacity(0.12))
             HStack(alignment: .bottom, spacing: 10) {
                 TextField("StudyAIに質問する…", text: $message, axis: .vertical)
                     .lineLimit(1...5)
                     .textFieldStyle(.roundedBorder)
+                    .tint(.green)
                     .focused($inputFocused)
                 Button { Task { await sendMessage() } } label: {
                     Image(systemName: "arrow.up.circle.fill").font(.system(size: 30))
@@ -887,8 +913,11 @@ private struct NativeChatScreen: View {
                 .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending)
             }
             .padding()
-            .background(.bar)
+            .background(Color(red: 0.07, green: 0.07, blue: 0.08))
         }
+        .background(Color.black)
+        .toolbarBackground(Color.black, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
         .navigationTitle("AIチャット")
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadHistory() }
