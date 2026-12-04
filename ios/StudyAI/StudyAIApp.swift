@@ -289,14 +289,11 @@ private struct HomeScreen: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 13)
-                    .fill(palette.isHost ? palette.accent : Color(red: 23/255, green: 103/255, blue: 71/255))
-                    .frame(width: 39, height: 39)
-                Image(systemName: "brain.head.profile")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
+            Image("StudyAILogo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 39, height: 39)
+                .accessibilityLabel("StudyAI ロゴ")
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 7) {
                     Text("Study AI")
