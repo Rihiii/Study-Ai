@@ -115,11 +115,17 @@ private struct ChatScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                ContentUnavailableView(
-                    "StudyAI チャット",
-                    systemImage: "sparkles",
-                    description: Text("AIエンジンと会話履歴をSwiftから接続します。")
-                )
+                VStack(spacing: 14) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 38))
+                        .foregroundStyle(.secondary)
+                    Text("StudyAI チャット")
+                        .font(.title2.bold())
+                    Text("AIエンジンと会話履歴をSwiftから接続します。")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
                 .frame(maxWidth: .infinity, minHeight: 320)
             }
             Divider()
