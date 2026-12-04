@@ -106,8 +106,9 @@ final class SupabaseService {
         let body = try JSONEncoder().encode(AuthPayload(email: email, password: password))
         let req = try request(path: "auth/v1/signup", method: "POST", body: body, authenticated: false)
         let auth = try await send(req, as: AuthResult.self)
-        defaults.set(auth.accessToken, forKey: sessionKey)
-        if let refresh = auth.refreshToken { defaults.set(refresh, forKey: refreshKey) }
+        if let token = auth.accessToken { KeychainStore.save(token, for: sessionKey) }
+        if let refresh = auth.refreshToken { KeychainStore.save(refresh, for: refreshKey) }
+        if let id = auth.user?.id { UserDefaults.standard.set(id, forKey: userIDKey) }
     }
 
     func signOut() async {
