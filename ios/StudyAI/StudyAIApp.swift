@@ -195,7 +195,7 @@ final class StudyAIWebContainer: ObservableObject {
     func navigate(to page: String) {
         guard pages.contains(page) else { return }
         selectedPage = page
-        webView.evaluateJavaScript("window.studyAINavigateTo && window.studyAINavigateTo('\\(page)');", completionHandler: nil)
+        webView.evaluateJavaScript("window.studyAINavigateTo && window.studyAINavigateTo('\(page)');", completionHandler: nil)
     }
 
     func updateTheme(dark: Bool, host: Bool) {
