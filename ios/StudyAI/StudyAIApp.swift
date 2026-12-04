@@ -518,6 +518,8 @@ private struct QuestionsScreen: View {
     @State private var showingGenerator = false
     @State private var searchText = ""
 
+    private var palette: StudyPalette { session.palette }
+
     private var filtered: [StudyQuestion] {
         guard !searchText.isEmpty else { return session.questions }
         return session.questions.filter {
@@ -543,7 +545,8 @@ private struct QuestionsScreen: View {
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 0.8))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 6, leading: 18, bottom: 6, trailing: 18))
@@ -561,7 +564,8 @@ private struct QuestionsScreen: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background(Color(red: 0.95, green: 0.97, blue: 0.95))
+        .background(palette.background)
+        .tint(palette.accent)
         .searchable(text: $searchText, prompt: "問題・教科・章を検索")
         .navigationTitle("問題一覧")
         .toolbar {
@@ -570,8 +574,8 @@ private struct QuestionsScreen: View {
                 Button { showingRegister = true } label: { Image(systemName: "plus") }
             }
         }
-        .sheet(isPresented: $showingRegister) { NavigationStack { RegisterQuestionScreen() } }
-        .sheet(isPresented: $showingGenerator) { NavigationStack { GenerateQuestionsScreen() } }
+        .sheet(isPresented: $showingRegister) { NavigationStack { RegisterQuestionScreen() }.environmentObject(session) }
+        .sheet(isPresented: $showingGenerator) { NavigationStack { GenerateQuestionsScreen() }.environmentObject(session) }
         .refreshable { await session.refresh() }
     }
 }
@@ -587,6 +591,7 @@ private struct RegisterQuestionScreen: View {
     @State private var difficulty = "normal"
     @State private var saving = false
     @State private var error: String?
+    private var palette: StudyPalette { session.palette }
     private let categories = ["現代の国語","言語文化","英コミュ","論評","数1","数A","生物","物理","地理","歴史","情報"]
 
     var body: some View {
@@ -623,7 +628,8 @@ private struct RegisterQuestionScreen: View {
                       answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || saving)
         }
         .scrollContentBackground(.hidden)
-        .background(Color(red: 0.95, green: 0.97, blue: 0.95))
+        .background(palette.background)
+        .tint(palette.accent)
         .navigationTitle("問題登録")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarLeading) { Button("閉じる") { dismiss() } } }
@@ -639,6 +645,7 @@ private struct GenerateQuestionsScreen: View {
     @State private var generated: [StudyQuestion] = []
     @State private var isGenerating = false
     @State private var error: String?
+    private var palette: StudyPalette { session.palette }
     private let subjects = ["現代の国語","言語文化","英コミュ","論評","数1","数A","生物","物理","地理","歴史","情報"]
 
     var body: some View {
@@ -671,7 +678,8 @@ private struct GenerateQuestionsScreen: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Color(red: 0.95, green: 0.97, blue: 0.95))
+        .background(palette.background)
+        .tint(palette.accent)
         .navigationTitle("AI問題生成")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarLeading) { Button("閉じる") { dismiss() } } }
@@ -713,6 +721,7 @@ private struct StudyScreen: View {
     @State private var checked = false
     @State private var resultText: String?
     @State private var isSaving = false
+    private var palette: StudyPalette { session.palette }
 
     var body: some View {
         Form {
@@ -790,7 +799,8 @@ private struct StudyScreen: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Color(red: 0.95, green: 0.97, blue: 0.95))
+        .background(palette.background)
+        .tint(palette.accent)
         .navigationTitle("学習モード")
     }
 
@@ -885,7 +895,8 @@ private struct WeakScreen: View {
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                    .background(session.palette.card, in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(session.palette.border, lineWidth: 0.8))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 6, leading: 18, bottom: 6, trailing: 18))
@@ -894,7 +905,8 @@ private struct WeakScreen: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background(Color(red: 0.95, green: 0.97, blue: 0.95))
+        .background(session.palette.background)
+        .tint(session.palette.accent)
         .navigationTitle("苦手問題")
         .refreshable { await session.refresh() }
     }
