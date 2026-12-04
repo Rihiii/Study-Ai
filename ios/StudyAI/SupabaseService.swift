@@ -207,6 +207,25 @@ final class SupabaseService {
     }
 
 
+
+    func generateQuestions(prompt: String, subject: String, count: Int) async throws -> [StudyQuestion] {
+        guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let body = try JSONSerialization.data(withJSONObject: [
+            "mode": "generate_questions",
+            "message": prompt,
+            "subject": subject,
+            "topic": "",
+            "count": min(20, max(1, count)),
+            "studyContext": ""
+        ])
+        let req = try request(path: "functions/v1/studyai-gemini-assistant", method: "POST", body: body)
+        let result = try await send(req, as: GeneratedQuestionResponse.self)
+        guard result.success == true, let questions = result.questions, !questions.isEmpty else {
+            throw StudyAIError.configuration(result.error ?? "AIが問題を生成できませんでした。")
+        }
+        return questions
+    }
+
     func askAssistant(_ message: String, conversation: [[String: String]]) async throws -> String {
         guard isSignedIn else { throw StudyAIError.notSignedIn }
         let body = try JSONSerialization.data(withJSONObject: [
