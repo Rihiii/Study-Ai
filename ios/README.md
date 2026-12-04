@@ -18,4 +18,4 @@ GitHub Actionsの `.github/workflows/build-ios-ipa.yml` がこのディレクト
 
 GitHubの Actions から **Build StudyAI Native Swift IPA** を実行し、成功したRunのArtifactsにある `StudyAI-Native-Swift-IPA` を取得してください。
 
-現在のCI成果物はコード署名なしです。実機へのインストールにはAppleの署名が別途必要です。Supabase設定はRepository Secretsの `VITE_SUPABASE_URL` と `VITE_SUPABASE_PUBLISHABLE_KEY` を使用します。
+現在のCI成果物はコード署名なしです。実機へのインストールにはAppleの署名が別途必要です。SupabaseのProject URLとPublishable Keyは `NativeAppConfiguration.swift` にクライアント用設定として含めています（Publishable KeyはiOSクライアントで使用する公開可能なキーです）。必要な場合はGitHub Actionsの `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` または従来の `VITE_` 名のSecretsで上書きできます。
