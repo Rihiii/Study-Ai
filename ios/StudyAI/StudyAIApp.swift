@@ -631,33 +631,151 @@ private struct SignInScreen: View {
     @EnvironmentObject private var session: AppSession
     @State private var email = ""
     @State private var password = ""
-    @State private var createAccount = false
+    @State private var createAccount = true
     @State private var isSubmitting = false
+    @State private var notice: String?
+    @FocusState private var focusedField: Field
+
+    private enum Field { case email, password }
+
+    private let green = Color(red: 37 / 255, green: 166 / 255, blue: 90 / 255)
+    private let ink = Color(red: 38 / 255, green: 59 / 255, blue: 45 / 255)
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section(createAccount ? "新規登録" : "ログイン") {
-                    TextField("メールアドレス", text: $email)
-                        .textInputAutocapitalization(.never).keyboardType(.emailAddress).autocorrectionDisabled()
-                    SecureField("パスワード", text: $password)
-                    Button(createAccount ? "アカウントを作成" : "ログイン") {
-                        Task {
-                            isSubmitting = true
-                            if createAccount { await session.signUp(email: email, password: password) }
-                            else { await session.signIn(email: email, password: password) }
-                            isSubmitting = false
+            ZStack {
+                Color(red: 240 / 255, green: 249 / 255, blue: 241 / 255)
+                    .ignoresSafeArea()
+
+                ScrollView {
+                    VStack(spacing: 0) {
+                        VStack(spacing: 8) {
+                            Image(systemName: "brain.head.profile")
+                                .font(.system(size: 42, weight: .semibold))
+                                .foregroundStyle(green)
+                                .padding(.bottom, 2)
+                            Text("StudyAI")
+                                .font(.system(size: 32, weight: .bold, design: .rounded))
+                                .foregroundStyle(green)
+                            Text(createAccount ? "新規登録" : "ログイン")
+                                .font(.title2.bold())
+                                .foregroundStyle(ink)
                         }
-                    }.disabled(email.isEmpty || password.isEmpty || isSubmitting)
-                    Button(createAccount ? "ログインに切り替え" : "新規登録に切り替え") {
-                        createAccount.toggle()
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, 28)
+
+                        VStack(alignment: .leading, spacing: 13) {
+                            Text("メールアドレス")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundStyle(Color(red: 64 / 255, green: 84 / 255, blue: 72 / 255))
+                            TextField("example@email.com", text: $email)
+                                .textContentType(.emailAddress)
+                                .keyboardType(.emailAddress)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .textFieldStyle(.plain)
+                                .padding(14)
+                                .background(.white, in: RoundedRectangle(cornerRadius: 12))
+                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 220 / 255, green: 233 / 255, blue: 223 / 255), lineWidth: 1))
+                                .focused($focusedField, equals: .email)
+                                .submitLabel(.next)
+                                .onSubmit { focusedField = .password }
+
+                            Text("パスワード")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundStyle(Color(red: 64 / 255, green: 84 / 255, blue: 72 / 255))
+                                .padding(.top, 3)
+                            SecureField("パスワード", text: $password)
+                                .textContentType(createAccount ? .newPassword : .password)
+                                .textFieldStyle(.plain)
+                                .padding(14)
+                                .background(.white, in: RoundedRectangle(cornerRadius: 12))
+                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 220 / 255, green: 233 / 255, blue: 223 / 255), lineWidth: 1))
+                                .focused($focusedField, equals: .password)
+                                .submitLabel(.go)
+                                .onSubmit { submit() }
+
+                            Button(action: submit) {
+                                HStack {
+                                    Spacer()
+                                    if isSubmitting { ProgressView().tint(.white) }
+                                    Text(isSubmitting ? "処理中..." : createAccount ? "アカウントを作成" : "ログイン")
+                                        .font(.system(size: 16, weight: .bold))
+                                    Spacer()
+                                }
+                                .foregroundStyle(.white)
+                                .padding(.vertical, 15)
+                                .background(green, in: RoundedRectangle(cornerRadius: 12))
+                            }
+                            .disabled(email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || password.isEmpty || isSubmitting)
+                            .padding(.top, 8)
+
+                            if let error = session.errorMessage {
+                                Text(error)
+                                    .font(.footnote)
+                                    .foregroundStyle(.red)
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                                    .textSelection(.enabled)
+                            }
+                            if let notice {
+                                Text(notice)
+                                    .font(.footnote)
+                                    .foregroundStyle(green)
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                            }
+
+                            Text(createAccount ? "すでにアカウントを持っている？" : "アカウントを持っていない？")
+                                .font(.system(size: 14))
+                                .foregroundStyle(Color(red: 100 / 255, green: 117 / 255, blue: 106 / 255))
+                                .frame(maxWidth: .infinity)
+                                .padding(.top, 9)
+
+                            Button {
+                                createAccount.toggle()
+                                notice = nil
+                                session.errorMessage = nil
+                            } label: {
+                                Text(createAccount ? "ログインはこちら" : "新規登録はこちら")
+                                    .font(.system(size: 16, weight: .bold))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 14)
+                                    .foregroundStyle(Color(red: 33 / 255, green: 140 / 255, blue: 75 / 255))
+                                    .background(Color(red: 232 / 255, green: 246 / 255, blue: 236 / 255), in: RoundedRectangle(cornerRadius: 12))
+                            }
+                        }
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 30)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 24))
+                        .shadow(color: Color(red: 35 / 255, green: 120 / 255, blue: 65 / 255).opacity(0.10), radius: 18, x: 0, y: 8)
                     }
+                    .frame(maxWidth: 400)
+                    .padding(24)
+                    .frame(maxWidth: .infinity, minHeight: 0)
+                    .padding(.vertical, 28)
                 }
-                if let error = session.errorMessage {
-                    Section { Text(error).foregroundStyle(.red) }
-                }
+                .scrollDismissesKeyboard(.interactively)
             }
-            .navigationTitle(NativeAppConfiguration.displayName)
+            .toolbar(.hidden, for: .navigationBar)
+        }
+    }
+
+    private func submit() {
+        guard !isSubmitting else { return }
+        focusedField = nil
+        notice = nil
+        isSubmitting = true
+        Task {
+            if createAccount {
+                await session.signUp(email: email.trimmingCharacters(in: .whitespacesAndNewlines),
+                                     password: password)
+                if !session.isSignedIn && session.errorMessage == nil {
+                    notice = "登録できたよ！確認メールをチェックしてね。"
+                }
+            } else {
+                await session.signIn(email: email.trimmingCharacters(in: .whitespacesAndNewlines),
+                                     password: password)
+            }
+            isSubmitting = false
         }
     }
 }
