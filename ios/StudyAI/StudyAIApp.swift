@@ -116,55 +116,344 @@ final class AppSession: ObservableObject {
 
 private struct NativeTabView: View {
     @EnvironmentObject private var session: AppSession
+    @State private var selectedTab = "home"
 
     var body: some View {
-        TabView {
-            NavigationStack { HomeScreen() }
-                .tabItem { Label("ホーム", systemImage: "house.fill") }
-            NavigationStack { QuestionsScreen() }
-                .tabItem { Label("問題", systemImage: "books.vertical.fill") }
-            NavigationStack { StudyScreen() }
-                .tabItem { Label("学習", systemImage: "brain.head.profile") }
-            NavigationStack { WeakScreen() }
-                .tabItem { Label("苦手", systemImage: "chart.bar.xaxis") }
-            NavigationStack { NativeChatScreen() }
-                .tabItem { Label("AIチャット", systemImage: "sparkles") }
-            NavigationStack { AccountScreen() }
-                .tabItem { Label("マイページ", systemImage: "person.crop.circle") }
+        Group {
+            switch selectedTab {
+            case "list":
+                NavigationStack { QuestionsScreen() }
+            case "study":
+                NavigationStack { StudyScreen() }
+            case "weak":
+                NavigationStack { WeakScreen() }
+            case "ai":
+                NavigationStack { NativeChatScreen() }
+            default:
+                NavigationStack {
+                    HomeScreen(onSelectTab: { selectedTab = $0 })
+                }
+            }
         }
-        .tint(session.isHostAccount ? .purple : .green)
+        .tint(session.isHostAccount ? .purple : Color(red: 0.12, green: 0.48, blue: 0.32))
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            FloatingTabBar(selectedTab: $selectedTab, isHostAccount: session.isHostAccount)
+                .padding(.horizontal, 18)
+                .padding(.top, 8)
+                .padding(.bottom, 7)
+                .background(.clear)
+        }
+    }
+}
+
+private struct FloatingTabBar: View {
+    @Binding var selectedTab: String
+    let isHostAccount: Bool
+    @Namespace private var selectionAnimation
+
+    private let tabs: [(id: String, title: String, symbol: String)] = [
+        ("home", "ホーム", "house.fill"),
+        ("list", "問題", "books.vertical.fill"),
+        ("study", "暗記", "brain.head.profile"),
+        ("weak", "苦手", "chart.bar.xaxis"),
+        ("ai", "AIチャット", "sparkles")
+    ]
+
+    private var accent: Color {
+        isHostAccount ? .purple : Color(red: 0.12, green: 0.48, blue: 0.32)
+    }
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(tabs, id: \.id) { tab in
+                let isSelected = selectedTab == tab.id
+                Button {
+                    guard selectedTab != tab.id else { return }
+                    withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
+                        selectedTab = tab.id
+                    }
+                } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: tab.symbol)
+                            .font(.system(size: 19, weight: isSelected ? .semibold : .medium))
+                            .frame(height: 22)
+                        Text(tab.title)
+                            .font(.system(size: 10, weight: isSelected ? .bold : .medium))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .foregroundStyle(isSelected ? accent : Color.secondary)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 56)
+                    .contentShape(Capsule())
+                    .background {
+                        if isSelected {
+                            Capsule()
+                                .fill(accent.opacity(0.13))
+                                .matchedGeometryEffect(id: "studyai-tab-selection", in: selectionAnimation)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tab.title)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(6)
+        .frame(maxWidth: 460)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay {
+            Capsule().strokeBorder(Color.white.opacity(0.48), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.16), radius: 18, x: 0, y: 7)
     }
 }
 
 private struct HomeScreen: View {
     @EnvironmentObject private var session: AppSession
+    @State private var showingAccount = false
+    let onSelectTab: (String) -> Void
+
+    private let green = Color(red: 0.09, green: 0.36, blue: 0.25)
+    private let softGreen = Color(red: 0.91, green: 0.96, blue: 0.92)
+
+    private var weakCount: Int {
+        session.progress.filter { $0.weaknessScore > 0 || $0.manualReview }.count
+    }
+
     var body: some View {
-        List {
-            if session.isHostAccount {
-                Section {
-                    Label("ホストアカウント", systemImage: "crown.fill")
-                        .foregroundStyle(.purple)
-                    Text("管理者向けの表示です。").font(.caption).foregroundStyle(.secondary)
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 0) {
+                header
+                VStack(spacing: 14) {
+                    welcomeCard
+                    goalCard
+                    statistics
+                    menuSection
+                    if session.isHostAccount {
+                        Button {
+                            // Host-only tools will be added to the account menu as their native screens are migrated.
+                            showingAccount = true
+                        } label: {
+                            Label("ホストアカウント", systemImage: "crown.fill")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.purple)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(14)
+                                .background(Color.purple.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
+                .padding(.horizontal, 19)
+                .padding(.bottom, 22)
             }
-            Section("今日の目標") {
-                Stepper(value: Binding(get: { session.dailyGoal }, set: { value in
-                    Task { try? await session.updateDailyGoal(value) }
-                }), in: 1...300, step: 1) {
-                    Label("1日の目標：\(session.dailyGoal)問", systemImage: "target")
-                }
-            }
-            Section("問題集") {
-                HStack { Text("登録問題"); Spacer(); Text("\(session.questions.count)問").foregroundStyle(.secondary) }
-                HStack { Text("教科数"); Spacer(); Text("\(Set(session.questions.map(\.category)).count)教科").foregroundStyle(.secondary) }
-            }
-            if let error = session.errorMessage {
-                Section("接続状況") { Text(error).foregroundStyle(.red).font(.footnote) }
-            }
+            .frame(maxWidth: 480)
+            .frame(maxWidth: .infinity)
         }
-        .navigationTitle(NativeAppConfiguration.displayName)
+        .background(Color(red: 0.95, green: 0.97, blue: 0.95))
+        .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $showingAccount) {
+            NavigationStack { AccountScreen() }
+                .environmentObject(session)
+        }
         .refreshable { await session.refresh() }
         .task { if session.questions.isEmpty { await session.refresh() } }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 13)
+                    .fill(green)
+                    .frame(width: 40, height: 40)
+                Image(systemName: "brain.head.profile")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 7) {
+                    Text("Study AI")
+                        .font(.system(size: 21, weight: .heavy, design: .rounded))
+                        .foregroundStyle(green)
+                    if session.isHostAccount {
+                        Text("ホストアカウント")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(.purple)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 4)
+                            .background(Color.purple.opacity(0.10), in: Capsule())
+                    }
+                }
+                Text("LEVEL UP!!")
+                    .font(.system(size: 8, weight: .bold, design: .rounded))
+                    .tracking(1.1)
+                    .foregroundStyle(Color(red: 0.48, green: 0.59, blue: 0.52))
+            }
+            Spacer()
+            Button { showingAccount = true } label: {
+                Image(systemName: "person.crop.circle.fill")
+                    .font(.system(size: 23))
+                    .foregroundStyle(green)
+                    .frame(width: 40, height: 40)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 13))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("マイページ")
+        }
+        .padding(.horizontal, 22)
+        .frame(height: 72)
+    }
+
+    private var welcomeCard: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("WELCOME STUDENT!!")
+                    .font(.system(size: 9, weight: .heavy))
+                    .tracking(1.5)
+                    .foregroundStyle(Color(red: 0.77, green: 0.92, blue: 0.83))
+                Text("今日も一歩ずつ、\n学習を進めよう。")
+                    .font(.system(size: 20, weight: .heavy))
+                    .lineSpacing(4)
+                    .foregroundStyle(.white)
+                Text("自分のペースで大丈夫！いや、甘えんな")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.84))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Text("🌱")
+                .font(.system(size: 58))
+                .shadow(color: .black.opacity(0.18), radius: 7, y: 4)
+        }
+        .padding(21)
+        .frame(maxWidth: .infinity, minHeight: 153, alignment: .leading)
+        .background(
+            LinearGradient(colors: [green, Color(red: 0.14, green: 0.53, blue: 0.37)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 23)
+        )
+    }
+
+    private var goalCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("YOUR PROGRESS")
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(1.5)
+                        .foregroundStyle(Color(red: 0.51, green: 0.63, blue: 0.56))
+                    Text("今日の学習目標")
+                        .font(.system(size: 16, weight: .heavy))
+                        .foregroundStyle(Color(red: 0.15, green: 0.28, blue: 0.21))
+                }
+                Spacer()
+                Text("目標 \(session.dailyGoal)問")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(Color(red: 0.22, green: 0.49, blue: 0.35))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(softGreen, in: Capsule())
+            }
+            Text("今日の学習を始めてみよう！")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Color(red: 0.48, green: 0.59, blue: 0.52))
+            GeometryReader { proxy in
+                Capsule().fill(Color(red: 0.91, green: 0.94, blue: 0.91))
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(LinearGradient(colors: [Color(red: 0.28, green: 0.66, blue: 0.46), green],
+                                                      startPoint: .leading, endPoint: .trailing))
+                            .frame(width: 0)
+                    }
+            }
+            .frame(height: 8)
+        }
+        .padding(18)
+        .background(.white, in: RoundedRectangle(cornerRadius: 20))
+        .shadow(color: green.opacity(0.06), radius: 12, y: 3)
+    }
+
+    private var statistics: some View {
+        HStack(spacing: 11) {
+            statisticCard(icon: "books.vertical.fill", title: "登録した問題", value: "\(session.questions.count)", unit: "問", tint: Color(red: 0.91, green: 0.96, blue: 0.92))
+            statisticCard(icon: "target", title: "苦手登録", value: "\(weakCount)", unit: "問", tint: Color(red: 1.0, green: 0.95, blue: 0.87))
+        }
+    }
+
+    private func statisticCard(icon: String, title: String, value: String, unit: String, tint: Color) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: icon)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(green)
+                .frame(width: 37, height: 37)
+                .background(tint, in: RoundedRectangle(cornerRadius: 12))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.system(size: 9)).foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text(value).font(.system(size: 20, weight: .heavy)).foregroundStyle(green)
+                    Text(unit).font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: 76)
+        .background(.white, in: RoundedRectangle(cornerRadius: 18))
+        .shadow(color: green.opacity(0.05), radius: 10, y: 3)
+    }
+
+    private var menuSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("LEARNING MENU")
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(1.5)
+                        .foregroundStyle(Color(red: 0.51, green: 0.63, blue: 0.56))
+                    Text("学習メニュー")
+                        .font(.system(size: 16, weight: .heavy))
+                        .foregroundStyle(Color(red: 0.15, green: 0.28, blue: 0.21))
+                }
+                Spacer()
+                Text("何から始める？")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 11) {
+                homeMenuTile(icon: "pencil", title: "問題を登録", detail: "自分の問題を追加する", tint: Color(red: 0.91, green: 0.96, blue: 0.92)) { onSelectTab("list") }
+                homeMenuTile(icon: "doc.on.doc", title: "まとめて登録", detail: "複数の問題を一気に追加", tint: Color(red: 0.91, green: 0.94, blue: 1.0)) { onSelectTab("list") }
+                homeMenuTile(icon: "brain.head.profile", title: "暗記する", detail: "登録した問題を解く", tint: Color(red: 1.0, green: 0.95, blue: 0.87)) { onSelectTab("study") }
+                homeMenuTile(icon: "book.closed.fill", title: "問題一覧", detail: "登録した問題を確認", tint: Color(red: 0.91, green: 0.94, blue: 1.0)) { onSelectTab("list") }
+                homeMenuTile(icon: "chart.bar.fill", title: "苦手分野", detail: "間違えた問題を復習する", tint: Color(red: 0.95, green: 0.92, blue: 1.0)) { onSelectTab("weak") }
+                homeMenuTile(icon: "sparkles", title: "AIチャット", detail: "分からないことを質問", tint: Color(red: 0.95, green: 0.92, blue: 1.0)) { onSelectTab("ai") }
+            }
+        }
+        .padding(.top, 7)
+    }
+
+    private func homeMenuTile(icon: String, title: String, detail: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(green)
+                    .frame(width: 34, height: 34)
+                    .background(tint, in: RoundedRectangle(cornerRadius: 11))
+                Text(title).font(.system(size: 12, weight: .heavy)).foregroundStyle(Color(red: 0.16, green: 0.28, blue: 0.21))
+                Text(detail).font(.system(size: 9, weight: .medium)).foregroundStyle(.secondary).lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
+            .padding(13)
+            .background(.white, in: RoundedRectangle(cornerRadius: 18))
+            .overlay(alignment: .topTrailing) {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(Color.gray.opacity(0.55))
+                    .padding(13)
+            }
+            .shadow(color: green.opacity(0.05), radius: 10, y: 3)
+        }
+        .buttonStyle(.plain)
     }
 }
 
