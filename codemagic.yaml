@@ -1,0 +1,59 @@
+workflows:
+  studyai_unsigned_ipa:
+    name: StudyAI Native Swift - Unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    environment:
+      xcode: latest
+      groups:
+        - studyai_build_secrets
+
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          set -euo pipefail
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        script: |
+          set -euo pipefail
+          cd ios
+          xcodegen generate --spec project.yml
+
+      - name: Build unsigned iOS app
+        script: |
+          set -euo pipefail
+          : "${SUPABASE_URL:?Add SUPABASE_URL to the studyai_build_secrets variable group in Codemagic}"
+          : "${SUPABASE_PUBLISHABLE_KEY:?Add SUPABASE_PUBLISHABLE_KEY to the studyai_build_secrets variable group in Codemagic}"
+          cd ios
+          xcodebuild \
+            -project StudyAI.xcodeproj \
+            -scheme StudyAI \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build/DerivedData \
+            SUPABASE_URL="$SUPABASE_URL" \
+            SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        script: |
+          set -euo pipefail
+          cd ios
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/StudyAI.app"
+          test -d "$APP_PATH"
+          rm -rf ipa
+          mkdir -p ipa/Payload
+          cp -R "$APP_PATH" ipa/Payload/StudyAI.app
+          cd ipa
+          /usr/bin/zip -qry ../StudyAI-unsigned.ipa Payload
+          cd ..
+          test -s StudyAI-unsigned.ipa
+
+    artifacts:
+      - ios/StudyAI-unsigned.ipa
