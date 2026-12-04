@@ -1597,15 +1597,15 @@ private struct WeakScreen: View {
             Spacer(minLength: 0)
             Text("📕").font(.system(size: 53))
         }
-        .padding(20).frame(maxWidth: .infinity, minHeight: 125, alignment: .leading)
+        .padding(21).frame(maxWidth: .infinity, minHeight: 153, alignment: .leading)
         .background(LinearGradient(colors: [palette.heroStart, palette.heroEnd],
                                    startPoint: .topLeading, endPoint: .bottomTrailing),
                     in: RoundedRectangle(cornerRadius: 22))
-        .padding(.horizontal, 19).padding(.top, 14)
+        .padding(.horizontal, 19).padding(.top, 8)
     }
 
     private var statsGrid: some View {
-        VStack(spacing: 11) {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 11) {
             statCard(icon: "📝", title: "復習が必要な問題", value: "\(weakItems.count)", unit: "問")
             statCard(icon: "❌", title: "累計の間違い", value: "\(totalWrongCount)", unit: "回")
             statCard(icon: "🧠", title: "現在の苦手度合計", value: "\(totalWeaknessScore)", unit: "ポイント")
@@ -1625,8 +1625,8 @@ private struct WeakScreen: View {
             }
             Spacer()
         }
-        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.card, in: RoundedRectangle(cornerRadius: 15))
+        .padding(13).frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 15).stroke(palette.border, lineWidth: 0.8))
     }
 
