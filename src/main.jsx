@@ -85,6 +85,11 @@ function AppWithZoomLock() {
   return isInstallPage ? <InstallPage /> : <App />
 }
 
+// ネイティブiOSラッパー内ではWeb側の下部ナビゲーションを無効化する。
+if (window.webkit?.messageHandlers?.studyAINavigation) {
+  document.documentElement.classList.add('native-ios-app')
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AppWithZoomLock />
