@@ -87,6 +87,12 @@ final class AppSession: ObservableObject {
         await refresh()
     }
 
+    func updateDailyGoal(_ value: Int) async throws {
+        let safeValue = min(300, max(1, value))
+        try await backend.saveDailyGoal(safeValue)
+        dailyGoal = safeValue
+    }
+
     func deleteQuestion(_ question: StudyQuestion) async throws {
         guard let id = question.cloudID else { return }
         try await backend.removeQuestion(cloudID: id)
@@ -119,10 +125,10 @@ private struct HomeScreen: View {
     var body: some View {
         List {
             Section("今日の目標") {
-                HStack {
-                    Label("目標問題数", systemImage: "target")
-                    Spacer()
-                    Text("\(session.dailyGoal)問").fontWeight(.semibold)
+                Stepper(value: Binding(get: { session.dailyGoal }, set: { value in
+                    Task { try? await session.updateDailyGoal(value) }
+                }), in: 1...300, step: 1) {
+                    Label("1日の目標：\(session.dailyGoal)問", systemImage: "target")
                 }
             }
             Section("問題集") {
@@ -290,7 +296,7 @@ private struct StudyScreen: View {
     @MainActor
     private func checkAnswer(_ item: StudyQuestion) async {
         let input = answer.trimmingCharacters(in: .whitespacesAndNewlines)
-        let accepted = (item.answer ?? "").components(separatedBy: ["、", "/", "|", "／"])
+        let accepted = (item.answer ?? "").components(separatedBy: CharacterSet(charactersIn: "、/|／"))
         let normalize: (String) -> String = {
             $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
                 .replacingOccurrences(of: " ", with: "")
@@ -311,15 +317,21 @@ private struct StudyScreen: View {
     }
 }
 
+private struct WeakItem: Identifiable {
+    let question: StudyQuestion
+    let progress: NativeQuestionProgress
+    var id: String { question.id }
+}
+
 private struct WeakScreen: View {
     @EnvironmentObject private var session: AppSession
-    private var weakItems: [(StudyQuestion, NativeQuestionProgress)] {
+    private var weakItems: [WeakItem] {
         session.progress.compactMap { progress in
             guard progress.weaknessScore > 0 || progress.manualReview,
                   let question = session.questions.first(where: { $0.cloudID == progress.questionID }) else { return nil }
-            return (question, progress)
+            return WeakItem(question: question, progress: progress)
         }
-        .sorted { $0.1.weaknessScore > $1.1.weaknessScore }
+        .sorted { $0.progress.weaknessScore > $1.progress.weaknessScore }
     }
     var body: some View {
         List {
@@ -327,13 +339,13 @@ private struct WeakScreen: View {
                 EmptyStateView(title: "復習が必要な問題はありません", symbol: "checkmark.seal",
                                detail: "間違えた問題や復習指定した問題がここに表示されます。")
             } else {
-                ForEach(weakItems, id: \.0.id) { question, progress in
+                ForEach(weakItems) { item in
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(question.question).font(.body)
+                        Text(item.question.question).font(.body)
                         HStack {
-                            Text(question.category)
-                            Text("苦手度 \(Int(progress.weaknessScore))")
-                            Text("不正解 \(progress.wrongCount)回")
+                            Text(item.question.category)
+                            Text("苦手度 \(Int(item.progress.weaknessScore))")
+                            Text("不正解 \(item.progress.wrongCount)回")
                         }
                         .font(.caption).foregroundStyle(.secondary)
                     }
