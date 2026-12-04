@@ -143,7 +143,7 @@ final class AppSession: ObservableObject {
     }
 }
 
-private struct StudyPalette {
+struct StudyPalette {
     let isDark: Bool
     let isHost: Bool
 
