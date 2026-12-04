@@ -286,7 +286,7 @@ private struct HomeScreen: View {
         HStack(spacing: 10) {
             ZStack {
                 RoundedRectangle(cornerRadius: 13)
-                    .fill(palette.accent == .purple ? palette.accent : Color(red: 23/255, green: 103/255, blue: 71/255))
+                    .fill(palette.isHost ? palette.accent : Color(red: 23/255, green: 103/255, blue: 71/255))
                     .frame(width: 39, height: 39)
                 Image(systemName: "brain.head.profile")
                     .font(.system(size: 22, weight: .semibold))
@@ -907,77 +907,248 @@ private struct ChatBubble: Identifiable {
 }
 
 private struct NativeChatScreen: View {
+    @EnvironmentObject private var session: AppSession
     @State private var message = ""
     @State private var messages: [ChatBubble] = []
     @State private var isSending = false
+    @State private var isLoadingHistory = false
     @State private var loadError: String?
     @FocusState private var inputFocused: Bool
 
+    private var palette: StudyPalette { session.palette }
+    private let shortcuts = [
+        ("学習状況", "学習状況を分析して"),
+        ("苦手分野", "自分の苦手分野を教えて"),
+        ("問題を出して", "登録されている問題から問題を出して"),
+        ("勉強方法", "おすすめの勉強方法を教えて")
+    ]
+
     var body: some View {
         VStack(spacing: 0) {
+            chatHeader
+
+            if let loadError {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                    Text(loadError).font(.caption)
+                    Spacer()
+                    Button("再読込") { Task { await loadHistory() } }
+                        .font(.caption.weight(.bold))
+                }
+                .foregroundStyle(palette.isDark ? Color.orange : Color(red: 0.65, green: 0.34, blue: 0.08))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(palette.softAccent)
+            }
+
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 12) {
+                    LazyVStack(alignment: .leading, spacing: 16) {
+                        if isLoadingHistory && messages.isEmpty {
+                            ProgressView("会話履歴を読み込んでいます…")
+                                .frame(maxWidth: .infinity)
+                                .padding(.top, 35)
+                        }
                         ForEach(messages) { item in
-                            HStack {
-                                if item.role == "assistant" {
-                                    Text(item.content)
-                                        .foregroundStyle(.white)
-                                        .padding(12)
-                                        .background(Color(red: 0.10, green: 0.10, blue: 0.11), in: RoundedRectangle(cornerRadius: 16))
-                                    Spacer(minLength: 36)
-                                } else {
-                                    Spacer(minLength: 36)
-                                    Text(item.content)
-                                        .foregroundStyle(.white)
-                                        .padding(12)
-                                        .background(Color(red: 0.10, green: 0.43, blue: 0.29), in: RoundedRectangle(cornerRadius: 16))
-                                }
-                            }
-                            .id(item.id)
+                            messageRow(item)
+                                .id(item.id)
                         }
                         if isSending {
-                            HStack { ProgressView("考えています…"); Spacer() }
-                                .padding(.vertical, 8)
+                            HStack(spacing: 9) {
+                                ProgressView()
+                                Text("考えています…")
+                                    .font(.caption)
+                                    .foregroundStyle(palette.secondary)
+                                Spacer()
+                            }
+                            .padding(12)
+                            .background(palette.card, in: RoundedRectangle(cornerRadius: 15))
                         }
-                        if let loadError {
-                            Text(loadError).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }.padding()
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 18)
                 }
+                .background(palette.background)
+                .scrollDismissesKeyboard(.interactively)
                 .onChange(of: messages.count) { _ in
-                    if let last = messages.last { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(last.id, anchor: .bottom) } }
+                    if let last = messages.last {
+                        withAnimation(.easeOut(duration: 0.22)) {
+                            proxy.scrollTo(last.id, anchor: .bottom)
+                        }
+                    }
                 }
             }
-            Divider().overlay(Color.white.opacity(0.12))
-            HStack(alignment: .bottom, spacing: 10) {
+
+            shortcutBar
+
+            HStack(alignment: .bottom, spacing: 9) {
                 TextField("StudyAIに質問する…", text: $message, axis: .vertical)
                     .lineLimit(1...5)
-                    .textFieldStyle(.roundedBorder)
-                    .tint(.green)
+                    .font(.system(size: 15))
+                    .foregroundStyle(palette.text)
+                    .tint(palette.accent)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                    .background(palette.background, in: RoundedRectangle(cornerRadius: 19))
+                    .overlay(RoundedRectangle(cornerRadius: 19).stroke(palette.border, lineWidth: 1))
                     .focused($inputFocused)
+                    .submitLabel(.send)
+                    .onSubmit { Task { await sendMessage() } }
+
                 Button { Task { await sendMessage() } } label: {
-                    Image(systemName: "arrow.up.circle.fill").font(.system(size: 30))
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
+                        .background(palette.accent, in: Circle())
                 }
                 .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending)
+                .opacity(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending ? 0.45 : 1)
+                .accessibilityLabel("送信")
             }
-            .padding()
-            .background(Color(red: 0.07, green: 0.07, blue: 0.08))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(palette.card)
+            .overlay(alignment: .top) { Rectangle().fill(palette.border).frame(height: 0.7) }
         }
-        .background(Color.black)
-        .toolbarBackground(Color.black, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
-        .navigationTitle("AIチャット")
-        .navigationBarTitleDisplayMode(.inline)
-        .task { await loadHistory() }
+        .background(palette.background)
+        .toolbar(.hidden, for: .navigationBar)
+        .task { if messages.isEmpty { await loadHistory() } }
+    }
+
+    private var chatHeader: some View {
+        HStack(spacing: 11) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(palette.softAccent)
+                    .frame(width: 42, height: 42)
+                Image(systemName: "brain.head.profile")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(palette.accent)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text("StudyAI")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(palette.text)
+                HStack(spacing: 5) {
+                    Circle().fill(Color.green).frame(width: 6, height: 6)
+                    Text("学習アシスタント")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(palette.secondary)
+                }
+            }
+            Spacer()
+            if isLoadingHistory {
+                ProgressView().scaleEffect(0.85)
+            } else {
+                Button { Task { await loadHistory() } } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(palette.accent)
+                        .frame(width: 36, height: 36)
+                        .background(palette.softAccent, in: Circle())
+                }
+                .accessibilityLabel("会話履歴を再読み込み")
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 66)
+        .background(palette.card)
+        .overlay(alignment: .bottom) { Rectangle().fill(palette.border).frame(height: 0.7) }
+    }
+
+    private var shortcutBar: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text("StudyAIでできること")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(palette.secondary)
+                Spacer()
+                Text("タップして質問")
+                    .font(.system(size: 9))
+                    .foregroundStyle(palette.secondary.opacity(0.8))
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 7) {
+                    ForEach(shortcuts, id: \.0) { item in
+                        Button {
+                            message = item.1
+                            Task { await sendMessage() }
+                        } label: {
+                            Text(item.0)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(palette.accent)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(palette.softAccent, in: Capsule())
+                                .overlay(Capsule().stroke(palette.border, lineWidth: 0.7))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isSending)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 13)
+        .padding(.top, 9)
+        .padding(.bottom, 8)
+        .background(palette.card)
+    }
+
+    private func messageRow(_ item: ChatBubble) -> some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            if item.role == "assistant" {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 9).fill(palette.softAccent)
+                    Image(systemName: "brain.head.profile")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(palette.accent)
+                }
+                .frame(width: 27, height: 27)
+                Text(item.content)
+                    .font(.system(size: 14))
+                    .lineSpacing(4)
+                    .foregroundStyle(palette.text)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(palette.card, in: RoundedRectangle(cornerRadius: 17))
+                    .overlay(RoundedRectangle(cornerRadius: 17).stroke(palette.border, lineWidth: 0.8))
+                Spacer(minLength: 25)
+            } else {
+                Spacer(minLength: 40)
+                Text(item.content)
+                    .font(.system(size: 14))
+                    .lineSpacing(4)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                    .frame(maxWidth: 300, alignment: .leading)
+                    .background(palette.accent, in: RoundedRectangle(cornerRadius: 17))
+            }
+        }
     }
 
     @MainActor
     private func loadHistory() async {
+        guard !isLoadingHistory else { return }
+        isLoadingHistory = true
+        defer { isLoadingHistory = false }
         do {
             let history = try await SupabaseService.shared.loadChatHistory()
             messages = history.map { ChatBubble(role: $0.role, content: $0.content) }
-        } catch { loadError = error.localizedDescription }
+            if messages.isEmpty {
+                messages = [ChatBubble(role: "assistant", content:
+                    "こんにちは！StudyAIだよ！🌱\n勉強の質問や学習相談を気軽にしてね！\n\n登録されている問題を使った出題や、学習状況の分析もできるよ！")]
+            }
+            loadError = nil
+        } catch {
+            loadError = error.localizedDescription
+            if messages.isEmpty {
+                messages = [ChatBubble(role: "assistant", content:
+                    "こんにちは！StudyAIだよ！🌱\n会話履歴を読み込めなかったけれど、新しい質問は送れるよ。")]
+            }
+        }
     }
 
     @MainActor
@@ -989,16 +1160,21 @@ private struct NativeChatScreen: View {
         messages.append(ChatBubble(role: "user", content: prompt))
         isSending = true
         defer { isSending = false }
+
+        let context = messages.suffix(13).dropLast().map {
+            ["role": $0.role, "text": $0.content]
+        }
         do {
-            let context = messages.suffix(13).dropLast().map {
-                ["role": $0.role, "content": $0.content]
-            }
             let answer = try await SupabaseService.shared.askAssistant(prompt, conversation: Array(context))
             messages.append(ChatBubble(role: "assistant", content: answer))
-            try await SupabaseService.shared.saveChatExchange(userMessage: prompt, assistantMessage: answer)
-            loadError = nil
+            do {
+                try await SupabaseService.shared.saveChatExchange(userMessage: prompt, assistantMessage: answer)
+                loadError = nil
+            } catch {
+                loadError = "回答は取得できましたが、会話履歴を保存できませんでした: \(error.localizedDescription)"
+            }
         } catch {
-            messages.append(ChatBubble(role: "assistant", content: "回答を取得できませんでした。\\n\(error.localizedDescription)"))
+            messages.append(ChatBubble(role: "assistant", content: "ごめんね。回答を取得できませんでした。\n\(error.localizedDescription)"))
         }
     }
 }
