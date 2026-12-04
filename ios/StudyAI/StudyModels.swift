@@ -153,4 +153,13 @@ struct NativeAIReport: Decodable, Identifiable {
         case senderEmail = "sender_email"
         case createdAt = "created_at"
     }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        if let stringID = try? c.decode(String.self, forKey: .id) { id = stringID }
+        else if let numericID = try? c.decode(Int64.self, forKey: .id) { id = String(numericID) }
+        else { throw DecodingError.dataCorruptedError(forKey: .id, in: c, debugDescription: "AI report id must be a string or integer") }
+        phrase = try c.decodeIfPresent(String.self, forKey: .phrase) ?? ""
+        senderEmail = try c.decodeIfPresent(String.self, forKey: .senderEmail)
+        createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt) ?? ""
+    }
 }
