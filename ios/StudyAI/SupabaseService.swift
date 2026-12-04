@@ -217,7 +217,6 @@ final class SupabaseService {
 private extension JSONDecoder {
     static var supabase: JSONDecoder {
         let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
         decoder.dateDecodingStrategy = .iso8601
         return decoder
     }
