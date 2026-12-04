@@ -244,6 +244,66 @@ final class SupabaseService {
         }
     }
 
+
+    func loadQuestionProgress() async throws -> [NativeQuestionProgress] {
+        guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let req = try request(path: "rest/v1/question_progress?select=question_id,wrong_count,weakness_score,consecutive_correct,mastered,manual_review")
+        return try await send(req, as: [NativeQuestionProgress].self)
+    }
+
+    func saveAnswer(question: StudyQuestion, userAnswer: String, isCorrect: Bool) async throws {
+        guard isSignedIn, let userID = currentUserID, let questionID = question.cloudID else {
+            throw StudyAIError.notSignedIn
+        }
+        let now = ISO8601DateFormatter().string(from: Date())
+        let snapshot: [String: Any] = [
+            "id": question.id, "question": question.question, "category": question.category,
+            "chapter": question.chapter ?? "", "type": question.type,
+            "difficulty": question.difficulty, "answer": question.answer ?? "",
+            "_studyAiUserAnswer": userAnswer, "_studyAiIsCorrect": isCorrect,
+            "_studyAiAnsweredAt": now
+        ]
+        let record: [String: Any] = [
+            "user_id": userID, "question_id": questionID,
+            "is_correct": isCorrect, "question_snapshot": snapshot
+        ]
+        let recordBody = try JSONSerialization.data(withJSONObject: record)
+        let recordRequest = try request(path: "rest/v1/study_records", method: "POST",
+                                        body: recordBody, prefer: "return=minimal")
+        let (_, recordResponse) = try await URLSession.shared.data(for: recordRequest)
+        guard let recordHTTP = recordResponse as? HTTPURLResponse,
+              (200..<300).contains(recordHTTP.statusCode) else {
+            throw StudyAIError.http((recordResponse as? HTTPURLResponse)?.statusCode ?? -1,
+                                    "学習履歴を保存できませんでした。")
+        }
+
+        let progressRequest = try request(path: "rest/v1/question_progress?select=*")
+        let rows = try await send(progressRequest, as: [[String: AnyCodable]].self)
+        let current = rows.first { $0["question_id"]?.stringValue == questionID }
+        let oldWeakness = current?["weakness_score"]?.doubleValue ?? 0
+        let oldWrong = current?["wrong_count"]?.intValue ?? 0
+        let oldStreak = current?["consecutive_correct"]?.intValue ?? 0
+        let manual = current?["manual_review"]?.boolValue ?? false
+        let nextWeakness = isCorrect ? max(0, oldWeakness - 1) : oldWeakness + 1
+        let nextWrong = isCorrect ? oldWrong : oldWrong + 1
+        let nextStreak = isCorrect ? oldStreak + 1 : 0
+        let progress: [String: Any] = [
+            "user_id": userID, "question_id": questionID,
+            "wrong_count": nextWrong, "weakness_score": nextWeakness,
+            "consecutive_correct": nextStreak, "mastered": nextStreak >= 3,
+            "manual_review": manual, "last_answered_at": now, "last_asked_at": now
+        ]
+        let progressBody = try JSONSerialization.data(withJSONObject: progress)
+        let upsert = try request(path: "rest/v1/question_progress?on_conflict=user_id,question_id",
+                                 method: "POST", body: progressBody,
+                                 prefer: "resolution=merge-duplicates,return=minimal")
+        let (_, progressResponse) = try await URLSession.shared.data(for: upsert)
+        guard let progressHTTP = progressResponse as? HTTPURLResponse,
+              (200..<300).contains(progressHTTP.statusCode) else {
+            throw StudyAIError.http((progressResponse as? HTTPURLResponse)?.statusCode ?? -1,
+                                    "学習進捗を保存できませんでした。")
+        }
+    }
     func fetchDailyGoal() async throws -> Int {
         guard isSignedIn else { throw StudyAIError.notSignedIn }
         let req = try request(path: "rest/v1/study_settings?select=daily_goal&limit=1")
@@ -266,4 +326,20 @@ private extension JSONEncoder {
         encoder.dateEncodingStrategy = .iso8601
         return encoder
     }
+}
+
+private struct AnyCodable: Decodable {
+    let value: Any
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let v = try? c.decode(String.self) { value = v }
+        else if let v = try? c.decode(Int.self) { value = v }
+        else if let v = try? c.decode(Double.self) { value = v }
+        else if let v = try? c.decode(Bool.self) { value = v }
+        else { value = NSNull() }
+    }
+    var stringValue: String? { value as? String }
+    var intValue: Int? { value as? Int }
+    var doubleValue: Double? { value as? Double }
+    var boolValue: Bool? { value as? Bool }
 }
