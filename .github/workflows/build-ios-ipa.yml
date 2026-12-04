@@ -1,0 +1,56 @@
+name: Build StudyAI iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ios-native-navigation-chat-fix
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate --spec project.yml
+
+      - name: Build unsigned iOS app
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project StudyAI.xcodeproj \
+            -scheme StudyAI \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        working-directory: ios
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/StudyAI.app"
+          test -d "$APP_PATH"
+          mkdir -p ipa/Payload
+          cp -R "$APP_PATH" ipa/Payload/StudyAI.app
+          cd ipa
+          /usr/bin/zip -qry ../StudyAI-unsigned.ipa Payload
+          cd ..
+          test -s StudyAI-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudyAI-unsigned-IPA
+          path: ios/StudyAI-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
