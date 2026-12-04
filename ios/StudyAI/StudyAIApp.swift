@@ -50,8 +50,11 @@ final class AppSession: ObservableObject {
                         isHostAccount = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "23j116@kaetsuariake.ed.jp"
                     }
                 }
+                loadThemeForCurrentUser()
                 await refresh()
             }
+        } else {
+            loadThemeForCurrentUser()
         }
     }
 
@@ -60,6 +63,7 @@ final class AppSession: ObservableObject {
             try await backend.signIn(email: email, password: password)
             isHostAccount = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "23j116@kaetsuariake.ed.jp"
             isSignedIn = true
+            loadThemeForCurrentUser()
             await refresh()
             errorMessage = nil
         } catch { errorMessage = error.localizedDescription }
@@ -70,6 +74,7 @@ final class AppSession: ObservableObject {
             try await backend.signUp(email: email, password: password)
             isHostAccount = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "23j116@kaetsuariake.ed.jp"
             isSignedIn = backend.isSignedIn
+            if isSignedIn { loadThemeForCurrentUser() }
             await refresh()
             errorMessage = nil
         } catch { errorMessage = error.localizedDescription }
@@ -1082,7 +1087,8 @@ private struct NativeChatScreen: View {
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 7) {
-                    ForEach(shortcuts, id: \.0) { item in
+                    ForEach(0..<shortcuts.count, id: \.self) { index in
+                        let item = shortcuts[index]
                         Button {
                             message = item.1
                             Task { await sendMessage() }
