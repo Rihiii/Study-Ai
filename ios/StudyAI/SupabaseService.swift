@@ -206,6 +206,44 @@ final class SupabaseService {
         return rows.first?.dailyGoal ?? 20
     }
 
+
+    func askAssistant(_ message: String, conversation: [[String: String]]) async throws -> String {
+        guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let body = try JSONSerialization.data(withJSONObject: [
+            "message": message,
+            "conversation": conversation,
+            "allowLearning": true
+        ])
+        let req = try request(path: "functions/v1/studyai-gemini-assistant", method: "POST", body: body)
+        let result = try await send(req, as: AssistantReply.self)
+        guard result.success == true, let answer = result.answer, !answer.isEmpty else {
+            throw StudyAIError.configuration(result.error ?? "AIから回答を取得できませんでした。")
+        }
+        return answer
+    }
+
+    func loadChatHistory() async throws -> [NativeChatMessage] {
+        guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let req = try request(path: "rest/v1/chat_messages?select=id,role,content,created_at&order=created_at.asc&limit=1000")
+        return try await send(req, as: [NativeChatMessage].self)
+    }
+
+    func saveChatExchange(userMessage: String, assistantMessage: String) async throws {
+        guard isSignedIn, let userID = currentUserID else { throw StudyAIError.notSignedIn }
+        let payload: [[String: Any]] = [
+            ["user_id": userID, "role": "user", "content": userMessage, "metadata": [:]],
+            ["user_id": userID, "role": "assistant", "content": assistantMessage, "metadata": [:]]
+        ]
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let req = try request(path: "rest/v1/chat_messages", method: "POST", body: body,
+                              prefer: "return=minimal")
+        let (_, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw StudyAIError.http((response as? HTTPURLResponse)?.statusCode ?? -1,
+                                    "会話履歴を保存できませんでした。")
+        }
+    }
+
     func fetchDailyGoal() async throws -> Int {
         guard isSignedIn else { throw StudyAIError.notSignedIn }
         let req = try request(path: "rest/v1/study_settings?select=daily_goal&limit=1")
