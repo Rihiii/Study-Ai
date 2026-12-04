@@ -1,177 +1,165 @@
 import SwiftUI
-import UIKit
-import WebKit
 
 @main
 struct StudyAIApp: App {
-    @StateObject private var webContainer = StudyAIWebContainer()
+    @AppStorage("studyai.appearance") private var appearance = "system"
 
     var body: some Scene {
         WindowGroup {
-            StudyAIHomeView(container: webContainer)
-                .preferredColorScheme(.light)
+            StudyAITabRoot()
+                .preferredColorScheme(colorScheme)
+        }
+    }
+
+    private var colorScheme: ColorScheme? {
+        switch appearance {
+        case "light": return .light
+        case "dark": return .dark
+        default: return nil
         }
     }
 }
 
-@MainActor
-final class StudyAIWebContainer: ObservableObject {
-    let webView: WKWebView
-    @Published var selectedPage = "home"
+private enum StudyAITab: Hashable {
+    case home, questions, study, weak, chat, account
+}
 
-    init() {
-        let contentController = WKUserContentController()
-        let configuration = WKWebViewConfiguration()
-        configuration.userContentController = contentController
-        configuration.allowsInlineMediaPlayback = true
+struct StudyAITabRoot: View {
+    @State private var selectedTab: StudyAITab = .home
 
-        let preferences = WKWebpagePreferences()
-        preferences.allowsContentJavaScript = true
-        configuration.defaultWebpagePreferences = preferences
+    var body: some View {
+        TabView(selection: $selectedTab) {
+            NavigationStack { HomeScreen() }
+                .tabItem { Label("ホーム", systemImage: "house.fill") }
+                .tag(StudyAITab.home)
 
-        let view = WKWebView(frame: .zero, configuration: configuration)
-        view.backgroundColor = UIColor(red: 0.96, green: 0.98, blue: 0.96, alpha: 1)
-        view.isOpaque = false
-        view.scrollView.backgroundColor = view.backgroundColor
-        view.scrollView.contentInsetAdjustmentBehavior = .never
-        view.scrollView.keyboardDismissMode = .interactive
-        view.allowsBackForwardNavigationGestures = false
+            NavigationStack { QuestionsScreen() }
+                .tabItem { Label("問題", systemImage: "books.vertical.fill") }
+                .tag(StudyAITab.questions)
 
-        let bridge = StudyAINativeBridge()
-        contentController.add(bridge, name: "studyAINavigation")
-        contentController.add(bridge, name: "studyAIPageChanged")
+            NavigationStack { StudyScreen() }
+                .tabItem { Label("学習", systemImage: "brain.head.profile") }
+                .tag(StudyAITab.study)
 
-        webView = view
-        bridge.container = self
+            NavigationStack { WeakQuestionsScreen() }
+                .tabItem { Label("苦手", systemImage: "chart.bar.xaxis") }
+                .tag(StudyAITab.weak)
 
-        if let url = URL(string: "https://study-ai-eeq.pages.dev/") {
-            view.load(URLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 30))
+            NavigationStack { ChatScreen() }
+                .tabItem { Label("AIチャット", systemImage: "sparkles") }
+                .tag(StudyAITab.chat)
+
+            NavigationStack { AccountScreen() }
+                .tabItem { Label("マイページ", systemImage: "person.crop.circle") }
+                .tag(StudyAITab.account)
         }
-    }
-
-    func navigate(to page: String) {
-        let allowed = ["home", "list", "study", "weak", "ai"]
-        guard allowed.contains(page) else { return }
-
-        selectedPage = page
-        let script = "window.studyAINavigateTo && window.studyAINavigateTo('\(page)');"
-        webView.evaluateJavaScript(script, completionHandler: nil)
+        .tint(.green)
     }
 }
 
-final class StudyAINativeBridge: NSObject, WKScriptMessageHandler {
-    weak var container: StudyAIWebContainer?
-
-    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == "studyAIPageChanged", let page = message.body as? String else { return }
-        let allowed = ["home", "list", "study", "weak", "ai"]
-        guard allowed.contains(page) else { return }
-
-        DispatchQueue.main.async {
-            self.container?.selectedPage = page
+private struct HomeScreen: View {
+    var body: some View {
+        List {
+            Section("今日の学習") {
+                Label("今日の学習状況", systemImage: "chart.pie")
+                Label("今日の目標", systemImage: "target")
+            }
+            Section("StudyAI") {
+                Text("学習データを読み込む機能は、既存Supabase構造を確認してSwiftで接続します。")
+                    .foregroundStyle(.secondary)
+            }
         }
+        .navigationTitle("StudyAI")
     }
 }
 
-struct StudyAIHomeView: UIViewControllerRepresentable {
-    @ObservedObject var container: StudyAIWebContainer
-
-    func makeUIViewController(context: Context) -> StudyAINativeTabController {
-        StudyAINativeTabController(
-            webView: container.webView,
-            selectedPage: container.selectedPage
-        ) { [weak container] page in
-            container?.navigate(to: page)
+private struct QuestionsScreen: View {
+    var body: some View {
+        List {
+            Section {
+                Text("問題データの取得・検索・編集をSwiftで実装します。")
+                    .foregroundStyle(.secondary)
+            }
         }
-    }
-
-    func updateUIViewController(_ controller: StudyAINativeTabController, context: Context) {
-        controller.selectPage(container.selectedPage)
+        .navigationTitle("問題一覧")
     }
 }
 
-/// A real UIKit tab controller. The tab bar is supplied and laid out by iOS;
-/// there is no SwiftUI-drawn capsule, custom tab background, or web tab bar
-/// in the native IPA.
-final class StudyAINativeTabController: UITabBarController, UITabBarControllerDelegate {
-    private let webView: WKWebView
-    private let onSelect: (String) -> Void
-    private let pageIDs = ["home", "list", "study", "weak", "ai"]
-    private var webViewConstraints: [NSLayoutConstraint] = []
-
-    init(webView: WKWebView, selectedPage: String, onSelect: @escaping (String) -> Void) {
-        self.webView = webView
-        self.onSelect = onSelect
-        super.init(nibName: nil, bundle: nil)
-
-        let titles = ["ホーム", "問題", "暗記", "苦手", "AIチャット"]
-        let symbols = ["house.fill", "books.vertical.fill", "brain", "chart.bar.fill", "sparkles"]
-
-        let pages = pageIDs.enumerated().map { index, pageID -> UIViewController in
-            let controller = UIViewController()
-            controller.view.backgroundColor = .systemBackground
-            controller.tabBarItem = UITabBarItem(
-                title: titles[index],
-                image: UIImage(systemName: symbols[index]),
-                selectedImage: UIImage(systemName: symbols[index])
-            )
-            controller.tabBarItem.tag = index
-            return controller
+private struct StudyScreen: View {
+    var body: some View {
+        List {
+            Section {
+                Text("出題、回答入力、採点、解説、学習記録をSwiftで実装します。")
+                    .foregroundStyle(.secondary)
+            }
         }
-
-        setViewControllers(pages, animated: false)
-        delegate = self
-        selectPage(selectedPage)
+        .navigationTitle("学習モード")
     }
+}
 
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-
-        view.backgroundColor = .systemBackground
-        tabBar.isTranslucent = true
-        tabBar.tintColor = .label
-        tabBar.unselectedItemTintColor = .secondaryLabel
-
-        // Keep the system UITabBar appearance. Do not replace it with a
-        // custom SwiftUI/HTML bar or a manually drawn floating capsule.
-        let appearance = UITabBarAppearance()
-        appearance.configureWithDefaultBackground()
-        tabBar.standardAppearance = appearance
-        if #available(iOS 15.0, *) {
-            tabBar.scrollEdgeAppearance = appearance
+private struct WeakQuestionsScreen: View {
+    var body: some View {
+        List {
+            Section {
+                Text("正答率や学習履歴から弱点問題を表示します。")
+                    .foregroundStyle(.secondary)
+            }
         }
-
-        webView.translatesAutoresizingMaskIntoConstraints = false
-        webView.backgroundColor = .systemBackground
-        webView.scrollView.contentInsetAdjustmentBehavior = .never
-        view.addSubview(webView)
-        view.bringSubviewToFront(tabBar)
-
-        webViewConstraints = [
-            webView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            webView.bottomAnchor.constraint(equalTo: tabBar.topAnchor)
-        ]
-        NSLayoutConstraint.activate(webViewConstraints)
+        .navigationTitle("苦手問題")
     }
+}
 
-    func selectPage(_ page: String) {
-        guard let index = pageIDs.firstIndex(of: page),
-              let controllers = viewControllers,
-              index < controllers.count else { return }
-        if selectedIndex != index {
-            selectedIndex = index
+private struct ChatScreen: View {
+    @State private var message = ""
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                ContentUnavailableView(
+                    "StudyAI チャット",
+                    systemImage: "sparkles",
+                    description: Text("AIエンジンと会話履歴をSwiftから接続します。")
+                )
+                .frame(maxWidth: .infinity, minHeight: 320)
+            }
+            Divider()
+            HStack(alignment: .bottom, spacing: 10) {
+                TextField("StudyAIに質問する…", text: $message, axis: .vertical)
+                    .lineLimit(1...5)
+                    .textFieldStyle(.roundedBorder)
+                Button {
+                    // AI request handling is added with the native AI service.
+                } label: {
+                    Image(systemName: "arrow.up.circle.fill")
+                        .font(.system(size: 30))
+                }
+                .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            .padding()
+            .background(.bar)
         }
+        .navigationTitle("AIチャット")
+        .navigationBarTitleDisplayMode(.inline)
     }
+}
 
-    func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
-        let index = selectedIndex
-        guard pageIDs.indices.contains(index) else { return }
-        onSelect(pageIDs[index])
+private struct AccountScreen: View {
+    @AppStorage("studyai.appearance") private var appearance = "system"
+
+    var body: some View {
+        Form {
+            Section("表示テーマ") {
+                Picker("テーマ", selection: $appearance) {
+                    Text("端末に合わせる").tag("system")
+                    Text("ライト").tag("light")
+                    Text("ダーク").tag("dark")
+                }
+            }
+            Section("アカウント") {
+                Text("Supabase認証・プロフィール・学習目標を接続します。")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("マイページ")
     }
 }
