@@ -87,10 +87,31 @@ struct NativeChatMessage: Decodable, Identifiable {
     let role: String
     let content: String
     let createdAt: String?
+
     enum CodingKeys: String, CodingKey {
         case id, role, content
         case createdAt = "created_at"
     }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if let stringID = try? container.decode(String.self, forKey: .id) {
+            id = stringID
+        } else if let integerID = try? container.decode(Int64.self, forKey: .id) {
+            id = String(integerID)
+        } else {
+            throw DecodingError.dataCorruptedError(forKey: .id, in: container,
+                debugDescription: "chat_messages.id must be a string or integer")
+        }
+        role = try container.decode(String.self, forKey: .role)
+        content = try container.decode(String.self, forKey: .content)
+        createdAt = try container.decodeIfPresent(String.self, forKey: .createdAt)
+    }
+}
+
+struct NativeStudyRecord: Decodable {
+    let isCorrect: Bool
+    enum CodingKeys: String, CodingKey { case isCorrect = "is_correct" }
 }
 struct AssistantReply: Decodable {
     let success: Bool?
