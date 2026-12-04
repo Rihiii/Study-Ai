@@ -275,27 +275,46 @@ private struct NativeTabView: View {
     @State private var selectedTab = "home"
 
     var body: some View {
+        // Study Calendarと同じく、SwiftUI標準TabViewだけでタブバーを構成する。
+        // 独自オーバーレイ・safeAreaInset・二重のタブバーは追加しない。
         TabView(selection: $selectedTab) {
-            Tab("ホーム", systemImage: "house.fill", value: "home") {
-                NavigationStack {
-                    HomeScreen(onSelectTab: { selectedTab = $0 })
+            NavigationStack {
+                HomeScreen(onSelectTab: { selectedTab = $0 })
+            }
+            .tabItem {
+                Label("ホーム", systemImage: "house.fill")
+            }
+            .tag("home")
+
+            NavigationStack { QuestionsScreen() }
+                .tabItem {
+                    Label("問題", systemImage: "books.vertical.fill")
                 }
+                .tag("list")
+
+            NavigationStack { StudyScreen() }
+                .tabItem {
+                    Label("暗記", systemImage: "brain.head.profile")
+                }
+                .tag("study")
+
+            NavigationStack {
+                WeakScreen(onSelectTab: { selectedTab = $0 })
             }
-            Tab("問題", systemImage: "books.vertical.fill", value: "list") {
-                NavigationStack { QuestionsScreen() }
+            .tabItem {
+                Label("苦手", systemImage: "chart.bar.xaxis")
             }
-            Tab("暗記", systemImage: "brain.head.profile", value: "study") {
-                NavigationStack { StudyScreen() }
-            }
-            Tab("苦手", systemImage: "chart.bar.xaxis", value: "weak") {
-                NavigationStack { WeakScreen(onSelectTab: { selectedTab = $0 }) }
-            }
-            Tab("AIチャット", systemImage: "sparkles", value: "ai") {
-                NavigationStack { NativeChatScreen() }
-            }
+            .tag("weak")
+
+            NavigationStack { NativeChatScreen() }
+                .tabItem {
+                    Label("AIチャット", systemImage: "sparkles")
+                }
+                .tag("ai")
         }
+        // Study Calendarと同様、システム標準のタブバーを常時表示する。
+        .toolbar(.visible, for: .tabBar)
         .tint(session.palette.accent)
-        // iOS 26 SDKのSwiftUI標準Tab APIに任せ、独自バーや背景指定で外観を上書きしない。
     }
 }
 
