@@ -172,8 +172,7 @@ private struct QuestionsScreen: View {
                 }
             }
             if filtered.isEmpty && !session.isLoading {
-                ContentUnavailableView("問題がありません", systemImage: "books.vertical",
-                                       description: Text("右上の＋から問題を登録できます。"))
+                EmptyStateView(title: "問題がありません", symbol: "books.vertical", detail: "右上の＋から問題を登録できます。")
             }
         }
         .searchable(text: $searchText, prompt: "問題・教科・章を検索")
@@ -270,8 +269,7 @@ private struct StudyScreen: View {
                     }
                 }
             } else {
-                ContentUnavailableView("学習を始めましょう", systemImage: "brain.head.profile",
-                                       description: Text("ランダムに出題を押すと問題が表示されます。"))
+                EmptyStateView(title: "学習を始めましょう", symbol: "brain.head.profile", detail: "ランダムに出題を押すと問題が表示されます。")
             }
         }
         .navigationTitle("学習モード")
@@ -282,8 +280,7 @@ private struct WeakScreen: View {
     @EnvironmentObject private var session: AppSession
     var body: some View {
         List {
-            ContentUnavailableView("弱点データは準備中です", systemImage: "chart.bar.xaxis",
-                                   description: Text("既存のquestion_progressとstudy_recordsをSwiftで接続中です。"))
+            EmptyStateView(title: "弱点データは準備中です", symbol: "chart.bar.xaxis", detail: "既存のquestion_progressとstudy_recordsをSwiftで接続中です。")
         }
         .navigationTitle("苦手問題")
     }
@@ -301,8 +298,7 @@ private struct NativeChatScreen: View {
                             .padding(12).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
                     }
                     if messages.isEmpty {
-                        ContentUnavailableView("StudyAI チャット", systemImage: "sparkles",
-                            description: Text("AIエンジン・会話履歴・長期記憶は移植作業中です。"))
+                        EmptyStateView(title: "StudyAI チャット", symbol: "sparkles", detail: "AIエンジン・会話履歴・長期記憶は移植作業中です。")
                     }
                 }.padding()
             }
@@ -375,5 +371,20 @@ private struct SignInScreen: View {
             }
             .navigationTitle("StudyAI")
         }
+    }
+}
+
+private struct EmptyStateView: View {
+    let title: String
+    let symbol: String
+    let detail: String
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: symbol).font(.system(size: 34)).foregroundStyle(.secondary)
+            Text(title).font(.headline)
+            Text(detail).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 150)
+        .padding()
     }
 }
