@@ -11,9 +11,17 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest IPA build for a branch. This prevents an old queued
+# macOS run from blocking a newer build of the same source.
+concurrency:
+  group: studyai-native-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    runs-on: macos-26
+    # Use the stable macOS 15 hosted image instead of macos-26.
+    runs-on: macos-15
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
