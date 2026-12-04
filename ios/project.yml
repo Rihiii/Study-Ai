@@ -27,4 +27,5 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: jp.studyai.ios
         PRODUCT_NAME: StudyAI
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_EMIT_LOC_STRINGS: YES
