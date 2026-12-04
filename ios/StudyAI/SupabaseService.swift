@@ -371,6 +371,13 @@ final class SupabaseService {
         }
     }
 
+    func loadGeminiUsageSummary() async throws -> NativeGeminiUsageSummary {
+        guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let body = try JSONSerialization.data(withJSONObject: [String: Any]())
+        let req = try request(path: "rest/v1/rpc/get_gemini_usage_summary", method: "POST", body: body)
+        return try await send(req, as: NativeGeminiUsageSummary.self)
+    }
+
     func loadAIReports() async throws -> [NativeAIReport] {
         guard isSignedIn else { throw StudyAIError.notSignedIn }
         let req = try request(path: "rest/v1/ai_reports?select=id,phrase,sender_email,created_at&order=created_at.desc")
