@@ -43,6 +43,10 @@ final class AppSession: ObservableObject {
     @Published var geminiUsageSummary: NativeGeminiUsageSummary?
     @Published var isLoadingGeminiUsage = false
     @Published var geminiUsageError: String?
+    @Published var improvementObservations: [NativeImprovementObservation] = []
+    @Published var improvementProposals: [NativeImprovementProposal] = []
+    @Published var isLoadingSelfImprovement = false
+    @Published var selfImprovementError: String?
 
     private let backend = SupabaseService.shared
 
@@ -132,6 +136,28 @@ final class AppSession: ObservableObject {
         } catch { errorMessage = error.localizedDescription }
     }
 
+
+    @MainActor
+    func refreshSelfImprovement() async {
+        guard isSignedIn, isHostAccount else { improvementObservations = []; improvementProposals = []; return }
+        isLoadingSelfImprovement = true
+        defer { isLoadingSelfImprovement = false }
+        do {
+            async let observations = backend.loadImprovementObservations()
+            async let proposals = backend.loadImprovementProposals()
+            improvementObservations = try await observations
+            improvementProposals = try await proposals
+            selfImprovementError = nil
+        } catch {
+            selfImprovementError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    func setImprovementProposalStatus(_ proposal: NativeImprovementProposal, status: String) async throws {
+        try await backend.updateImprovementProposalStatus(id: proposal.id, status: status)
+        await refreshSelfImprovement()
+    }
 
     @MainActor
     func refreshGeminiUsage() async {
@@ -280,6 +306,7 @@ private struct HomeScreen: View {
     @State private var showingGenerator = false
     @State private var showingHostReports = false
     @State private var showingGeminiUsage = false
+    @State private var showingSelfImprovement = false
     @State private var unavailableFeature: String?
     let onSelectTab: (String) -> Void
 
@@ -330,6 +357,10 @@ private struct HomeScreen: View {
         }
         .sheet(isPresented: $showingGeminiUsage) {
             NavigationStack { NativeGeminiUsageScreen() }
+                .environmentObject(session)
+        }
+        .sheet(isPresented: $showingSelfImprovement) {
+            NavigationStack { NativeSelfImprovementScreen() }
                 .environmentObject(session)
         }
         .alert("ネイティブ版へ移植中", isPresented: Binding(
@@ -556,6 +587,10 @@ private struct HomeScreen: View {
             homeMenuTile(icon: "chart.bar.fill", title: "AI API管理", detail: "使用回数・残量・エラーを確認", tint: palette.softAccent) {
                 showingGeminiUsage = true
                 Task { await session.refreshGeminiUsage() }
+            }
+            homeMenuTile(icon: "leaf.fill", title: "自己改善分析", detail: "AIの弱点を分析して改善案を確認", tint: palette.softAccent) {
+                showingSelfImprovement = true
+                Task { await session.refreshSelfImprovement() }
             }
         }
         .padding(.top, 12)
@@ -1705,6 +1740,147 @@ private struct WeakScreen: View {
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 1))
         .shadow(color: .black.opacity(palette.isDark ? 0.12 : 0.04), radius: 7, y: 3)
     }
+}
+
+private struct NativeSelfImprovementScreen: View {
+    @EnvironmentObject private var session: AppSession
+    @Environment(\.dismiss) private var dismiss
+    private var palette: StudyPalette { session.palette }
+    private var highPriorityCount: Int { session.improvementObservations.filter { $0.priority == "high" }.count }
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 15) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("自動学習・自己改善システム").font(.system(size: 9, weight: .heavy)).tracking(1.2).foregroundStyle(palette.accent)
+                        Text("改善案の評価・管理").font(.system(size: 22, weight: .heavy)).foregroundStyle(palette.text)
+                        Text("AIの診断シグナルと保存された改善案を確認します。")
+                            .font(.system(size: 12)).foregroundStyle(palette.secondary)
+                    }
+                    Spacer()
+                    Text("🧠").font(.system(size: 38))
+                }
+                .padding(20).background(LinearGradient(colors: [palette.heroStart, palette.heroEnd], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
+                .foregroundStyle(.white)
+                HStack {
+                    Button("← ホームに戻る") { dismiss() }.font(.system(size: 12, weight: .bold)).foregroundStyle(palette.accent)
+                    Spacer()
+                    Button { Task { await session.refreshSelfImprovement() } } label: {
+                        Label("分析を更新", systemImage: "arrow.clockwise").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.accent)
+                    }
+                }
+                if session.isLoadingSelfImprovement && session.improvementObservations.isEmpty {
+                    ProgressView("改善データを読み込んでいます…").frame(maxWidth: .infinity).padding(25)
+                } else if let error = session.selfImprovementError, session.improvementObservations.isEmpty && session.improvementProposals.isEmpty {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("診断データを読み込めませんでした。").font(.system(size: 13, weight: .bold)).foregroundStyle(palette.text)
+                        Text(error).font(.system(size: 11)).foregroundStyle(.red)
+                    }
+                    .padding(17).frame(maxWidth: .infinity, alignment: .leading).background(palette.card, in: RoundedRectangle(cornerRadius: 15))
+                } else {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                        improvementStat("検出した改善候補", value: session.improvementObservations.count)
+                        improvementStat("優先度：高", value: highPriorityCount)
+                        improvementStat("保存した改善案", value: session.improvementProposals.count)
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("改善候補の評価").font(.system(size: 16, weight: .bold)).foregroundStyle(palette.text)
+                        if session.improvementObservations.isEmpty {
+                            Text("まだ分析できる改善候補がありません。AIが改善候補を検出すると、ここに評価結果が表示されます。")
+                                .font(.system(size: 12)).foregroundStyle(palette.secondary)
+                        } else {
+                            ForEach(session.improvementObservations) { item in
+                                VStack(alignment: .leading, spacing: 7) {
+                                    HStack {
+                                        Text(item.priority == "high" ? "優先度：高" : item.priority == "medium" ? "優先度：中" : "優先度：通常")
+                                            .font(.system(size: 10, weight: .bold)).foregroundStyle(item.priority == "high" ? .red : palette.accent)
+                                        Spacer()
+                                        Text(item.status).font(.system(size: 9)).foregroundStyle(palette.secondary)
+                                    }
+                                    Text(item.title.isEmpty ? item.signalType : item.title)
+                                        .font(.system(size: 14, weight: .bold)).foregroundStyle(palette.text)
+                                    if !item.summary.isEmpty {
+                                        Text(item.summary).font(.system(size: 11)).foregroundStyle(palette.secondary)
+                                    }
+                                }
+                                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                                .background(palette.background, in: RoundedRectangle(cornerRadius: 12))
+                            }
+                        }
+                    }
+                    .padding(16).background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("保存した修正案").font(.system(size: 16, weight: .bold)).foregroundStyle(palette.text)
+                        if session.improvementProposals.isEmpty {
+                            Text("まだ修正案はありません。改善候補を検出すると、ここから確認できます。")
+                                .font(.system(size: 12)).foregroundStyle(palette.secondary)
+                        }
+                        ForEach(session.improvementProposals) { proposal in
+                            VStack(alignment: .leading, spacing: 9) {
+                                HStack {
+                                    Text("優先度：" + (proposal.priority == "high" ? "高" : proposal.priority == "medium" ? "中" : "通常"))
+                                        .font(.system(size: 10, weight: .bold)).foregroundStyle(palette.accent)
+                                    Spacer()
+                                    Text(statusLabel(proposal.status)).font(.system(size: 10, weight: .bold)).foregroundStyle(palette.secondary)
+                                }
+                                Text(proposal.title).font(.system(size: 14, weight: .bold)).foregroundStyle(palette.text)
+                                Text(proposal.summary).font(.system(size: 11)).foregroundStyle(palette.secondary)
+                                if !proposal.targetFiles.isEmpty {
+                                    Text("対象ファイル：" + proposal.targetFiles.joined(separator: " / "))
+                                        .font(.system(size: 10)).foregroundStyle(palette.secondary)
+                                }
+                                Text("影響度 \\(proposal.impactScore)/100 ・ リスク：\\(riskLabel(proposal.riskLevel)) ・ 信頼度：\\(confidenceLabel(proposal.confidence))")
+                                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(palette.text)
+                                if !proposal.riskReason.isEmpty {
+                                    Text("リスク評価：\\(proposal.riskReason)").font(.system(size: 10)).foregroundStyle(palette.secondary)
+                                }
+                                if proposal.status == "draft" {
+                                    HStack {
+                                        Button("実装準備を承認") { Task { try? await session.setImprovementProposalStatus(proposal, status: "approved") } }
+                                            .font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                                            .padding(.horizontal, 12).padding(.vertical, 9).background(palette.accent, in: RoundedRectangle(cornerRadius: 9))
+                                        Button("却下") { Task { try? await session.setImprovementProposalStatus(proposal, status: "rejected") } }
+                                            .font(.system(size: 11, weight: .bold)).foregroundStyle(.red)
+                                            .padding(.horizontal, 12).padding(.vertical, 9).background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
+                                    }
+                                } else if proposal.status == "approved" {
+                                    Text("承認済み。コード変更はまだ行われていません。")
+                                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(palette.accent)
+                                }
+                            }
+                            .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(palette.background, in: RoundedRectangle(cornerRadius: 13))
+                        }
+                    }
+                    .padding(16).background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+                    Text("このネイティブ画面では診断・改善案の確認と承認状態の変更に対応しています。コード生成・既存コード理解・コード案の検証機能は引き続き移植が必要です。")
+                        .font(.system(size: 10)).foregroundStyle(palette.secondary)
+                }
+            }
+            .padding(18).frame(maxWidth: 520).frame(maxWidth: .infinity).padding(.bottom, 25)
+        }
+        .background(palette.background.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("閉じる") { dismiss() } } }
+        .task { if session.improvementObservations.isEmpty && session.improvementProposals.isEmpty { await session.refreshSelfImprovement() } }
+    }
+
+    private func improvementStat(_ title: String, value: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.system(size: 10)).foregroundStyle(palette.secondary)
+            Text("\\(value)件").font(.system(size: 22, weight: .heavy)).foregroundStyle(palette.text)
+        }
+        .padding(13).frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 15))
+        .overlay(RoundedRectangle(cornerRadius: 15).stroke(palette.border, lineWidth: 0.8))
+    }
+
+    private func statusLabel(_ value: String) -> String {
+        switch value { case "draft": return "確認待ち"; case "approved": return "実装準備を承認済み"; case "rejected": return "却下"; case "applied": return "実装済み"; default: return value }
+    }
+    private func riskLabel(_ value: String) -> String { value == "high" ? "高" : value == "medium" ? "中" : "低" }
+    private func confidenceLabel(_ value: String) -> String { value == "high" ? "高" : value == "medium" ? "中" : "低" }
 }
 
 private struct NativeGeminiUsageScreen: View {
