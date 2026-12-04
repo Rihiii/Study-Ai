@@ -37,6 +37,9 @@ final class AppSession: ObservableObject {
     @Published var todayAnswered = 0
     @Published var todayCorrect = 0
     @Published var weakOnlyMode = false
+    @Published var aiReports: [NativeAIReport] = []
+    @Published var isLoadingAIReports = false
+    @Published var aiReportsError: String?
 
     private let backend = SupabaseService.shared
 
@@ -124,6 +127,21 @@ final class AppSession: ObservableObject {
             }
             errorMessage = nil
         } catch { errorMessage = error.localizedDescription }
+    }
+
+
+    @MainActor
+    func refreshAIReports() async {
+        guard isSignedIn, isHostAccount else { aiReports = []; return }
+        isLoadingAIReports = true
+        defer { isLoadingAIReports = false }
+        do {
+            aiReports = try await backend.loadAIReports()
+            aiReportsError = nil
+        } catch {
+            aiReportsError = error.localizedDescription
+            aiReports = []
+        }
     }
 
     func addQuestion(_ question: StudyQuestion) async throws {
@@ -227,6 +245,7 @@ private struct HomeScreen: View {
     @State private var showingAccount = false
     @State private var showingRegister = false
     @State private var showingGenerator = false
+    @State private var showingHostReports = false
     @State private var unavailableFeature: String?
     let onSelectTab: (String) -> Void
 
@@ -249,6 +268,7 @@ private struct HomeScreen: View {
                     goalCard
                     statistics
                     menuSection
+                    if session.isHostAccount { hostToolsSection }
                 }
                 .padding(.horizontal, 19)
                 .padding(.bottom, 24)
@@ -268,6 +288,10 @@ private struct HomeScreen: View {
         }
         .sheet(isPresented: $showingGenerator) {
             NavigationStack { GenerateQuestionsScreen() }
+                .environmentObject(session)
+        }
+        .sheet(isPresented: $showingHostReports) {
+            NavigationStack { NativeAIReportsScreen() }
                 .environmentObject(session)
         }
         .alert("ネイティブ版へ移植中", isPresented: Binding(
@@ -473,6 +497,26 @@ private struct HomeScreen: View {
             }
         }
         .padding(.top, 7)
+    }
+
+    private var hostToolsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 7) {
+                Image(systemName: "crown.fill").foregroundStyle(palette.accent)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("HOST TOOLS").font(.system(size: 8, weight: .heavy)).tracking(1.5).foregroundStyle(palette.secondary)
+                    Text("ホスト専用機能").font(.system(size: 16, weight: .heavy)).foregroundStyle(palette.text)
+                }
+                Spacer()
+                Text("管理者").font(.system(size: 10, weight: .bold)).foregroundStyle(palette.accent)
+                    .padding(.horizontal, 9).padding(.vertical, 5).background(palette.softAccent, in: Capsule())
+            }
+            homeMenuTile(icon: "sparkles.rectangle.stack.fill", title: "AI報告", detail: "AIが対応できなかったフレーズを確認", tint: palette.softAccent) {
+                showingHostReports = true
+                Task { await session.refreshAIReports() }
+            }
+        }
+        .padding(.top, 12)
     }
 
     private func homeMenuTile(icon: String, title: String, detail: String, tint: Color, action: @escaping () -> Void) -> some View {
@@ -1461,6 +1505,89 @@ private struct WeakScreen: View {
         .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 1))
         .shadow(color: .black.opacity(palette.isDark ? 0.12 : 0.04), radius: 7, y: 3)
+    }
+}
+
+private struct NativeAIReportsScreen: View {
+    @EnvironmentObject private var session: AppSession
+    @Environment(\.dismiss) private var dismiss
+    private var palette: StudyPalette { session.palette }
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("HOST TOOLS").font(.system(size: 9, weight: .heavy)).tracking(1.5).foregroundStyle(palette.accent)
+                        Text("AI報告").font(.system(size: 24, weight: .heavy)).foregroundStyle(palette.text)
+                        Text("AIがまだ対応できなかったフレーズを確認できます。")
+                            .font(.system(size: 12)).foregroundStyle(palette.secondary)
+                    }
+                    Spacer()
+                    Text("✦").font(.system(size: 40)).foregroundStyle(palette.accent)
+                }
+                .padding(20)
+                .background(LinearGradient(colors: [palette.heroStart, palette.heroEnd], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
+                .foregroundStyle(.white)
+
+                HStack {
+                    Button("← ホームに戻る") { dismiss() }
+                        .font(.system(size: 12, weight: .bold)).foregroundStyle(palette.accent)
+                    Spacer()
+                    Button { Task { await session.refreshAIReports() } } label: {
+                        Label("更新", systemImage: "arrow.clockwise")
+                            .font(.system(size: 12, weight: .bold)).foregroundStyle(palette.accent)
+                    }
+                }
+
+                if session.isLoadingAIReports {
+                    ProgressView("AI報告を読み込んでいます…")
+                        .frame(maxWidth: .infinity).padding(28)
+                        .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+                } else if let error = session.aiReportsError {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("読み込みに失敗しました。Supabaseのテーブル設定と権限を確認してください。")
+                            .font(.system(size: 13, weight: .semibold)).foregroundStyle(palette.text)
+                        Text(error).font(.system(size: 11)).foregroundStyle(.red)
+                    }
+                    .padding(17).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+                } else if session.aiReports.isEmpty {
+                    VStack(spacing: 10) {
+                        Text("🌙").font(.system(size: 38))
+                        Text("まだAI報告はありません").font(.system(size: 16, weight: .bold)).foregroundStyle(palette.text)
+                        Text("新しい未対応フレーズが届くと、ここに表示されます。")
+                            .font(.system(size: 12)).foregroundStyle(palette.secondary).multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity).padding(26)
+                    .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+                } else {
+                    Text("受信した報告：\\(session.aiReports.count)件")
+                        .font(.system(size: 13, weight: .bold)).foregroundStyle(palette.text)
+                    ForEach(session.aiReports) { report in
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Text("未対応フレーズ").font(.system(size: 10, weight: .bold)).foregroundStyle(palette.accent)
+                                    .padding(.horizontal, 9).padding(.vertical, 5).background(palette.softAccent, in: Capsule())
+                                Spacer()
+                                Text(report.createdAt).font(.system(size: 9)).foregroundStyle(palette.secondary)
+                            }
+                            Text(report.phrase).font(.system(size: 15, weight: .semibold)).foregroundStyle(palette.text)
+                            Text("送信元：\\(report.senderEmail ?? "メールアドレス非公開")")
+                                .font(.system(size: 10)).foregroundStyle(palette.secondary)
+                        }
+                        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 0.8))
+                    }
+                }
+            }
+            .padding(18).frame(maxWidth: 520).frame(maxWidth: .infinity).padding(.bottom, 24)
+        }
+        .background(palette.background.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("閉じる") { dismiss() } } }
+        .task { if session.aiReports.isEmpty && !session.isLoadingAIReports { await session.refreshAIReports() } }
     }
 }
 
