@@ -320,6 +320,12 @@ private struct NativeTabView: View {
                 }
                 .tag("ai")
         }
+        // TabView自体をiPhoneの利用可能な画面領域いっぱいに固定する。
+        // 背景だけをセーフエリアまで延長し、各画面の操作コンテンツは
+        // SwiftUI標準のセーフエリア内に保つ（タブバーやヘッダーを重ねない）。
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(session.palette.background.ignoresSafeArea())
+
         // Study Calendarと同様、システム標準のタブバーを常時表示する。
         .toolbar(.visible, for: .tabBar)
         .tint(session.palette.accent)
@@ -347,8 +353,7 @@ private struct HomeScreen: View {
     }
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 0) {
+        ScrollView(showsIndicators: false) {            VStack(spacing: 0) {
                 header
                 VStack(spacing: 15) {
                     welcomeCard
@@ -698,7 +703,6 @@ private struct QuestionsScreen: View {
             return matchesCategory && matchesChapter && matchesSearch
         }
     }
-
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 18) {
@@ -1047,8 +1051,7 @@ private struct StudyScreen: View {
     private let questionCounts = [5, 10, 20, 30, 50, 100, 150, 200, 250, 300]
 
     private var categories: [String] {
-        Array(Set(session.questions.map { $0.category.isEmpty ? "未分類" : $0.category })).sorted()
-    }
+        Array(Set(session.questions.map { $0.category.isEmpty ? "未分類" : $0.category })).sorted()    }
 
     private var chapters: [String] {
         Array(Set(session.questions
@@ -1397,8 +1400,7 @@ private struct StudyScreen: View {
         .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func tag(_ text: String) -> some View {
-        Text(text).font(.caption.weight(.semibold)).foregroundStyle(palette.accent)
+    private func tag(_ text: String) -> some View {        Text(text).font(.caption.weight(.semibold)).foregroundStyle(palette.accent)
             .padding(.horizontal, 9).padding(.vertical, 6)
             .background(palette.softAccent, in: Capsule())
     }
@@ -1747,8 +1749,7 @@ private struct WeakScreen: View {
                 .font(.system(size: 16, weight: .bold)).foregroundStyle(palette.text)
                 .lineSpacing(5).fixedSize(horizontal: false, vertical: true)
             Text("📚 \(item.question.category)\(item.question.chapter.map { $0.isEmpty ? "" : " / " + $0 } ?? "")")
-                .font(.system(size: 12)).foregroundStyle(palette.secondary)
-            VStack(alignment: .leading, spacing: 7) {
+                .font(.system(size: 12)).foregroundStyle(palette.secondary)            VStack(alignment: .leading, spacing: 7) {
                 HStack {
                     Text("現在の苦手度").font(.system(size: 11)).foregroundStyle(palette.secondary)
                     Spacer()
@@ -2097,8 +2098,7 @@ private struct NativeAIReportsScreen: View {
                         Text(error).font(.system(size: 11)).foregroundStyle(.red)
                     }
                     .padding(17).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
-                } else if session.aiReports.isEmpty {
+                    .background(palette.card, in: RoundedRectangle(cornerRadius: 16))                } else if session.aiReports.isEmpty {
                     VStack(spacing: 10) {
                         Text("🌙").font(.system(size: 38))
                         Text("まだAI報告はありません").font(.system(size: 16, weight: .bold)).foregroundStyle(palette.text)
@@ -2447,8 +2447,7 @@ private struct AccountScreen: View {
                 }
                 .padding(20)
                 .background(
-                    LinearGradient(colors: [palette.heroStart, palette.heroEnd],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    LinearGradient(colors: [palette.heroStart, palette.heroEnd],                                   startPoint: .topLeading, endPoint: .bottomTrailing),
                     in: RoundedRectangle(cornerRadius: 22)
                 )
                 .foregroundStyle(.white)
