@@ -286,15 +286,8 @@ final class StudyAINativeViewController: UIViewController, UITabBarDelegate {
         tabBar.isTranslucent = true
         tabBar.backgroundColor = .clear
 
-        let appearance = UITabBarAppearance()
-        appearance.configureWithDefaultBackground()
-        appearance.backgroundEffect = UIBlurEffect(style: .systemChromeMaterial)
-        appearance.backgroundColor = .clear
-        tabBar.standardAppearance = appearance
-        if #available(iOS 15.0, *) {
-            tabBar.scrollEdgeAppearance = appearance
-        }
-
+        // Keep UIKit's default appearance so each iOS release can render its
+        // current native tab-bar material (including the system glass treatment).
         tabBar.items = pages.map { page in
             let item = UITabBarItem(title: page.title, image: UIImage(systemName: page.symbol), tag: pages.firstIndex(where: { $0.id == page.id }) ?? 0)
             item.selectedImage = UIImage(systemName: page.symbol)
