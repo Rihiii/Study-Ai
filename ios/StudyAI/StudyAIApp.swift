@@ -1830,10 +1830,10 @@ private struct NativeSelfImprovementScreen: View {
                                     Text("対象ファイル：" + proposal.targetFiles.joined(separator: " / "))
                                         .font(.system(size: 10)).foregroundStyle(palette.secondary)
                                 }
-                                Text("影響度 \\(proposal.impactScore)/100 ・ リスク：\\(riskLabel(proposal.riskLevel)) ・ 信頼度：\\(confidenceLabel(proposal.confidence))")
+                                Text("影響度 \(proposal.impactScore)/100 ・ リスク：\(riskLabel(proposal.riskLevel)) ・ 信頼度：\(confidenceLabel(proposal.confidence))")
                                     .font(.system(size: 10, weight: .semibold)).foregroundStyle(palette.text)
                                 if !proposal.riskReason.isEmpty {
-                                    Text("リスク評価：\\(proposal.riskReason)").font(.system(size: 10)).foregroundStyle(palette.secondary)
+                                    Text("リスク評価：\(proposal.riskReason)").font(.system(size: 10)).foregroundStyle(palette.secondary)
                                 }
                                 if proposal.status == "draft" {
                                     HStack {
@@ -1869,7 +1869,7 @@ private struct NativeSelfImprovementScreen: View {
     private func improvementStat(_ title: String, value: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.system(size: 10)).foregroundStyle(palette.secondary)
-            Text("\\(value)件").font(.system(size: 22, weight: .heavy)).foregroundStyle(palette.text)
+            Text("\(value)件").font(.system(size: 22, weight: .heavy)).foregroundStyle(palette.text)
         }
         .padding(13).frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
         .background(palette.card, in: RoundedRectangle(cornerRadius: 15))
@@ -1914,7 +1914,7 @@ private struct NativeGeminiUsageScreen: View {
                 if session.isLoadingGeminiUsage && summary == nil {
                     ProgressView("API使用量を読み込んでいます…").frame(maxWidth: .infinity).padding(25)
                 } else if let error = session.geminiUsageError, summary == nil {
-                    Text("使用量データを取得できませんでした。\\n\\(error)")
+                    Text("使用量データを取得できませんでした。\\n\(error)")
                         .font(.system(size: 12)).foregroundStyle(.red).padding(17)
                         .frame(maxWidth: .infinity, alignment: .leading).background(palette.card, in: RoundedRectangle(cornerRadius: 15))
                 } else if let summary {
@@ -1937,7 +1937,7 @@ private struct NativeGeminiUsageScreen: View {
                         Text("プロバイダー別の利用状況（本日）").font(.system(size: 16, weight: .bold)).foregroundStyle(palette.text)
                         if (summary.providers ?? []).isEmpty { Text("本日のAPI利用記録はまだありません。").font(.system(size: 12)).foregroundStyle(palette.secondary) }
                         ForEach(summary.providers ?? [], id: \.provider) { item in
-                            usageRow(title: item.provider.uppercased(), detail: "\\(item.requests ?? 0)回（成功 \\(item.success ?? 0) / 失敗 \\(item.errors ?? 0) / 上限停止 \\(item.blocked ?? 0)）")
+                            usageRow(title: item.provider.uppercased(), detail: "\(item.requests ?? 0)回（成功 \(item.success ?? 0) / 失敗 \(item.errors ?? 0) / 上限停止 \(item.blocked ?? 0)）")
                         }
                     }
                     .padding(16).background(palette.card, in: RoundedRectangle(cornerRadius: 16))
@@ -1945,7 +1945,7 @@ private struct NativeGeminiUsageScreen: View {
                         Text("機能別の利用状況（本日）").font(.system(size: 16, weight: .bold)).foregroundStyle(palette.text)
                         if (summary.features ?? []).isEmpty { Text("本日のAPI利用記録はまだありません。").font(.system(size: 12)).foregroundStyle(palette.secondary) }
                         ForEach(summary.features ?? [], id: \.feature) { item in
-                            usageRow(title: featureLabel(item.feature), detail: "\\(item.requests ?? 0)回（成功 \\(item.success ?? 0) / 失敗 \\(item.errors ?? 0)）")
+                            usageRow(title: featureLabel(item.feature), detail: "\(item.requests ?? 0)回（成功 \(item.success ?? 0) / 失敗 \(item.errors ?? 0)）")
                         }
                     }
                     .padding(16).background(palette.card, in: RoundedRectangle(cornerRadius: 16))
@@ -1953,7 +1953,7 @@ private struct NativeGeminiUsageScreen: View {
                         .font(.system(size: 10)).foregroundStyle(palette.secondary)
                 }
                 if let error = session.geminiUsageError, summary != nil {
-                    Text("更新に失敗しました：\\(error)").font(.system(size: 10)).foregroundStyle(.orange)
+                    Text("更新に失敗しました：\(error)").font(.system(size: 10)).foregroundStyle(.orange)
                 }
             }
             .padding(18).frame(maxWidth: 520).frame(maxWidth: .infinity).padding(.bottom, 25)
@@ -1979,14 +1979,14 @@ private struct NativeGeminiUsageScreen: View {
 
     private func usageMeter(_ title: String, used: Int, limit: Int, provider: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack { Text(title).font(.system(size: 12, weight: .bold)).foregroundStyle(palette.text); Spacer(); Text("\\(used.formatted()) / \\(limit.formatted())").font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.accent) }
+            HStack { Text(title).font(.system(size: 12, weight: .bold)).foregroundStyle(palette.text); Spacer(); Text("\(used.formatted()) / \(limit.formatted())").font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.accent) }
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(palette.border)
                     Capsule().fill(palette.accent).frame(width: proxy.size.width * (limit > 0 ? min(1, CGFloat(used) / CGFloat(limit)) : 0))
                 }
             }.frame(height: 7)
-            Text("StudyAI安全上限：\\(limit.formatted()) / Google上限：\\(provider.formatted())")
+            Text("StudyAI安全上限：\(limit.formatted()) / Google上限：\(provider.formatted())")
                 .font(.system(size: 9)).foregroundStyle(palette.secondary)
         }
     }
@@ -2069,7 +2069,7 @@ private struct NativeAIReportsScreen: View {
                     .frame(maxWidth: .infinity).padding(26)
                     .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
                 } else {
-                    Text("受信した報告：\\(session.aiReports.count)件")
+                    Text("受信した報告：\(session.aiReports.count)件")
                         .font(.system(size: 13, weight: .bold)).foregroundStyle(palette.text)
                     ForEach(session.aiReports) { report in
                         VStack(alignment: .leading, spacing: 10) {
@@ -2080,7 +2080,7 @@ private struct NativeAIReportsScreen: View {
                                 Text(report.createdAt).font(.system(size: 9)).foregroundStyle(palette.secondary)
                             }
                             Text(report.phrase).font(.system(size: 15, weight: .semibold)).foregroundStyle(palette.text)
-                            Text("送信元：\\(report.senderEmail ?? "メールアドレス非公開")")
+                            Text("送信元：\(report.senderEmail ?? "メールアドレス非公開")")
                                 .font(.system(size: 10)).foregroundStyle(palette.secondary)
                         }
                         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
