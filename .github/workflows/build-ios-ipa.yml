@@ -34,9 +34,12 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Generate Xcode project
-        working-directory: ios
-        run: xcodegen generate --spec project.yml
+      - name: Generate native AppIcon from the existing StudyAI icon
+        run: |
+          mkdir -p ios/StudyAI/Assets.xcassets/AppIcon.appiconset
+          test -s public/pwa-512x512.png
+          sips -z 1024 1024 public/pwa-512x512.png --out ios/StudyAI/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          test -s ios/StudyAI/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
       - name: Build unsigned iOS app
         working-directory: ios
