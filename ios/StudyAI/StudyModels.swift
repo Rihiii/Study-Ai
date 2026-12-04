@@ -77,3 +77,19 @@ struct StudySettings: Decodable {
     let dailyGoal: Int
     enum CodingKeys: String, CodingKey { case dailyGoal = "daily_goal" }
 }
+
+struct NativeChatMessage: Decodable, Identifiable {
+    let id: String
+    let role: String
+    let content: String
+    let createdAt: String?
+    enum CodingKeys: String, CodingKey {
+        case id, role, content
+        case createdAt = "created_at"
+    }
+}
+struct AssistantReply: Decodable {
+    let success: Bool?
+    let answer: String?
+    let error: String?
+}
