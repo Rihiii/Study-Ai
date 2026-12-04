@@ -9,7 +9,7 @@ struct StudyAIApp: App {
     var body: some Scene {
         WindowGroup {
             StudyAINativeRoot(container: webContainer)
-                .ignoresSafeArea()
+                .ignoresSafeArea(edges: .top)
                 .preferredColorScheme(webContainer.isDarkMode ? .dark : .light)
         }
     }
