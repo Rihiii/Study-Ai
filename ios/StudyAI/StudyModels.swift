@@ -11,12 +11,13 @@ struct StudyQuestion: Identifiable, Codable, Hashable {
     var answer: String?
     var options: [String]?
     var correctAnswers: [Int]?
+    var correctOrder: [String]?
     var requiredKeywords: [String]?
     var explanation: String?
 
     enum CodingKeys: String, CodingKey {
         case id, question, category, chapter, type, difficulty, answer, options
-        case correctAnswers, requiredKeywords, explanation
+        case correctAnswers, correctOrder, requiredKeywords, explanation
     }
 
     init(from decoder: Decoder) throws {
@@ -32,6 +33,7 @@ struct StudyQuestion: Identifiable, Codable, Hashable {
         answer = try c.decodeIfPresent(String.self, forKey: .answer)
         options = try c.decodeIfPresent([String].self, forKey: .options)
         correctAnswers = try c.decodeIfPresent([Int].self, forKey: .correctAnswers)
+        correctOrder = try c.decodeIfPresent([String].self, forKey: .correctOrder)
         requiredKeywords = try c.decodeIfPresent([String].self, forKey: .requiredKeywords)
         explanation = try c.decodeIfPresent(String.self, forKey: .explanation)
     }
@@ -47,6 +49,7 @@ struct StudyQuestion: Identifiable, Codable, Hashable {
         try c.encodeIfPresent(answer, forKey: .answer)
         try c.encodeIfPresent(options, forKey: .options)
         try c.encodeIfPresent(correctAnswers, forKey: .correctAnswers)
+        try c.encodeIfPresent(correctOrder, forKey: .correctOrder)
         try c.encodeIfPresent(requiredKeywords, forKey: .requiredKeywords)
         try c.encodeIfPresent(explanation, forKey: .explanation)
     }
@@ -62,6 +65,7 @@ struct StudyQuestion: Identifiable, Codable, Hashable {
         self.answer = answer
         self.options = []
         self.correctAnswers = []
+        self.correctOrder = nil
         self.requiredKeywords = []
         self.explanation = explanation
     }
