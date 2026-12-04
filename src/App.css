@@ -7624,3 +7624,108 @@ html body .app.chat-ai-portal .chat-page {
     calc(70px + env(safe-area-inset-bottom, 0px))
   ) !important;
 }
+
+
+/* =========================================================
+   Native iOS container
+   The bottom navigation is rendered by SwiftUI/UIKit, never by the web app.
+   The WKWebView is already constrained by the native safe area and tab dock.
+========================================================= */
+html.native-ios-app,
+html.native-ios-app body,
+html.native-ios-app body #root {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+html.native-ios-app body {
+  min-height: 100%;
+  margin: 0;
+  overscroll-behavior: none;
+}
+html.native-ios-app #root {
+  min-height: 100%;
+}
+html.native-ios-app .app {
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+  min-height: 100%;
+  margin: 0 auto;
+  padding-bottom: 0 !important;
+}
+html.native-ios-app .app.ai-page.chat-ai-portal {
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  transform: none !important;
+  animation: none !important;
+}
+html.native-ios-app .app.ai-page.chat-ai-portal > .page-transition {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  transform: none !important;
+  animation: none !important;
+}
+html.native-ios-app .app.ai-page.chat-ai-portal .chat-page {
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+}
+html.native-ios-app .app.ai-page.chat-ai-portal .chat-header,
+html.native-ios-app .app.ai-page.chat-ai-portal .chat-status-bar {
+  flex: 0 0 auto !important;
+}
+html.native-ios-app .app.ai-page.chat-ai-portal .chat-messages {
+  position: relative !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+html.native-ios-app .app.ai-page.chat-ai-portal .chat-quick-section,
+html.native-ios-app .app.ai-page.chat-ai-portal .chat-image-preview,
+html.native-ios-app .app.ai-page.chat-ai-portal .chat-input-area {
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+}
+html.native-ios-app .app.ai-page.chat-ai-portal .chat-input-area {
+  padding-bottom: 10px !important;
+}
+html.native-ios-app .bottom-nav {
+  display: none !important;
+}
