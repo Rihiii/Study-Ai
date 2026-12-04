@@ -920,8 +920,7 @@ private struct NativeChatScreen: View {
             try await SupabaseService.shared.saveChatExchange(userMessage: prompt, assistantMessage: answer)
             loadError = nil
         } catch {
-            messages.append(ChatBubble(role: "assistant", content: "回答を取得できませんでした。
-\(error.localizedDescription)"))
+            messages.append(ChatBubble(role: "assistant", content: "回答を取得できませんでした。\\n\(error.localizedDescription)"))
         }
     }
 }
