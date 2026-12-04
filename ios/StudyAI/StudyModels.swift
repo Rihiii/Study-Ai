@@ -1,6 +1,6 @@
 import Foundation
 
-struct StudyQuestion: Identifiable, Decodable, Hashable {
+struct StudyQuestion: Identifiable, Codable, Hashable {
     var cloudID: String?
     var id: String
     var question: String
@@ -34,6 +34,21 @@ struct StudyQuestion: Identifiable, Decodable, Hashable {
         correctAnswers = try c.decodeIfPresent([Int].self, forKey: .correctAnswers)
         requiredKeywords = try c.decodeIfPresent([String].self, forKey: .requiredKeywords)
         explanation = try c.decodeIfPresent(String.self, forKey: .explanation)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(question, forKey: .question)
+        try c.encode(category, forKey: .category)
+        try c.encodeIfPresent(chapter, forKey: .chapter)
+        try c.encode(type, forKey: .type)
+        try c.encode(difficulty, forKey: .difficulty)
+        try c.encodeIfPresent(answer, forKey: .answer)
+        try c.encodeIfPresent(options, forKey: .options)
+        try c.encodeIfPresent(correctAnswers, forKey: .correctAnswers)
+        try c.encodeIfPresent(requiredKeywords, forKey: .requiredKeywords)
+        try c.encodeIfPresent(explanation, forKey: .explanation)
     }
 
     init(question: String, category: String, chapter: String, answer: String,
