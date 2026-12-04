@@ -306,7 +306,7 @@ private struct GenerateQuestionsScreen: View {
                 prompt: prompt, subject: subject, count: count
             )
             error = nil
-        } catch { error = error.localizedDescription }
+        } catch { self.error = error.localizedDescription }
     }
 
     @MainActor
@@ -320,7 +320,7 @@ private struct GenerateQuestionsScreen: View {
                 try await session.addQuestion(item)
             }
             dismiss()
-        } catch { error = error.localizedDescription }
+        } catch { self.error = error.localizedDescription }
     }
 }
 
