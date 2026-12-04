@@ -2440,7 +2440,7 @@ private struct AccountScreen: View {
                 }
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 11) {
-                    accountStat(icon: "📚", title: "登録した問題", value: "\\(session.questions.count)", unit: "問")
+                    accountStat(icon: "📚", title: "登録した問題", value: "\(session.questions.count)", unit: "問")
                     accountStat(icon: "🌱", title: "アカウント", value: "登録済み", unit: "")
                 }
 
