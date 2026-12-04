@@ -330,6 +330,7 @@ private struct HomeScreen: View {
                     statistics
                     menuSection
                     if session.isHostAccount { hostToolsSection }
+                    studyTipCard
                 }
                 .padding(.horizontal, 19)
                 .padding(.bottom, 24)
@@ -535,6 +536,22 @@ private struct HomeScreen: View {
         .background(palette.card, in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(palette.border.opacity(0.7), lineWidth: 0.7))
         .shadow(color: .black.opacity(palette.isDark ? 0.16 : 0.03), radius: 10, y: 3)
+    }
+
+    private var studyTipCard: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text("💡").font(.system(size: 23))
+            VStack(alignment: .leading, spacing: 5) {
+                Text("STUDY TIP").font(.system(size: 10, weight: .heavy)).tracking(1.3).foregroundStyle(palette.accent)
+                Text("毎日少しずつ続けることが、理解への近道！")
+                    .font(.system(size: 12)).foregroundStyle(palette.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(15).frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 15))
+        .overlay(RoundedRectangle(cornerRadius: 15).stroke(palette.border, lineWidth: 0.8))
+        .padding(.top, 2)
     }
 
     private var menuSection: some View {
@@ -2422,6 +2439,11 @@ private struct AccountScreen: View {
                     }
                 }
 
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 11) {
+                    accountStat(icon: "📚", title: "登録した問題", value: "\\(session.questions.count)", unit: "問")
+                    accountStat(icon: "🌱", title: "アカウント", value: "登録済み", unit: "")
+                }
+
                 settingCard(icon: "target", title: "1日の目標問題数",
                             description: "自分に合った目標を設定しよう！") {
                     HStack(spacing: 8) {
@@ -2453,6 +2475,22 @@ private struct AccountScreen: View {
 
                 settingCard(icon: "icloud.fill", title: "クラウド保存",
                             description: "問題と学習設定はあなたのアカウントに保存されています。") { EmptyView() }
+
+                Button { dismiss() } label: {
+                    HStack(spacing: 12) {
+                        Text("🏠").font(.system(size: 22))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("ホームに戻る").font(.system(size: 14, weight: .bold))
+                            Text("学習メニューに戻る").font(.system(size: 10)).foregroundStyle(palette.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(palette.secondary)
+                    }
+                    .foregroundStyle(palette.text).padding(16)
+                    .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
 
                 Button {
                     Task { await session.signOut(); dismiss() }
@@ -2491,6 +2529,24 @@ private struct AccountScreen: View {
         }
         .onAppear { goalInput = String(session.dailyGoal) }
         .tint(palette.accent)
+    }
+
+    private func accountStat(icon: String, title: String, value: String, unit: String) -> some View {
+        HStack(spacing: 10) {
+            Text(icon).font(.system(size: 20)).frame(width: 36, height: 36)
+                .background(palette.softAccent, in: RoundedRectangle(cornerRadius: 11))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.system(size: 9)).foregroundStyle(palette.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text(value).font(.system(size: 16, weight: .heavy)).foregroundStyle(palette.text)
+                    if !unit.isEmpty { Text(unit).font(.system(size: 9)).foregroundStyle(palette.secondary) }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(13).frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 0.8))
     }
 
     private func themeButton(title: String, value: String) -> some View {
