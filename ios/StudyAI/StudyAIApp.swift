@@ -139,7 +139,7 @@ private struct HomeScreen: View {
                 Section("接続状況") { Text(error).foregroundStyle(.red).font(.footnote) }
             }
         }
-        .navigationTitle("StudyAI")
+        .navigationTitle(NativeAppConfiguration.displayName)
         .refreshable { await session.refresh() }
         .task { if session.questions.isEmpty { await session.refresh() } }
     }
@@ -657,7 +657,7 @@ private struct SignInScreen: View {
                     Section { Text(error).foregroundStyle(.red) }
                 }
             }
-            .navigationTitle("StudyAI")
+            .navigationTitle(NativeAppConfiguration.displayName)
         }
     }
 }
