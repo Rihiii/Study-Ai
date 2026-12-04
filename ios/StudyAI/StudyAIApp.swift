@@ -318,8 +318,7 @@ private struct HomeScreen: View {
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(1.5)
                     .foregroundStyle(Color(red: 0.77, green: 0.92, blue: 0.83))
-                Text("今日も一歩ずつ、
-学習を進めよう。")
+                Text("今日も一歩ずつ、\\n学習を進めよう。")
                     .font(.system(size: 20, weight: .heavy))
                     .lineSpacing(4)
                     .foregroundStyle(.white)
