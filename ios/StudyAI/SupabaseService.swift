@@ -19,19 +19,24 @@ enum StudyAIError: LocalizedError {
 
 private struct AuthPayload: Encodable { let email: String; let password: String }
 private struct AuthResult: Decodable {
-    let accessToken: String
+    let accessToken: String?
     let refreshToken: String?
+    let user: AuthUser?
     enum CodingKeys: String, CodingKey {
         case accessToken = "access_token"
         case refreshToken = "refresh_token"
+        case user
     }
 }
+private struct AuthUser: Decodable { let id: String }
 
 final class SupabaseService {
     static let shared = SupabaseService()
     private let defaults = UserDefaults.standard
     private let sessionKey = "studyai.supabase.access-token"
     private let refreshKey = "studyai.supabase.refresh-token"
+    private let userIDKey = "studyai.supabase.user-id"
+    var currentUserID: String? { defaults.string(forKey: userIDKey) }
 
     private var baseURL: URL {
         guard let raw = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String,
@@ -92,8 +97,9 @@ final class SupabaseService {
         let req = try request(path: "auth/v1/token?grant_type=password", method: "POST",
                               body: body, authenticated: false)
         let auth = try await send(req, as: AuthResult.self)
-        defaults.set(auth.accessToken, forKey: sessionKey)
+        if let token = auth.accessToken { defaults.set(token, forKey: sessionKey) }
         if let refresh = auth.refreshToken { defaults.set(refresh, forKey: refreshKey) }
+        if let id = auth.user?.id { defaults.set(id, forKey: userIDKey) }
     }
 
     func signUp(email: String, password: String) async throws {
@@ -110,6 +116,7 @@ final class SupabaseService {
         }
         defaults.removeObject(forKey: sessionKey)
         defaults.removeObject(forKey: refreshKey)
+        defaults.removeObject(forKey: userIDKey)
     }
 
     func fetchQuestions() async throws -> [StudyQuestion] {
@@ -138,6 +145,65 @@ final class SupabaseService {
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw StudyAIError.http((response as? HTTPURLResponse)?.statusCode ?? -1, "問題を削除できませんでした。")
         }
+    }
+
+
+    func loadQuestions() async throws -> [StudyQuestion] {
+        guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let req = try request(path: "rest/v1/questions?select=id,question_data&order=created_at.asc")
+        let rows = try await send(req, as: [QuestionRow].self)
+        return rows.map { row in
+            var item = row.questionData
+            item.cloudID = row.id
+            return item
+        }
+    }
+
+    func saveQuestion(_ question: StudyQuestion) async throws {
+        guard isSignedIn, let userID = currentUserID else { throw StudyAIError.notSignedIn }
+        let payload: [String: Any] = [
+            "user_id": userID,
+            "question_data": [
+                "id": question.id,
+                "question": question.question,
+                "category": question.category,
+                "chapter": question.chapter ?? "",
+                "type": question.type,
+                "difficulty": question.difficulty,
+                "answer": question.answer ?? "",
+                "options": question.options ?? [],
+                "correctAnswers": question.correctAnswers ?? [],
+                "requiredKeywords": question.requiredKeywords ?? [],
+                "explanation": question.explanation ?? ""
+            ]
+        ]
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let req = try request(path: "rest/v1/questions", method: "POST", body: body,
+                              prefer: "return=minimal")
+        let (_, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw StudyAIError.http((response as? HTTPURLResponse)?.statusCode ?? -1,
+                                    "問題を保存できませんでした。")
+        }
+    }
+
+    func removeQuestion(cloudID: String) async throws {
+        guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let id = cloudID.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? cloudID
+        let req = try request(path: "rest/v1/questions?id=eq.\\(id)", method: "DELETE",
+                              prefer: "return=minimal")
+        let (_, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw StudyAIError.http((response as? HTTPURLResponse)?.statusCode ?? -1,
+                                    "問題を削除できませんでした。")
+        }
+    }
+
+    func loadDailyGoal() async throws -> Int {
+        guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let req = try request(path: "rest/v1/study_settings?select=daily_goal&limit=1")
+        let rows = try await send(req, as: [StudySettings].self)
+        return rows.first?.dailyGoal ?? 20
     }
 
     func fetchDailyGoal() async throws -> Int {
