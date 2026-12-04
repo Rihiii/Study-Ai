@@ -1,4 +1,4 @@
-name: Build StudyAI iOS IPA # UIKit native tab bar + keyboard-safe chat
+name: Build StudyAI Native Swift IPA
 
 on:
   workflow_dispatch:
@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - ios-native-navigation-chat-fix
+      - native-swift-migration
 
 permissions:
   contents: read
@@ -51,7 +52,7 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: StudyAI-unsigned-IPA
+          name: StudyAI-Native-Swift-IPA
           path: ios/StudyAI-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
