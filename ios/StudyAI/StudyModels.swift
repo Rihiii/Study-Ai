@@ -111,3 +111,9 @@ struct NativeQuestionProgress: Decodable, Identifiable {
         case manualReview = "manual_review"
     }
 }
+
+struct GeneratedQuestionResponse: Decodable {
+    let success: Bool?
+    let questions: [StudyQuestion]?
+    let error: String?
+}
