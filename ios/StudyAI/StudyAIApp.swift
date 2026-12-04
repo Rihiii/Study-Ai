@@ -148,6 +148,7 @@ private struct HomeScreen: View {
 private struct QuestionsScreen: View {
     @EnvironmentObject private var session: AppSession
     @State private var showingRegister = false
+    @State private var showingGenerator = false
     @State private var searchText = ""
 
     private var filtered: [StudyQuestion] {
@@ -188,11 +189,13 @@ private struct QuestionsScreen: View {
         .searchable(text: $searchText, prompt: "問題・教科・章を検索")
         .navigationTitle("問題一覧")
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button { showingGenerator = true } label: { Image(systemName: "sparkles") }
                 Button { showingRegister = true } label: { Image(systemName: "plus") }
             }
         }
         .sheet(isPresented: $showingRegister) { NavigationStack { RegisterQuestionScreen() } }
+        .sheet(isPresented: $showingGenerator) { NavigationStack { GenerateQuestionsScreen() } }
         .refreshable { await session.refresh() }
     }
 }
@@ -246,6 +249,78 @@ private struct RegisterQuestionScreen: View {
         .navigationTitle("問題登録")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarLeading) { Button("閉じる") { dismiss() } } }
+    }
+}
+
+private struct GenerateQuestionsScreen: View {
+    @EnvironmentObject private var session: AppSession
+    @Environment(\.dismiss) private var dismiss
+    @State private var prompt = ""
+    @State private var subject = "生物"
+    @State private var count = 5
+    @State private var generated: [StudyQuestion] = []
+    @State private var isGenerating = false
+    @State private var error: String?
+    private let subjects = ["現代の国語","言語文化","英コミュ","論評","数1","数A","生物","物理","地理","歴史","情報"]
+
+    var body: some View {
+        Form {
+            Section("作成条件") {
+                Picker("教科", selection: $subject) {
+                    ForEach(subjects, id: \.self) { Text($0) }
+                }
+                Stepper("問題数：\(count)問", value: $count, in: 1...20)
+                TextField("単元・範囲・出題条件", text: $prompt, axis: .vertical).lineLimit(2...5)
+                Button(isGenerating ? "生成中…" : "AIで問題を生成") {
+                    Task { await generate() }
+                }
+                .disabled(prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isGenerating)
+            }
+            if let error { Section { Text(error).foregroundStyle(.red) } }
+            if !generated.isEmpty {
+                Section("生成結果：\(generated.count)問") {
+                    ForEach(generated) { item in
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(item.question).fontWeight(.semibold)
+                            Text("答え：\(item.answer ?? "未設定")").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Button("すべて問題集に保存") {
+                        Task { await saveAll() }
+                    }
+                    .disabled(isGenerating)
+                }
+            }
+        }
+        .navigationTitle("AI問題生成")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .topBarLeading) { Button("閉じる") { dismiss() } } }
+    }
+
+    @MainActor
+    private func generate() async {
+        isGenerating = true
+        defer { isGenerating = false }
+        do {
+            generated = try await SupabaseService.shared.generateQuestions(
+                prompt: prompt, subject: subject, count: count
+            )
+            error = nil
+        } catch { error = error.localizedDescription }
+    }
+
+    @MainActor
+    private func saveAll() async {
+        isGenerating = true
+        defer { isGenerating = false }
+        do {
+            for question in generated {
+                var item = question
+                item.cloudID = nil
+                try await session.addQuestion(item)
+            }
+            dismiss()
+        } catch { error = error.localizedDescription }
     }
 }
 
