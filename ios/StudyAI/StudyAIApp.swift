@@ -37,11 +37,11 @@ final class StudyAIWebContainer: ObservableObject {
         view.allowsBackForwardNavigationGestures = false
 
         let bridge = StudyAINativeBridge()
-        bridge.container = self
         contentController.add(bridge, name: "studyAINavigation")
         contentController.add(bridge, name: "studyAIPageChanged")
 
         webView = view
+        bridge.container = self
         if let url = URL(string: "https://study-ai-eeq.pages.dev/") {
             view.load(URLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 30))
         }
@@ -81,7 +81,6 @@ struct StudyAIHomeView: View {
                 }
             }
             .background(Color.clear)
-            .ignoresSafeArea(.keyboard, edges: [])
     }
 }
 
