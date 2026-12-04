@@ -328,6 +328,8 @@ private struct StudyScreen: View {
     @EnvironmentObject private var session: AppSession
     @State private var current: StudyQuestion?
     @State private var answer = ""
+    @State private var selectedOptions: Set<Int> = []
+    @State private var orderOptions: [String] = []
     @State private var checked = false
     @State private var resultText: String?
     @State private var isSaving = false
@@ -337,20 +339,62 @@ private struct StudyScreen: View {
             Section {
                 Button("ランダムに出題") {
                     current = session.questions.randomElement()
-                    answer = ""
-                    checked = false
-                    resultText = nil
+                    resetAnswerState()
                 }
                 .disabled(session.questions.isEmpty)
             }
             if let item = current {
                 Section(item.category + (item.chapter.map { "・" + $0 } ?? "")) {
                     Text(item.question).font(.headline)
-                    TextField("回答を入力", text: $answer, axis: .vertical)
+                    if item.type == "single" || item.type == "multiple" {
+                        if let options = item.options {
+                            ForEach(Array(options.enumerated()), id: \.offset) { index, option in
+                                Button {
+                                    if item.type == "single" {
+                                        selectedOptions = [index]
+                                    } else if selectedOptions.contains(index) {
+                                        selectedOptions.remove(index)
+                                    } else {
+                                        selectedOptions.insert(index)
+                                    }
+                                } label: {
+                                    HStack {
+                                        Image(systemName: selectedOptions.contains(index)
+                                              ? "checkmark.circle.fill" : "circle")
+                                        Text(option).multilineTextAlignment(.leading)
+                                        Spacer()
+                                    }
+                                    .foregroundStyle(.primary)
+                                }
+                                .disabled(checked)
+                            }
+                        }
+                    } else if item.type == "ordering" {
+                        ForEach(Array(orderOptions.enumerated()), id: \.offset) { index, option in
+                            HStack {
+                                Text("\(index + 1). \(option)")
+                                Spacer()
+                                Button { moveOrderItem(index, by: -1) } label: {
+                                    Image(systemName: "arrow.up")
+                                }.disabled(index == 0 || checked)
+                                Button { moveOrderItem(index, by: 1) } label: {
+                                    Image(systemName: "arrow.down")
+                                }.disabled(index == orderOptions.count - 1 || checked)
+                            }
+                        }
+                    } else {
+                        TextField(item.type == "explain" ? "説明を入力" : "回答を入力",
+                                  text: $answer, axis: .vertical)
+                            .lineLimit(2...6)
+                            .disabled(checked)
+                    }
                     Button(isSaving ? "保存中…" : "答え合わせ") {
                         Task { await checkAnswer(item) }
                     }
-                    .disabled(answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || checked || isSaving)
+                    .disabled(checked || isSaving ||
+                        (item.type == "single" || item.type == "multiple"
+                         ? selectedOptions.isEmpty
+                         : item.type == "ordering" ? orderOptions.isEmpty : answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
                     if let resultText {
                         Text(resultText).fontWeight(.bold)
                             .foregroundStyle(resultText.hasPrefix("正解") ? .green : .red)
@@ -368,17 +412,43 @@ private struct StudyScreen: View {
         .navigationTitle("学習モード")
     }
 
+    private func resetAnswerState() {
+        answer = ""
+        selectedOptions = []
+        orderOptions = current?.type == "ordering" ? (current?.options ?? []).shuffled() : []
+        checked = false
+        resultText = nil
+    }
+
+    private func moveOrderItem(_ index: Int, by offset: Int) {
+        let destination = index + offset
+        guard orderOptions.indices.contains(index), orderOptions.indices.contains(destination) else { return }
+        orderOptions.swapAt(index, destination)
+    }
+
     @MainActor
     private func checkAnswer(_ item: StudyQuestion) async {
-        let input = answer.trimmingCharacters(in: .whitespacesAndNewlines)
-        let accepted = (item.answer ?? "").components(separatedBy: CharacterSet(charactersIn: "、/|／"))
-        let normalize: (String) -> String = {
-            $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-                .replacingOccurrences(of: " ", with: "")
-                .replacingOccurrences(of: "　", with: "")
-                .trimmingCharacters(in: .punctuationCharacters)
+        let input: String
+        let correct: Bool
+        switch item.type {
+        case "single", "multiple":
+            input = selectedOptions.sorted().compactMap { item.options?[$0] }.joined(separator: "、")
+            let expected = (item.correctAnswers ?? []).sorted()
+            correct = expected == selectedOptions.sorted()
+        case "ordering":
+            input = orderOptions.joined(separator: "、")
+            let expected = item.correctOrder ?? (item.answer ?? "").components(separatedBy: "、")
+            correct = expected == orderOptions
+        case "explain":
+            input = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+            let required = item.requiredKeywords ?? []
+            let normalized = normalize(input)
+            correct = !required.isEmpty && required.allSatisfy { normalized.contains(normalize($0)) }
+        default:
+            input = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+            let accepted = (item.answer ?? "").components(separatedBy: CharacterSet(charactersIn: "、/|／"))
+            correct = accepted.contains { normalize($0) == normalize(input) }
         }
-        let correct = accepted.contains { normalize($0) == normalize(input) }
         isSaving = true
         defer { isSaving = false }
         do {
@@ -389,6 +459,13 @@ private struct StudyScreen: View {
         } catch {
             resultText = "保存エラー：\(error.localizedDescription)"
         }
+    }
+
+    private func normalize(_ value: String) -> String {
+        value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            .replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: "　", with: "")
+            .trimmingCharacters(in: .punctuationCharacters)
     }
 }
 
