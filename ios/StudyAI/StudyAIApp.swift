@@ -68,6 +68,93 @@ final class StudyAIWebContainer: ObservableObject {
             WKUserScript(source: themeObserver, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
         )
 
+        // Native iOS layout: SwiftUI already owns the safe areas and bottom tab bar.
+        // Remove the PWA-only top inset and 66px web navigation reservation to avoid
+        // double spacing. The WKWebView itself remains inside the top safe area and
+        // ends immediately above the native SwiftUI tab bar.
+        let nativeLayout = """
+        (() => {
+          const css = `
+            html, body, #root {
+              width: 100% !important;
+              height: 100% !important;
+              min-height: 100% !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              overflow: hidden !important;
+            }
+            #root .app {
+              width: 100% !important;
+              max-width: none !important;
+              height: 100% !important;
+              min-height: 0 !important;
+              max-height: 100% !important;
+              margin: 0 !important;
+              padding-top: 0 !important;
+              box-sizing: border-box !important;
+            }
+            #root .app:not(.ai-page) {
+              padding-top: 0 !important;
+            }
+            #root .app.chat-ai-portal {
+              --studyai-chat-dock-space: 0px !important;
+              --studyai-chat-input-bottom-padding: 8px !important;
+              position: relative !important;
+              inset: auto !important;
+              height: 100% !important;
+              min-height: 0 !important;
+              max-height: 100% !important;
+              padding: 0 !important;
+            }
+            #root .app.chat-ai-portal > .page-transition,
+            #root .app.chat-ai-portal .chat-page {
+              width: 100% !important;
+              height: 100% !important;
+              min-height: 0 !important;
+              max-height: 100% !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              overflow: hidden !important;
+              display: flex !important;
+              flex-direction: column !important;
+            }
+            #root .app.chat-ai-portal .chat-header {
+              flex: 0 0 auto !important;
+              margin-top: 0 !important;
+            }
+            #root .app.chat-ai-portal .chat-messages {
+              flex: 1 1 0 !important;
+              min-height: 0 !important;
+              max-height: none !important;
+              overflow-x: hidden !important;
+              overflow-y: auto !important;
+              -webkit-overflow-scrolling: touch !important;
+            }
+            #root .app.chat-ai-portal .chat-input-area {
+              position: relative !important;
+              inset: auto !important;
+              bottom: auto !important;
+              flex: 0 0 auto !important;
+              margin: 0 !important;
+              padding-bottom: 8px !important;
+              transform: none !important;
+            }
+          `;
+          const install = () => {
+            if (!document.head || document.getElementById('studyai-native-layout')) return;
+            const style = document.createElement('style');
+            style.id = 'studyai-native-layout';
+            style.textContent = css;
+            document.head.appendChild(style);
+          };
+          install();
+          new MutationObserver(install).observe(document.documentElement, { childList: true, subtree: true });
+        })();
+        """
+        contentController.addUserScript(
+            WKUserScript(source: nativeLayout, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        )
+
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.backgroundColor = UIColor.systemBackground
         view.isOpaque = false
