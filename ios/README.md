@@ -5,6 +5,7 @@
 ## ソースコード
 
 - `StudyAI/StudyAIApp.swift` — SwiftUIアプリ本体、画面、タブ、各画面の状態管理
+- `StudyAI/NativeAppConfiguration.swift` — アプリ名・Bundle ID・最低対応iOSの設定値
 - `StudyAI/StudyModels.swift` — 問題・学習記録・AI応答などのデータモデル
 - `StudyAI/SupabaseService.swift` — Supabase認証、データ取得・保存、AI Edge Functionとの通信
 - `project.yml` — XcodeGenプロジェクト設定
