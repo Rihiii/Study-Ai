@@ -32,14 +32,16 @@ private struct AuthResult: Decodable {
         case user
     }
 }
-private struct AuthUser: Decodable { let id: String }
+private struct AuthUser: Decodable { let id: String; let email: String? }
 
 final class SupabaseService {
     static let shared = SupabaseService()
     private let sessionKey = "studyai.supabase.access-token"
     private let refreshKey = "studyai.supabase.refresh-token"
     private let userIDKey = "studyai.supabase.user-id"
+    private let userEmailKey = "studyai.supabase.user-email"
     var currentUserID: String? { UserDefaults.standard.string(forKey: userIDKey) }
+    var currentUserEmail: String? { UserDefaults.standard.string(forKey: userEmailKey) }
 
     private var baseURL: URL {
         let configured = (Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String)?
@@ -102,6 +104,7 @@ final class SupabaseService {
         if let token = auth.accessToken { KeychainStore.save(token, for: sessionKey) }
         if let refresh = auth.refreshToken { KeychainStore.save(refresh, for: refreshKey) }
         if let id = auth.user?.id { UserDefaults.standard.set(id, forKey: userIDKey) }
+        if let accountEmail = auth.user?.email { UserDefaults.standard.set(accountEmail, forKey: userEmailKey) }
     }
 
     func signUp(email: String, password: String) async throws {
@@ -111,6 +114,15 @@ final class SupabaseService {
         if let token = auth.accessToken { KeychainStore.save(token, for: sessionKey) }
         if let refresh = auth.refreshToken { KeychainStore.save(refresh, for: refreshKey) }
         if let id = auth.user?.id { UserDefaults.standard.set(id, forKey: userIDKey) }
+        if let accountEmail = auth.user?.email { UserDefaults.standard.set(accountEmail, forKey: userEmailKey) }
+    }
+
+    func loadCurrentUserEmail() async throws -> String? {
+        let req = try request(path: "auth/v1/user", authenticated: true)
+        let user = try await send(req, as: AuthUser.self)
+        if let id = user.id as String? { UserDefaults.standard.set(id, forKey: userIDKey) }
+        if let email = user.email { UserDefaults.standard.set(email, forKey: userEmailKey) }
+        return user.email
     }
 
     func signOut() async {
@@ -120,6 +132,7 @@ final class SupabaseService {
         KeychainStore.delete(sessionKey)
         KeychainStore.delete(refreshKey)
         UserDefaults.standard.removeObject(forKey: userIDKey)
+        UserDefaults.standard.removeObject(forKey: userEmailKey)
     }
 
     func fetchQuestions() async throws -> [StudyQuestion] {
