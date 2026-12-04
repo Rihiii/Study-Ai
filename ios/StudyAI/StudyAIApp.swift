@@ -146,17 +146,23 @@ private struct NativeTabView: View {
     }
 }
 
-private struct StudyAITab: Identifiable {\n    let id: String\n    let title: String\n    let symbol: String\n}\n\nprivate struct FloatingTabBar: View {
+private struct StudyAITab: Identifiable {
+    let id: String
+    let title: String
+    let symbol: String
+}
+
+private struct FloatingTabBar: View {
     @Binding var selectedTab: String
     let isHostAccount: Bool
     @Namespace private var selectionAnimation
 
     private let tabs: [StudyAITab] = [
-        ("home", "ホーム", "house.fill"),
-        ("list", "問題", "books.vertical.fill"),
-        ("study", "暗記", "brain.head.profile"),
-        ("weak", "苦手", "chart.bar.xaxis"),
-        ("ai", "AIチャット", "sparkles")
+        StudyAITab(id: "home", title: "ホーム", symbol: "house.fill"),
+        StudyAITab(id: "list", title: "問題", symbol: "books.vertical.fill"),
+        StudyAITab(id: "study", title: "暗記", symbol: "brain.head.profile"),
+        StudyAITab(id: "weak", title: "苦手", symbol: "chart.bar.xaxis"),
+        StudyAITab(id: "ai", title: "AIチャット", symbol: "sparkles")
     ]
 
     private var accent: Color {
@@ -312,7 +318,8 @@ private struct HomeScreen: View {
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(1.5)
                     .foregroundStyle(Color(red: 0.77, green: 0.92, blue: 0.83))
-                Text("今日も一歩ずつ、\n学習を進めよう。")
+                Text("今日も一歩ずつ、
+学習を進めよう。")
                     .font(.system(size: 20, weight: .heavy))
                     .lineSpacing(4)
                     .foregroundStyle(.white)
@@ -914,7 +921,8 @@ private struct NativeChatScreen: View {
             try await SupabaseService.shared.saveChatExchange(userMessage: prompt, assistantMessage: answer)
             loadError = nil
         } catch {
-            messages.append(ChatBubble(role: "assistant", content: "回答を取得できませんでした。\n\(error.localizedDescription)"))
+            messages.append(ChatBubble(role: "assistant", content: "回答を取得できませんでした。
+\(error.localizedDescription)"))
         }
     }
 }
