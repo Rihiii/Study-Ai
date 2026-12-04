@@ -146,7 +146,7 @@ final class StudyAIWebContainer: ObservableObject {
                 inset: auto !important;
                 bottom: auto !important;
                 flex: 0 0 auto !important;
-                margin: 0 0 calc(76px + env(safe-area-inset-bottom)) !important;
+                margin: 0 !important;
                 padding-bottom: 8px !important;
                 transform: none !important;
               }
