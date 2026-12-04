@@ -38,16 +38,15 @@ final class SupabaseService {
     var currentUserID: String? { UserDefaults.standard.string(forKey: userIDKey) }
 
     private var baseURL: URL {
-        guard let raw = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String,
-              let url = URL(string: raw), url.host != nil else {
-            fatalError("SUPABASE_URL must be configured in the Xcode build settings.")
-        }
-        return url
+        let configured = (Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return URL(string: configured.flatMap { $0.isEmpty ? nil : $0 } ?? NativeAppConfiguration.supabaseURL)!
     }
 
     private var apiKey: String {
-        let value = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_PUBLISHABLE_KEY") as? String ?? ""
-        return value
+        let configured = (Bundle.main.object(forInfoDictionaryKey: "SUPABASE_PUBLISHABLE_KEY") as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return configured.flatMap { $0.isEmpty ? nil : $0 } ?? NativeAppConfiguration.supabasePublishableKey
     }
 
     var isSignedIn: Bool { KeychainStore.read(sessionKey) != nil }
@@ -55,12 +54,11 @@ final class SupabaseService {
     private init() {}
 
     private func validate() throws {
-        guard let raw = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String,
-              URL(string: raw)?.host != nil else {
-            throw StudyAIError.configuration("GitHub ActionsのSUPABASE_URL設定が必要です。")
+        guard baseURL.scheme == "https", baseURL.host != nil else {
+            throw StudyAIError.configuration("Supabase URLの設定を確認してください。")
         }
         guard !apiKey.isEmpty else {
-            throw StudyAIError.configuration("SUPABASE_PUBLISHABLE_KEYの設定が必要です。")
+            throw StudyAIError.configuration("SupabaseのPublishable Keyが設定されていません。")
         }
     }
 
