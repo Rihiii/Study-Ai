@@ -574,66 +574,222 @@ private struct QuestionsScreen: View {
     @State private var showingRegister = false
     @State private var showingGenerator = false
     @State private var searchText = ""
+    @State private var selectedCategory = "すべて"
+    @State private var selectedChapter = "すべて"
+    @State private var expandedID: String?
+    @State private var savingReviewIDs: Set<String> = []
 
     private var palette: StudyPalette { session.palette }
+    private let categories = ["現代の国語", "言語文化", "英コミュ", "論評", "数1", "数A", "生物", "物理", "地理", "歴史", "情報"]
+
+    private var availableChapters: [String] {
+        Array(Set(session.questions.filter { selectedCategory == "すべて" || $0.category == selectedCategory }
+            .compactMap { $0.chapter?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && $0 != "未分類" })).sorted()
+    }
 
     private var filtered: [StudyQuestion] {
-        guard !searchText.isEmpty else { return session.questions }
-        return session.questions.filter {
-            $0.question.localizedCaseInsensitiveContains(searchText) ||
-            $0.category.localizedCaseInsensitiveContains(searchText) ||
-            ($0.chapter ?? "").localizedCaseInsensitiveContains(searchText)
+        session.questions.filter { item in
+            let matchesCategory = selectedCategory == "すべて" || item.category == selectedCategory
+            let matchesChapter = selectedChapter == "すべて" || item.chapter == selectedChapter
+            let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+            let matchesSearch = query.isEmpty || item.question.localizedCaseInsensitiveContains(query) ||
+                item.category.localizedCaseInsensitiveContains(query) || (item.chapter ?? "").localizedCaseInsensitiveContains(query)
+            return matchesCategory && matchesChapter && matchesSearch
         }
     }
 
     var body: some View {
-        List {
-            if session.isLoading { ProgressView() }
-            ForEach(filtered) { item in
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(item.question).font(.body).lineLimit(3)
-                    HStack {
-                        Text(item.category)
-                        if let chapter = item.chapter, !chapter.isEmpty { Text("・\(chapter)") }
-                        Spacer()
-                        Text(item.difficulty == "hard" ? "難しい" : item.difficulty == "easy" ? "簡単" : "普通")
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(spacing: 12) {
+                    Text("📚").font(.system(size: 37))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("MY QUESTION BOOK").font(.system(size: 9, weight: .heavy)).tracking(1.6).foregroundStyle(.white.opacity(0.82))
+                        Text("登録した問題").font(.system(size: 20, weight: .heavy)).foregroundStyle(.white)
+                        Text("自分だけの問題集を確認しよう！").font(.system(size: 12)).foregroundStyle(.white.opacity(0.9))
                     }
-                    .font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Text("\(session.questions.count)問")
+                        .font(.system(size: 11, weight: .bold)).foregroundStyle(palette.accent)
+                        .padding(.horizontal, 11).padding(.vertical, 7).background(.white, in: Capsule())
                 }
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 0.8))
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 6, leading: 18, bottom: 6, trailing: 18))
-                .swipeActions {
-                    if item.cloudID != nil {
-                        Button(role: .destructive) {
-                            Task { try? await session.deleteQuestion(item) }
-                        } label: { Label("削除", systemImage: "trash") }
+                .padding(20).background(LinearGradient(colors: [palette.heroStart, palette.heroEnd], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 22))
+
+                VStack(alignment: .leading, spacing: 11) {
+                    Text("教科カテゴリー").font(.system(size: 14, weight: .bold)).foregroundStyle(palette.text)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            categoryChip("すべて")
+                            ForEach(categories, id: \.self) { category in categoryChip(category) }
+                        }
+                    }
+                    Text("章").font(.system(size: 13, weight: .bold)).foregroundStyle(palette.text).padding(.top, 3)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            categoryChip("すべて", isChapter: true)
+                            ForEach(availableChapters, id: \.self) { chapter in categoryChip(chapter, isChapter: true) }
+                        }
+                    }
+                    if availableChapters.isEmpty {
+                        Text("この教科には章が登録されていない問題があります。")
+                            .font(.system(size: 10)).foregroundStyle(palette.secondary)
+                    }
+                }
+                .padding(15).background(palette.card, in: RoundedRectangle(cornerRadius: 17))
+                .overlay(RoundedRectangle(cornerRadius: 17).stroke(palette.border, lineWidth: 0.8))
+
+                HStack {
+                    Text("問題リスト").font(.system(size: 17, weight: .heavy)).foregroundStyle(palette.text)
+                    Spacer()
+                    Text("\(filtered.count)問").font(.system(size: 12, weight: .semibold)).foregroundStyle(palette.secondary)
+                }
+
+                if session.isLoading {
+                    ProgressView().frame(maxWidth: .infinity).padding(25)
+                } else if filtered.isEmpty {
+                    VStack(spacing: 10) {
+                        Text("📚").font(.system(size: 36))
+                        Text("問題がありません").font(.system(size: 16, weight: .bold)).foregroundStyle(palette.text)
+                        Text("カテゴリーや章を変更するか、右上の＋から問題を登録できます。")
+                            .font(.system(size: 12)).foregroundStyle(palette.secondary).multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity).padding(28).background(palette.card, in: RoundedRectangle(cornerRadius: 17))
+                } else {
+                    LazyVStack(spacing: 12) {
+                        ForEach(filtered) { item in questionCard(item) }
                     }
                 }
             }
-            if filtered.isEmpty && !session.isLoading {
-                EmptyStateView(title: "問題がありません", symbol: "books.vertical", detail: "右上の＋から問題を登録できます。")
-            }
+            .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 28)
+            .frame(maxWidth: 480).frame(maxWidth: .infinity)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .background(palette.background)
-        .tint(palette.accent)
+        .background(palette.background.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                Text("問題一覧").font(.system(size: 17, weight: .heavy)).foregroundStyle(palette.text)
+                Spacer()
+                Button { showingGenerator = true } label: { Image(systemName: "sparkles").font(.system(size: 16, weight: .semibold)) }
+                Button { showingRegister = true } label: { Image(systemName: "plus").font(.system(size: 17, weight: .bold)) }
+            }
+            .foregroundStyle(palette.accent).padding(.horizontal, 20).frame(height: 46)
+            .background(palette.background.opacity(0.96))
+        }
         .searchable(text: $searchText, prompt: "問題・教科・章を検索")
-        .navigationTitle("問題一覧")
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { showingGenerator = true } label: { Image(systemName: "sparkles") }
-                Button { showingRegister = true } label: { Image(systemName: "plus") }
-            }
-        }
         .sheet(isPresented: $showingRegister) { NavigationStack { RegisterQuestionScreen() }.environmentObject(session) }
         .sheet(isPresented: $showingGenerator) { NavigationStack { GenerateQuestionsScreen() }.environmentObject(session) }
         .refreshable { await session.refresh() }
+    }
+
+    private func categoryChip(_ value: String, isChapter: Bool = false) -> some View {
+        let selected = isChapter ? selectedChapter == value : selectedCategory == value
+        return Button {
+            if isChapter { selectedChapter = value }
+            else { selectedCategory = value; selectedChapter = "すべて" }
+        } label: {
+            Text(value).font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(selected ? .white : palette.secondary)
+                .padding(.horizontal, 14).padding(.vertical, 9)
+                .background(selected ? palette.accent : palette.background, in: Capsule())
+                .overlay(Capsule().stroke(selected ? palette.accent : palette.border, lineWidth: 0.8))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func questionCard(_ item: StudyQuestion) -> some View {
+        let id = item.cloudID ?? item.id
+        let progress = session.progress.first { $0.questionID == item.cloudID }
+        let isExpanded = expandedID == id
+        let isManual = progress?.manualReview ?? false
+        let typeLabel: String = item.type == "single" ? "単一選択" : item.type == "multiple" ? "複数選択" : item.type == "ordering" ? "語群並べ替え" : item.type == "explain" ? "説明せよ問題" : "記述問題"
+        let difficultyLabel = item.difficulty == "hard" ? "🔴 難しい" : item.difficulty == "easy" ? "🟢 簡単" : "🟡 普通"
+        return VStack(spacing: 0) {
+            HStack {
+                Button {
+                    guard let cloudID = item.cloudID, !savingReviewIDs.contains(id) else { return }
+                    savingReviewIDs.insert(id)
+                    Task {
+                        defer { savingReviewIDs.remove(id) }
+                        do { try await session.setManualReview(for: item, enabled: !isManual) }
+                        catch { session.errorMessage = error.localizedDescription }
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: isManual ? "checkmark.square.fill" : "square")
+                            .foregroundStyle(isManual ? palette.accent : palette.secondary)
+                        Text(savingReviewIDs.contains(id) ? "保存中…" : isManual ? "⭐ 復習リストに登録済み" : "☆ 復習リストに追加")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(isManual ? palette.accent : palette.secondary)
+                    }
+                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(isManual ? palette.softAccent : palette.background, in: RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain).disabled(item.cloudID == nil || savingReviewIDs.contains(id))
+            }
+            .padding(.horizontal, 12).padding(.top, 10)
+
+            Button { withAnimation(.easeInOut(duration: 0.2)) { expandedID = isExpanded ? nil : id } } label: {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 7) {
+                        Text(item.category.isEmpty ? "未分類" : item.category)
+                            .font(.system(size: 10, weight: .bold)).foregroundStyle(palette.accent)
+                            .padding(.horizontal, 9).padding(.vertical, 5).background(palette.softAccent, in: RoundedRectangle(cornerRadius: 8))
+                        Text(typeLabel).font(.system(size: 10)).foregroundStyle(palette.secondary)
+                        Spacer()
+                        Text(difficultyLabel).font(.system(size: 10)).foregroundStyle(palette.secondary)
+                    }
+                    if let chapter = item.chapter, !chapter.isEmpty {
+                        Text("📖 " + chapter).font(.system(size: 11, weight: .bold)).foregroundStyle(palette.accent)
+                    }
+                    Text(item.question).font(.system(size: 14, weight: .bold)).foregroundStyle(palette.text)
+                        .lineSpacing(5).lineLimit(isExpanded ? nil : 4).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(isExpanded ? "閉じる ▲" : "答えを見る ▼")
+                        .font(.system(size: 11, weight: .bold)).foregroundStyle(palette.accent)
+                }
+                .padding(16)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("正解").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.accent)
+                    Text(correctAnswer(for: item)).font(.system(size: 13, weight: .semibold)).foregroundStyle(palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let explanation = item.explanation, !explanation.isEmpty {
+                        Text("解説").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.accent).padding(.top, 5)
+                        Text(explanation).font(.system(size: 12)).foregroundStyle(palette.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if item.cloudID != nil {
+                        Button(role: .destructive) {
+                            Task { try? await session.deleteQuestion(item) }
+                        } label: {
+                            Label("この問題を削除", systemImage: "trash")
+                                .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(11)
+                                .background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                        }
+                        .buttonStyle(.plain).padding(.top, 5)
+                    }
+                }
+                .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                .background(palette.isDark ? palette.background : Color(red: 0.98, green: 1, blue: 0.985))
+                .overlay(alignment: .top) { Rectangle().fill(palette.border).frame(height: 0.7) }
+            }
+        }
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 17))
+        .clipShape(RoundedRectangle(cornerRadius: 17))
+        .overlay(RoundedRectangle(cornerRadius: 17).stroke(palette.border, lineWidth: 0.8))
+        .shadow(color: .black.opacity(palette.isDark ? 0.12 : 0.035), radius: 8, y: 3)
+    }
+
+    private func correctAnswer(for item: StudyQuestion) -> String {
+        if item.type == "ordering" { return (item.correctOrder ?? item.answer?.components(separatedBy: "、") ?? []).joined(separator: " → ") }
+        if item.type == "single" || item.type == "multiple" {
+            return (item.correctAnswers ?? []).sorted().compactMap { item.options?[$0] }.joined(separator: "、")
+        }
+        return item.answer ?? "解答が登録されていません"
     }
 }
 
