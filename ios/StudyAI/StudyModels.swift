@@ -213,3 +213,80 @@ struct NativeGeminiUsageSummary: Decodable {
         let errors: Int?
     }
 }
+
+struct NativeImprovementObservation: Decodable, Identifiable {
+    let id: String
+    let signalType: String
+    let priority: String
+    let title: String
+    let summary: String
+    let status: String
+    let createdAt: String
+    enum CodingKeys: String, CodingKey {
+        case id, priority, title, summary, status
+        case signalType = "signal_type"
+        case createdAt = "created_at"
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        if let value = try? c.decode(String.self, forKey: .id) { id = value }
+        else if let value = try? c.decode(Int64.self, forKey: .id) { id = String(value) }
+        else { id = UUID().uuidString }
+        signalType = try c.decodeIfPresent(String.self, forKey: .signalType) ?? "unknown"
+        priority = try c.decodeIfPresent(String.self, forKey: .priority) ?? "normal"
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        summary = try c.decodeIfPresent(String.self, forKey: .summary) ?? ""
+        status = try c.decodeIfPresent(String.self, forKey: .status) ?? "open"
+        createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt) ?? ""
+    }
+}
+
+struct NativeImprovementProposal: Decodable, Identifiable {
+    let id: String
+    let signalType: String
+    let title: String
+    let priority: String
+    let impactScore: Int
+    let confidence: String
+    let riskLevel: String
+    let riskReason: String
+    let targetFiles: [String]
+    let summary: String
+    let implementationPlan: [String]
+    let testPlan: [String]
+    let codeGenerationPrompt: String
+    let status: String
+    let createdAt: String
+    enum CodingKeys: String, CodingKey {
+        case id, title, priority, confidence, summary, status
+        case signalType = "signal_type"
+        case impactScore = "impact_score"
+        case riskLevel = "risk_level"
+        case riskReason = "risk_reason"
+        case targetFiles = "target_files"
+        case implementationPlan = "implementation_plan"
+        case testPlan = "test_plan"
+        case codeGenerationPrompt = "code_generation_prompt"
+        case createdAt = "created_at"
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        if let value = try? c.decode(String.self, forKey: .id) { id = value }
+        else if let value = try? c.decode(Int64.self, forKey: .id) { id = String(value) }
+        else { id = UUID().uuidString }
+        signalType = try c.decodeIfPresent(String.self, forKey: .signalType) ?? "unknown"
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        priority = try c.decodeIfPresent(String.self, forKey: .priority) ?? "normal"
+        impactScore = try c.decodeIfPresent(Int.self, forKey: .impactScore) ?? 0
+        confidence = try c.decodeIfPresent(String.self, forKey: .confidence) ?? "low"
+        riskLevel = try c.decodeIfPresent(String.self, forKey: .riskLevel) ?? "low"
+        riskReason = try c.decodeIfPresent(String.self, forKey: .riskReason) ?? ""
+        targetFiles = try c.decodeIfPresent([String].self, forKey: .targetFiles) ?? []
+        summary = try c.decodeIfPresent(String.self, forKey: .summary) ?? ""
+        implementationPlan = try c.decodeIfPresent([String].self, forKey: .implementationPlan) ?? []
+        testPlan = try c.decodeIfPresent([String].self, forKey: .testPlan) ?? []
+        codeGenerationPrompt = try c.decodeIfPresent(String.self, forKey: .codeGenerationPrompt) ?? ""
+        status = try c.decodeIfPresent(String.self, forKey: .status) ?? "draft"
+        createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt) ?? ""
+    }
+}
