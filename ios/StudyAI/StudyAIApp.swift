@@ -28,6 +28,7 @@ struct StudyAIApp: App {
 final class AppSession: ObservableObject {
     @Published var isRestoring = true
     @Published var isSignedIn = false
+    @Published var isHostAccount = false
     @Published var questions: [StudyQuestion] = []
     @Published var progress: [NativeQuestionProgress] = []
     @Published var dailyGoal = 20
@@ -38,13 +39,24 @@ final class AppSession: ObservableObject {
 
     init() {
         isSignedIn = backend.isSignedIn
+        isHostAccount = backend.currentUserEmail?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "23j116@kaetsuariake.ed.jp"
         isRestoring = false
-        if isSignedIn { Task { await refresh() } }
+        if isSignedIn {
+            Task {
+                if backend.currentUserEmail == nil {
+                    if let email = try? await backend.loadCurrentUserEmail() {
+                        isHostAccount = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "23j116@kaetsuariake.ed.jp"
+                    }
+                }
+                await refresh()
+            }
+        }
     }
 
     func signIn(email: String, password: String) async {
         do {
             try await backend.signIn(email: email, password: password)
+            isHostAccount = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "23j116@kaetsuariake.ed.jp"
             isSignedIn = true
             await refresh()
             errorMessage = nil
@@ -54,6 +66,7 @@ final class AppSession: ObservableObject {
     func signUp(email: String, password: String) async {
         do {
             try await backend.signUp(email: email, password: password)
+            isHostAccount = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "23j116@kaetsuariake.ed.jp"
             isSignedIn = backend.isSignedIn
             await refresh()
             errorMessage = nil
@@ -63,6 +76,7 @@ final class AppSession: ObservableObject {
     func signOut() async {
         await backend.signOut()
         isSignedIn = false
+        isHostAccount = false
         questions = []
         progress = []
     }
@@ -116,7 +130,7 @@ private struct NativeTabView: View {
             NavigationStack { AccountScreen() }
                 .tabItem { Label("マイページ", systemImage: "person.crop.circle") }
         }
-        .tint(.green)
+        .tint(session.isHostAccount ? .purple : .green)
     }
 }
 
@@ -124,6 +138,13 @@ private struct HomeScreen: View {
     @EnvironmentObject private var session: AppSession
     var body: some View {
         List {
+            if session.isHostAccount {
+                Section {
+                    Label("ホストアカウント", systemImage: "crown.fill")
+                        .foregroundStyle(.purple)
+                    Text("管理者向けの表示です。").font(.caption).foregroundStyle(.secondary)
+                }
+            }
             Section("今日の目標") {
                 Stepper(value: Binding(get: { session.dailyGoal }, set: { value in
                     Task { try? await session.updateDailyGoal(value) }
