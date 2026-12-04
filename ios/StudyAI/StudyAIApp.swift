@@ -277,18 +277,10 @@ final class StudyAINativeTabController: UITabBarController, UITabBarControllerDe
         }
         setViewControllers(tabControllers, animated: false)
 
-        // The single WKWebView remains alive while the native tab controller changes
-        // the selected page. Its bottom edge follows the system tab bar's actual top.
-        let webView = container.webView
-        webView.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(webView)
-        NSLayoutConstraint.activate([
-            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            webView.topAnchor.constraint(equalTo: view.topAnchor),
-            webView.bottomAnchor.constraint(equalTo: tabBar.topAnchor)
-        ])
-        view.bringSubviewToFront(tabBar)
+        // Keep one WKWebView alive, but place it inside the selected tab's managed
+        // content view. UITabBarController then owns the complete native layout,
+        // including the iOS 26 floating tab bar and its safe-area/material behavior.
+        attachWebView(to: selectedViewController?.view)
 
         // Leave UITabBarAppearance untouched: UIKit/iOS draws the genuine system bar.
         tabBar.isTranslucent = true
@@ -315,7 +307,23 @@ final class StudyAINativeTabController: UITabBarController, UITabBarControllerDe
     func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
         let index = selectedIndex
         guard pages.indices.contains(index) else { return }
+        attachWebView(to: viewController.view)
         container.navigate(to: pages[index].id)
+    }
+
+    private func attachWebView(to hostView: UIView?) {
+        guard let hostView else { return }
+        let webView = container.webView
+        guard webView.superview !== hostView else { return }
+        webView.removeFromSuperview()
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        hostView.addSubview(webView)
+        NSLayoutConstraint.activate([
+            webView.leadingAnchor.constraint(equalTo: hostView.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: hostView.trailingAnchor),
+            webView.topAnchor.constraint(equalTo: hostView.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: hostView.bottomAnchor)
+        ])
     }
 
     private func observeKeyboard() {
