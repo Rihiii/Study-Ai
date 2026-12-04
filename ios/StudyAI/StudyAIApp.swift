@@ -306,6 +306,14 @@ private struct NativeTabView: View {
             }
             .tag("weak")
 
+            NavigationStack {
+                AccountScreen(onSelectTab: { selectedTab = $0 })
+            }
+            .tabItem {
+                Label("マイページ", systemImage: "person.crop.circle.fill")
+            }
+            .tag("mypage")
+
             NavigationStack { NativeChatScreen() }
                 .tabItem {
                     Label("AIチャット", systemImage: "sparkles")
@@ -320,7 +328,6 @@ private struct NativeTabView: View {
 
 private struct HomeScreen: View {
     @EnvironmentObject private var session: AppSession
-    @State private var showingAccount = false
     @State private var showingRegister = false
     @State private var showingGenerator = false
     @State private var showingHostReports = false
@@ -359,10 +366,6 @@ private struct HomeScreen: View {
         }
         .background(palette.background.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $showingAccount) {
-            NavigationStack { AccountScreen() }
-                .environmentObject(session)
-        }
         .sheet(isPresented: $showingRegister) {
             NavigationStack { RegisterQuestionScreen() }
                 .environmentObject(session)
@@ -422,7 +425,7 @@ private struct HomeScreen: View {
                     .foregroundStyle(palette.secondary)
             }
             Spacer()
-            Button { showingAccount = true } label: {
+            Button { onSelectTab("mypage") } label: {
                 Image(systemName: "person.crop.circle.fill")
                     .font(.system(size: 23))
                     .foregroundStyle(palette.accent)
@@ -2416,7 +2419,7 @@ private struct NativeChatScreen: View {
 
 private struct AccountScreen: View {
     @EnvironmentObject private var session: AppSession
-    @Environment(\.dismiss) private var dismiss
+    let onSelectTab: (String) -> Void
     @State private var goalInput = ""
     @State private var isSavingGoal = false
     @State private var message: String?
@@ -2495,7 +2498,7 @@ private struct AccountScreen: View {
                 settingCard(icon: "icloud.fill", title: "クラウド保存",
                             description: "問題と学習設定はあなたのアカウントに保存されています。") { EmptyView() }
 
-                Button { dismiss() } label: {
+                Button { onSelectTab("home") } label: {
                     HStack(spacing: 12) {
                         Text("🏠").font(.system(size: 22))
                         VStack(alignment: .leading, spacing: 3) {
@@ -2512,7 +2515,7 @@ private struct AccountScreen: View {
                 .buttonStyle(.plain)
 
                 Button {
-                    Task { await session.signOut(); dismiss() }
+                    Task { await session.signOut() }
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "rectangle.portrait.and.arrow.right")
@@ -2541,11 +2544,6 @@ private struct AccountScreen: View {
         .background(palette.background.ignoresSafeArea())
         .navigationTitle("マイページ")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("閉じる") { dismiss() }
-            }
-        }
         .onAppear { goalInput = String(session.dailyGoal) }
         .tint(palette.accent)
     }
