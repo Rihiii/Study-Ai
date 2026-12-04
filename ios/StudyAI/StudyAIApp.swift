@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WebKit
 
 @main
@@ -42,6 +43,7 @@ final class StudyAIWebContainer: ObservableObject {
 
         webView = view
         bridge.container = self
+
         if let url = URL(string: "https://study-ai-eeq.pages.dev/") {
             view.load(URLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 30))
         }
@@ -50,8 +52,9 @@ final class StudyAIWebContainer: ObservableObject {
     func navigate(to page: String) {
         let allowed = ["home", "list", "study", "weak", "ai"]
         guard allowed.contains(page) else { return }
+
         selectedPage = page
-        let script = "window.studyAINavigateTo && window.studyAINavigateTo('(page)');"
+        let script = "window.studyAINavigateTo && window.studyAINavigateTo('\(page)');"
         webView.evaluateJavaScript(script, completionHandler: nil)
     }
 }
@@ -63,93 +66,112 @@ final class StudyAINativeBridge: NSObject, WKScriptMessageHandler {
         guard message.name == "studyAIPageChanged", let page = message.body as? String else { return }
         let allowed = ["home", "list", "study", "weak", "ai"]
         guard allowed.contains(page) else { return }
+
         DispatchQueue.main.async {
             self.container?.selectedPage = page
         }
     }
 }
 
-struct StudyAIHomeView: View {
+struct StudyAIHomeView: UIViewControllerRepresentable {
     @ObservedObject var container: StudyAIWebContainer
 
-    var body: some View {
-        StudyAIWebView(webView: container.webView)
-            .background(Color(uiColor: .systemBackground))
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                NativeStudyTabBar(selectedPage: container.selectedPage) { page in
-                    container.navigate(to: page)
-                }
-            }
-            .background(Color.clear)
+    func makeUIViewController(context: Context) -> StudyAINativeTabController {
+        StudyAINativeTabController(
+            webView: container.webView,
+            selectedPage: container.selectedPage
+        ) { [weak container] page in
+            container?.navigate(to: page)
+        }
+    }
+
+    func updateUIViewController(_ controller: StudyAINativeTabController, context: Context) {
+        controller.selectPage(container.selectedPage)
     }
 }
 
-struct StudyAIWebView: UIViewRepresentable {
-    let webView: WKWebView
+/// A real UIKit tab controller. The tab bar is supplied and laid out by iOS;
+/// there is no SwiftUI-drawn capsule, custom tab background, or web tab bar
+/// in the native IPA.
+final class StudyAINativeTabController: UITabBarController, UITabBarControllerDelegate {
+    private let webView: WKWebView
+    private let onSelect: (String) -> Void
+    private let pageIDs = ["home", "list", "study", "weak", "ai"]
+    private var webViewConstraints: [NSLayoutConstraint] = []
 
-    func makeUIView(context: Context) -> WKWebView {
-        webView
+    init(webView: WKWebView, selectedPage: String, onSelect: @escaping (String) -> Void) {
+        self.webView = webView
+        self.onSelect = onSelect
+        super.init(nibName: nil, bundle: nil)
+
+        let titles = ["ホーム", "問題", "暗記", "苦手", "AIチャット"]
+        let symbols = ["house.fill", "books.vertical.fill", "brain", "chart.bar.fill", "sparkles"]
+
+        let pages = pageIDs.enumerated().map { index, pageID -> UIViewController in
+            let controller = UIViewController()
+            controller.view.backgroundColor = .systemBackground
+            controller.tabBarItem = UITabBarItem(
+                title: titles[index],
+                image: UIImage(systemName: symbols[index]),
+                selectedImage: UIImage(systemName: symbols[index])
+            )
+            controller.tabBarItem.tag = index
+            return controller
+        }
+
+        setViewControllers(pages, animated: false)
+        delegate = self
+        selectPage(selectedPage)
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
-}
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
 
-struct NativeStudyTabBar: View {
-    let selectedPage: String
-    let onSelect: (String) -> Void
+    override func viewDidLoad() {
+        super.viewDidLoad()
 
-    private let tabs: [(id: String, title: String, symbol: String)] = [
-        ("home", "ホーム", "house.fill"),
-        ("list", "問題", "books.vertical.fill"),
-        ("study", "暗記", "brain"),
-        ("weak", "苦手", "chart.bar.fill"),
-        ("ai", "AIチャット", "sparkles")
-    ]
+        view.backgroundColor = .systemBackground
+        tabBar.isTranslucent = true
+        tabBar.tintColor = .label
+        tabBar.unselectedItemTintColor = .secondaryLabel
 
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(tabs, id: \.id) { tab in
-                let isSelected = selectedPage == tab.id
-                Button {
-                    onSelect(tab.id)
-                } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: tab.symbol)
-                            .font(.system(size: 18, weight: isSelected ? .semibold : .medium))
-                            .symbolRenderingMode(.hierarchical)
-                        Text(tab.title)
-                            .font(.system(size: 10, weight: isSelected ? .semibold : .medium))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .foregroundStyle(isSelected ? Color(uiColor: .label) : Color(uiColor: .secondaryLabel))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background {
-                        if isSelected {
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(Color(uiColor: .label).opacity(0.09))
-                        }
-                    }
-                    .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(tab.title)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-            }
+        // Keep the system UITabBar appearance. Do not replace it with a
+        // custom SwiftUI/HTML bar or a manually drawn floating capsule.
+        let appearance = UITabBarAppearance()
+        appearance.configureWithDefaultBackground()
+        tabBar.standardAppearance = appearance
+        if #available(iOS 15.0, *) {
+            tabBar.scrollEdgeAppearance = appearance
         }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 6)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay {
-            Capsule().strokeBorder(Color(uiColor: .separator).opacity(0.22), lineWidth: 0.7)
+
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        webView.backgroundColor = .systemBackground
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        view.addSubview(webView)
+        view.bringSubviewToFront(tabBar)
+
+        webViewConstraints = [
+            webView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            webView.bottomAnchor.constraint(equalTo: tabBar.topAnchor)
+        ]
+        NSLayoutConstraint.activate(webViewConstraints)
+    }
+
+    func selectPage(_ page: String) {
+        guard let index = pageIDs.firstIndex(of: page),
+              let controllers = viewControllers,
+              index < controllers.count else { return }
+        if selectedIndex != index {
+            selectedIndex = index
         }
-        .shadow(color: .black.opacity(0.13), radius: 18, x: 0, y: 6)
-        .padding(.horizontal, 18)
-        .padding(.top, 5)
-        .padding(.bottom, 5)
-        .animation(.spring(response: 0.34, dampingFraction: 0.78), value: selectedPage)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("メインナビゲーション")
+    }
+
+    func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
+        let index = selectedIndex
+        guard pageIDs.indices.contains(index) else { return }
+        onSelect(pageIDs[index])
     }
 }
