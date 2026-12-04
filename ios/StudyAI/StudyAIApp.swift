@@ -146,12 +146,12 @@ private struct NativeTabView: View {
     }
 }
 
-private struct FloatingTabBar: View {
+private struct StudyAITab: Identifiable {\n    let id: String\n    let title: String\n    let symbol: String\n}\n\nprivate struct FloatingTabBar: View {
     @Binding var selectedTab: String
     let isHostAccount: Bool
     @Namespace private var selectionAnimation
 
-    private let tabs: [(id: String, title: String, symbol: String)] = [
+    private let tabs: [StudyAITab] = [
         ("home", "ホーム", "house.fill"),
         ("list", "問題", "books.vertical.fill"),
         ("study", "暗記", "brain.head.profile"),
@@ -165,7 +165,7 @@ private struct FloatingTabBar: View {
 
     var body: some View {
         HStack(spacing: 3) {
-            ForEach(tabs, id: \.id) { tab in
+            ForEach(tabs) { tab in
                 let isSelected = selectedTab == tab.id
                 Button {
                     guard selectedTab != tab.id else { return }
