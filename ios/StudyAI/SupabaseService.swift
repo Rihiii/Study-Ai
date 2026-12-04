@@ -351,6 +351,26 @@ final class SupabaseService {
     }
 
 
+    func updateManualReview(questionID: String, enabled: Bool, current: NativeQuestionProgress?) async throws {
+        guard isSignedIn, let userID = currentUserID else { throw StudyAIError.notSignedIn }
+        let payload: [String: Any] = [
+            "user_id": userID,
+            "question_id": questionID,
+            "wrong_count": current?.wrongCount ?? 0,
+            "weakness_score": current?.weaknessScore ?? 0,
+            "consecutive_correct": current?.consecutiveCorrect ?? 0,
+            "mastered": current?.mastered ?? false,
+            "manual_review": enabled
+        ]
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let req = try request(path: "rest/v1/question_progress?on_conflict=user_id,question_id", method: "POST", body: body,
+                              prefer: "resolution=merge-duplicates,return=minimal")
+        let (_, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw StudyAIError.http((response as? HTTPURLResponse)?.statusCode ?? -1, "復習チェックを保存できませんでした。")
+        }
+    }
+
     func loadAIReports() async throws -> [NativeAIReport] {
         guard isSignedIn else { throw StudyAIError.notSignedIn }
         let req = try request(path: "rest/v1/ai_reports?select=id,phrase,sender_email,created_at&order=created_at.desc")
