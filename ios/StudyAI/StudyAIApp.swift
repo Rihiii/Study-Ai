@@ -198,32 +198,26 @@ private struct NativeTabView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            NavigationStack {
-                HomeScreen(onSelectTab: { selectedTab = $0 })
+            Tab("ホーム", systemImage: "house.fill", value: "home") {
+                NavigationStack {
+                    HomeScreen(onSelectTab: { selectedTab = $0 })
+                }
             }
-            .tabItem { Label("ホーム", systemImage: "house.fill") }
-            .tag("home")
-
-            NavigationStack { QuestionsScreen() }
-                .tabItem { Label("問題", systemImage: "books.vertical.fill") }
-                .tag("list")
-
-            NavigationStack { StudyScreen() }
-                .tabItem { Label("暗記", systemImage: "brain.head.profile") }
-                .tag("study")
-
-            NavigationStack { WeakScreen() }
-                .tabItem { Label("苦手", systemImage: "chart.bar.xaxis") }
-                .tag("weak")
-
-            NavigationStack { NativeChatScreen() }
-                .tabItem { Label("AIチャット", systemImage: "sparkles") }
-                .tag("ai")
+            Tab("問題", systemImage: "books.vertical.fill", value: "list") {
+                NavigationStack { QuestionsScreen() }
+            }
+            Tab("暗記", systemImage: "brain.head.profile", value: "study") {
+                NavigationStack { StudyScreen() }
+            }
+            Tab("苦手", systemImage: "chart.bar.xaxis", value: "weak") {
+                NavigationStack { WeakScreen() }
+            }
+            Tab("AIチャット", systemImage: "sparkles", value: "ai") {
+                NavigationStack { NativeChatScreen() }
+            }
         }
         .tint(session.palette.accent)
-        // TabView標準のUITabBarを使用。独自カプセルやsafeAreaInsetで代用しない。
-        // iOS 26ではシステム標準のLiquid Glassタブバー表示に任せる。
-        .toolbarBackground(.automatic, for: .tabBar)
+        // iOS 26 SDKのSwiftUI標準Tab APIに任せ、独自バーや背景指定で外観を上書きしない。
     }
 }
 
@@ -1132,12 +1126,10 @@ private struct StudyScreen: View {
             groups[priority, default: []].append(question)
         }
         groups[0] = groups[0, default: []].shuffled()
-        groups[1] = groups[1, default: []].sorted {
-            let a = session.progress.first { $0.questionID == $0QuestionID($0) }
-            _ = a
-            let scoreA = session.progress.first { $0.questionID == $0.cloudID }?.weaknessScore ?? 0
-            let scoreB = session.progress.first { $0.questionID == $1.cloudID }?.weaknessScore ?? 0
-            return scoreA == scoreB ? Bool.random() : scoreA > scoreB
+        groups[1] = groups[1, default: []].sorted { lhs, rhs in
+            let scoreA = session.progress.first { $0.questionID == lhs.cloudID }?.weaknessScore ?? 0
+            let scoreB = session.progress.first { $0.questionID == rhs.cloudID }?.weaknessScore ?? 0
+            return scoreA == scoreB ? lhs.id < rhs.id : scoreA > scoreB
         }
         groups[2] = groups[2, default: []].shuffled()
         groups[3] = groups[3, default: []].shuffled()
@@ -1145,7 +1137,6 @@ private struct StudyScreen: View {
         return (0...4).flatMap { groups[$0] ?? [] }
     }
 
-    private func $0QuestionID(_ question: StudyQuestion) -> String { question.cloudID ?? "" }
 
     private func shuffledQuestion(_ question: StudyQuestion) -> StudyQuestion {
         var copy = question
