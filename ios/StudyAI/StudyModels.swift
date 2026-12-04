@@ -93,3 +93,21 @@ struct AssistantReply: Decodable {
     let answer: String?
     let error: String?
 }
+
+struct NativeQuestionProgress: Decodable, Identifiable {
+    var id: String { questionID }
+    let questionID: String
+    let wrongCount: Int
+    let weaknessScore: Double
+    let consecutiveCorrect: Int
+    let mastered: Bool
+    let manualReview: Bool
+    enum CodingKeys: String, CodingKey {
+        case questionID = "question_id"
+        case wrongCount = "wrong_count"
+        case weaknessScore = "weakness_score"
+        case consecutiveCorrect = "consecutive_correct"
+        case mastered
+        case manualReview = "manual_review"
+    }
+}
