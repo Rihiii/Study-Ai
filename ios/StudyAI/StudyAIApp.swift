@@ -4,7 +4,6 @@ import Combine
 @main
 struct StudyAIApp: App {
     @StateObject private var session = AppSession()
-    @AppStorage("studyai.appearance") private var appearance = "system"
 
     var body: some Scene {
         WindowGroup {
@@ -19,7 +18,7 @@ struct StudyAIApp: App {
                         .environmentObject(session)
                 }
             }
-            .preferredColorScheme(appearance == "light" ? .light : appearance == "dark" ? .dark : nil)
+            .preferredColorScheme(session.studyTheme == "dark" ? .dark : .light)
         }
     }
 }
@@ -34,6 +33,9 @@ final class AppSession: ObservableObject {
     @Published var dailyGoal = 20
     @Published var errorMessage: String?
     @Published var isLoading = false
+    @Published var studyTheme = "light"
+    @Published var todayAnswered = 0
+    @Published var todayCorrect = 0
 
     private let backend = SupabaseService.shared
 
@@ -79,6 +81,24 @@ final class AppSession: ObservableObject {
         isHostAccount = false
         questions = []
         progress = []
+        todayAnswered = 0
+        todayCorrect = 0
+        studyTheme = "light"
+    }
+
+    func setStudyTheme(_ theme: String) {
+        studyTheme = theme == "dark" ? "dark" : "light"
+        guard let userID = backend.currentUserID else { return }
+        UserDefaults.standard.set(studyTheme, forKey: "study-theme-\(userID)")
+    }
+
+    private func loadThemeForCurrentUser() {
+        guard let userID = backend.currentUserID else { studyTheme = "light"; return }
+        studyTheme = UserDefaults.standard.string(forKey: "study-theme-\(userID)") == "dark" ? "dark" : "light"
+    }
+
+    var palette: StudyPalette {
+        StudyPalette(isDark: studyTheme == "dark", isHost: isHostAccount)
     }
 
     func refresh() async {
@@ -92,6 +112,10 @@ final class AppSession: ObservableObject {
             questions = try await loadedQuestions
             progress = try await loadedProgress
             dailyGoal = try await goal
+            if let records = try? await backend.loadTodayStudyRecords() {
+                todayAnswered = records.count
+                todayCorrect = records.filter(\.isCorrect).count
+            }
             errorMessage = nil
         } catch { errorMessage = error.localizedDescription }
     }
@@ -102,7 +126,7 @@ final class AppSession: ObservableObject {
     }
 
     func updateDailyGoal(_ value: Int) async throws {
-        let safeValue = min(300, max(1, value))
+        let safeValue = min(10000, max(1, value))
         try await backend.saveDailyGoal(safeValue)
         dailyGoal = safeValue
     }
@@ -114,104 +138,87 @@ final class AppSession: ObservableObject {
     }
 }
 
+private struct StudyPalette {
+    let isDark: Bool
+    let isHost: Bool
+
+    var background: Color {
+        if isDark { return Color(red: 5/255, green: 6/255, blue: 7/255) }
+        return isHost ? Color(red: 247/255, green: 243/255, blue: 255/255)
+                      : Color(red: 243/255, green: 247/255, blue: 242/255)
+    }
+    var card: Color {
+        isDark ? Color(red: 17/255, green: 20/255, blue: 22/255) : .white
+    }
+    var text: Color {
+        if isDark { return Color(red: 241/255, green: 244/255, blue: 242/255) }
+        return isHost ? Color(red: 53/255, green: 35/255, blue: 79/255)
+                      : Color(red: 41/255, green: 71/255, blue: 56/255)
+    }
+    var secondary: Color {
+        isDark ? Color(red: 158/255, green: 174/255, blue: 164/255)
+               : Color(red: 123/255, green: 150/255, blue: 135/255)
+    }
+    var accent: Color {
+        isHost ? Color(red: 109/255, green: 40/255, blue: 217/255)
+               : Color(red: 38/255, green: 155/255, blue: 104/255)
+    }
+    var softAccent: Color {
+        isDark ? accent.opacity(0.20)
+               : (isHost ? Color(red: 240/255, green: 233/255, blue: 255/255)
+                         : Color(red: 237/255, green: 246/255, blue: 239/255))
+    }
+    var border: Color {
+        isDark ? Color(red: 45/255, green: 55/255, blue: 49/255)
+               : (isHost ? Color(red: 232/255, green: 222/255, blue: 248/255)
+                         : Color(red: 229/255, green: 238/255, blue: 231/255))
+    }
+    var headerBackground: Color {
+        isDark ? Color(red: 5/255, green: 6/255, blue: 7/255)
+               : (isHost ? Color(red: 251/255, green: 249/255, blue: 255/255) : .clear)
+    }
+    var heroStart: Color {
+        isHost ? Color(red: 84/255, green: 37/255, blue: 143/255)
+               : Color(red: 21/255, green: 93/255, blue: 66/255)
+    }
+    var heroEnd: Color {
+        isHost ? Color(red: 135/255, green: 84/255, blue: 214/255)
+               : Color(red: 35/255, green: 134/255, blue: 94/255)
+    }
+}
+
 private struct NativeTabView: View {
     @EnvironmentObject private var session: AppSession
     @State private var selectedTab = "home"
 
     var body: some View {
-        Group {
-            switch selectedTab {
-            case "list":
-                NavigationStack { QuestionsScreen() }
-            case "study":
-                NavigationStack { StudyScreen() }
-            case "weak":
-                NavigationStack { WeakScreen() }
-            case "ai":
-                NavigationStack { NativeChatScreen() }
-            default:
-                NavigationStack {
-                    HomeScreen(onSelectTab: { selectedTab = $0 })
-                }
+        TabView(selection: $selectedTab) {
+            NavigationStack {
+                HomeScreen(onSelectTab: { selectedTab = $0 })
             }
+            .tabItem { Label("ホーム", systemImage: "house.fill") }
+            .tag("home")
+
+            NavigationStack { QuestionsScreen() }
+                .tabItem { Label("問題", systemImage: "books.vertical.fill") }
+                .tag("list")
+
+            NavigationStack { StudyScreen() }
+                .tabItem { Label("暗記", systemImage: "brain.head.profile") }
+                .tag("study")
+
+            NavigationStack { WeakScreen() }
+                .tabItem { Label("苦手", systemImage: "chart.bar.xaxis") }
+                .tag("weak")
+
+            NavigationStack { NativeChatScreen() }
+                .tabItem { Label("AIチャット", systemImage: "sparkles") }
+                .tag("ai")
         }
-        .tint(session.isHostAccount ? .purple : Color(red: 0.12, green: 0.48, blue: 0.32))
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            FloatingTabBar(selectedTab: $selectedTab, isHostAccount: session.isHostAccount)
-                .padding(.horizontal, 18)
-                .padding(.top, 8)
-                .padding(.bottom, 7)
-                .background(.clear)
-        }
-    }
-}
-
-private struct StudyAITab: Identifiable {
-    let id: String
-    let title: String
-    let symbol: String
-}
-
-private struct FloatingTabBar: View {
-    @Binding var selectedTab: String
-    let isHostAccount: Bool
-    @Namespace private var selectionAnimation
-
-    private let tabs: [StudyAITab] = [
-        StudyAITab(id: "home", title: "ホーム", symbol: "house.fill"),
-        StudyAITab(id: "list", title: "問題", symbol: "books.vertical.fill"),
-        StudyAITab(id: "study", title: "暗記", symbol: "brain.head.profile"),
-        StudyAITab(id: "weak", title: "苦手", symbol: "chart.bar.xaxis"),
-        StudyAITab(id: "ai", title: "AIチャット", symbol: "sparkles")
-    ]
-
-    private var accent: Color {
-        isHostAccount ? .purple : Color(red: 0.12, green: 0.48, blue: 0.32)
-    }
-
-    var body: some View {
-        HStack(spacing: 3) {
-            ForEach(tabs) { tab in
-                let isSelected = selectedTab == tab.id
-                Button {
-                    guard selectedTab != tab.id else { return }
-                    withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
-                        selectedTab = tab.id
-                    }
-                } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: tab.symbol)
-                            .font(.system(size: 19, weight: isSelected ? .semibold : .medium))
-                            .frame(height: 22)
-                        Text(tab.title)
-                            .font(.system(size: 10, weight: isSelected ? .bold : .medium))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .foregroundStyle(isSelected ? accent : Color.secondary)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .contentShape(Capsule())
-                    .background {
-                        if isSelected {
-                            Capsule()
-                                .fill(accent.opacity(0.13))
-                                .matchedGeometryEffect(id: "studyai-tab-selection", in: selectionAnimation)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(tab.title)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-            }
-        }
-        .padding(6)
-        .frame(maxWidth: 460)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay {
-            Capsule().strokeBorder(Color.white.opacity(0.48), lineWidth: 1)
-        }
-        .shadow(color: .black.opacity(0.16), radius: 18, x: 0, y: 7)
+        .tint(session.palette.accent)
+        // TabView標準のUITabBarを使用。独自カプセルやsafeAreaInsetで代用しない。
+        // iOS 26ではシステム標準のLiquid Glassタブバー表示に任せる。
+        .toolbarBackground(.automatic, for: .tabBar)
     }
 }
 
