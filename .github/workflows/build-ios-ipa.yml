@@ -1,9 +1,10 @@
-name: Build StudyAI iOS IPA # native tab bar + keyboard-safe chat
+name: Build StudyAI iOS IPA # UIKit native tab bar + keyboard-safe chat
 
 on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - ios-native-navigation-chat-fix
 
 permissions:
