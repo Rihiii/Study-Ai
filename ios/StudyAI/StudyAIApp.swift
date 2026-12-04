@@ -115,6 +115,8 @@ final class AppSession: ObservableObject {
 }
 
 private struct NativeTabView: View {
+    @EnvironmentObject private var session: AppSession
+
     var body: some View {
         TabView {
             NavigationStack { HomeScreen() }
