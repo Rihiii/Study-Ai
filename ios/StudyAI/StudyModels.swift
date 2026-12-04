@@ -163,3 +163,53 @@ struct NativeAIReport: Decodable, Identifiable {
         createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt) ?? ""
     }
 }
+
+struct NativeGeminiUsageSummary: Decodable {
+    let limits: Limits?
+    let today: Window?
+    let minute: Window?
+    let providers: [Provider]?
+    let features: [Feature]?
+    let updatedAt: String?
+    enum CodingKeys: String, CodingKey { case limits, today, minute, providers, features; case updatedAt = "updated_at" }
+
+    struct Limits: Decodable {
+        let appRPM: Int?
+        let providerRPM: Int?
+        let appTPM: Int?
+        let providerTPM: Int?
+        let appRPD: Int?
+        let providerRPD: Int?
+        enum CodingKeys: String, CodingKey {
+            case appRPM = "app_rpm", providerRPM = "provider_rpm"
+            case appTPM = "app_tpm", providerTPM = "provider_tpm"
+            case appRPD = "app_rpd", providerRPD = "provider_rpd"
+        }
+    }
+    struct Window: Decodable {
+        let requests: Int?
+        let inputTokens: Int?
+        let tpmRemaining: Int?
+        let success: Int?
+        let errors: Int?
+        let blocked: Int?
+        enum CodingKeys: String, CodingKey {
+            case requests, success, errors, blocked
+            case inputTokens = "input_tokens"
+            case tpmRemaining = "tpm_remaining"
+        }
+    }
+    struct Provider: Decodable {
+        let provider: String
+        let requests: Int?
+        let success: Int?
+        let errors: Int?
+        let blocked: Int?
+    }
+    struct Feature: Decodable {
+        let feature: String
+        let requests: Int?
+        let success: Int?
+        let errors: Int?
+    }
+}
