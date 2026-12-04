@@ -10,7 +10,11 @@ enum StudyAIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .configuration(let message): return message
-        case .http(let code, let message): return "サーバーエラー (\(code)): \(message)"
+        case .http(let code, let message):
+            if code == 400 && message.contains("invalid_credentials") {
+                return "メールアドレスまたはパスワードが正しくありません。入力内容を確認してください。新規登録した直後の場合は、確認メールの認証が必要なことがあります。"
+            }
+            return "サーバーエラー (\(code)): \(message)"
         case .invalidResponse: return "サーバーからの応答を読み取れませんでした。"
         case .notSignedIn: return "ログインしてください。"
         }
