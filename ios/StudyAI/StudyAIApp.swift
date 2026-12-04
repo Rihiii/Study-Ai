@@ -225,50 +225,58 @@ private struct NativeTabView: View {
 private struct HomeScreen: View {
     @EnvironmentObject private var session: AppSession
     @State private var showingAccount = false
+    @State private var showingRegister = false
+    @State private var showingGenerator = false
+    @State private var unavailableFeature: String?
     let onSelectTab: (String) -> Void
 
-    private let green = Color(red: 0.09, green: 0.36, blue: 0.25)
-    private let softGreen = Color(red: 0.91, green: 0.96, blue: 0.92)
-
-    private var weakCount: Int {
-        session.progress.filter { $0.weaknessScore > 0 || $0.manualReview }.count
+    private var palette: StudyPalette { session.palette }
+    private var goalPercentage: Int {
+        guard session.dailyGoal > 0 else { return 0 }
+        return min(100, Int((Double(session.todayAnswered) / Double(session.dailyGoal) * 100).rounded()))
+    }
+    private var accuracy: Int {
+        guard session.todayAnswered > 0 else { return 0 }
+        return Int((Double(session.todayCorrect) / Double(session.todayAnswered) * 100).rounded())
     }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 0) {
                 header
-                VStack(spacing: 14) {
+                VStack(spacing: 15) {
                     welcomeCard
                     goalCard
                     statistics
                     menuSection
-                    if session.isHostAccount {
-                        Button {
-                            // Host-only tools will be added to the account menu as their native screens are migrated.
-                            showingAccount = true
-                        } label: {
-                            Label("ホストアカウント", systemImage: "crown.fill")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.purple)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(14)
-                                .background(Color.purple.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
-                        }
-                        .buttonStyle(.plain)
-                    }
                 }
                 .padding(.horizontal, 19)
-                .padding(.bottom, 22)
+                .padding(.bottom, 24)
             }
             .frame(maxWidth: 480)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(red: 0.95, green: 0.97, blue: 0.95))
+        .background(palette.background.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showingAccount) {
             NavigationStack { AccountScreen() }
                 .environmentObject(session)
+        }
+        .sheet(isPresented: $showingRegister) {
+            NavigationStack { RegisterQuestionScreen() }
+                .environmentObject(session)
+        }
+        .sheet(isPresented: $showingGenerator) {
+            NavigationStack { GenerateQuestionsScreen() }
+                .environmentObject(session)
+        }
+        .alert("ネイティブ版へ移植中", isPresented: Binding(
+            get: { unavailableFeature != nil },
+            set: { if !$0 { unavailableFeature = nil } }
+        )) {
+            Button("閉じる", role: .cancel) { unavailableFeature = nil }
+        } message: {
+            Text("\(unavailableFeature ?? "この機能")は、元のPWAと同じ機能になるように移植作業が必要です。")
         }
         .refreshable { await session.refresh() }
         .task { if session.questions.isEmpty { await session.refresh() } }
@@ -278,44 +286,45 @@ private struct HomeScreen: View {
         HStack(spacing: 10) {
             ZStack {
                 RoundedRectangle(cornerRadius: 13)
-                    .fill(green)
-                    .frame(width: 40, height: 40)
+                    .fill(palette.accent == .purple ? palette.accent : Color(red: 23/255, green: 103/255, blue: 71/255))
+                    .frame(width: 39, height: 39)
                 Image(systemName: "brain.head.profile")
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.white)
             }
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 7) {
                     Text("Study AI")
                         .font(.system(size: 21, weight: .heavy, design: .rounded))
-                        .foregroundStyle(green)
+                        .foregroundStyle(palette.isDark ? palette.text : palette.heroStart)
                     if session.isHostAccount {
                         Text("ホストアカウント")
                             .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(.purple)
-                            .padding(.horizontal, 7)
+                            .foregroundStyle(palette.accent)
+                            .padding(.horizontal, 8)
                             .padding(.vertical, 4)
-                            .background(Color.purple.opacity(0.10), in: Capsule())
+                            .background(palette.softAccent, in: Capsule())
                     }
                 }
                 Text("LEVEL UP!!")
                     .font(.system(size: 8, weight: .bold, design: .rounded))
                     .tracking(1.1)
-                    .foregroundStyle(Color(red: 0.48, green: 0.59, blue: 0.52))
+                    .foregroundStyle(palette.secondary)
             }
             Spacer()
             Button { showingAccount = true } label: {
                 Image(systemName: "person.crop.circle.fill")
                     .font(.system(size: 23))
-                    .foregroundStyle(green)
-                    .frame(width: 40, height: 40)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 13))
+                    .foregroundStyle(palette.accent)
+                    .frame(width: 39, height: 39)
+                    .background(palette.card, in: RoundedRectangle(cornerRadius: 13))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("マイページ")
         }
         .padding(.horizontal, 22)
         .frame(height: 72)
+        .background(palette.headerBackground)
     }
 
     private var welcomeCard: some View {
@@ -323,26 +332,26 @@ private struct HomeScreen: View {
             VStack(alignment: .leading, spacing: 7) {
                 Text("WELCOME STUDENT!!")
                     .font(.system(size: 9, weight: .heavy))
-                    .tracking(1.5)
-                    .foregroundStyle(Color(red: 0.77, green: 0.92, blue: 0.83))
-                Text("今日も一歩ずつ、\\n学習を進めよう。")
+                    .tracking(1.6)
+                    .foregroundStyle(Color.white.opacity(0.82))
+                Text("今日も一歩ずつ、\n学習を進めよう。")
                     .font(.system(size: 20, weight: .heavy))
                     .lineSpacing(4)
                     .foregroundStyle(.white)
                 Text("自分のペースで大丈夫！いや、甘えんな")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Color.white.opacity(0.84))
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.86))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             Text("🌱")
-                .font(.system(size: 58))
+                .font(.system(size: 63))
                 .shadow(color: .black.opacity(0.18), radius: 7, y: 4)
         }
         .padding(21)
         .frame(maxWidth: .infinity, minHeight: 153, alignment: .leading)
         .background(
-            LinearGradient(colors: [green, Color(red: 0.14, green: 0.53, blue: 0.37)],
+            LinearGradient(colors: [palette.heroStart, palette.heroEnd],
                            startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 23)
         )
@@ -351,45 +360,67 @@ private struct HomeScreen: View {
     private var goalCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text("YOUR PROGRESS")
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(1.5)
-                        .foregroundStyle(Color(red: 0.51, green: 0.63, blue: 0.56))
+                        .foregroundStyle(palette.secondary)
                     Text("今日の学習目標")
                         .font(.system(size: 16, weight: .heavy))
-                        .foregroundStyle(Color(red: 0.15, green: 0.28, blue: 0.21))
+                        .foregroundStyle(palette.text)
                 }
                 Spacer()
                 Text("目標 \(session.dailyGoal)問")
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(Color(red: 0.22, green: 0.49, blue: 0.35))
+                    .foregroundStyle(palette.accent)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(softGreen, in: Capsule())
+                    .background(palette.softAccent, in: Capsule())
             }
-            Text("今日の学習を始めてみよう！")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Color(red: 0.48, green: 0.59, blue: 0.52))
+            HStack(alignment: .firstTextBaseline) {
+                Text("\(session.todayAnswered)")
+                    .font(.system(size: 25, weight: .heavy))
+                    .foregroundStyle(palette.accent)
+                Text("/ \(session.dailyGoal) 問")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(palette.secondary)
+                Spacer()
+                Text("\(goalPercentage)%")
+                    .font(.system(size: 13, weight: .heavy))
+                    .foregroundStyle(palette.accent)
+            }
             GeometryReader { proxy in
-                Capsule().fill(Color(red: 0.91, green: 0.94, blue: 0.91))
-                    .overlay(alignment: .leading) {
-                        Capsule().fill(LinearGradient(colors: [Color(red: 0.28, green: 0.66, blue: 0.46), green],
-                                                      startPoint: .leading, endPoint: .trailing))
-                            .frame(width: 0)
-                    }
+                ZStack(alignment: .leading) {
+                    Capsule().fill(palette.border)
+                    Capsule()
+                        .fill(LinearGradient(colors: [palette.accent.opacity(0.65), palette.accent],
+                                             startPoint: .leading, endPoint: .trailing))
+                        .frame(width: proxy.size.width * CGFloat(goalPercentage) / 100)
+                }
             }
             .frame(height: 8)
+            Text(session.todayAnswered >= session.dailyGoal
+                 ? "🎉 今日の目標達成！すばらしい！"
+                 : session.todayAnswered == 0
+                    ? "今日の学習を始めてみよう！"
+                    : "いい調子！このまま続けよう ✨")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(palette.secondary)
         }
         .padding(18)
-        .background(.white, in: RoundedRectangle(cornerRadius: 20))
-        .shadow(color: green.opacity(0.06), radius: 12, y: 3)
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(palette.border.opacity(0.7), lineWidth: 0.7))
+        .shadow(color: .black.opacity(palette.isDark ? 0.18 : 0.035), radius: 12, y: 3)
     }
 
     private var statistics: some View {
         HStack(spacing: 11) {
-            statisticCard(icon: "books.vertical.fill", title: "登録した問題", value: "\(session.questions.count)", unit: "問", tint: Color(red: 0.91, green: 0.96, blue: 0.92))
-            statisticCard(icon: "target", title: "苦手登録", value: "\(weakCount)", unit: "問", tint: Color(red: 1.0, green: 0.95, blue: 0.87))
+            statisticCard(icon: "books.vertical.fill", title: "登録した問題",
+                          value: "\(session.questions.count)", unit: "問",
+                          tint: palette.softAccent)
+            statisticCard(icon: "target", title: "今日の正答率",
+                          value: "\(accuracy)", unit: "%",
+                          tint: palette.isDark ? palette.softAccent : Color(red: 1, green: 0.95, blue: 0.87))
         }
     }
 
@@ -397,48 +428,51 @@ private struct HomeScreen: View {
         HStack(spacing: 9) {
             Image(systemName: icon)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(green)
+                .foregroundStyle(palette.accent)
                 .frame(width: 37, height: 37)
                 .background(tint, in: RoundedRectangle(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 9)).foregroundStyle(.secondary)
+                Text(title).font(.system(size: 9)).foregroundStyle(palette.secondary)
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(value).font(.system(size: 20, weight: .heavy)).foregroundStyle(green)
-                    Text(unit).font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
+                    Text(value).font(.system(size: 20, weight: .heavy)).foregroundStyle(palette.text)
+                    Text(unit).font(.system(size: 10, weight: .medium)).foregroundStyle(palette.secondary)
                 }
             }
             Spacer(minLength: 0)
         }
         .padding(12)
         .frame(maxWidth: .infinity, minHeight: 76)
-        .background(.white, in: RoundedRectangle(cornerRadius: 18))
-        .shadow(color: green.opacity(0.05), radius: 10, y: 3)
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(palette.border.opacity(0.7), lineWidth: 0.7))
+        .shadow(color: .black.opacity(palette.isDark ? 0.16 : 0.03), radius: 10, y: 3)
     }
 
     private var menuSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text("LEARNING MENU")
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(1.5)
-                        .foregroundStyle(Color(red: 0.51, green: 0.63, blue: 0.56))
+                        .foregroundStyle(palette.secondary)
                     Text("学習メニュー")
                         .font(.system(size: 16, weight: .heavy))
-                        .foregroundStyle(Color(red: 0.15, green: 0.28, blue: 0.21))
+                        .foregroundStyle(palette.text)
                 }
                 Spacer()
                 Text("何から始める？")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(palette.secondary)
             }
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 11) {
-                homeMenuTile(icon: "pencil", title: "問題を登録", detail: "自分の問題を追加する", tint: Color(red: 0.91, green: 0.96, blue: 0.92)) { onSelectTab("list") }
-                homeMenuTile(icon: "doc.on.doc", title: "まとめて登録", detail: "複数の問題を一気に追加", tint: Color(red: 0.91, green: 0.94, blue: 1.0)) { onSelectTab("list") }
-                homeMenuTile(icon: "brain.head.profile", title: "暗記する", detail: "登録した問題を解く", tint: Color(red: 1.0, green: 0.95, blue: 0.87)) { onSelectTab("study") }
-                homeMenuTile(icon: "book.closed.fill", title: "問題一覧", detail: "登録した問題を確認", tint: Color(red: 0.91, green: 0.94, blue: 1.0)) { onSelectTab("list") }
-                homeMenuTile(icon: "chart.bar.fill", title: "苦手分野", detail: "間違えた問題を復習する", tint: Color(red: 0.95, green: 0.92, blue: 1.0)) { onSelectTab("weak") }
-                homeMenuTile(icon: "sparkles", title: "AIチャット", detail: "分からないことを質問", tint: Color(red: 0.95, green: 0.92, blue: 1.0)) { onSelectTab("ai") }
+                homeMenuTile(icon: "pencil", title: "問題を登録", detail: "自分の問題を追加する", tint: palette.softAccent) { showingRegister = true }
+                homeMenuTile(icon: "doc.on.doc", title: "まとめて登録", detail: "複数の問題を一気に追加", tint: palette.softAccent) { unavailableFeature = "まとめて登録" }
+                homeMenuTile(icon: "brain.head.profile", title: "暗記する", detail: "登録した問題を解く", tint: palette.softAccent) { onSelectTab("study") }
+                homeMenuTile(icon: "book.closed.fill", title: "問題一覧", detail: "登録した問題を確認", tint: palette.softAccent) { onSelectTab("list") }
+                homeMenuTile(icon: "chart.bar.fill", title: "苦手分野", detail: "間違えた問題を復習する", tint: palette.softAccent) { onSelectTab("weak") }
+                homeMenuTile(icon: "books.vertical.fill", title: "テンプレ問題", detail: "収録された問題を追加する", tint: palette.softAccent) { unavailableFeature = "テンプレ問題" }
+                homeMenuTile(icon: "sparkles", title: "StudyAIに問題を作ってもらう", detail: "AIで新しい問題を生成", tint: palette.softAccent) { showingGenerator = true }
+                homeMenuTile(icon: "bubble.left.and.bubble.right.fill", title: "AIアシスタント", detail: "AIに質問・相談する", tint: palette.softAccent) { onSelectTab("ai") }
             }
         }
         .padding(.top, 7)
@@ -449,22 +483,30 @@ private struct HomeScreen: View {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: icon)
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(green)
+                    .foregroundStyle(palette.accent)
                     .frame(width: 34, height: 34)
                     .background(tint, in: RoundedRectangle(cornerRadius: 11))
-                Text(title).font(.system(size: 12, weight: .heavy)).foregroundStyle(Color(red: 0.16, green: 0.28, blue: 0.21))
-                Text(detail).font(.system(size: 9, weight: .medium)).foregroundStyle(.secondary).lineLimit(2)
+                Text(title)
+                    .font(.system(size: 12, weight: .heavy))
+                    .foregroundStyle(palette.text)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(detail)
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(palette.secondary)
+                    .lineLimit(2)
             }
             .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
             .padding(13)
-            .background(.white, in: RoundedRectangle(cornerRadius: 18))
+            .background(palette.card, in: RoundedRectangle(cornerRadius: 18))
             .overlay(alignment: .topTrailing) {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(Color.gray.opacity(0.55))
+                    .foregroundStyle(palette.secondary.opacity(0.7))
                     .padding(13)
             }
-            .shadow(color: green.opacity(0.05), radius: 10, y: 3)
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(palette.border.opacity(0.7), lineWidth: 0.7))
+            .shadow(color: .black.opacity(palette.isDark ? 0.16 : 0.025), radius: 10, y: 3)
         }
         .buttonStyle(.plain)
     }
@@ -963,21 +1005,169 @@ private struct NativeChatScreen: View {
 
 private struct AccountScreen: View {
     @EnvironmentObject private var session: AppSession
-    @AppStorage("studyai.appearance") private var appearance = "system"
+    @Environment(\.dismiss) private var dismiss
+    @State private var goalInput = ""
+    @State private var isSavingGoal = false
+    @State private var message: String?
+
+    private var palette: StudyPalette { session.palette }
+
     var body: some View {
-        Form {
-            Section("テーマ") {
-                Picker("表示", selection: $appearance) {
-                    Text("端末に合わせる").tag("system")
-                    Text("ライト").tag("light")
-                    Text("ダーク").tag("dark")
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 15) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("MY PAGE")
+                            .font(.system(size: 9, weight: .heavy))
+                            .tracking(1.6)
+                            .foregroundStyle(palette.isDark ? palette.secondary : palette.accent)
+                        Text("マイページ")
+                            .font(.system(size: 23, weight: .heavy))
+                            .foregroundStyle(palette.text)
+                        Text("自分の学習情報を確認しよう！")
+                            .font(.system(size: 11))
+                            .foregroundStyle(palette.secondary)
+                    }
+                    Spacer()
+                    Text("👤").font(.system(size: 48))
                 }
+                .padding(20)
+                .background(
+                    LinearGradient(colors: [palette.heroStart, palette.heroEnd],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 22)
+                )
+                .foregroundStyle(.white)
+
+                settingCard(icon: "paintpalette.fill", title: "画面テーマ",
+                            description: "StudyAI全体の表示モードを切り替えます。") {
+                    HStack(spacing: 9) {
+                        themeButton(title: "☀️ 白モード", value: "light")
+                        themeButton(title: "🌙 黒モード", value: "dark")
+                    }
+                }
+
+                settingCard(icon: "target", title: "1日の目標問題数",
+                            description: "自分に合った目標を設定しよう！") {
+                    HStack(spacing: 8) {
+                        TextField("20", text: $goalInput)
+                            .keyboardType(.numberPad)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 95)
+                        Text("問 / 日").font(.system(size: 12)).foregroundStyle(palette.secondary)
+                        Spacer()
+                        Button {
+                            Task { await saveGoal() }
+                        } label: {
+                            if isSavingGoal { ProgressView().tint(.white) }
+                            else { Text("保存").font(.system(size: 13, weight: .bold)) }
+                        }
+                        .disabled(isSavingGoal)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 17)
+                        .padding(.vertical, 10)
+                        .background(palette.accent, in: RoundedRectangle(cornerRadius: 11))
+                    }
+                    if let message {
+                        Text(message).font(.caption).foregroundStyle(palette.secondary)
+                    }
+                }
+
+                settingCard(icon: "envelope.fill", title: "登録メールアドレス",
+                            description: SupabaseService.shared.currentUserEmail ?? "メールアドレスを取得できません") { EmptyView() }
+
+                settingCard(icon: "icloud.fill", title: "クラウド保存",
+                            description: "問題と学習設定はあなたのアカウントに保存されています。") { EmptyView() }
+
+                Button {
+                    Task { await session.signOut(); dismiss() }
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "rectangle.portrait.and.arrow.right")
+                            .font(.system(size: 19, weight: .semibold))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("ログアウト").font(.system(size: 14, weight: .bold))
+                            Text("アカウントからログアウトする").font(.system(size: 10))
+                                .opacity(0.75)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption.weight(.bold))
+                    }
+                    .foregroundStyle(Color.red)
+                    .padding(16)
+                    .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
             }
-            Section("アカウント") {
-                Button("ログアウト", role: .destructive) { Task { await session.signOut() } }
+            .padding(.horizontal, 19)
+            .padding(.top, 14)
+            .padding(.bottom, 30)
+            .frame(maxWidth: 480)
+            .frame(maxWidth: .infinity)
+        }
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle("マイページ")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("閉じる") { dismiss() }
             }
         }
-        .navigationTitle("マイページ")
+        .onAppear { goalInput = String(session.dailyGoal) }
+        .tint(palette.accent)
+    }
+
+    private func themeButton(title: String, value: String) -> some View {
+        let selected = session.studyTheme == value
+        return Button { session.setStudyTheme(value) } label: {
+            Text(title)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(selected ? .white : palette.text)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(selected ? palette.accent : palette.softAccent, in: RoundedRectangle(cornerRadius: 11))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func settingCard<Content: View>(
+        icon: String, title: String, description: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(alignment: .top, spacing: 10) {
+                Text(icon == "paintpalette.fill" ? "🎨" : icon == "target" ? "🎯" : icon == "envelope.fill" ? "✉️" : "☁️")
+                    .font(.system(size: 22))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.system(size: 14, weight: .bold)).foregroundStyle(palette.text)
+                    Text(description).font(.system(size: 11)).foregroundStyle(palette.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            content()
+        }
+        .padding(15)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 1))
+        .shadow(color: .black.opacity(palette.isDark ? 0.14 : 0.025), radius: 10, y: 3)
+    }
+
+    @MainActor
+    private func saveGoal() async {
+        guard let value = Int(goalInput), (1...10000).contains(value) else {
+            message = "目標は1〜10000の整数で入力してね。"
+            return
+        }
+        isSavingGoal = true
+        defer { isSavingGoal = false }
+        do {
+            try await session.updateDailyGoal(value)
+            message = "目標問題数を保存したよ！"
+        } catch {
+            message = error.localizedDescription
+        }
     }
 }
 
