@@ -10,6 +10,8 @@ settings:
     IPHONEOS_DEPLOYMENT_TARGET: "16.0"
     GENERATE_INFOPLIST_FILE: YES
     INFOPLIST_KEY_CFBundleDisplayName: StudyAI
+    INFOPLIST_KEY_SUPABASE_URL: $(SUPABASE_URL)
+    INFOPLIST_KEY_SUPABASE_PUBLISHABLE_KEY: $(SUPABASE_PUBLISHABLE_KEY)
     INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
     INFOPLIST_KEY_UILaunchScreen_Generation: YES
     INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleDefault
