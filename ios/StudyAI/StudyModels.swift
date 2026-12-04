@@ -1,6 +1,7 @@
 import Foundation
 
-struct StudyQuestion: Identifiable, Codable, Hashable {
+struct StudyQuestion: Identifiable, Decodable, Hashable {
+    var cloudID: String?
     var id: String
     var question: String
     var category: String
@@ -10,75 +11,54 @@ struct StudyQuestion: Identifiable, Codable, Hashable {
     var answer: String?
     var options: [String]?
     var correctAnswers: [Int]?
-    var correctOrder: [String]?
     var requiredKeywords: [String]?
-    var keywordAliases: [String: [String]]?
     var explanation: String?
-    var templateId: String?
 
     enum CodingKeys: String, CodingKey {
         case id, question, category, chapter, type, difficulty, answer, options
-        case correctAnswers = "correct_answers"
-        case correctOrder = "correct_order"
-        case requiredKeywords = "required_keywords"
-        case keywordAliases = "keyword_aliases"
-        case explanation
-        case templateId = "template_id"
+        case correctAnswers, requiredKeywords, explanation
     }
 
-    init(id: String = UUID().uuidString, question: String, category: String,
-         chapter: String? = nil, type: String = "written", difficulty: String = "normal",
-         answer: String? = nil, options: [String]? = nil, correctAnswers: [Int]? = nil,
-         correctOrder: [String]? = nil, requiredKeywords: [String]? = nil,
-         keywordAliases: [String: [String]]? = nil, explanation: String? = nil,
-         templateId: String? = nil) {
-        self.id = id; self.question = question; self.category = category
-        self.chapter = chapter; self.type = type; self.difficulty = difficulty
-        self.answer = answer; self.options = options; self.correctAnswers = correctAnswers
-        self.correctOrder = correctOrder; self.requiredKeywords = requiredKeywords
-        self.keywordAliases = keywordAliases; self.explanation = explanation
-        self.templateId = templateId
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        if let value = try? c.decode(String.self, forKey: .id) { id = value }
+        else if let value = try? c.decode(Int64.self, forKey: .id) { id = String(value) }
+        else { id = UUID().uuidString }
+        question = try c.decodeIfPresent(String.self, forKey: .question) ?? ""
+        category = try c.decodeIfPresent(String.self, forKey: .category) ?? "未分類"
+        chapter = try c.decodeIfPresent(String.self, forKey: .chapter)
+        type = try c.decodeIfPresent(String.self, forKey: .type) ?? "written"
+        difficulty = try c.decodeIfPresent(String.self, forKey: .difficulty) ?? "normal"
+        answer = try c.decodeIfPresent(String.self, forKey: .answer)
+        options = try c.decodeIfPresent([String].self, forKey: .options)
+        correctAnswers = try c.decodeIfPresent([Int].self, forKey: .correctAnswers)
+        requiredKeywords = try c.decodeIfPresent([String].self, forKey: .requiredKeywords)
+        explanation = try c.decodeIfPresent(String.self, forKey: .explanation)
     }
-}
 
-struct QuestionProgress: Codable, Identifiable {
-    var id: String { questionID }
-    var questionID: String
-    var wrongCount: Int
-    var weaknessScore: Double
-    var consecutiveCorrect: Int
-    var mastered: Bool
-    var manualReview: Bool
-    var lastAnsweredAt: Date?
-    var lastAskedAt: Date?
-
-    enum CodingKeys: String, CodingKey {
-        case questionID = "question_id"
-        case wrongCount = "wrong_count"
-        case weaknessScore = "weakness_score"
-        case consecutiveCorrect = "consecutive_correct"
-        case mastered
-        case manualReview = "manual_review"
-        case lastAnsweredAt = "last_answered_at"
-        case lastAskedAt = "last_asked_at"
+    init(question: String, category: String, chapter: String, answer: String,
+         explanation: String, difficulty: String = "normal") {
+        self.id = UUID().uuidString
+        self.question = question
+        self.category = category
+        self.chapter = chapter.isEmpty ? nil : chapter
+        self.type = "written"
+        self.difficulty = difficulty
+        self.answer = answer
+        self.options = []
+        self.correctAnswers = []
+        self.requiredKeywords = []
+        self.explanation = explanation
     }
 }
 
-struct StudyRecord: Codable, Identifiable {
-    var id: String
-    var questionID: String
-    var isCorrect: Bool
-    var answeredAt: Date
-
-    enum CodingKeys: String, CodingKey {
-        case id
-        case questionID = "question_id"
-        case isCorrect = "is_correct"
-        case answeredAt = "created_at"
-    }
+struct QuestionRow: Decodable, Identifiable {
+    let id: String
+    let questionData: StudyQuestion
+    enum CodingKeys: String, CodingKey { case id; case questionData = "question_data" }
 }
 
-struct StudySettings: Codable {
-    var dailyGoal: Int
+struct StudySettings: Decodable {
+    let dailyGoal: Int
     enum CodingKeys: String, CodingKey { case dailyGoal = "daily_goal" }
 }
