@@ -1359,6 +1359,8 @@ function SelfImprovementPage({ userId, onBack }) {
 // メインアプリ
 // ===================================
 function App() {
+  const isNativeIOS = Boolean(window.webkit?.messageHandlers?.studyAINavigation)
+
   // ---------------------------------
   // ページ管理
   // ---------------------------------
@@ -1395,6 +1397,16 @@ function App() {
 
     setPage(nextPage)
   }
+
+  // iOSネイティブ版から呼び出せる画面遷移口を公開し、現在ページもネイティブ側へ通知する。
+  useEffect(() => {
+    if (!isNativeIOS) return
+    window.studyAINavigateTo = (nextPage) => navigateTo(nextPage)
+    window.webkit?.messageHandlers?.studyAIPageChanged?.postMessage(page)
+    return () => {
+      delete window.studyAINavigateTo
+    }
+  }, [page])
 
   // ---------------------------------
   // 基本データ
@@ -3150,7 +3162,7 @@ function App() {
         </div>
       </div>
 
-      {createPortal(
+      {!isNativeIOS && createPortal(
         <BottomNav
           page={page}
           navigateTo={navigateTo}
