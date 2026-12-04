@@ -1235,46 +1235,219 @@ private struct WeakItem: Identifiable {
 
 private struct WeakScreen: View {
     @EnvironmentObject private var session: AppSession
+    private var palette: StudyPalette { session.palette }
+
     private var weakItems: [WeakItem] {
-        session.progress.compactMap { progress in
-            guard progress.weaknessScore > 0 || progress.manualReview,
-                  let question = session.questions.first(where: { $0.cloudID == progress.questionID }) else { return nil }
+        session.questions.compactMap { question in
+            guard let progress = session.progress.first(where: { $0.questionID == question.cloudID }),
+                  progress.weaknessScore > 0 || progress.manualReview else { return nil }
             return WeakItem(question: question, progress: progress)
         }
-        .sorted { $0.progress.weaknessScore > $1.progress.weaknessScore }
+        .sorted {
+            if $0.progress.manualReview != $1.progress.manualReview {
+                return $0.progress.manualReview
+            }
+            return $0.progress.weaknessScore > $1.progress.weaknessScore
+        }
     }
+
+    private var totalWrongCount: Int { weakItems.reduce(0) { $0 + $1.progress.wrongCount } }
+    private var totalWeaknessScore: Int { weakItems.reduce(0) { $0 + Int($1.progress.weaknessScore) } }
+
     var body: some View {
-        List {
-            if weakItems.isEmpty {
-                EmptyStateView(title: "復習が必要な問題はありません", symbol: "checkmark.seal",
-                               detail: "間違えた問題や復習指定した問題がここに表示されます。")
-            } else {
-                ForEach(weakItems) { item in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(item.question.question).font(.body)
-                        HStack {
-                            Text(item.question.category)
-                            Text("苦手度 \(Int(item.progress.weaknessScore))")
-                            Text("不正解 \(item.progress.wrongCount)回")
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 0) {
+                welcomeCard
+                VStack(spacing: 16) {
+                    Button {
+                        session.weakOnlyMode = true
+                        NotificationCenter.default.post(name: .studyAIStartWeakPractice, object: nil)
+                    } label: {
+                        VStack(spacing: 4) {
+                            Text("🧠 苦手問題だけを解く")
+                                .font(.system(size: 16, weight: .heavy))
+                            Text("カテゴリー・章を選んで集中復習")
+                                .font(.system(size: 12, weight: .medium))
+                                .opacity(0.92)
                         }
-                        .font(.caption).foregroundStyle(.secondary)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(
+                            LinearGradient(colors: [Color(red: 21/255, green: 148/255, blue: 91/255),
+                                                    Color(red: 50/255, green: 189/255, blue: 123/255)],
+                                           startPoint: .leading, endPoint: .trailing),
+                            in: RoundedRectangle(cornerRadius: 16)
+                        )
+                        .shadow(color: Color(red: 24/255, green: 150/255, blue: 91/255).opacity(0.18), radius: 10, y: 5)
                     }
-                    .padding(14)
+                    .buttonStyle(.plain)
+                    .disabled(weakItems.isEmpty)
+                    .opacity(weakItems.isEmpty ? 0.55 : 1)
+
+                    statsGrid
+
+                    VStack(alignment: .leading, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("REVIEW LIST")
+                                .font(.system(size: 9, weight: .heavy)).tracking(1.5)
+                                .foregroundStyle(palette.secondary)
+                            Text("復習する問題")
+                                .font(.system(size: 19, weight: .heavy)).foregroundStyle(palette.text)
+                        }
+
+                        if weakItems.isEmpty {
+                            VStack(spacing: 10) {
+                                Text("🎉").font(.system(size: 42))
+                                Text("苦手問題はまだありません！")
+                                    .font(.system(size: 17, weight: .bold)).foregroundStyle(palette.text)
+                                Text("問題を解いて、復習が必要な問題を見つけよう。")
+                                    .font(.system(size: 13)).foregroundStyle(palette.secondary)
+                                    .multilineTextAlignment(.center)
+                            }
+                            .frame(maxWidth: .infinity).padding(.vertical, 30)
+                            .padding(.horizontal, 18)
+                            .background(palette.isDark ? palette.card : Color(red: 240/255, green: 250/255, blue: 244/255),
+                                        in: RoundedRectangle(cornerRadius: 18))
+                            .overlay(RoundedRectangle(cornerRadius: 18).stroke(palette.border, lineWidth: 1))
+                        } else {
+                            LazyVStack(spacing: 14) {
+                                ForEach(Array(weakItems.enumerated()), id: \.element.id) { index, item in
+                                    weakQuestionCard(item, index: index)
+                                }
+                            }
+                        }
+                    }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(session.palette.card, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(session.palette.border, lineWidth: 0.8))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 18, bottom: 6, trailing: 18))
+
+                    Button {
+                        NotificationCenter.default.post(name: .studyAINavigateHome, object: nil)
+                    } label: {
+                        HStack(spacing: 12) {
+                            Text("🏠").font(.system(size: 22))
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("ホームに戻る").font(.system(size: 14, weight: .bold))
+                                Text("学習メニューに戻る").font(.system(size: 11)).foregroundStyle(palette.secondary)
+                            }
+                            Spacer()
+                            Text("›").font(.system(size: 25, weight: .medium)).foregroundStyle(palette.secondary)
+                        }
+                        .foregroundStyle(palette.text).padding(16)
+                        .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 19)
+                .padding(.top, 16)
+                .padding(.bottom, 28)
+            }
+            .frame(maxWidth: 480).frame(maxWidth: .infinity)
+        }
+        .background(palette.background.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .refreshable { await session.refresh() }
+        .task { if session.questions.isEmpty { await session.refresh() } }
+        .onReceive(NotificationCenter.default.publisher(for: .studyAINavigateHome)) { _ in
+            // Home is the first native tab; handled by the root tab controller.
+        }
+    }
+
+    private var welcomeCard: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("WEAK QUESTIONS")
+                    .font(.system(size: 9, weight: .heavy)).tracking(1.5)
+                    .foregroundStyle(.white.opacity(0.82))
+                Text("苦手問題")
+                    .font(.system(size: 23, weight: .heavy)).foregroundStyle(.white)
+                Text("間違えた問題を復習して、苦手を克服しよう！")
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.9))
+            }
+            Spacer(minLength: 0)
+            Text("📕").font(.system(size: 53))
+        }
+        .padding(20).frame(maxWidth: .infinity, minHeight: 125, alignment: .leading)
+        .background(LinearGradient(colors: [palette.heroStart, palette.heroEnd],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 22))
+        .padding(.horizontal, 19).padding(.top, 14)
+    }
+
+    private var statsGrid: some View {
+        VStack(spacing: 11) {
+            statCard(icon: "📝", title: "復習が必要な問題", value: "\(weakItems.count)", unit: "問")
+            statCard(icon: "❌", title: "累計の間違い", value: "\(totalWrongCount)", unit: "回")
+            statCard(icon: "🧠", title: "現在の苦手度合計", value: "\(totalWeaknessScore)", unit: "ポイント")
+        }
+    }
+
+    private func statCard(icon: String, title: String, value: String, unit: String) -> some View {
+        HStack(spacing: 13) {
+            Text(icon).font(.system(size: 25)).frame(width: 42, height: 42)
+                .background(palette.softAccent, in: RoundedRectangle(cornerRadius: 12))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.system(size: 11, weight: .medium)).foregroundStyle(palette.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(value).font(.system(size: 21, weight: .heavy)).foregroundStyle(palette.text)
+                    Text(unit).font(.system(size: 10, weight: .medium)).foregroundStyle(palette.secondary)
                 }
             }
+            Spacer()
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .background(session.palette.background)
-        .tint(session.palette.accent)
-        .navigationTitle("苦手問題")
-        .refreshable { await session.refresh() }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 15))
+        .overlay(RoundedRectangle(cornerRadius: 15).stroke(palette.border, lineWidth: 0.8))
+    }
+
+    private func weakQuestionCard(_ item: WeakItem, index: Int) -> some View {
+        let score = item.progress.weaknessScore
+        let level = score >= 5 ? "重点復習" : score >= 3 ? "苦手" : score >= 1 ? "復習中" : "克服済み"
+        let levelColor: Color = score >= 5 ? .red : score >= 3 ? .orange : .green
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("#\(index + 1)").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.accent)
+                Spacer()
+                Text("\(item.progress.wrongCount)回間違い")
+                    .font(.system(size: 11, weight: .bold)).foregroundStyle(Color(red: 0.87, green: 0.39, blue: 0.31))
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(Color(red: 1, green: 0.94, blue: 0.92), in: Capsule())
+            }
+            Text(item.question.question)
+                .font(.system(size: 16, weight: .bold)).foregroundStyle(palette.text)
+                .lineSpacing(5).fixedSize(horizontal: false, vertical: true)
+            Text("📚 \(item.question.category)\(item.question.chapter.map { $0.isEmpty ? "" : " / " + $0 } ?? "")")
+                .font(.system(size: 12)).foregroundStyle(palette.secondary)
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Text("現在の苦手度").font(.system(size: 11)).foregroundStyle(palette.secondary)
+                    Spacer()
+                    Text(level).font(.system(size: 11, weight: .bold)).foregroundStyle(levelColor)
+                }
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(palette.border)
+                        Capsule().fill(levelColor).frame(width: proxy.size.width * min(max(score * 0.1, 0), 1))
+                    }
+                }
+                .frame(height: 7)
+                Text("苦手度：\(Int(score))ポイント")
+                    .font(.system(size: 10)).foregroundStyle(palette.secondary)
+            }
+            HStack(spacing: 10) {
+                HStack { Text("🔥 連続正解"); Spacer(); Text("\(item.progress.consecutiveCorrect)回").fontWeight(.bold) }
+                HStack { Text("📊 累計ミス"); Spacer(); Text("\(item.progress.wrongCount)回").fontWeight(.bold) }
+            }
+            .font(.system(size: 10)).foregroundStyle(palette.secondary)
+            if item.progress.manualReview {
+                Text("📌 手動チェック済み")
+                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.accent)
+            }
+        }
+        .padding(17).frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 1))
+        .shadow(color: .black.opacity(palette.isDark ? 0.12 : 0.04), radius: 7, y: 3)
     }
 }
 
