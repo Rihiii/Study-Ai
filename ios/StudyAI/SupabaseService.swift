@@ -1,0 +1,166 @@
+import Foundation
+import Security
+
+enum StudyAIError: LocalizedError {
+    case configuration(String)
+    case http(Int, String)
+    case invalidResponse
+    case notSignedIn
+
+    var errorDescription: String? {
+        switch self {
+        case .configuration(let message): return message
+        case .http(let code, let message): return "サーバーエラー (\(code)): \(message)"
+        case .invalidResponse: return "サーバーからの応答を読み取れませんでした。"
+        case .notSignedIn: return "ログインしてください。"
+        }
+    }
+}
+
+private struct AuthPayload: Encodable { let email: String; let password: String }
+private struct AuthResult: Decodable {
+    let accessToken: String
+    let refreshToken: String?
+    enum CodingKeys: String, CodingKey {
+        case accessToken = "access_token"
+        case refreshToken = "refresh_token"
+    }
+}
+
+final class SupabaseService {
+    static let shared = SupabaseService()
+    private let defaults = UserDefaults.standard
+    private let sessionKey = "studyai.supabase.access-token"
+    private let refreshKey = "studyai.supabase.refresh-token"
+
+    private var baseURL: URL {
+        guard let raw = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String,
+              let url = URL(string: raw), url.host != nil else {
+            fatalError("SUPABASE_URL must be configured in the Xcode build settings.")
+        }
+        return url
+    }
+
+    private var apiKey: String {
+        let value = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_PUBLISHABLE_KEY") as? String ?? ""
+        return value
+    }
+
+    var isSignedIn: Bool { defaults.string(forKey: sessionKey) != nil }
+
+    private init() {}
+
+    private func validate() throws {
+        guard let raw = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String,
+              URL(string: raw)?.host != nil else {
+            throw StudyAIError.configuration("GitHub ActionsのSUPABASE_URL設定が必要です。")
+        }
+        guard !apiKey.isEmpty else {
+            throw StudyAIError.configuration("SUPABASE_PUBLISHABLE_KEYの設定が必要です。")
+        }
+    }
+
+    private func request(path: String, method: String = "GET", body: Data? = nil,
+                         authenticated: Bool = true, prefer: String? = nil) throws -> URLRequest {
+        try validate()
+        var request = URLRequest(url: baseURL.appending(path: path))
+        request.httpMethod = method
+        request.setValue(apiKey, forHTTPHeaderField: "apikey")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if authenticated, let token = defaults.string(forKey: sessionKey) {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        } else {
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        }
+        if let prefer { request.setValue(prefer, forHTTPHeaderField: "Prefer") }
+        request.httpBody = body
+        return request
+    }
+
+    private func send<T: Decodable>(_ request: URLRequest, as type: T.Type) async throws -> T {
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw StudyAIError.invalidResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            throw StudyAIError.http(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+        }
+        return try JSONDecoder.supabase.decode(type, from: data)
+    }
+
+    func signIn(email: String, password: String) async throws {
+        let body = try JSONEncoder().encode(AuthPayload(email: email, password: password))
+        let req = try request(path: "auth/v1/token?grant_type=password", method: "POST",
+                              body: body, authenticated: false)
+        let auth = try await send(req, as: AuthResult.self)
+        defaults.set(auth.accessToken, forKey: sessionKey)
+        if let refresh = auth.refreshToken { defaults.set(refresh, forKey: refreshKey) }
+    }
+
+    func signUp(email: String, password: String) async throws {
+        let body = try JSONEncoder().encode(AuthPayload(email: email, password: password))
+        let req = try request(path: "auth/v1/signup", method: "POST", body: body, authenticated: false)
+        let auth = try await send(req, as: AuthResult.self)
+        defaults.set(auth.accessToken, forKey: sessionKey)
+        if let refresh = auth.refreshToken { defaults.set(refresh, forKey: refreshKey) }
+    }
+
+    func signOut() async {
+        if let req = try? request(path: "auth/v1/logout", method: "POST") {
+            _ = try? await URLSession.shared.data(for: req)
+        }
+        defaults.removeObject(forKey: sessionKey)
+        defaults.removeObject(forKey: refreshKey)
+    }
+
+    func fetchQuestions() async throws -> [StudyQuestion] {
+        guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let req = try request(path: "rest/v1/questions?select=*&order=created_at.desc")
+        return try await send(req, as: [StudyQuestion].self)
+    }
+
+    func insertQuestion(_ question: StudyQuestion) async throws {
+        guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let body = try JSONEncoder.supabase.encode(question)
+        let req = try request(path: "rest/v1/questions", method: "POST", body: body,
+                              prefer: "return=minimal")
+        let (_, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw StudyAIError.http((response as? HTTPURLResponse)?.statusCode ?? -1, "問題を保存できませんでした。")
+        }
+    }
+
+    func deleteQuestion(id: String) async throws {
+        guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let escaped = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id
+        let req = try request(path: "rest/v1/questions?id=eq.\(escaped)", method: "DELETE",
+                              prefer: "return=minimal")
+        let (_, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw StudyAIError.http((response as? HTTPURLResponse)?.statusCode ?? -1, "問題を削除できませんでした。")
+        }
+    }
+
+    func fetchDailyGoal() async throws -> Int {
+        guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let req = try request(path: "rest/v1/study_settings?select=daily_goal&limit=1")
+        let values = try await send(req, as: [StudySettings].self)
+        return values.first?.dailyGoal ?? 20
+    }
+}
+
+private extension JSONDecoder {
+    static var supabase: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+}
+private extension JSONEncoder {
+    static var supabase: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+        encoder.dateEncodingStrategy = .iso8601
+        return encoder
+    }
+}
