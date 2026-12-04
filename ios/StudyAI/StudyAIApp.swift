@@ -29,6 +29,7 @@ final class AppSession: ObservableObject {
     @Published var isRestoring = true
     @Published var isSignedIn = false
     @Published var questions: [StudyQuestion] = []
+    @Published var progress: [NativeQuestionProgress] = []
     @Published var dailyGoal = 20
     @Published var errorMessage: String?
     @Published var isLoading = false
@@ -63,6 +64,7 @@ final class AppSession: ObservableObject {
         await backend.signOut()
         isSignedIn = false
         questions = []
+        progress = []
     }
 
     func refresh() async {
@@ -71,8 +73,10 @@ final class AppSession: ObservableObject {
         defer { isLoading = false }
         do {
             async let loadedQuestions = backend.loadQuestions()
+            async let loadedProgress = backend.loadQuestionProgress()
             async let goal = backend.loadDailyGoal()
             questions = try await loadedQuestions
+            progress = try await loadedProgress
             dailyGoal = try await goal
             errorMessage = nil
         } catch { errorMessage = error.localizedDescription }
@@ -244,6 +248,8 @@ private struct StudyScreen: View {
     @State private var current: StudyQuestion?
     @State private var answer = ""
     @State private var checked = false
+    @State private var resultText: String?
+    @State private var isSaving = false
 
     var body: some View {
         Form {
@@ -252,6 +258,7 @@ private struct StudyScreen: View {
                     current = session.questions.randomElement()
                     answer = ""
                     checked = false
+                    resultText = nil
                 }
                 .disabled(session.questions.isEmpty)
             }
@@ -259,30 +266,82 @@ private struct StudyScreen: View {
                 Section(item.category + (item.chapter.map { "・" + $0 } ?? "")) {
                     Text(item.question).font(.headline)
                     TextField("回答を入力", text: $answer, axis: .vertical)
-                    Button("答えを見る") { checked = true }
-                    if checked {
-                        Text("正解：\(item.answer ?? "登録された解答がありません")")
-                            .fontWeight(.semibold)
+                    Button(isSaving ? "保存中…" : "答え合わせ") {
+                        Task { await checkAnswer(item) }
+                    }
+                    .disabled(answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || checked || isSaving)
+                    if let resultText {
+                        Text(resultText).fontWeight(.bold)
+                            .foregroundStyle(resultText.hasPrefix("正解") ? .green : .red)
+                        Text("正解：\(item.answer ?? "解答なし")").fontWeight(.semibold)
                         if let explanation = item.explanation, !explanation.isEmpty {
                             Text(explanation).foregroundStyle(.secondary)
                         }
                     }
                 }
             } else {
-                EmptyStateView(title: "学習を始めましょう", symbol: "brain.head.profile", detail: "ランダムに出題を押すと問題が表示されます。")
+                EmptyStateView(title: "学習を始めましょう", symbol: "brain.head.profile",
+                               detail: "ランダムに出題を押すと問題が表示されます。")
             }
         }
         .navigationTitle("学習モード")
+    }
+
+    @MainActor
+    private func checkAnswer(_ item: StudyQuestion) async {
+        let input = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+        let accepted = (item.answer ?? "").components(separatedBy: ["、", "/", "|", "／"])
+        let normalize: (String) -> String = {
+            $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+                .replacingOccurrences(of: " ", with: "")
+                .replacingOccurrences(of: "　", with: "")
+                .trimmingCharacters(in: .punctuationCharacters)
+        }
+        let correct = accepted.contains { normalize($0) == normalize(input) }
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            try await SupabaseService.shared.saveAnswer(question: item, userAnswer: input, isCorrect: correct)
+            checked = true
+            resultText = correct ? "正解！" : "不正解"
+            await session.refresh()
+        } catch {
+            resultText = "保存エラー：\(error.localizedDescription)"
+        }
     }
 }
 
 private struct WeakScreen: View {
     @EnvironmentObject private var session: AppSession
+    private var weakItems: [(StudyQuestion, NativeQuestionProgress)] {
+        session.progress.compactMap { progress in
+            guard progress.weaknessScore > 0 || progress.manualReview,
+                  let question = session.questions.first(where: { $0.cloudID == progress.questionID }) else { return nil }
+            return (question, progress)
+        }
+        .sorted { $0.1.weaknessScore > $1.1.weaknessScore }
+    }
     var body: some View {
         List {
-            EmptyStateView(title: "弱点データは準備中です", symbol: "chart.bar.xaxis", detail: "既存のquestion_progressとstudy_recordsをSwiftで接続中です。")
+            if weakItems.isEmpty {
+                EmptyStateView(title: "復習が必要な問題はありません", symbol: "checkmark.seal",
+                               detail: "間違えた問題や復習指定した問題がここに表示されます。")
+            } else {
+                ForEach(weakItems, id: \.0.id) { question, progress in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(question.question).font(.body)
+                        HStack {
+                            Text(question.category)
+                            Text("苦手度 \(Int(progress.weaknessScore))")
+                            Text("不正解 \(progress.wrongCount)回")
+                        }
+                        .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
         }
         .navigationTitle("苦手問題")
+        .refreshable { await session.refresh() }
     }
 }
 
