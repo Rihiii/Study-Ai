@@ -22,6 +22,8 @@ final class StudyAIWebContainer: ObservableObject {
     @Published var isDarkMode = false
     @Published var isHostAccount = false
 
+    private let pages = ["home", "list", "study", "weak", "ai"]
+
     init() {
         let contentController = WKUserContentController()
         let configuration = WKWebViewConfiguration()
@@ -60,9 +62,9 @@ final class StudyAIWebContainer: ObservableObject {
         })();
         """
 
-        // The WKWebView covers the complete physical screen. The page content itself
-        // respects the top safe area, while its background continues behind the system
-        // status bar, home indicator and native tab bar.
+        // Native UIKit owns the tab bar. The web layer only hides its own PWA tab bar.
+        // Keep the document vertically scrollable; never lock html/body/#root to a fixed
+        // height or overflow:hidden. Chat keeps its own message-list scrolling.
         let nativeLayout = """
         (() => {
           const install = () => {
@@ -81,21 +83,25 @@ final class StudyAIWebContainer: ObservableObject {
             style.textContent = `
               html, body, #root {
                 width: 100% !important;
-                height: 100% !important;
                 min-height: 100% !important;
+                height: auto !important;
                 margin: 0 !important;
-                padding: 0 !important;
-                overflow: hidden !important;
+                overflow-x: hidden !important;
+                overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch !important;
               }
+              body { min-height: 100vh !important; min-height: 100dvh !important; }
+              #root { min-height: 100vh !important; min-height: 100dvh !important; }
               #root .app {
                 width: 100% !important;
                 max-width: none !important;
-                height: 100% !important;
-                min-height: 0 !important;
-                max-height: 100% !important;
+                height: auto !important;
+                min-height: 100vh !important;
+                min-height: 100dvh !important;
+                max-height: none !important;
                 margin: 0 !important;
                 padding-top: env(safe-area-inset-top) !important;
-                padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+                padding-bottom: 24px !important;
                 box-sizing: border-box !important;
               }
               #root .bottom-nav,
@@ -110,18 +116,21 @@ final class StudyAIWebContainer: ObservableObject {
                 --studyai-chat-input-bottom-padding: 8px !important;
                 position: relative !important;
                 inset: auto !important;
-                height: 100% !important;
+                height: 100vh !important;
+                height: 100dvh !important;
                 min-height: 0 !important;
-                max-height: 100% !important;
+                max-height: 100vh !important;
+                max-height: 100dvh !important;
                 padding-top: env(safe-area-inset-top) !important;
-                padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+                padding-bottom: 0 !important;
               }
               #root .app.chat-ai-portal > .page-transition,
               #root .app.chat-ai-portal .chat-page {
                 width: 100% !important;
-                height: 100% !important;
+                height: calc(100vh - env(safe-area-inset-top)) !important;
+                height: calc(100dvh - env(safe-area-inset-top)) !important;
                 min-height: 0 !important;
-                max-height: 100% !important;
+                max-height: none !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 overflow: hidden !important;
@@ -140,6 +149,7 @@ final class StudyAIWebContainer: ObservableObject {
                 overflow-x: hidden !important;
                 overflow-y: auto !important;
                 -webkit-overflow-scrolling: touch !important;
+                touch-action: pan-y !important;
               }
               #root .app.chat-ai-portal .chat-input-area {
                 position: relative !important;
@@ -164,6 +174,7 @@ final class StudyAIWebContainer: ObservableObject {
         view.backgroundColor = .systemBackground
         view.isOpaque = false
         view.scrollView.backgroundColor = .systemBackground
+        view.scrollView.isScrollEnabled = true
         view.scrollView.contentInsetAdjustmentBehavior = .never
         view.scrollView.keyboardDismissMode = .interactive
         view.allowsBackForwardNavigationGestures = false
@@ -182,8 +193,7 @@ final class StudyAIWebContainer: ObservableObject {
     }
 
     func navigate(to page: String) {
-        let allowed = ["home", "list", "study", "weak", "ai"]
-        guard allowed.contains(page) else { return }
+        guard pages.contains(page) else { return }
         selectedPage = page
         webView.evaluateJavaScript("window.studyAINavigateTo && window.studyAINavigateTo('\\(page)');", completionHandler: nil)
     }
@@ -208,9 +218,7 @@ final class StudyAINativeBridge: NSObject, WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let container else { return }
         if message.name == "studyAIPageChanged", let page = message.body as? String {
-            let allowed = ["home", "list", "study", "weak", "ai"]
-            guard allowed.contains(page) else { return }
-            DispatchQueue.main.async { container.selectedPage = page }
+            DispatchQueue.main.async { container.navigate(to: page) }
         } else if message.name == "studyAIThemeChanged", let theme = message.body as? [String: Any] {
             let dark = theme["dark"] as? Bool ?? false
             let host = theme["host"] as? Bool ?? false
@@ -219,30 +227,23 @@ final class StudyAINativeBridge: NSObject, WKScriptMessageHandler {
     }
 }
 
-// A real UIKit UITabBar is used instead of a SwiftUI HStack or a CSS imitation.
-// UIKit/iOS owns its rendering, selection behavior, accessibility and platform styling.
+// The actual system UITabBarController supplies the native tab bar and its layout.
+// No HTML/CSS tab bar, hand-drawn blur bar, or manually positioned tab-bar clone.
 struct StudyAINativeRoot: UIViewControllerRepresentable {
     @ObservedObject var container: StudyAIWebContainer
 
-    func makeUIViewController(context: Context) -> StudyAINativeViewController {
-        let controller = StudyAINativeViewController(container: container)
-        return controller
+    func makeUIViewController(context: Context) -> StudyAINativeTabController {
+        StudyAINativeTabController(container: container)
     }
 
-    func updateUIViewController(_ controller: StudyAINativeViewController, context: Context) {
+    func updateUIViewController(_ controller: StudyAINativeTabController, context: Context) {
         controller.updateSelection(container.selectedPage)
         controller.updateTint(container.accentUIColor)
     }
 }
 
-final class StudyAINativeViewController: UIViewController, UITabBarDelegate {
+final class StudyAINativeTabController: UITabBarController, UITabBarControllerDelegate {
     private let container: StudyAIWebContainer
-    private let tabBar = UITabBar()
-    private let bottomBackdrop = UIVisualEffectView(effect: UIBlurEffect(style: .systemChromeMaterial))
-    private var tabBarBottomConstraint: NSLayoutConstraint!
-    private var tabBarHeightConstraint: NSLayoutConstraint!
-    private var keyboardObservers: [NSObjectProtocol] = []
-
     private let pages: [(id: String, title: String, symbol: String)] = [
         ("home", "ホーム", "house.fill"),
         ("list", "問題", "books.vertical.fill"),
@@ -250,6 +251,7 @@ final class StudyAINativeViewController: UIViewController, UITabBarDelegate {
         ("weak", "苦手", "chart.bar.fill"),
         ("ai", "AIチャット", "sparkles")
     ]
+    private var keyboardObservers: [NSObjectProtocol] = []
 
     init(container: StudyAIWebContainer) {
         self.container = container
@@ -260,15 +262,23 @@ final class StudyAINativeViewController: UIViewController, UITabBarDelegate {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        delegate = self
         view.backgroundColor = container.isDarkMode ? .black : .systemBackground
-        configureWebView()
-        configureNativeTabBar()
-        observeKeyboard()
-        updateSelection(container.selectedPage)
-        updateTint(container.accentUIColor)
-    }
 
-    private func configureWebView() {
+        let tabControllers = pages.map { page -> UIViewController in
+            let child = UIViewController()
+            child.view.backgroundColor = .clear
+            child.tabBarItem = UITabBarItem(
+                title: page.title,
+                image: UIImage(systemName: page.symbol),
+                selectedImage: UIImage(systemName: page.symbol)
+            )
+            return child
+        }
+        setViewControllers(tabControllers, animated: false)
+
+        // The single WKWebView remains alive while the native tab controller changes
+        // the selected page. Its bottom edge follows the system tab bar's actual top.
         let webView = container.webView
         webView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(webView)
@@ -276,47 +286,23 @@ final class StudyAINativeViewController: UIViewController, UITabBarDelegate {
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             webView.topAnchor.constraint(equalTo: view.topAnchor),
-            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
-        ])
-    }
-
-    private func configureNativeTabBar() {
-        tabBar.translatesAutoresizingMaskIntoConstraints = false
-        tabBar.delegate = self
-        tabBar.isTranslucent = true
-        tabBar.backgroundColor = .clear
-
-        // Keep UIKit's default appearance so each iOS release can render its
-        // current native tab-bar material (including the system glass treatment).
-        tabBar.items = pages.map { page in
-            let item = UITabBarItem(title: page.title, image: UIImage(systemName: page.symbol), tag: pages.firstIndex(where: { $0.id == page.id }) ?? 0)
-            item.selectedImage = UIImage(systemName: page.symbol)
-            return item
-        }
-
-        bottomBackdrop.translatesAutoresizingMaskIntoConstraints = false
-        bottomBackdrop.isUserInteractionEnabled = false
-        view.addSubview(bottomBackdrop)
-        view.addSubview(tabBar)
-
-        tabBarBottomConstraint = tabBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
-        tabBarHeightConstraint = tabBar.heightAnchor.constraint(equalToConstant: 52)
-        NSLayoutConstraint.activate([
-            tabBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tabBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            tabBarBottomConstraint,
-            tabBarHeightConstraint,
-            bottomBackdrop.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            bottomBackdrop.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            bottomBackdrop.topAnchor.constraint(equalTo: tabBar.bottomAnchor),
-            bottomBackdrop.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            webView.bottomAnchor.constraint(equalTo: tabBar.topAnchor)
         ])
         view.bringSubviewToFront(tabBar)
+
+        // Leave UITabBarAppearance untouched: UIKit/iOS draws the genuine system bar.
+        tabBar.isTranslucent = true
+        tabBar.tintColor = container.accentUIColor
+        tabBar.unselectedItemTintColor = .secondaryLabel
+        updateSelection(container.selectedPage)
+        observeKeyboard()
     }
 
     func updateSelection(_ page: String) {
         guard let index = pages.firstIndex(where: { $0.id == page }) else { return }
-        if isViewLoaded { tabBar.selectedItem = tabBar.items?[index] }
+        if isViewLoaded, selectedIndex != index {
+            selectedIndex = index
+        }
     }
 
     func updateTint(_ color: UIColor) {
@@ -326,32 +312,20 @@ final class StudyAINativeViewController: UIViewController, UITabBarDelegate {
         view.backgroundColor = container.isDarkMode ? .black : .systemBackground
     }
 
-    func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
-        guard pages.indices.contains(item.tag) else { return }
-        container.navigate(to: pages[item.tag].id)
+    func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
+        let index = selectedIndex
+        guard pages.indices.contains(index) else { return }
+        container.navigate(to: pages[index].id)
     }
 
     private func observeKeyboard() {
         let center = NotificationCenter.default
         keyboardObservers.append(center.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.setTabBarHidden(true, animated: true)
+            self?.tabBar.isHidden = true
         })
         keyboardObservers.append(center.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.setTabBarHidden(false, animated: true)
+            self?.tabBar.isHidden = false
         })
-    }
-
-    private func setTabBarHidden(_ hidden: Bool, animated: Bool) {
-        let changes = {
-            self.tabBar.alpha = hidden ? 0 : 1
-            self.tabBar.isUserInteractionEnabled = !hidden
-            self.bottomBackdrop.alpha = hidden ? 0 : 1
-        }
-        if animated {
-            UIView.animate(withDuration: 0.2, animations: changes)
-        } else {
-            changes()
-        }
     }
 
     deinit {
