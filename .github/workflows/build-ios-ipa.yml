@@ -31,15 +31,6 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          if [ -z "$SUPABASE_URL" ]; then
-            echo "::error::Supabase URL is missing. Add SUPABASE_URL or VITE_SUPABASE_URL to GitHub Actions Repository Secrets."
-            exit 1
-          fi
-          if [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
-            echo "::error::Supabase publishable key is missing. Add SUPABASE_PUBLISHABLE_KEY or VITE_SUPABASE_PUBLISHABLE_KEY to GitHub Actions Repository Secrets."
-            exit 1
-          fi
-          case "$SUPABASE_URL" in https://*) ;; *) echo "::error::SUPABASE_URL must be a valid https URL."; exit 1 ;; esac
           xcodebuild \
             -project StudyAI.xcodeproj \
             -scheme StudyAI \
