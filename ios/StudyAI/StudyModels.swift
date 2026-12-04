@@ -142,3 +142,15 @@ struct GeneratedQuestionResponse: Decodable {
     let questions: [StudyQuestion]?
     let error: String?
 }
+
+struct NativeAIReport: Decodable, Identifiable {
+    let id: String
+    let phrase: String
+    let senderEmail: String?
+    let createdAt: String
+    enum CodingKeys: String, CodingKey {
+        case id, phrase
+        case senderEmail = "sender_email"
+        case createdAt = "created_at"
+    }
+}
