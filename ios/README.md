@@ -1,0 +1,20 @@
+# StudyAI iOS (Native Swift)
+
+このディレクトリがStudyAIのネイティブiOSアプリのソースコード置き場です。
+
+## ソースコード
+
+- `StudyAI/StudyAIApp.swift` — SwiftUIアプリ本体、画面、タブ、各画面の状態管理
+- `StudyAI/StudyModels.swift` — 問題・学習記録・AI応答などのデータモデル
+- `StudyAI/SupabaseService.swift` — Supabase認証、データ取得・保存、AI Edge Functionとの通信
+- `project.yml` — XcodeGenプロジェクト設定
+
+React/ViteのPWAコードとは独立しています。ネイティブiOS版の変更はこのディレクトリ内のSwiftファイルを編集してください。
+
+## IPAビルド
+
+GitHub Actionsの `.github/workflows/build-ios-ipa.yml` がこのディレクトリからXcodeプロジェクトを生成し、IPAを作成します。
+
+GitHubの Actions から **Build StudyAI Native Swift IPA** を実行し、成功したRunのArtifactsにある `StudyAI-Native-Swift-IPA` を取得してください。
+
+現在のCI成果物はコード署名なしです。実機へのインストールにはAppleの署名が別途必要です。Supabase設定はRepository Secretsの `VITE_SUPABASE_URL` と `VITE_SUPABASE_PUBLISHABLE_KEY` を使用します。
