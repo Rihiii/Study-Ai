@@ -92,7 +92,10 @@ final class SupabaseService {
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw StudyAIError.invalidResponse }
 
+        let requestPath = request.url?.path ?? ""
+        let isAuthenticationRequest = requestPath.hasSuffix("/auth/v1/token") || requestPath.hasSuffix("/auth/v1/signup")
         if http.statusCode == 401,
+           !isAuthenticationRequest,
            request.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Bearer ") == true,
            let refreshToken = KeychainStore.read(refreshKey),
            let newAccessToken = try? await refreshSession(refreshToken) {
