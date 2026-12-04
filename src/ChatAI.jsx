@@ -4916,6 +4916,10 @@ function ChatAI({
   // PWA共通アプリシェル内で、AI画面の表示領域だけをキーボードに合わせる。
   // AI画面も他ページと同じ.appの直下に置き、独立したPortal座標系を作らない。
   useEffect(() => {
+    // ネイティブiOS版ではWKWebViewの表示領域がSwiftUI/OSによって
+    // キーボードに合わせてリサイズされるため、VisualViewportによる二重補正を行わない。
+    if (window.webkit?.messageHandlers?.studyAINavigation) return
+
     const chatPage = chatPageRef.current
     const appShell = chatPage?.parentElement
     if (!appShell?.classList.contains('chat-ai-portal')) return
