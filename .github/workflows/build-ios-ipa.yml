@@ -1,4 +1,4 @@
-name: Build StudyAI iOS IPA
+name: Build StudyAI iOS IPA # native tab bar + keyboard-safe chat
 
 on:
   workflow_dispatch:
