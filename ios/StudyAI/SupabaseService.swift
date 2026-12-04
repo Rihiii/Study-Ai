@@ -304,6 +304,19 @@ final class SupabaseService {
                                     "学習進捗を保存できませんでした。")
         }
     }
+
+    func saveDailyGoal(_ goal: Int) async throws {
+        guard isSignedIn, let userID = currentUserID else { throw StudyAIError.notSignedIn }
+        let body = try JSONSerialization.data(withJSONObject: ["user_id": userID, "daily_goal": goal])
+        let req = try request(path: "rest/v1/study_settings?on_conflict=user_id", method: "POST",
+                              body: body, prefer: "resolution=merge-duplicates,return=minimal")
+        let (_, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw StudyAIError.http((response as? HTTPURLResponse)?.statusCode ?? -1,
+                                    "1日の目標を保存できませんでした。")
+        }
+    }
+
     func fetchDailyGoal() async throws -> Int {
         guard isSignedIn else { throw StudyAIError.notSignedIn }
         let req = try request(path: "rest/v1/study_settings?select=daily_goal&limit=1")
