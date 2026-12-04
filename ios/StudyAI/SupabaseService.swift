@@ -380,7 +380,7 @@ final class SupabaseService {
     func loadImprovementProposals() async throws -> [NativeImprovementProposal] {
         guard isSignedIn, let userID = currentUserID else { throw StudyAIError.notSignedIn }
         let escaped = userID.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? userID
-        let req = try request(path: "rest/v1/ai_improvement_proposals?select=id,signal_type,title,priority,impact_score,confidence,risk_level,risk_reason,target_files,summary,implementation_plan,test_plan,code_generation_prompt,status,created_at&user_id=eq.\\(escaped)&order=created_at.desc&limit=100")
+        let req = try request(path: "rest/v1/ai_improvement_proposals?select=id,signal_type,title,priority,impact_score,confidence,risk_level,risk_reason,target_files,summary,implementation_plan,test_plan,code_generation_prompt,status,created_at&user_id=eq.\(escaped)&order=created_at.desc&limit=100")
         return try await send(req, as: [NativeImprovementProposal].self)
     }
 
@@ -388,7 +388,7 @@ final class SupabaseService {
         guard isSignedIn else { throw StudyAIError.notSignedIn }
         let escaped = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id
         let body = try JSONSerialization.data(withJSONObject: ["status": status])
-        let req = try request(path: "rest/v1/ai_improvement_proposals?id=eq.\\(escaped)", method: "PATCH", body: body, prefer: "return=minimal")
+        let req = try request(path: "rest/v1/ai_improvement_proposals?id=eq.\(escaped)", method: "PATCH", body: body, prefer: "return=minimal")
         let (_, response) = try await URLSession.shared.data(for: req)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw StudyAIError.http((response as? HTTPURLResponse)?.statusCode ?? -1, "改善案の状態を更新できませんでした。")
