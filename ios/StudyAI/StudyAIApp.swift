@@ -144,6 +144,22 @@ final class AppSession: ObservableObject {
         }
     }
 
+    @MainActor
+    func setManualReview(for question: StudyQuestion, enabled: Bool) async throws {
+        guard let questionID = question.cloudID else { throw StudyAIError.invalidResponse }
+        let existing = progress.first { $0.questionID == questionID }
+        try await backend.updateManualReview(questionID: questionID, enabled: enabled, current: existing)
+        if let index = progress.firstIndex(where: { $0.questionID == questionID }) {
+            let old = progress[index]
+            progress[index] = NativeQuestionProgress(questionID: old.questionID, wrongCount: old.wrongCount,
+                weaknessScore: old.weaknessScore, consecutiveCorrect: old.consecutiveCorrect,
+                mastered: old.mastered, manualReview: enabled)
+        } else {
+            progress.append(NativeQuestionProgress(questionID: questionID, wrongCount: 0,
+                weaknessScore: 0, consecutiveCorrect: 0, mastered: false, manualReview: enabled))
+        }
+    }
+
     func addQuestion(_ question: StudyQuestion) async throws {
         try await backend.saveQuestion(question)
         await refresh()
@@ -845,6 +861,7 @@ private struct StudyScreen: View {
             }
         }
         .task { if session.questions.isEmpty { await session.refresh() } }
+        .onChange(of: session.weakOnlyMode) { _, _ in returnToSettings() }
     }
 
     private var settingsView: some View {
