@@ -22,6 +22,7 @@ enum StudyAIError: LocalizedError {
 }
 
 private struct AuthPayload: Encodable { let email: String; let password: String }
+private struct RefreshPayload: Encodable { let refreshToken: String; enum CodingKeys: String, CodingKey { case refreshToken = "refresh_token" } }
 private struct AuthResult: Decodable {
     let accessToken: String?
     let refreshToken: String?
@@ -90,10 +91,65 @@ final class SupabaseService {
     private func send<T: Decodable>(_ request: URLRequest, as type: T.Type) async throws -> T {
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw StudyAIError.invalidResponse }
+
+        if http.statusCode == 401,
+           request.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Bearer ") == true,
+           let refreshToken = KeychainStore.read(refreshKey),
+           let newAccessToken = try? await refreshSession(refreshToken) {
+            var retry = request
+            retry.setValue("Bearer \(newAccessToken)", forHTTPHeaderField: "Authorization")
+            let (retryData, retryResponse) = try await URLSession.shared.data(for: retry)
+            guard let retryHTTP = retryResponse as? HTTPURLResponse else { throw StudyAIError.invalidResponse }
+            guard (200..<300).contains(retryHTTP.statusCode) else {
+                throw StudyAIError.http(retryHTTP.statusCode, String(data: retryData, encoding: .utf8) ?? "")
+            }
+            return try decode(type, from: retryData)
+        }
+
         guard (200..<300).contains(http.statusCode) else {
             throw StudyAIError.http(http.statusCode, String(data: data, encoding: .utf8) ?? "")
         }
-        return try JSONDecoder.supabase.decode(type, from: data)
+        return try decode(type, from: data)
+    }
+
+    private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        do {
+            return try JSONDecoder.supabase.decode(type, from: data)
+        } catch let error as DecodingError {
+            let detail: String
+            switch error {
+            case .keyNotFound(let key, let context):
+                detail = "必要な項目「\(key.stringValue)」がありません（\(context.codingPath.map(\.stringValue).joined(separator: "."))）。"
+            case .typeMismatch(let expected, let context):
+                detail = "データ型が一致しません（\(context.codingPath.map(\.stringValue).joined(separator: "."))、期待値: \(expected)）。"
+            case .valueNotFound(let expected, let context):
+                detail = "必須データが空です（\(context.codingPath.map(\.stringValue).joined(separator: "."))、期待値: \(expected)）。"
+            case .dataCorrupted(let context):
+                detail = "JSONデータが壊れています（\(context.codingPath.map(\.stringValue).joined(separator: "."))）。"
+            @unknown default:
+                detail = error.localizedDescription
+            }
+            throw StudyAIError.configuration("サーバー応答の解析に失敗しました。\(detail)")
+        }
+    }
+
+    private func refreshSession(_ refreshToken: String) async throws -> String {
+        let body = try JSONEncoder().encode(RefreshPayload(refreshToken: refreshToken))
+        let refreshRequest = try request(path: "auth/v1/token?grant_type=refresh_token",
+                                         method: "POST", body: body, authenticated: false)
+        let (data, response) = try await URLSession.shared.data(for: refreshRequest)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            KeychainStore.delete(sessionKey)
+            KeychainStore.delete(refreshKey)
+            throw StudyAIError.notSignedIn
+        }
+        let auth = try JSONDecoder.supabase.decode(AuthResult.self, from: data)
+        guard let accessToken = auth.accessToken else { throw StudyAIError.invalidResponse }
+        KeychainStore.save(accessToken, for: sessionKey)
+        if let nextRefresh = auth.refreshToken { KeychainStore.save(nextRefresh, for: refreshKey) }
+        if let email = auth.user?.email { UserDefaults.standard.set(email, forKey: userEmailKey) }
+        if let id = auth.user?.id { UserDefaults.standard.set(id, forKey: userIDKey) }
+        return accessToken
     }
 
     func signIn(email: String, password: String) async throws {
@@ -206,13 +262,25 @@ final class SupabaseService {
     func removeQuestion(cloudID: String) async throws {
         guard isSignedIn else { throw StudyAIError.notSignedIn }
         let id = cloudID.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? cloudID
-        let req = try request(path: "rest/v1/questions?id=eq.\\(id)", method: "DELETE",
+        let req = try request(path: "rest/v1/questions?id=eq.\(id)", method: "DELETE",
                               prefer: "return=minimal")
         let (_, response) = try await URLSession.shared.data(for: req)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw StudyAIError.http((response as? HTTPURLResponse)?.statusCode ?? -1,
                                     "問題を削除できませんでした。")
         }
+    }
+
+    func loadTodayStudyRecords() async throws -> [NativeStudyRecord] {
+        guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let startOfDay = Calendar.current.startOfDay(for: Date())
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        let rawStart = formatter.string(from: startOfDay)
+        let allowed = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: "+&="))
+        let encodedStart = rawStart.addingPercentEncoding(withAllowedCharacters: allowed) ?? rawStart
+        let req = try request(path: "rest/v1/study_records?select=is_correct&created_at=gte.\(encodedStart)&order=created_at.asc")
+        return try await send(req, as: [NativeStudyRecord].self)
     }
 
     func loadDailyGoal() async throws -> Int {
