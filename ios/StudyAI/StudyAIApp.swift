@@ -326,6 +326,12 @@ private struct NativeTabView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(session.palette.background.ignoresSafeArea())
 
+        // TabView自体をiPhoneの利用可能な画面領域いっぱいに固定する。
+        // 背景だけをセーフエリアまで延長し、各画面の操作コンテンツは
+        // SwiftUI標準のセーフエリア内に保つ（タブバーやヘッダーを重ねない）。
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(session.palette.background.ignoresSafeArea())
+
         // Study Calendarと同様、システム標準のタブバーを常時表示する。
         .toolbar(.visible, for: .tabBar)
         .tint(session.palette.accent)
