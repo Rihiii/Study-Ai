@@ -36,6 +36,7 @@ final class AppSession: ObservableObject {
     @Published var studyTheme = "light"
     @Published var todayAnswered = 0
     @Published var todayCorrect = 0
+    @Published var weakOnlyMode = false
 
     private let backend = SupabaseService.shared
 
@@ -210,7 +211,7 @@ private struct NativeTabView: View {
                 NavigationStack { StudyScreen() }
             }
             Tab("苦手", systemImage: "chart.bar.xaxis", value: "weak") {
-                NavigationStack { WeakScreen() }
+                NavigationStack { WeakScreen(onSelectTab: { selectedTab = $0 }) }
             }
             Tab("AIチャット", systemImage: "sparkles", value: "ai") {
                 NavigationStack { NativeChatScreen() }
@@ -754,7 +755,10 @@ private struct StudyScreen: View {
             default: formatMatches = true
             }
             let difficultyMatches = difficulty == "all" || (item.difficulty.isEmpty ? "normal" : item.difficulty) == difficulty
-            return categoryMatches && chapterMatches && formatMatches && difficultyMatches
+            let weakMatches = !session.weakOnlyMode || session.progress.contains {
+                $0.questionID == item.cloudID && ($0.weaknessScore > 0 || $0.manualReview)
+            }
+            return categoryMatches && chapterMatches && formatMatches && difficultyMatches && weakMatches
         }
     }
 
@@ -812,6 +816,17 @@ private struct StudyScreen: View {
                         .font(.subheadline).foregroundStyle(palette.secondary)
                 }
                 .padding(.bottom, 2)
+
+                if session.weakOnlyMode {
+                    HStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.circle.fill").foregroundStyle(palette.accent)
+                        Text("苦手問題だけを出題します").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.text)
+                        Spacer()
+                        Button("解除") { session.weakOnlyMode = false }
+                            .font(.system(size: 12, weight: .bold)).foregroundStyle(palette.accent)
+                    }
+                    .padding(13).background(palette.softAccent, in: RoundedRectangle(cornerRadius: 13))
+                }
 
                 settingsCard(title: "📚 何問解く？") {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 9) {
@@ -1235,6 +1250,7 @@ private struct WeakItem: Identifiable {
 
 private struct WeakScreen: View {
     @EnvironmentObject private var session: AppSession
+    let onSelectTab: (String) -> Void
     private var palette: StudyPalette { session.palette }
 
     private var weakItems: [WeakItem] {
@@ -1261,7 +1277,7 @@ private struct WeakScreen: View {
                 VStack(spacing: 16) {
                     Button {
                         session.weakOnlyMode = true
-                        NotificationCenter.default.post(name: .studyAIStartWeakPractice, object: nil)
+                        onSelectTab("study")
                     } label: {
                         VStack(spacing: 4) {
                             Text("🧠 苦手問題だけを解く")
@@ -1321,7 +1337,7 @@ private struct WeakScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                     Button {
-                        NotificationCenter.default.post(name: .studyAINavigateHome, object: nil)
+                        onSelectTab("home")
                     } label: {
                         HStack(spacing: 12) {
                             Text("🏠").font(.system(size: 22))
@@ -1348,9 +1364,6 @@ private struct WeakScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         .refreshable { await session.refresh() }
         .task { if session.questions.isEmpty { await session.refresh() } }
-        .onReceive(NotificationCenter.default.publisher(for: .studyAINavigateHome)) { _ in
-            // Home is the first native tab; handled by the root tab controller.
-        }
     }
 
     private var welcomeCard: some View {
