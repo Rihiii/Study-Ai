@@ -32,11 +32,10 @@ private struct AuthUser: Decodable { let id: String }
 
 final class SupabaseService {
     static let shared = SupabaseService()
-    private let defaults = UserDefaults.standard
     private let sessionKey = "studyai.supabase.access-token"
     private let refreshKey = "studyai.supabase.refresh-token"
     private let userIDKey = "studyai.supabase.user-id"
-    var currentUserID: String? { defaults.string(forKey: userIDKey) }
+    var currentUserID: String? { UserDefaults.standard.string(forKey: userIDKey) }
 
     private var baseURL: URL {
         guard let raw = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String,
@@ -51,7 +50,7 @@ final class SupabaseService {
         return value
     }
 
-    var isSignedIn: Bool { defaults.string(forKey: sessionKey) != nil }
+    var isSignedIn: Bool { KeychainStore.read(sessionKey) != nil }
 
     private init() {}
 
@@ -68,12 +67,13 @@ final class SupabaseService {
     private func request(path: String, method: String = "GET", body: Data? = nil,
                          authenticated: Bool = true, prefer: String? = nil) throws -> URLRequest {
         try validate()
-        var request = URLRequest(url: baseURL.appending(path: path))
+        guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL else { throw StudyAIError.invalidResponse }
+        var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue(apiKey, forHTTPHeaderField: "apikey")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if authenticated, let token = defaults.string(forKey: sessionKey) {
+        if authenticated, let token = KeychainStore.read(sessionKey) {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         } else {
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
@@ -97,9 +97,9 @@ final class SupabaseService {
         let req = try request(path: "auth/v1/token?grant_type=password", method: "POST",
                               body: body, authenticated: false)
         let auth = try await send(req, as: AuthResult.self)
-        if let token = auth.accessToken { defaults.set(token, forKey: sessionKey) }
-        if let refresh = auth.refreshToken { defaults.set(refresh, forKey: refreshKey) }
-        if let id = auth.user?.id { defaults.set(id, forKey: userIDKey) }
+        if let token = auth.accessToken { KeychainStore.save(token, for: sessionKey) }
+        if let refresh = auth.refreshToken { KeychainStore.save(refresh, for: refreshKey) }
+        if let id = auth.user?.id { UserDefaults.standard.set(id, forKey: userIDKey) }
     }
 
     func signUp(email: String, password: String) async throws {
@@ -114,9 +114,9 @@ final class SupabaseService {
         if let req = try? request(path: "auth/v1/logout", method: "POST") {
             _ = try? await URLSession.shared.data(for: req)
         }
-        defaults.removeObject(forKey: sessionKey)
-        defaults.removeObject(forKey: refreshKey)
-        defaults.removeObject(forKey: userIDKey)
+        KeychainStore.delete(sessionKey)
+        KeychainStore.delete(refreshKey)
+        UserDefaults.standard.removeObject(forKey: userIDKey)
     }
 
     func fetchQuestions() async throws -> [StudyQuestion] {
@@ -355,4 +355,44 @@ private struct AnyCodable: Decodable {
     var intValue: Int? { value as? Int }
     var doubleValue: Double? { value as? Double }
     var boolValue: Bool? { value as? Bool }
+}
+
+private enum KeychainStore {
+    private static let service = "jp.studyai.ios"
+
+    static func save(_ value: String, for account: String) {
+        let data = Data(value.utf8)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(query as CFDictionary)
+        var insert = query
+        insert[kSecValueData as String] = data
+        SecItemAdd(insert as CFDictionary, nil)
+    }
+
+    static func read(_ account: String) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    static func delete(_ account: String) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
 }
