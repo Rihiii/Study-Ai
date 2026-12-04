@@ -18,6 +18,17 @@ workflows:
           fi
           xcodegen --version
 
+      - name: Prepare native app icon from PWA
+        script: |
+          set -euo pipefail
+          SOURCE_ICON="public/pwa-512x512.png"
+          ICON_DIR="ios/StudyAI/Assets.xcassets/AppIcon.appiconset"
+          test -s "$SOURCE_ICON"
+          mkdir -p "$ICON_DIR"
+          sips -z 1024 1024 "$SOURCE_ICON" --out "$ICON_DIR/AppIcon.png" >/dev/null
+          test -s "$ICON_DIR/AppIcon.png"
+          sips -g pixelWidth -g pixelHeight "$ICON_DIR/AppIcon.png"
+
       - name: Generate Xcode project
         script: |
           set -euo pipefail
