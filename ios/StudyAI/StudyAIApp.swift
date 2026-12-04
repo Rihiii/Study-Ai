@@ -1938,10 +1938,10 @@ private struct NativeGeminiUsageScreen: View {
                     let today = summary.today
                     let minute = summary.minute
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                        usageStat("本日のリクエスト", value: today?.requests ?? 0, unit: "回")
-                        usageStat("直近1分のリクエスト", value: minute?.requests ?? 0, unit: "回")
-                        usageStat("直近1分の入力トークン", value: minute?.inputTokens ?? 0, unit: "tokens")
-                        usageStat("成功 / 失敗 / 上限停止", value: today?.success ?? 0, unit: "成功")
+                        usageStat("本日のリクエスト", value: (today?.requests ?? 0).formatted(), unit: "回")
+                        usageStat("直近1分のリクエスト", value: (minute?.requests ?? 0).formatted(), unit: "回")
+                        usageStat("直近1分の入力トークン", value: (minute?.inputTokens ?? 0).formatted(), unit: "tokens")
+                        usageStat("成功 / 失敗 / 上限停止", value: "\((today?.success ?? 0).formatted()) / \((today?.errors ?? 0).formatted()) / \((today?.blocked ?? 0).formatted())", unit: "")
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         Text("利用上限と安全マージン").font(.system(size: 16, weight: .bold)).foregroundStyle(palette.text)
@@ -1981,12 +1981,12 @@ private struct NativeGeminiUsageScreen: View {
         .task { if summary == nil { await session.refreshGeminiUsage() } }
     }
 
-    private func usageStat(_ title: String, value: Int, unit: String) -> some View {
+    private func usageStat(_ title: String, value: String, unit: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.system(size: 10)).foregroundStyle(palette.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value.formatted()).font(.system(size: 21, weight: .heavy)).foregroundStyle(palette.text)
-                Text(unit).font(.system(size: 9)).foregroundStyle(palette.secondary)
+                Text(value).font(.system(size: 21, weight: .heavy)).foregroundStyle(palette.text).minimumScaleFactor(0.65).lineLimit(1)
+                if !unit.isEmpty { Text(unit).font(.system(size: 9)).foregroundStyle(palette.secondary) }
             }
         }
         .padding(13).frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
