@@ -4921,7 +4921,7 @@ function ChatAI({
     if (window.webkit?.messageHandlers?.studyAINavigation) return
 
     const chatPage = chatPageRef.current
-    const appShell = chatPage?.parentElement
+    const appShell = chatPage?.closest('.chat-ai-portal')
     if (!appShell?.classList.contains('chat-ai-portal')) return
 
     const visualViewport = window.visualViewport
