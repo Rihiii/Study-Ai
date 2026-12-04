@@ -716,142 +716,512 @@ private struct GenerateQuestionsScreen: View {
 
 private struct StudyScreen: View {
     @EnvironmentObject private var session: AppSession
-    @State private var current: StudyQuestion?
+    @State private var questionCount = 10
+    @State private var category = "すべて"
+    @State private var chapter = "すべて"
+    @State private var format = "all"
+    @State private var difficulty = "all"
+    @State private var sessionQuestions: [StudyQuestion] = []
+    @State private var currentIndex = 0
     @State private var answer = ""
     @State private var selectedOptions: Set<Int> = []
     @State private var orderOptions: [String] = []
     @State private var checked = false
+    @State private var isCorrect = false
     @State private var resultText: String?
     @State private var isSaving = false
+    @State private var correctCount = 0
+
     private var palette: StudyPalette { session.palette }
+    private let questionCounts = [5, 10, 20, 30, 50, 100, 150, 200, 250, 300]
+
+    private var categories: [String] {
+        Array(Set(session.questions.map { $0.category.isEmpty ? "未分類" : $0.category })).sorted()
+    }
+
+    private var chapters: [String] {
+        Array(Set(session.questions
+            .filter { category == "すべて" || $0.category == category }
+            .compactMap { $0.chapter?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && $0 != "未分類" })).sorted()
+    }
+
+    private var availableQuestions: [StudyQuestion] {
+        session.questions.filter { item in
+            let itemType = item.type.isEmpty ? "written" : item.type
+            let categoryMatches = category == "すべて" || item.category == category
+            let chapterMatches = chapter == "すべて" || (item.chapter ?? "") == chapter
+            let formatMatches: Bool
+            switch format {
+            case "written": formatMatches = itemType == "written"
+            case "explain": formatMatches = itemType == "explain"
+            case "choice": formatMatches = itemType == "single" || itemType == "multiple"
+            case "ordering": formatMatches = itemType == "ordering"
+            default: formatMatches = true
+            }
+            let difficultyMatches = difficulty == "all" || (item.difficulty.isEmpty ? "normal" : item.difficulty) == difficulty
+            return categoryMatches && chapterMatches && formatMatches && difficultyMatches
+        }
+    }
+
+    private var currentQuestion: StudyQuestion? {
+        sessionQuestions.indices.contains(currentIndex) ? sessionQuestions[currentIndex] : nil
+    }
 
     var body: some View {
-        Form {
-            Section {
-                Button("ランダムに出題") {
-                    current = session.questions.randomElement()
-                    resetAnswerState()
+        Group {
+            if session.questions.isEmpty {
+                ScrollView {
+                    VStack(spacing: 14) {
+                        Image(systemName: "books.vertical")
+                            .font(.system(size: 42))
+                            .foregroundStyle(palette.accent)
+                        Text("まだ問題がありません")
+                            .font(.title3.bold()).foregroundStyle(palette.text)
+                        Text("問題を登録すると、ここから出題条件を選んで学習できます。")
+                            .font(.subheadline).foregroundStyle(palette.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity).padding(40)
                 }
-                .disabled(session.questions.isEmpty)
-            }
-            if let item = current {
-                Section(item.category + (item.chapter.map { "・" + $0 } ?? "")) {
-                    Text(item.question).font(.headline)
-                    if item.type == "single" || item.type == "multiple" {
-                        if let options = item.options {
-                            ForEach(Array(options.enumerated()), id: \.offset) { index, option in
-                                Button {
-                                    if item.type == "single" {
-                                        selectedOptions = [index]
-                                    } else if selectedOptions.contains(index) {
-                                        selectedOptions.remove(index)
-                                    } else {
-                                        selectedOptions.insert(index)
-                                    }
-                                } label: {
-                                    HStack {
-                                        Image(systemName: selectedOptions.contains(index)
-                                              ? "checkmark.circle.fill" : "circle")
-                                        Text(option).multilineTextAlignment(.leading)
-                                        Spacer()
-                                    }
-                                    .foregroundStyle(.primary)
-                                }
-                                .disabled(checked)
-                            }
-                        }
-                    } else if item.type == "ordering" {
-                        ForEach(Array(orderOptions.enumerated()), id: \.offset) { index, option in
-                            HStack {
-                                Text("\(index + 1). \(option)")
-                                Spacer()
-                                Button { moveOrderItem(index, by: -1) } label: {
-                                    Image(systemName: "arrow.up")
-                                }.disabled(index == 0 || checked)
-                                Button { moveOrderItem(index, by: 1) } label: {
-                                    Image(systemName: "arrow.down")
-                                }.disabled(index == orderOptions.count - 1 || checked)
-                            }
-                        }
-                    } else {
-                        TextField(item.type == "explain" ? "説明を入力" : "回答を入力",
-                                  text: $answer, axis: .vertical)
-                            .lineLimit(2...6)
-                            .disabled(checked)
-                    }
-                    Button(isSaving ? "保存中…" : "答え合わせ") {
-                        Task { await checkAnswer(item) }
-                    }
-                    .disabled(checked || isSaving ||
-                        (item.type == "single" || item.type == "multiple"
-                         ? selectedOptions.isEmpty
-                         : item.type == "ordering" ? orderOptions.isEmpty : answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
-                    if let resultText {
-                        Text(resultText).fontWeight(.bold)
-                            .foregroundStyle(resultText.hasPrefix("正解") ? .green : .red)
-                        Text("正解：\(item.answer ?? "解答なし")").fontWeight(.semibold)
-                        if let explanation = item.explanation, !explanation.isEmpty {
-                            Text(explanation).foregroundStyle(.secondary)
-                        }
-                    }
-                }
+            } else if sessionQuestions.isEmpty {
+                settingsView
+            } else if currentIndex >= sessionQuestions.count {
+                completionView
             } else {
-                EmptyStateView(title: "学習を始めましょう", symbol: "brain.head.profile",
-                               detail: "ランダムに出題を押すと問題が表示されます。")
+                questionView
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(palette.background)
-        .tint(palette.accent)
-        .navigationTitle("学習モード")
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle("暗記モード")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !sessionQuestions.isEmpty && currentIndex < sessionQuestions.count {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("設定") { returnToSettings() }
+                }
+            }
+        }
+        .task { if session.questions.isEmpty { await session.refresh() } }
+    }
+
+    private var settingsView: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("STUDY SETTINGS")
+                        .font(.system(size: 10, weight: .heavy)).tracking(1.5)
+                        .foregroundStyle(palette.secondary)
+                    Text("今日の暗記メニュー")
+                        .font(.system(size: 24, weight: .bold)).foregroundStyle(palette.text)
+                    Text("自分に合った学習内容を選ぼう！")
+                        .font(.subheadline).foregroundStyle(palette.secondary)
+                }
+                .padding(.bottom, 2)
+
+                settingsCard(title: "📚 何問解く？") {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 9) {
+                        ForEach(questionCounts, id: \.self) { count in
+                            Button {
+                                questionCount = count
+                            } label: {
+                                Text("\(count)問")
+                                    .font(.system(size: 14, weight: .bold))
+                                    .foregroundStyle(questionCount == count ? .white : palette.text)
+                                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+                                    .background(questionCount == count ? palette.accent : palette.softAccent,
+                                                in: RoundedRectangle(cornerRadius: 11))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+
+                settingsCard(title: "🏷️ 問題カテゴリー") {
+                    Picker("カテゴリー", selection: $category) {
+                        Text("すべてのカテゴリー").tag("すべて")
+                        ForEach(categories, id: \.self) { Text($0).tag($0) }
+                    }
+                    .pickerStyle(.menu).tint(palette.accent)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .onChange(of: category) { _, _ in chapter = "すべて" }
+                }
+
+                settingsCard(title: "📖 章・単元") {
+                    Picker("章・単元", selection: $chapter) {
+                        Text("すべての章・単元").tag("すべて")
+                        ForEach(chapters, id: \.self) { Text($0).tag($0) }
+                    }
+                    .pickerStyle(.menu).tint(palette.accent)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if chapters.isEmpty {
+                        Text("章・単元が登録された問題はまだありません。")
+                            .font(.caption).foregroundStyle(palette.secondary)
+                    }
+                }
+
+                settingsCard(title: "✏️ 問題の種類") {
+                    Picker("問題の種類", selection: $format) {
+                        Text("すべて").tag("all")
+                        Text("記述式").tag("written")
+                        Text("説明せよ問題").tag("explain")
+                        Text("選択式").tag("choice")
+                        Text("並べ替え問題").tag("ordering")
+                    }
+                    .pickerStyle(.menu).tint(palette.accent)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                settingsCard(title: "🎯 問題の難易度") {
+                    Picker("難易度", selection: $difficulty) {
+                        Text("すべての難易度").tag("all")
+                        Text("🟢 簡単な問題").tag("easy")
+                        Text("🟡 普通の問題").tag("normal")
+                        Text("🔴 難しい問題").tag("hard")
+                    }
+                    .pickerStyle(.menu).tint(palette.accent)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack {
+                        Text("この条件で解ける問題")
+                            .font(.subheadline.weight(.medium)).foregroundStyle(palette.text)
+                        Spacer()
+                        Text("\(availableQuestions.count)問")
+                            .font(.title3.bold()).foregroundStyle(palette.accent)
+                    }
+                    if availableQuestions.count > 0 && availableQuestions.count < questionCount {
+                        Text("問題数が足りないため、\(availableQuestions.count)問出題します。")
+                            .font(.caption).foregroundStyle(palette.secondary)
+                    }
+                    if availableQuestions.isEmpty {
+                        Text("この条件に合う問題はありません。カテゴリーや難易度を変更してください。")
+                            .font(.caption).foregroundStyle(.orange)
+                    }
+                }
+                .padding(16)
+                .background(palette.softAccent, in: RoundedRectangle(cornerRadius: 16))
+
+                Button(action: startStudy) {
+                    HStack {
+                        Image(systemName: "rocket.fill")
+                        Text("学習スタート！")
+                    }
+                    .font(.headline).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity).padding(.vertical, 16)
+                    .background(availableQuestions.isEmpty ? palette.secondary : palette.accent,
+                                in: RoundedRectangle(cornerRadius: 15))
+                }
+                .buttonStyle(.plain).disabled(availableQuestions.isEmpty)
+                .padding(.top, 2)
+            }
+            .padding(18).frame(maxWidth: 520).frame(maxWidth: .infinity)
+            .padding(.bottom, 28)
+        }
+        .refreshable { await session.refresh() }
+    }
+
+    private func settingsCard<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.system(size: 15, weight: .bold)).foregroundStyle(palette.text)
+            content()
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 17))
+        .overlay(RoundedRectangle(cornerRadius: 17).stroke(palette.border, lineWidth: 0.8))
+    }
+
+    private var questionView: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Text("問題 \(currentIndex + 1) / \(sessionQuestions.count)")
+                        .font(.subheadline.weight(.bold)).foregroundStyle(palette.text)
+                    Spacer()
+                    Text("\(Int(Double(currentIndex + 1) / Double(sessionQuestions.count) * 100))%")
+                        .font(.caption.bold()).foregroundStyle(palette.accent)
+                }
+                ProgressView(value: Double(currentIndex + 1), total: Double(sessionQuestions.count))
+                    .tint(palette.accent)
+
+                if let item = currentQuestion {
+                    HStack(spacing: 7) {
+                        tag(item.category)
+                        if let chapter = item.chapter, !chapter.isEmpty { tag("📖 " + chapter) }
+                        tag(difficultyLabel(item.difficulty))
+                    }
+                    Text("QUESTION")
+                        .font(.system(size: 10, weight: .heavy)).tracking(1.4)
+                        .foregroundStyle(palette.secondary)
+                    Text(item.question)
+                        .font(.system(size: 21, weight: .bold))
+                        .foregroundStyle(palette.text).fixedSize(horizontal: false, vertical: true)
+
+                    settingsCard(title: answerPrompt(for: item)) {
+                        if item.type == "single" || item.type == "multiple" {
+                            ForEach(Array((item.options ?? []).enumerated()), id: \.offset) { index, option in
+                                Button {
+                                    guard !checked else { return }
+                                    if item.type == "single" { selectedOptions = [index] }
+                                    else if selectedOptions.contains(index) { selectedOptions.remove(index) }
+                                    else { selectedOptions.insert(index) }
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        Image(systemName: selectedOptions.contains(index) ? "checkmark.circle.fill" : "circle")
+                                            .foregroundStyle(selectedOptions.contains(index) ? palette.accent : palette.secondary)
+                                        Text(option).foregroundStyle(palette.text).multilineTextAlignment(.leading)
+                                        Spacer()
+                                    }
+                                    .padding(12)
+                                    .background(selectedOptions.contains(index) ? palette.softAccent : palette.background,
+                                                in: RoundedRectangle(cornerRadius: 11))
+                                }
+                                .buttonStyle(.plain).disabled(checked)
+                            }
+                        } else if item.type == "ordering" {
+                            Text("↑↓ボタンで正しい順番に並べ替えてください。")
+                                .font(.caption).foregroundStyle(palette.secondary)
+                            ForEach(Array(orderOptions.enumerated()), id: \.offset) { index, option in
+                                HStack {
+                                    Text("\(index + 1).").foregroundStyle(palette.secondary).frame(width: 24)
+                                    Text(option).foregroundStyle(palette.text)
+                                    Spacer()
+                                    Button { moveOrderItem(index, by: -1) } label: {
+                                        Image(systemName: "arrow.up")
+                                    }.disabled(index == 0 || checked)
+                                    Button { moveOrderItem(index, by: 1) } label: {
+                                        Image(systemName: "arrow.down")
+                                    }.disabled(index == orderOptions.count - 1 || checked)
+                                }
+                                .padding(11)
+                                .background(palette.background, in: RoundedRectangle(cornerRadius: 10))
+                            }
+                        } else {
+                            TextField(item.type == "explain" ? "説明を文章で入力" : "ここに答えを入力",
+                                      text: $answer, axis: .vertical)
+                                .lineLimit(3...7).padding(12)
+                                .background(palette.background, in: RoundedRectangle(cornerRadius: 11))
+                                .disabled(checked)
+                        }
+                    }
+
+                    if !checked {
+                        Button("わからない（未回答として記録）") {
+                            Task { await checkAnswer(item, forceBlank: true) }
+                        }
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(palette.secondary)
+                        .frame(maxWidth: .infinity).padding(.vertical, 8)
+                    }
+
+                    if checked {
+                        VStack(alignment: .leading, spacing: 9) {
+                            Text(isCorrect ? "🎉 正解！" : "もう少し！")
+                                .font(.title3.bold())
+                                .foregroundStyle(isCorrect ? .green : .red)
+                            Text("正しい答え：\(correctAnswerText(item))")
+                                .font(.body.weight(.semibold)).foregroundStyle(palette.text)
+                            if let explanation = item.explanation, !explanation.isEmpty {
+                                Text("💡 解説").font(.subheadline.bold()).foregroundStyle(palette.text)
+                                Text(explanation).font(.body).foregroundStyle(palette.secondary)
+                            }
+                            if let resultText { Text(resultText).font(.caption).foregroundStyle(.red) }
+                        }
+                        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(palette.softAccent, in: RoundedRectangle(cornerRadius: 15))
+                    }
+
+                    Button {
+                        if checked {
+                            currentIndex += 1
+                            resetAnswerState()
+                        } else {
+                            Task { await checkAnswer(item) }
+                        }
+                    } label: {
+                        Text(checked ? (currentIndex == sessionQuestions.count - 1 ? "結果を見る" : "次の問題へ") : (isSaving ? "記録中…" : "答え合わせ"))
+                            .font(.headline).foregroundStyle(.white)
+                            .frame(maxWidth: .infinity).padding(.vertical, 15)
+                            .background(canSubmit(item) || checked ? palette.accent : palette.secondary,
+                                        in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(.plain).disabled(isSaving || (!checked && !canSubmit(item)))
+                }
+            }
+            .padding(18).frame(maxWidth: 520).frame(maxWidth: .infinity)
+            .padding(.bottom, 30)
+        }
+    }
+
+    private var completionView: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "checkmark.seal.fill")
+                .font(.system(size: 54)).foregroundStyle(palette.accent)
+            Text("学習お疲れさま！").font(.title2.bold()).foregroundStyle(palette.text)
+            Text("\(sessionQuestions.count)問中 \(correctCount)問正解")
+                .font(.title3.weight(.semibold)).foregroundStyle(palette.accent)
+            Button("もう一度学習する") { returnToSettings() }
+                .font(.headline).foregroundStyle(.white)
+                .frame(maxWidth: .infinity).padding(.vertical, 15)
+                .background(palette.accent, in: RoundedRectangle(cornerRadius: 14))
+            Button("設定を変更する") { returnToSettings() }
+                .font(.subheadline.weight(.semibold)).foregroundStyle(palette.accent)
+        }
+        .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func tag(_ text: String) -> some View {
+        Text(text).font(.caption.weight(.semibold)).foregroundStyle(palette.accent)
+            .padding(.horizontal, 9).padding(.vertical, 6)
+            .background(palette.softAccent, in: Capsule())
+    }
+
+    private func difficultyLabel(_ value: String) -> String {
+        switch value {
+        case "easy": return "🟢 簡単"
+        case "hard": return "🔴 難しい"
+        default: return "🟡 普通"
+        }
+    }
+
+    private func answerPrompt(for item: StudyQuestion) -> String {
+        switch item.type {
+        case "single": return "正しいものを1つ選んでね"
+        case "multiple": return "正しいものをすべて選んでね"
+        case "ordering": return "正しい順番に並べよう"
+        case "explain": return "説明を文章で入力しよう"
+        default: return "あなたの答え"
+        }
+    }
+
+    private func correctAnswerText(_ item: StudyQuestion) -> String {
+        if item.type == "single" || item.type == "multiple" {
+            return (item.correctAnswers ?? []).sorted().compactMap { item.options?[$0] }.joined(separator: "、")
+        }
+        if item.type == "ordering" {
+            return (item.correctOrder ?? item.options ?? []).joined(separator: " → ")
+        }
+        return item.answer ?? "解答なし"
+    }
+
+    private func canSubmit(_ item: StudyQuestion) -> Bool {
+        if item.type == "single" || item.type == "multiple" { return !selectedOptions.isEmpty }
+        if item.type == "ordering" { return !orderOptions.isEmpty }
+        return !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func startStudy() {
+        let prioritized = prioritize(availableQuestions)
+        sessionQuestions = prioritized.prefix(questionCount).map { shuffledQuestion($0) }
+        currentIndex = 0
+        correctCount = 0
+        resetAnswerState()
+    }
+
+    private func prioritize(_ questions: [StudyQuestion]) -> [StudyQuestion] {
+        var groups: [Int: [StudyQuestion]] = [0: [], 1: [], 2: [], 3: [], 4: []]
+        for question in questions {
+            let progress = session.progress.first { $0.questionID == question.cloudID }
+            let priority: Int
+            if progress?.manualReview == true { priority = 0 }
+            else if (progress?.weaknessScore ?? 0) > 0 { priority = 1 }
+            else if progress?.mastered == true { priority = 4 }
+            else if (progress?.wrongCount ?? 0) == 0 && (progress?.consecutiveCorrect ?? 0) == 0 { priority = 2 }
+            else { priority = 3 }
+            groups[priority, default: []].append(question)
+        }
+        groups[0] = groups[0, default: []].shuffled()
+        groups[1] = groups[1, default: []].sorted {
+            let a = session.progress.first { $0.questionID == $0QuestionID($0) }
+            _ = a
+            let scoreA = session.progress.first { $0.questionID == $0.cloudID }?.weaknessScore ?? 0
+            let scoreB = session.progress.first { $0.questionID == $1.cloudID }?.weaknessScore ?? 0
+            return scoreA == scoreB ? Bool.random() : scoreA > scoreB
+        }
+        groups[2] = groups[2, default: []].shuffled()
+        groups[3] = groups[3, default: []].shuffled()
+        groups[4] = groups[4, default: []].shuffled()
+        return (0...4).flatMap { groups[$0] ?? [] }
+    }
+
+    private func $0QuestionID(_ question: StudyQuestion) -> String { question.cloudID ?? "" }
+
+    private func shuffledQuestion(_ question: StudyQuestion) -> StudyQuestion {
+        var copy = question
+        guard let options = question.options, options.count > 1 else { return copy }
+        if question.type == "ordering" {
+            copy.options = options.shuffled()
+            return copy
+        }
+        guard question.type == "single" || question.type == "multiple" else { return copy }
+        let indexed = options.enumerated().map { ($0.offset, $0.element) }.shuffled()
+        copy.options = indexed.map { $0.1 }
+        let correct = Set(question.correctAnswers ?? [])
+        copy.correctAnswers = indexed.enumerated().compactMap { newIndex, pair in
+            correct.contains(pair.0) ? newIndex : nil
+        }
+        return copy
     }
 
     private func resetAnswerState() {
         answer = ""
         selectedOptions = []
-        orderOptions = current?.type == "ordering" ? (current?.options ?? []).shuffled() : []
+        orderOptions = currentQuestion?.type == "ordering" ? (currentQuestion?.options ?? []).shuffled() : []
         checked = false
+        isCorrect = false
         resultText = nil
+    }
+
+    private func returnToSettings() {
+        sessionQuestions = []
+        currentIndex = 0
+        correctCount = 0
+        resetAnswerState()
     }
 
     private func moveOrderItem(_ index: Int, by offset: Int) {
         let destination = index + offset
-        guard orderOptions.indices.contains(index), orderOptions.indices.contains(destination) else { return }
+        guard orderOptions.indices.contains(index), orderOptions.indices.contains(destination), !checked else { return }
         orderOptions.swapAt(index, destination)
     }
 
     @MainActor
-    private func checkAnswer(_ item: StudyQuestion) async {
+    private func checkAnswer(_ item: StudyQuestion, forceBlank: Bool = false) async {
+        guard !checked, !isSaving else { return }
         let input: String
         let correct: Bool
-        switch item.type {
-        case "single", "multiple":
+        if forceBlank {
+            input = ""
+            correct = false
+        } else if item.type == "single" || item.type == "multiple" {
             input = selectedOptions.sorted().compactMap { item.options?[$0] }.joined(separator: "、")
-            let expected = (item.correctAnswers ?? []).sorted()
-            correct = expected == selectedOptions.sorted()
-        case "ordering":
+            correct = (item.correctAnswers ?? []).sorted() == selectedOptions.sorted()
+        } else if item.type == "ordering" {
             input = orderOptions.joined(separator: "、")
-            let expected = item.correctOrder ?? (item.answer ?? "").components(separatedBy: "、")
-            correct = expected == orderOptions
-        case "explain":
+            correct = (item.correctOrder ?? []).count == orderOptions.count &&
+                (item.correctOrder ?? []).enumerated().allSatisfy { $0.element == orderOptions[$0.offset] }
+        } else {
             input = answer.trimmingCharacters(in: .whitespacesAndNewlines)
-            let required = item.requiredKeywords ?? []
             let normalized = normalize(input)
-            correct = !required.isEmpty && required.allSatisfy { normalized.contains(normalize($0)) }
-        default:
-            input = answer.trimmingCharacters(in: .whitespacesAndNewlines)
-            let accepted = (item.answer ?? "").components(separatedBy: CharacterSet(charactersIn: "、/|／"))
-            correct = accepted.contains { normalize($0) == normalize(input) }
+            if item.type == "explain" {
+                let keywords = item.requiredKeywords ?? []
+                correct = !keywords.isEmpty && keywords.allSatisfy { normalized.contains(normalize($0)) }
+            } else {
+                let accepted = (item.answer ?? "").components(separatedBy: CharacterSet(charactersIn: "、/|／"))
+                correct = accepted.contains { normalize($0) == normalized }
+            }
         }
         isSaving = true
         defer { isSaving = false }
         do {
             try await SupabaseService.shared.saveAnswer(question: item, userAnswer: input, isCorrect: correct)
             checked = true
-            resultText = correct ? "正解！" : "不正解"
+            isCorrect = correct
+            if correct { correctCount += 1 }
             await session.refresh()
         } catch {
-            resultText = "保存エラー：\(error.localizedDescription)"
+            resultText = "保存できませんでした：\(error.localizedDescription)"
         }
     }
 
@@ -862,7 +1232,6 @@ private struct StudyScreen: View {
             .trimmingCharacters(in: .punctuationCharacters)
     }
 }
-
 private struct WeakItem: Identifiable {
     let question: StudyQuestion
     let progress: NativeQuestionProgress
