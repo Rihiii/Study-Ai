@@ -40,6 +40,9 @@ final class AppSession: ObservableObject {
     @Published var aiReports: [NativeAIReport] = []
     @Published var isLoadingAIReports = false
     @Published var aiReportsError: String?
+    @Published var geminiUsageSummary: NativeGeminiUsageSummary?
+    @Published var isLoadingGeminiUsage = false
+    @Published var geminiUsageError: String?
 
     private let backend = SupabaseService.shared
 
@@ -129,6 +132,20 @@ final class AppSession: ObservableObject {
         } catch { errorMessage = error.localizedDescription }
     }
 
+
+    @MainActor
+    func refreshGeminiUsage() async {
+        guard isSignedIn, isHostAccount else { geminiUsageSummary = nil; return }
+        isLoadingGeminiUsage = true
+        defer { isLoadingGeminiUsage = false }
+        do {
+            geminiUsageSummary = try await backend.loadGeminiUsageSummary()
+            geminiUsageError = nil
+        } catch {
+            geminiUsageError = error.localizedDescription
+            if geminiUsageSummary == nil { geminiUsageSummary = nil }
+        }
+    }
 
     @MainActor
     func refreshAIReports() async {
@@ -262,6 +279,7 @@ private struct HomeScreen: View {
     @State private var showingRegister = false
     @State private var showingGenerator = false
     @State private var showingHostReports = false
+    @State private var showingGeminiUsage = false
     @State private var unavailableFeature: String?
     let onSelectTab: (String) -> Void
 
@@ -308,6 +326,10 @@ private struct HomeScreen: View {
         }
         .sheet(isPresented: $showingHostReports) {
             NavigationStack { NativeAIReportsScreen() }
+                .environmentObject(session)
+        }
+        .sheet(isPresented: $showingGeminiUsage) {
+            NavigationStack { NativeGeminiUsageScreen() }
                 .environmentObject(session)
         }
         .alert("ネイティブ版へ移植中", isPresented: Binding(
@@ -530,6 +552,10 @@ private struct HomeScreen: View {
             homeMenuTile(icon: "sparkles.rectangle.stack.fill", title: "AI報告", detail: "AIが対応できなかったフレーズを確認", tint: palette.softAccent) {
                 showingHostReports = true
                 Task { await session.refreshAIReports() }
+            }
+            homeMenuTile(icon: "chart.bar.fill", title: "AI API管理", detail: "使用回数・残量・エラーを確認", tint: palette.softAccent) {
+                showingGeminiUsage = true
+                Task { await session.refreshGeminiUsage() }
             }
         }
         .padding(.top, 12)
@@ -1678,6 +1704,138 @@ private struct WeakScreen: View {
         .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 1))
         .shadow(color: .black.opacity(palette.isDark ? 0.12 : 0.04), radius: 7, y: 3)
+    }
+}
+
+private struct NativeGeminiUsageScreen: View {
+    @EnvironmentObject private var session: AppSession
+    @Environment(\.dismiss) private var dismiss
+    private var palette: StudyPalette { session.palette }
+    private var summary: NativeGeminiUsageSummary? { session.geminiUsageSummary }
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 15) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("HOST TOOLS").font(.system(size: 9, weight: .heavy)).tracking(1.5).foregroundStyle(palette.accent)
+                        Text("AI API管理").font(.system(size: 24, weight: .heavy)).foregroundStyle(palette.text)
+                        Text("使用回数・残量・エラーを確認できます。")
+                            .font(.system(size: 12)).foregroundStyle(palette.secondary)
+                    }
+                    Spacer()
+                    Text("📊").font(.system(size: 38))
+                }
+                .padding(20).background(LinearGradient(colors: [palette.heroStart, palette.heroEnd], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
+                .foregroundStyle(.white)
+                HStack {
+                    Button("← ホームに戻る") { dismiss() }.font(.system(size: 12, weight: .bold)).foregroundStyle(palette.accent)
+                    Spacer()
+                    Button { Task { await session.refreshGeminiUsage() } } label: {
+                        Label("更新", systemImage: "arrow.clockwise").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.accent)
+                    }
+                }
+                if session.isLoadingGeminiUsage && summary == nil {
+                    ProgressView("API使用量を読み込んでいます…").frame(maxWidth: .infinity).padding(25)
+                } else if let error = session.geminiUsageError, summary == nil {
+                    Text("使用量データを取得できませんでした。\\n\\(error)")
+                        .font(.system(size: 12)).foregroundStyle(.red).padding(17)
+                        .frame(maxWidth: .infinity, alignment: .leading).background(palette.card, in: RoundedRectangle(cornerRadius: 15))
+                } else if let summary {
+                    let today = summary.today
+                    let minute = summary.minute
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                        usageStat("本日のリクエスト", value: today?.requests ?? 0, unit: "回")
+                        usageStat("直近1分のリクエスト", value: minute?.requests ?? 0, unit: "回")
+                        usageStat("直近1分の入力トークン", value: minute?.inputTokens ?? 0, unit: "tokens")
+                        usageStat("成功 / 失敗 / 上限停止", value: today?.success ?? 0, unit: "成功")
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("利用上限と安全マージン").font(.system(size: 16, weight: .bold)).foregroundStyle(palette.text)
+                        usageMeter("RPM（1分間のリクエスト数）", used: minute?.requests ?? 0, limit: summary.limits?.appRPM ?? 0, provider: summary.limits?.providerRPM ?? 0)
+                        usageMeter("TPM（1分間の入力トークン数）", used: minute?.inputTokens ?? 0, limit: summary.limits?.appTPM ?? 0, provider: summary.limits?.providerTPM ?? 0)
+                        usageMeter("RPD（1日間のリクエスト数）", used: today?.requests ?? 0, limit: summary.limits?.appRPD ?? 0, provider: summary.limits?.providerRPD ?? 0)
+                    }
+                    .padding(16).background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+                    VStack(alignment: .leading, spacing: 11) {
+                        Text("プロバイダー別の利用状況（本日）").font(.system(size: 16, weight: .bold)).foregroundStyle(palette.text)
+                        if (summary.providers ?? []).isEmpty { Text("本日のAPI利用記録はまだありません。").font(.system(size: 12)).foregroundStyle(palette.secondary) }
+                        ForEach(summary.providers ?? [], id: \.provider) { item in
+                            usageRow(title: item.provider.uppercased(), detail: "\\(item.requests ?? 0)回（成功 \\(item.success ?? 0) / 失敗 \\(item.errors ?? 0) / 上限停止 \\(item.blocked ?? 0)）")
+                        }
+                    }
+                    .padding(16).background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+                    VStack(alignment: .leading, spacing: 11) {
+                        Text("機能別の利用状況（本日）").font(.system(size: 16, weight: .bold)).foregroundStyle(palette.text)
+                        if (summary.features ?? []).isEmpty { Text("本日のAPI利用記録はまだありません。").font(.system(size: 12)).foregroundStyle(palette.secondary) }
+                        ForEach(summary.features ?? [], id: \.feature) { item in
+                            usageRow(title: featureLabel(item.feature), detail: "\\(item.requests ?? 0)回（成功 \\(item.success ?? 0) / 失敗 \\(item.errors ?? 0)）")
+                        }
+                    }
+                    .padding(16).background(palette.card, in: RoundedRectangle(cornerRadius: 16))
+                    Text("この画面はStudyAI経由のAPI使用量を表示します。StudyAI以外から同じAPIキーで行った利用は含まれません。")
+                        .font(.system(size: 10)).foregroundStyle(palette.secondary)
+                }
+                if let error = session.geminiUsageError, summary != nil {
+                    Text("更新に失敗しました：\\(error)").font(.system(size: 10)).foregroundStyle(.orange)
+                }
+            }
+            .padding(18).frame(maxWidth: 520).frame(maxWidth: .infinity).padding(.bottom, 25)
+        }
+        .background(palette.background.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("閉じる") { dismiss() } } }
+        .task { if summary == nil { await session.refreshGeminiUsage() } }
+    }
+
+    private func usageStat(_ title: String, value: Int, unit: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.system(size: 10)).foregroundStyle(palette.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value.formatted()).font(.system(size: 21, weight: .heavy)).foregroundStyle(palette.text)
+                Text(unit).font(.system(size: 9)).foregroundStyle(palette.secondary)
+            }
+        }
+        .padding(13).frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 15))
+        .overlay(RoundedRectangle(cornerRadius: 15).stroke(palette.border, lineWidth: 0.8))
+    }
+
+    private func usageMeter(_ title: String, used: Int, limit: Int, provider: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack { Text(title).font(.system(size: 12, weight: .bold)).foregroundStyle(palette.text); Spacer(); Text("\\(used.formatted()) / \\(limit.formatted())").font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.accent) }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(palette.border)
+                    Capsule().fill(palette.accent).frame(width: proxy.size.width * (limit > 0 ? min(1, CGFloat(used) / CGFloat(limit)) : 0))
+                }
+            }.frame(height: 7)
+            Text("StudyAI安全上限：\\(limit.formatted()) / Google上限：\\(provider.formatted())")
+                .font(.system(size: 9)).foregroundStyle(palette.secondary)
+        }
+    }
+
+    private func usageRow(title: String, detail: String) -> some View {
+        HStack(alignment: .top) {
+            Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.text)
+            Spacer(minLength: 10)
+            Text(detail).font(.system(size: 10)).foregroundStyle(palette.secondary).multilineTextAlignment(.trailing)
+        }
+        .padding(.vertical, 7)
+        .overlay(alignment: .bottom) { Rectangle().fill(palette.border).frame(height: 0.6) }
+    }
+
+    private func featureLabel(_ key: String) -> String {
+        switch key {
+        case "explanation_grade": return "説明せよ問題の採点"
+        case "question_generation": return "問題の自動生成"
+        case "chat_assistant": return "AIアシスタント"
+        case "mentor_analysis": return "自己改善メンター"
+        case "unknown_phrase_analysis": return "未知フレーズ分析"
+        case "groq_connection_test": return "Groq接続テスト"
+        case "cloudflare_fallback_test": return "Cloudflare第3予備AIテスト"
+        default: return key
+        }
     }
 }
 
