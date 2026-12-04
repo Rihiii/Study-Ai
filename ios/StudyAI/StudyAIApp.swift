@@ -123,7 +123,7 @@ private struct HomeScreen: View {
             }
             Section("問題集") {
                 HStack { Text("登録問題"); Spacer(); Text("\(session.questions.count)問").foregroundStyle(.secondary) }
-                HStack { Text("教科数"); Spacer(); Text("\(Set(session.questions.map(\\.category)).count)教科").foregroundStyle(.secondary) }
+                HStack { Text("教科数"); Spacer(); Text("\(Set(session.questions.map(\.category)).count)教科").foregroundStyle(.secondary) }
             }
             if let error = session.errorMessage {
                 Section("接続状況") { Text(error).foregroundStyle(.red).font(.footnote) }
