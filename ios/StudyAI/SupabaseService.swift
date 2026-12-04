@@ -351,6 +351,12 @@ final class SupabaseService {
     }
 
 
+    func loadAIReports() async throws -> [NativeAIReport] {
+        guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let req = try request(path: "rest/v1/ai_reports?select=id,phrase,sender_email,created_at&order=created_at.desc")
+        return try await send(req, as: [NativeAIReport].self)
+    }
+
     func loadQuestionProgress() async throws -> [NativeQuestionProgress] {
         guard isSignedIn else { throw StudyAIError.notSignedIn }
         let req = try request(path: "rest/v1/question_progress?select=question_id,wrong_count,weakness_score,consecutive_correct,mastered,manual_review")
