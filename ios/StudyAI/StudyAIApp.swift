@@ -634,7 +634,7 @@ private struct SignInScreen: View {
     @State private var createAccount = true
     @State private var isSubmitting = false
     @State private var notice: String?
-    @FocusState private var focusedField: Field
+    @FocusState private var focusedField: Field?
 
     private enum Field { case email, password }
 
