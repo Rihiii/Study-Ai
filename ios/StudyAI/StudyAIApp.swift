@@ -2238,7 +2238,7 @@ private struct NativeChatScreen: View {
     }
 
     private var chatComposer: some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        HStack(alignment: .bottom, spacing: 10) {
             Menu {
                 PhotosPicker(selection: $selectedPhoto, matching: .images) {
                     Label("写真・画像を追加（文字を読み取り）", systemImage: "photo")
@@ -2255,10 +2255,10 @@ private struct NativeChatScreen: View {
                 }
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 19, weight: .medium))
+                    .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(palette.text)
-                    .frame(width: 38, height: 38)
-                    .background(palette.isDark ? Color.white.opacity(0.12) : Color.black.opacity(0.055), in: Circle())
+                    .frame(width: 38, height: 42)
+                    .contentShape(Rectangle())
             }
             .accessibilityLabel("添付と音声設定")
 
@@ -2267,7 +2267,6 @@ private struct NativeChatScreen: View {
                 .font(.system(size: 16))
                 .foregroundStyle(palette.text)
                 .tint(palette.accent)
-                .padding(.leading, 5)
                 .padding(.vertical, 10)
                 .focused($inputFocused)
                 .submitLabel(.send)
@@ -2284,49 +2283,39 @@ private struct NativeChatScreen: View {
                     }
                 } label: {
                     Image(systemName: voiceInput.isRecording ? "stop.fill" : "mic.fill")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.system(size: 18, weight: .medium))
                         .foregroundStyle(voiceInput.isRecording ? .red : palette.text)
-                        .frame(width: 38, height: 38)
-                        .background(palette.isDark ? Color.white.opacity(0.12) : Color.black.opacity(0.055), in: Circle())
+                        .frame(width: 38, height: 42)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel(voiceInput.isRecording ? "音声入力を停止" : "音声入力")
             } else {
                 Button { Task { await sendMessage() } } label: {
                     Image(systemName: "arrow.up")
-                        .font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
-                        .frame(width: 36, height: 36).background(palette.accent, in: Circle())
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 36, height: 36)
+                        .background(palette.accent, in: Circle())
                 }
                 .disabled(isSending)
                 .opacity(isSending ? 0.45 : 1)
                 .accessibilityLabel("送信")
+                .padding(.bottom, 3)
             }
         }
-        .padding(.horizontal, 8).padding(.vertical, 6)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 7)
         .background {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .fill(LinearGradient(
-                            colors: [Color.white.opacity(palette.isDark ? 0.13 : 0.48),
-                                     Color.white.opacity(palette.isDark ? 0.025 : 0.10),
-                                     Color.clear],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        ))
-                }
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [Color.white.opacity(palette.isDark ? 0.32 : 0.78),
-                                 palette.border.opacity(0.55),
-                                 Color.white.opacity(palette.isDark ? 0.07 : 0.24)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    ), lineWidth: 0.9
+            if #available(iOS 26.0, *) {
+                Color.clear.glassEffect(
+                    .regular.interactive(),
+                    in: RoundedRectangle(cornerRadius: 30, style: .continuous)
                 )
+            } else {
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    .fill(.ultraThinMaterial)
+            }
         }
-        .shadow(color: .black.opacity(palette.isDark ? 0.22 : 0.10), radius: 15, x: 0, y: 5)
     }
 
     private var chatHeader: some View {
