@@ -2222,55 +2222,61 @@ private struct NativeChatScreen: View {
                 }
             }
 
-            shortcutBar
         }
+        // 入力ドックはチャット本文・スクロール領域から独立したSwiftUIのsafe-area領域に固定する。
+        // ショートカットも同じドック内にまとめ、キーボード表示時も本文だけが縮む構造にする。
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            HStack(alignment: .bottom, spacing: 10) {
-                TextField("StudyAIに質問する…", text: $message, axis: .vertical)
-                    .lineLimit(1...6)
-                    .font(.system(size: 16))
-                    .foregroundStyle(palette.text)
-                    .tint(palette.accent)
-                    .padding(.leading, 17)
-                    .padding(.vertical, 12)
-                    .focused($inputFocused)
-                    .submitLabel(.send)
-                    .onSubmit { Task { await sendMessage() } }
-
-                Button { Task { await sendMessage() } } label: {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 36, height: 36)
-                        .background(palette.accent, in: Circle())
-                }
-                .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending)
-                .opacity(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending ? 0.45 : 1)
-                .padding(.trailing, 7)
-                .padding(.bottom, 6)
-                .accessibilityLabel("送信")
+            VStack(spacing: 7) {
+                shortcutBar
+                chatComposer
             }
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .strokeBorder(palette.border.opacity(0.65), lineWidth: 0.8)
-            }
-            .shadow(color: .black.opacity(palette.isDark ? 0.18 : 0.08), radius: 12, x: 0, y: 3)
             .padding(.horizontal, 12)
             .padding(.top, 8)
-            .padding(.bottom, 7)
+            .padding(.bottom, 6)
             .background {
-                LinearGradient(
-                    colors: [palette.background.opacity(0.02), palette.background.opacity(0.78)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea(edges: .bottom)
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .ignoresSafeArea(edges: .bottom)
             }
         }
         .background(palette.background)
         .toolbar(.hidden, for: .navigationBar)
         .task { if messages.isEmpty { await loadHistory() } }
+    }
+
+    private var chatComposer: some View {
+        HStack(alignment: .bottom, spacing: 9) {
+            TextField("StudyAIに質問する…", text: $message, axis: .vertical)
+                .lineLimit(1...6)
+                .font(.system(size: 16))
+                .foregroundStyle(palette.text)
+                .tint(palette.accent)
+                .padding(.leading, 15)
+                .padding(.vertical, 11)
+                .focused($inputFocused)
+                .submitLabel(.send)
+                .onSubmit { Task { await sendMessage() } }
+                .accessibilityLabel("StudyAIに質問する")
+
+            Button { Task { await sendMessage() } } label: {
+                Image(systemName: "arrow.up")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 34, height: 34)
+                    .background(palette.accent, in: Circle())
+            }
+            .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending)
+            .opacity(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending ? 0.42 : 1)
+            .padding(.trailing, 6)
+            .padding(.bottom, 5)
+            .accessibilityLabel("送信")
+        }
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 27, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 27, style: .continuous)
+                .strokeBorder(palette.border.opacity(0.7), lineWidth: 0.8)
+        }
+        .shadow(color: .black.opacity(palette.isDark ? 0.16 : 0.07), radius: 10, x: 0, y: 3)
     }
 
     private var chatHeader: some View {
@@ -2347,10 +2353,10 @@ private struct NativeChatScreen: View {
                 }
             }
         }
-        .padding(.horizontal, 13)
-        .padding(.top, 9)
-        .padding(.bottom, 8)
-        .background(palette.card)
+        .padding(.horizontal, 1)
+        .padding(.top, 1)
+        .padding(.bottom, 0)
+        .background(.clear)
     }
 
     private func messageRow(_ item: ChatBubble) -> some View {
