@@ -1,6 +1,11 @@
 import SwiftUI
 import Combine
 import AVFoundation
+import PhotosUI
+import UniformTypeIdentifiers
+import PDFKit
+import Vision
+import UIKit
 
 @main
 struct StudyAIApp: App {
@@ -2158,7 +2163,8 @@ private struct NativeChatScreen: View {
     @State private var isLoadingHistory = false
     @State private var loadError: String?
     @State private var isVoiceReplyEnabled = false
-    @State private var isShowingAttachmentInfo = false
+    @State private var isFileImporterPresented = false
+    @State private var selectedPhoto: PhotosPickerItem?
     @State private var speechSynthesizer = AVSpeechSynthesizer()
     @StateObject private var voiceInput = NativeVoiceInput()
     @FocusState private var inputFocused: Bool
@@ -2214,6 +2220,13 @@ private struct NativeChatScreen: View {
         .background(palette.background)
         .toolbar(.hidden, for: .navigationBar)
         .task { if messages.isEmpty { await loadHistory() } }
+        .onChange(of: selectedPhoto) { newValue in
+            guard let newValue else { return }
+            Task { await appendPhotoText(from: newValue) }
+        }
+        .fileImporter(isPresented: $isFileImporterPresented, allowedContentTypes: [.plainText, .pdf], allowsMultipleSelection: false) { result in
+            appendDocumentText(from: result)
+        }
         .onChange(of: voiceInput.transcribedText) { text in
             guard !text.isEmpty else { return }
             message = text
@@ -2227,8 +2240,11 @@ private struct NativeChatScreen: View {
     private var chatComposer: some View {
         HStack(alignment: .bottom, spacing: 8) {
             Menu {
-                Button { isShowingAttachmentInfo = true } label: {
-                    Label("写真・ファイルを追加", systemImage: "paperclip")
+                PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                    Label("写真・画像を追加（文字を読み取り）", systemImage: "photo")
+                }
+                Button { isFileImporterPresented = true } label: {
+                    Label("テキスト・PDFを追加", systemImage: "doc")
                 }
                 Button {
                     isVoiceReplyEnabled.toggle()
@@ -2311,11 +2327,6 @@ private struct NativeChatScreen: View {
                 )
         }
         .shadow(color: .black.opacity(palette.isDark ? 0.22 : 0.10), radius: 15, x: 0, y: 5)
-        .alert("添付機能について", isPresented: $isShowingAttachmentInfo) {
-            Button("OK", role: .cancel) { }
-        } message: {
-            Text("写真・ファイルの内容をAIへ送る機能は、現在のStudyAIバックエンドがテキスト入力のみのため、別途画像・ファイル解析APIの接続が必要です。")
-        }
     }
 
     private var chatHeader: some View {
@@ -2366,6 +2377,60 @@ private struct NativeChatScreen: View {
                     .padding(.horizontal, 14).padding(.vertical, 11).frame(maxWidth: 300, alignment: .leading)
                     .background(palette.accent, in: RoundedRectangle(cornerRadius: 17))
             }
+        }
+    }
+
+    @MainActor
+    private func appendPhotoText(from item: PhotosPickerItem) async {
+        do {
+            guard let data = try await item.loadTransferable(type: Data.self),
+                  let image = UIImage(data: data), let cgImage = image.cgImage else {
+                loadError = "画像を読み込めませんでした。"
+                return
+            }
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.recognitionLanguages = ["ja-JP", "en-US"]
+            request.usesLanguageCorrection = true
+            try VNImageRequestHandler(cgImage: cgImage).perform([request])
+            let recognized = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+            guard !recognized.isEmpty else {
+                loadError = "画像から文字を読み取れませんでした。"
+                return
+            }
+            message += (message.isEmpty ? "" : "\n\n") + "【画像から読み取った文字】\n" + recognized
+            inputFocused = true
+            loadError = nil
+        } catch {
+            loadError = "画像の文字読み取りに失敗しました: \(error.localizedDescription)"
+        }
+    }
+
+    @MainActor
+    private func appendDocumentText(from result: Result<[URL], Error>) {
+        do {
+            guard let url = try result.get().first else { return }
+            let hasAccess = url.startAccessingSecurityScopedResource()
+            defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
+            let extracted: String
+            if url.pathExtension.lowercased() == "pdf" {
+                guard let document = PDFDocument(url: url) else {
+                    loadError = "PDFを開けませんでした。"
+                    return
+                }
+                extracted = (0..<document.pageCount).compactMap { document.page(at: $0)?.string }.joined(separator: "\n")
+            } else {
+                extracted = try String(contentsOf: url, encoding: .utf8)
+            }
+            guard !extracted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                loadError = "ファイルからテキストを取得できませんでした。"
+                return
+            }
+            message += (message.isEmpty ? "" : "\n\n") + "【添付ファイル: \(url.lastPathComponent)】\n" + extracted
+            inputFocused = true
+            loadError = nil
+        } catch {
+            loadError = "ファイルを読み込めませんでした: \(error.localizedDescription)"
         }
     }
 
