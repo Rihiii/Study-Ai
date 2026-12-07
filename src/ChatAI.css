@@ -2671,3 +2671,25 @@ html body #root .app.ai-page.chat-ai-portal .chat-history-panel {
   max-height: 100% !important;
   overflow: hidden !important;
 }
+
+
+/* ChatGPT-like translucent composer: scoped to the AI chat screen only. */
+html body #root .app.ai-page.chat-ai-portal .chat-input-area {
+  background: rgba(13, 21, 19, 0.62) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(145%) !important;
+  backdrop-filter: blur(24px) saturate(145%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+html body #root .app.ai-page.chat-ai-portal .chat-input-area input:not([type="file"]) {
+  background: rgba(255, 255, 255, 0.075) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(145%) !important;
+  backdrop-filter: blur(24px) saturate(145%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  color: #edf8f1 !important;
+}
+
+html body #root .app.ai-page.chat-ai-portal .chat-input-area input:not([type="file"]):focus {
+  background: rgba(255, 255, 255, 0.095) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
