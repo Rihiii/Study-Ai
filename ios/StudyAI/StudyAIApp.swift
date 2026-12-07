@@ -2159,12 +2159,6 @@ private struct NativeChatScreen: View {
     @FocusState private var inputFocused: Bool
 
     private var palette: StudyPalette { session.palette }
-    private let shortcuts = [
-        ("学習状況", "学習状況を分析して"),
-        ("苦手分野", "自分の苦手分野を教えて"),
-        ("問題を出して", "登録されている問題から問題を出して"),
-        ("勉強方法", "おすすめの勉強方法を教えて")
-    ]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -2223,21 +2217,14 @@ private struct NativeChatScreen: View {
             }
 
         }
-        // 入力ドックはチャット本文・スクロール領域から独立したSwiftUIのsafe-area領域に固定する。
-        // ショートカットも同じドック内にまとめ、キーボード表示時も本文だけが縮む構造にする。
+        // 入力欄だけを独立したsafe-area insetとして配置する。
+        // ドック背景・ショートカット・共通コンテナを置かず、会話スクロール領域と分離する。
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 7) {
-                shortcutBar
-                chatComposer
-            }
-            .padding(.horizontal, 12)
-            .padding(.top, 8)
-            .padding(.bottom, 6)
-            .background {
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .ignoresSafeArea(edges: .bottom)
-            }
+            chatComposer
+                .padding(.horizontal, 12)
+                .padding(.top, 6)
+                .padding(.bottom, 8)
+                .background(Color.clear)
         }
         .background(palette.background)
         .toolbar(.hidden, for: .navigationBar)
@@ -2318,45 +2305,6 @@ private struct NativeChatScreen: View {
         .frame(height: 66)
         .background(palette.card)
         .overlay(alignment: .bottom) { Rectangle().fill(palette.border).frame(height: 0.7) }
-    }
-
-    private var shortcutBar: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                Text("StudyAIでできること")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(palette.secondary)
-                Spacer()
-                Text("タップして質問")
-                    .font(.system(size: 9))
-                    .foregroundStyle(palette.secondary.opacity(0.8))
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 7) {
-                    ForEach(0..<shortcuts.count, id: \.self) { index in
-                        let item = shortcuts[index]
-                        Button {
-                            message = item.1
-                            Task { await sendMessage() }
-                        } label: {
-                            Text(item.0)
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(palette.accent)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background(palette.softAccent, in: Capsule())
-                                .overlay(Capsule().stroke(palette.border, lineWidth: 0.7))
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(isSending)
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 1)
-        .padding(.top, 1)
-        .padding(.bottom, 0)
-        .background(.clear)
     }
 
     private func messageRow(_ item: ChatBubble) -> some View {
