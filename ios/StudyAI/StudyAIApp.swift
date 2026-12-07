@@ -2156,6 +2156,10 @@ private struct NativeChatScreen: View {
     @State private var isSending = false
     @State private var isLoadingHistory = false
     @State private var loadError: String?
+    @State private var isVoiceReplyEnabled = false
+    @State private var isShowingAttachmentInfo = false
+    @State private var speechSynthesizer = AVSpeechSynthesizer()
+    @StateObject private var voiceInput = NativeVoiceInput()
     @FocusState private var inputFocused: Bool
 
     private var palette: StudyPalette { session.palette }
@@ -2163,147 +2167,183 @@ private struct NativeChatScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             chatHeader
-
             if let loadError {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
                     Text(loadError).font(.caption)
                     Spacer()
-                    Button("再読込") { Task { await loadHistory() } }
-                        .font(.caption.weight(.bold))
+                    Button("再読込") { Task { await loadHistory() } }.font(.caption.weight(.bold))
                 }
                 .foregroundStyle(palette.isDark ? Color.orange : Color(red: 0.65, green: 0.34, blue: 0.08))
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(palette.softAccent)
+                .padding(.horizontal, 14).padding(.vertical, 9).background(palette.softAccent)
             }
-
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 16) {
                         if isLoadingHistory && messages.isEmpty {
                             ProgressView("会話履歴を読み込んでいます…")
-                                .frame(maxWidth: .infinity)
-                                .padding(.top, 35)
+                                .frame(maxWidth: .infinity).padding(.top, 35)
                         }
-                        ForEach(messages) { item in
-                            messageRow(item)
-                                .id(item.id)
-                        }
+                        ForEach(messages) { item in messageRow(item).id(item.id) }
                         if isSending {
                             HStack(spacing: 9) {
                                 ProgressView()
-                                Text("考えています…")
-                                    .font(.caption)
-                                    .foregroundStyle(palette.secondary)
+                                Text("考えています…").font(.caption).foregroundStyle(palette.secondary)
                                 Spacer()
                             }
-                            .padding(12)
-                            .background(palette.card, in: RoundedRectangle(cornerRadius: 15))
+                            .padding(12).background(palette.card, in: RoundedRectangle(cornerRadius: 15))
                         }
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 18)
+                    .padding(.horizontal, 14).padding(.vertical, 18)
                 }
                 .background(palette.background)
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: messages.count) { _ in
                     if let last = messages.last {
-                        withAnimation(.easeOut(duration: 0.22)) {
-                            proxy.scrollTo(last.id, anchor: .bottom)
-                        }
+                        withAnimation(.easeOut(duration: 0.22)) { proxy.scrollTo(last.id, anchor: .bottom) }
                     }
                 }
             }
-
         }
-        // 入力欄だけを独立したsafe-area insetとして配置する。
-        // ドック背景・ショートカット・共通コンテナを置かず、会話スクロール領域と分離する。
         .safeAreaInset(edge: .bottom, spacing: 0) {
             chatComposer
-                .padding(.horizontal, 12)
-                .padding(.top, 6)
-                .padding(.bottom, 8)
-                .background(Color.clear)
+                .padding(.horizontal, 12).padding(.top, 7).padding(.bottom, 8)
+                .background(.clear)
         }
         .background(palette.background)
         .toolbar(.hidden, for: .navigationBar)
         .task { if messages.isEmpty { await loadHistory() } }
+        .onChange(of: voiceInput.transcribedText) { text in
+            guard !text.isEmpty else { return }
+            message = text
+            inputFocused = true
+        }
+        .onChange(of: voiceInput.errorMessage) { error in
+            if let error { loadError = error }
+        }
     }
 
     private var chatComposer: some View {
-        HStack(alignment: .bottom, spacing: 9) {
+        HStack(alignment: .bottom, spacing: 8) {
+            Menu {
+                Button { isShowingAttachmentInfo = true } label: {
+                    Label("写真・ファイルを追加", systemImage: "paperclip")
+                }
+                Button {
+                    isVoiceReplyEnabled.toggle()
+                    if !isVoiceReplyEnabled { speechSynthesizer.stopSpeaking(at: .immediate) }
+                } label: {
+                    Label(isVoiceReplyEnabled ? "音声読み上げをオフ" : "音声読み上げをオン",
+                          systemImage: isVoiceReplyEnabled ? "speaker.slash" : "speaker.wave.2")
+                }
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundStyle(palette.text)
+                    .frame(width: 38, height: 38)
+                    .background(palette.isDark ? Color.white.opacity(0.12) : Color.black.opacity(0.055), in: Circle())
+            }
+            .accessibilityLabel("添付と音声設定")
+
             TextField("StudyAIに質問する…", text: $message, axis: .vertical)
                 .lineLimit(1...6)
                 .font(.system(size: 16))
                 .foregroundStyle(palette.text)
                 .tint(palette.accent)
-                .padding(.leading, 15)
-                .padding(.vertical, 11)
+                .padding(.leading, 5)
+                .padding(.vertical, 10)
                 .focused($inputFocused)
                 .submitLabel(.send)
                 .onSubmit { Task { await sendMessage() } }
                 .accessibilityLabel("StudyAIに質問する")
 
-            Button { Task { await sendMessage() } } label: {
-                Image(systemName: "arrow.up")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 34, height: 34)
-                    .background(palette.accent, in: Circle())
+            if message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Button {
+                    if voiceInput.isRecording {
+                        voiceInput.stop()
+                    } else {
+                        inputFocused = false
+                        voiceInput.start()
+                    }
+                } label: {
+                    Image(systemName: voiceInput.isRecording ? "stop.fill" : "mic.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(voiceInput.isRecording ? .red : palette.text)
+                        .frame(width: 38, height: 38)
+                        .background(palette.isDark ? Color.white.opacity(0.12) : Color.black.opacity(0.055), in: Circle())
+                }
+                .accessibilityLabel(voiceInput.isRecording ? "音声入力を停止" : "音声入力")
+            } else {
+                Button { Task { await sendMessage() } } label: {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 36, height: 36).background(palette.accent, in: Circle())
+                }
+                .disabled(isSending)
+                .opacity(isSending ? 0.45 : 1)
+                .accessibilityLabel("送信")
             }
-            .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending)
-            .opacity(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending ? 0.42 : 1)
-            .padding(.trailing, 6)
-            .padding(.bottom, 5)
-            .accessibilityLabel("送信")
         }
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 27, style: .continuous))
+        .padding(.horizontal, 8).padding(.vertical, 6)
+        .background {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .fill(LinearGradient(
+                            colors: [Color.white.opacity(palette.isDark ? 0.13 : 0.48),
+                                     Color.white.opacity(palette.isDark ? 0.025 : 0.10),
+                                     Color.clear],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        ))
+                }
+        }
         .overlay {
-            RoundedRectangle(cornerRadius: 27, style: .continuous)
-                .strokeBorder(palette.border.opacity(0.7), lineWidth: 0.8)
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(palette.isDark ? 0.32 : 0.78),
+                                 palette.border.opacity(0.55),
+                                 Color.white.opacity(palette.isDark ? 0.07 : 0.24)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ), lineWidth: 0.9
+                )
         }
-        .shadow(color: .black.opacity(palette.isDark ? 0.16 : 0.07), radius: 10, x: 0, y: 3)
+        .shadow(color: .black.opacity(palette.isDark ? 0.22 : 0.10), radius: 15, x: 0, y: 5)
+        .alert("添付機能について", isPresented: $isShowingAttachmentInfo) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text("写真・ファイルの内容をAIへ送る機能は、現在のStudyAIバックエンドがテキスト入力のみのため、別途画像・ファイル解析APIの接続が必要です。")
+        }
     }
 
     private var chatHeader: some View {
         HStack(spacing: 11) {
             ZStack {
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(palette.softAccent)
-                    .frame(width: 42, height: 42)
-                Image(systemName: "brain.head.profile")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(palette.accent)
+                RoundedRectangle(cornerRadius: 14).fill(palette.softAccent).frame(width: 42, height: 42)
+                Image(systemName: "brain.head.profile").font(.system(size: 22, weight: .semibold)).foregroundStyle(palette.accent)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text("StudyAI")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(palette.text)
+                Text("StudyAI").font(.system(size: 16, weight: .bold)).foregroundStyle(palette.text)
                 HStack(spacing: 5) {
                     Circle().fill(Color.green).frame(width: 6, height: 6)
-                    Text("学習アシスタント")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(palette.secondary)
+                    Text("学習アシスタント").font(.system(size: 10, weight: .medium)).foregroundStyle(palette.secondary)
                 }
             }
             Spacer()
+            if isVoiceReplyEnabled {
+                Image(systemName: "speaker.wave.2.fill").foregroundStyle(palette.accent).font(.system(size: 14))
+            }
             if isLoadingHistory {
                 ProgressView().scaleEffect(0.85)
             } else {
                 Button { Task { await loadHistory() } } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(palette.accent)
-                        .frame(width: 36, height: 36)
-                        .background(palette.softAccent, in: Circle())
-                }
-                .accessibilityLabel("会話履歴を再読み込み")
+                    Image(systemName: "arrow.clockwise").font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(palette.accent).frame(width: 36, height: 36).background(palette.softAccent, in: Circle())
+                }.accessibilityLabel("会話履歴を再読み込み")
             }
         }
-        .padding(.horizontal, 16)
-        .frame(height: 66)
-        .background(palette.card)
+        .padding(.horizontal, 16).frame(height: 66).background(palette.card)
         .overlay(alignment: .bottom) { Rectangle().fill(palette.border).frame(height: 0.7) }
     }
 
@@ -2312,30 +2352,17 @@ private struct NativeChatScreen: View {
             if item.role == "assistant" {
                 ZStack {
                     RoundedRectangle(cornerRadius: 9).fill(palette.softAccent)
-                    Image(systemName: "brain.head.profile")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(palette.accent)
-                }
-                .frame(width: 27, height: 27)
-                Text(item.content)
-                    .font(.system(size: 14))
-                    .lineSpacing(4)
-                    .foregroundStyle(palette.text)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 11)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "brain.head.profile").font(.system(size: 14, weight: .semibold)).foregroundStyle(palette.accent)
+                }.frame(width: 27, height: 27)
+                Text(item.content).font(.system(size: 14)).lineSpacing(4).foregroundStyle(palette.text)
+                    .padding(.horizontal, 14).padding(.vertical, 11).frame(maxWidth: .infinity, alignment: .leading)
                     .background(palette.card, in: RoundedRectangle(cornerRadius: 17))
                     .overlay(RoundedRectangle(cornerRadius: 17).stroke(palette.border, lineWidth: 0.8))
                 Spacer(minLength: 25)
             } else {
                 Spacer(minLength: 40)
-                Text(item.content)
-                    .font(.system(size: 14))
-                    .lineSpacing(4)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 11)
-                    .frame(maxWidth: 300, alignment: .leading)
+                Text(item.content).font(.system(size: 14)).lineSpacing(4).foregroundStyle(.white)
+                    .padding(.horizontal, 14).padding(.vertical, 11).frame(maxWidth: 300, alignment: .leading)
                     .background(palette.accent, in: RoundedRectangle(cornerRadius: 17))
             }
         }
@@ -2372,13 +2399,16 @@ private struct NativeChatScreen: View {
         messages.append(ChatBubble(role: "user", content: prompt))
         isSending = true
         defer { isSending = false }
-
-        let context = messages.suffix(13).dropLast().map {
-            ["role": $0.role, "text": $0.content]
-        }
+        let context = messages.suffix(13).dropLast().map { ["role": $0.role, "text": $0.content] }
         do {
             let answer = try await SupabaseService.shared.askAssistant(prompt, conversation: Array(context))
             messages.append(ChatBubble(role: "assistant", content: answer))
+            if isVoiceReplyEnabled {
+                let utterance = AVSpeechUtterance(string: answer)
+                utterance.voice = AVSpeechSynthesisVoice(language: "ja-JP")
+                utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+                speechSynthesizer.speak(utterance)
+            }
             do {
                 try await SupabaseService.shared.saveChatExchange(userMessage: prompt, assistantMessage: answer)
                 loadError = nil
