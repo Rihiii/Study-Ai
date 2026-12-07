@@ -2223,17 +2223,16 @@ private struct NativeChatScreen: View {
             }
 
             shortcutBar
-
-            HStack(alignment: .bottom, spacing: 9) {
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(alignment: .bottom, spacing: 10) {
                 TextField("StudyAIに質問する…", text: $message, axis: .vertical)
-                    .lineLimit(1...5)
-                    .font(.system(size: 15))
+                    .lineLimit(1...6)
+                    .font(.system(size: 16))
                     .foregroundStyle(palette.text)
                     .tint(palette.accent)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 11)
-                    .background(palette.background, in: RoundedRectangle(cornerRadius: 19))
-                    .overlay(RoundedRectangle(cornerRadius: 19).stroke(palette.border, lineWidth: 1))
+                    .padding(.leading, 17)
+                    .padding(.vertical, 12)
                     .focused($inputFocused)
                     .submitLabel(.send)
                     .onSubmit { Task { await sendMessage() } }
@@ -2242,17 +2241,32 @@ private struct NativeChatScreen: View {
                     Image(systemName: "arrow.up")
                         .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(.white)
-                        .frame(width: 44, height: 44)
+                        .frame(width: 36, height: 36)
                         .background(palette.accent, in: Circle())
                 }
                 .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending)
                 .opacity(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending ? 0.45 : 1)
+                .padding(.trailing, 7)
+                .padding(.bottom, 6)
                 .accessibilityLabel("送信")
             }
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .strokeBorder(palette.border.opacity(0.65), lineWidth: 0.8)
+            }
+            .shadow(color: .black.opacity(palette.isDark ? 0.18 : 0.08), radius: 12, x: 0, y: 3)
             .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(palette.card)
-            .overlay(alignment: .top) { Rectangle().fill(palette.border).frame(height: 0.7) }
+            .padding(.top, 8)
+            .padding(.bottom, 7)
+            .background {
+                LinearGradient(
+                    colors: [palette.background.opacity(0.02), palette.background.opacity(0.78)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea(edges: .bottom)
+            }
         }
         .background(palette.background)
         .toolbar(.hidden, for: .navigationBar)
