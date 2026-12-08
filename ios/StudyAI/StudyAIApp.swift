@@ -2303,19 +2303,23 @@ private struct NativeChatScreen: View {
                 .padding(.bottom, 3)
             }
         }
-        .padding(.horizontal, 11)
-        .padding(.vertical, 7)
+        // フォーカス時だけ入力ドックを少し高くし、ChatGPT iOSのように
+        // タップに反応して自然に広がる。サイズ変更はSwiftUIネイティブで行う。
+        .padding(.horizontal, inputFocused ? 13 : 11)
+        .padding(.vertical, inputFocused ? 10 : 7)
+        .frame(minHeight: inputFocused ? 62 : 56)
         .background {
             if #available(iOS 26.0, *) {
                 Color.clear.glassEffect(
                     .regular.interactive(),
-                    in: RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    in: RoundedRectangle(cornerRadius: inputFocused ? 28 : 30, style: .continuous)
                 )
             } else {
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                RoundedRectangle(cornerRadius: inputFocused ? 28 : 30, style: .continuous)
                     .fill(.ultraThinMaterial)
             }
         }
+        .animation(.spring(response: 0.32, dampingFraction: 0.78), value: inputFocused)
     }
 
     private var chatHeader: some View {
