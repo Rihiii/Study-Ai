@@ -2168,6 +2168,7 @@ private struct NativeChatScreen: View {
     @State private var speechSynthesizer = AVSpeechSynthesizer()
     @StateObject private var voiceInput = NativeVoiceInput()
     @FocusState private var inputFocused: Bool
+    @GestureState private var composerPressed = false
 
     private var palette: StudyPalette { session.palette }
 
@@ -2303,26 +2304,32 @@ private struct NativeChatScreen: View {
                 .padding(.bottom, 3)
             }
         }
-        // 入力欄をタップしてフォーカスした瞬間、ドック全体を明確に拡大する。
-        // 高さだけでなく scaleEffect も使い、見た目で分かる変化にする。
-        .padding(.horizontal, inputFocused ? 13 : 11)
-        .padding(.vertical, inputFocused ? 11 : 7)
-        .frame(minHeight: inputFocused ? 70 : 56)
+        // GPT風の押下フィードバック：タップ中・長押し中だけバー全体を少し拡大する。
+        // フォーカス状態とは独立させ、指を離すとGestureStateが自動でfalseに戻る。
+        .padding(.horizontal, 11)
+        .padding(.vertical, 7)
+        .frame(minHeight: 56)
         .frame(maxWidth: .infinity)
         .background {
             if #available(iOS 26.0, *) {
                 Color.clear.glassEffect(
                     .regular.interactive(),
-                    in: RoundedRectangle(cornerRadius: inputFocused ? 27 : 30, style: .continuous)
+                    in: RoundedRectangle(cornerRadius: 30, style: .continuous)
                 )
             } else {
-                RoundedRectangle(cornerRadius: inputFocused ? 27 : 30, style: .continuous)
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
                     .fill(.ultraThinMaterial)
             }
         }
-        .scaleEffect(inputFocused ? 1.045 : 1.0, anchor: .center)
-        .shadow(color: .black.opacity(inputFocused ? 0.10 : 0), radius: 12, y: 4)
-        .animation(.spring(response: 0.30, dampingFraction: 0.76), value: inputFocused)
+        .scaleEffect(composerPressed ? 1.035 : 1.0, anchor: .center)
+        .shadow(color: .black.opacity(composerPressed ? 0.08 : 0), radius: 10, y: 3)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                .updating($composerPressed) { _, state, _ in
+                    state = true
+                }
+        )
+        .animation(.spring(response: 0.24, dampingFraction: 0.72), value: composerPressed)
     }
 
     private var chatHeader: some View {
