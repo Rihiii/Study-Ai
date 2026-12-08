@@ -2303,23 +2303,26 @@ private struct NativeChatScreen: View {
                 .padding(.bottom, 3)
             }
         }
-        // フォーカス時だけ入力ドックを少し高くし、ChatGPT iOSのように
-        // タップに反応して自然に広がる。サイズ変更はSwiftUIネイティブで行う。
+        // 入力欄をタップしてフォーカスした瞬間、ドック全体を明確に拡大する。
+        // 高さだけでなく scaleEffect も使い、見た目で分かる変化にする。
         .padding(.horizontal, inputFocused ? 13 : 11)
-        .padding(.vertical, inputFocused ? 10 : 7)
-        .frame(minHeight: inputFocused ? 62 : 56)
+        .padding(.vertical, inputFocused ? 11 : 7)
+        .frame(minHeight: inputFocused ? 70 : 56)
+        .frame(maxWidth: .infinity)
         .background {
             if #available(iOS 26.0, *) {
                 Color.clear.glassEffect(
                     .regular.interactive(),
-                    in: RoundedRectangle(cornerRadius: inputFocused ? 28 : 30, style: .continuous)
+                    in: RoundedRectangle(cornerRadius: inputFocused ? 27 : 30, style: .continuous)
                 )
             } else {
-                RoundedRectangle(cornerRadius: inputFocused ? 28 : 30, style: .continuous)
+                RoundedRectangle(cornerRadius: inputFocused ? 27 : 30, style: .continuous)
                     .fill(.ultraThinMaterial)
             }
         }
-        .animation(.spring(response: 0.32, dampingFraction: 0.78), value: inputFocused)
+        .scaleEffect(inputFocused ? 1.045 : 1.0, anchor: .center)
+        .shadow(color: .black.opacity(inputFocused ? 0.10 : 0), radius: 12, y: 4)
+        .animation(.spring(response: 0.30, dampingFraction: 0.76), value: inputFocused)
     }
 
     private var chatHeader: some View {
