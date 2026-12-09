@@ -15,7 +15,7 @@ permissions:
 # macOS run from blocking a newer build of the same source.
 concurrency:
   group: studyai-native-ipa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
