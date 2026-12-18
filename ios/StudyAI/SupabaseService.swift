@@ -327,9 +327,9 @@ final class SupabaseService {
         - 関連画像が本当に必要で、直接表示できるHTTPS画像URLが確実な場合のみ、![画像の説明](https://...) 形式を使う。画像URLを推測・捏造しない。
         - グラフ・画像・強調表示は理解に役立つ場合だけ使い、毎回むやみに付けない。
         """
-        let formattedMessage = displayGuidance + "\n\nユーザーの質問：\n" + message
         let body = try JSONSerialization.data(withJSONObject: [
-            "message": formattedMessage,
+            "message": message,
+            "displayGuidance": displayGuidance,
             "conversation": conversation,
             "allowLearning": true
         ])
