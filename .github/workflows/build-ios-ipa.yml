@@ -7,6 +7,7 @@ on:
       - main
       - ios-native-navigation-chat-fix
       - native-swift-migration
+      - feature/native-chat-rich-rendering
 
 permissions:
   contents: read
