@@ -19,12 +19,19 @@ settings:
     INFOPLIST_KEY_NSMicrophoneUsageDescription: StudyAI uses the microphone for voice questions.
     INFOPLIST_KEY_UIViewControllerBasedStatusBarAppearance: YES
     CODE_SIGNING_ALLOWED: NO
+packages:
+  SwiftMath:
+    url: https://github.com/mgriebling/SwiftMath.git
+    from: 1.8.0
+
 targets:
   StudyAI:
     type: application
     platform: iOS
     sources:
       - path: StudyAI
+    dependencies:
+      - package: SwiftMath
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: jp.studyai.ios
