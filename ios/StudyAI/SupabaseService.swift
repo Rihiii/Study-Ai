@@ -315,8 +315,21 @@ final class SupabaseService {
 
     func askAssistant(_ message: String, conversation: [[String: String]]) async throws -> String {
         guard isSignedIn else { throw StudyAIError.notSignedIn }
+        let displayGuidance = """
+        表示形式の指示：
+        - 通常の文章は読みやすい日本語で回答する。
+        - 見出しはMarkdownの # / ##、重要語句は **太字** を使う。必要な場合だけ > [!IMPORTANT] で重要事項を囲む。
+        - 数値の比較・推移を説明する場合、元データが会話内にあるときだけ、次の形式でグラフを出力してよい：
+          ```studyai-chart
+          {"type":"bar","title":"グラフのタイトル","labels":["項目A","項目B"],"values":[10,20],"unit":"件"}
+          ```
+          typeはbarまたはline。labelsとvaluesの数は一致させる。元データがない場合は数値を作らず、グラフを出さない。
+        - 関連画像が本当に必要で、直接表示できるHTTPS画像URLが確実な場合のみ、![画像の説明](https://...) 形式を使う。画像URLを推測・捏造しない。
+        - グラフ・画像・強調表示は理解に役立つ場合だけ使い、毎回むやみに付けない。
+        """
         let body = try JSONSerialization.data(withJSONObject: [
             "message": message,
+            "displayGuidance": displayGuidance,
             "conversation": conversation,
             "allowLearning": true
         ])

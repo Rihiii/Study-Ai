@@ -1,0 +1,3 @@
+Rebuild trigger for the Native Swift IPA workflow.
+Source: 8d27e4d491d533d5e3ba93ea566fcb04b4f8bec5
+No application source changes in this file.
