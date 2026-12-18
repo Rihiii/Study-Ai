@@ -53,7 +53,7 @@ struct NativeMathMarkdownView: View {
     }
 
     private static let expression = try! NSRegularExpression(
-        pattern: #"\\$\\$(.+?)\\$\\$|\\\\\\[(.+?)\\\\\\]|\\\\\\((.+?)\\\\\\)|(?<!\\\\)\\$(?!\\$)(.+?)(?<!\\\\)\\$"#,
+        pattern: #"\$\$(.+?)\$\$|\\\[(.+?)\\\]|\\\((.+?)\\\)|(?<!\\)\$(?!\$)(.+?)(?<!\\)\$"#,
         options: [.dotMatchesLineSeparators]
     )
 
