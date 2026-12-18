@@ -68,22 +68,7 @@ struct NativeRichChatContent: View {
 
     @ViewBuilder
     private func markdownText(_ value: String) -> some View {
-        if let rich = try? AttributedString(markdown: value) {
-            Text(rich)
-                .font(.system(size: 14))
-                .lineSpacing(4)
-                .foregroundStyle(Color.primary)
-                .tint(.green)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-        } else {
-            Text(value)
-                .font(.system(size: 14))
-                .lineSpacing(4)
-                .foregroundStyle(Color.primary)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        NativeMathMarkdownView(value: value)
     }
 
     private enum Block {
