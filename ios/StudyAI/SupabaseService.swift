@@ -316,7 +316,7 @@ final class SupabaseService {
     func askAssistant(_ message: String, conversation: [[String: String]]) async throws -> String {
         guard isSignedIn else { throw StudyAIError.notSignedIn }
         let body = try JSONSerialization.data(withJSONObject: [
-            "message": message,
+            "message": formattedMessage,
             "conversation": conversation,
             "allowLearning": true
         ])
