@@ -2369,7 +2369,7 @@ private struct NativeChatScreen: View {
                     RoundedRectangle(cornerRadius: 9).fill(palette.softAccent)
                     Image(systemName: "brain.head.profile").font(.system(size: 14, weight: .semibold)).foregroundStyle(palette.accent)
                 }.frame(width: 27, height: 27)
-                Text(item.content).font(.system(size: 14)).lineSpacing(4).foregroundStyle(palette.text)
+                NativeRichChatContent(content: item.content)
                     .padding(.horizontal, 14).padding(.vertical, 11).frame(maxWidth: .infinity, alignment: .leading)
                     .background(palette.card, in: RoundedRectangle(cornerRadius: 17))
                     .overlay(RoundedRectangle(cornerRadius: 17).stroke(palette.border, lineWidth: 0.8))
