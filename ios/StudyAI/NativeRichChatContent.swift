@@ -149,7 +149,7 @@ struct NativeRichChatContent: View {
                 index += 1
                 var callout: [String] = []
                 while index < lines.count && lines[index].trimmingCharacters(in: .whitespaces).hasPrefix(">") {
-                    callout.append(lines[index].trimmingCharacters(in: .whitespaces).dropFirst().trimmingCharacters(in: .whitespaces))
+                    callout.append(String(lines[index].trimmingCharacters(in: .whitespaces).dropFirst()).trimmingCharacters(in: .whitespaces))
                     index += 1
                 }
                 result.append(.important(callout.joined(separator: "\n")))
