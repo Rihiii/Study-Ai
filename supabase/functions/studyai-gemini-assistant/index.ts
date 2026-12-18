@@ -1784,7 +1784,7 @@ ${documentText ? "添付テキスト資料：\n" + documentText : ""}
 不確かな情報を断定せず、分からない場合は不確かさを明記してください。
 個人情報、認証情報、秘密情報を推測・保存しないでください。
 回答は自然な日本語で、必要以上に長くしないでください。
-${displayGuidance ? "【今回の回答の表示形式に関する補足】\\n" + displayGuidance : ""}
+${displayGuidance ? "【今回の回答の表示形式に関する補足】\n" + displayGuidance : ""}
 
 次のJSONだけを返してください。
 {
